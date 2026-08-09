@@ -422,6 +422,12 @@ SetScriptGoal( goal, dist )
 	
 	self.bot.script_goal = goal;
 	self.bot.script_goal_dist = dist;
+
+	if ( isdefined( goal ) && isdefined( self.bot_lock_goal ) && self.bot_lock_goal )
+	{
+		self BotTryClaimAction( "objective", 12000, 1250, "script_goal" );
+	}
+
 	waittillframeend;
 	self notify( "new_goal_internal" );
 	self notify( "new_goal" );
@@ -460,11 +466,177 @@ HasPriorityObjective()
 }
 
 /*
+	Returns a continuous decision-strength value without changing the meaning of
+	bots_skill 9. That dvar still selects a mixture of base profiles; this value
+	only lets logic scale smoothly between those profiles.
+*/
+BotGetDecisionFactor()
+{
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+
+	if ( skill < 0 )
+	{
+		skill = 0;
+	}
+	else if ( skill > 7 )
+	{
+		skill = 7;
+	}
+
+	return skill / 7.0;
+}
+
+/*
+	Maps high-level actions to a common priority. Existing behavior threads keep
+	their implementation, while this lease prevents lower-value threads from
+	stealing the bot during a short committed action.
+*/
+BotGetActionPriority( action )
+{
+	switch ( action )
+	{
+		case "critical_objective":
+			return 100;
+
+		case "survive":
+			return 90;
+
+		case "air_attack":
+			return 80;
+
+		case "combat":
+			return 70;
+
+		case "reload":
+			return 65;
+
+		case "objective":
+			return 60;
+
+		case "search":
+			return 50;
+
+		case "support":
+			return 55;
+
+		case "utility":
+			return 30;
+
+		case "roam":
+			return 10;
+	}
+
+	return 0;
+}
+
+/*
+	Optional concise decision telemetry. It is deliberately event based instead of
+	printing every think tick.
+*/
+BotDecisionLog( action, state, reason )
+{
+	if ( !getdvarint( "bots_debug_decisions" ) )
+	{
+		return;
+	}
+
+	if ( !isdefined( reason ) )
+	{
+		reason = "";
+	}
+
+	BotBuiltinPrintConsole( "[BOT AI] " + self.name + " " + action + " " + state + " " + reason );
+}
+
+/*
+	Claims a time-limited high-level action. hardDuration is the minimum commitment;
+	a strictly more important action may still preempt it.
+*/
+BotTryClaimAction( action, duration, hardDuration, reason )
+{
+	now = gettime();
+	priority = BotGetActionPriority( action );
+
+	if ( !isdefined( duration ) )
+	{
+		duration = 1000;
+	}
+
+	if ( !isdefined( hardDuration ) )
+	{
+		hardDuration = 0;
+	}
+
+	if ( isdefined( self.bot.intent_name ) && self.bot.intent_name != "none" && self.bot.intent_until > now )
+	{
+		if ( self.bot.intent_name == action )
+		{
+			if ( self.bot.intent_until < now + duration )
+			{
+				self.bot.intent_until = now + duration;
+			}
+
+			if ( self.bot.intent_hard_until < now + hardDuration )
+			{
+				self.bot.intent_hard_until = now + hardDuration;
+			}
+
+			return true;
+		}
+
+		if ( priority < self.bot.intent_priority || ( now < self.bot.intent_hard_until && priority <= self.bot.intent_priority ) )
+		{
+			return false;
+		}
+
+		self BotDecisionLog( self.bot.intent_name, "preempted", action );
+	}
+
+	self.bot.intent_name = action;
+	self.bot.intent_priority = priority;
+	self.bot.intent_until = now + duration;
+	self.bot.intent_hard_until = now + hardDuration;
+	self.bot.intent_reason = reason;
+	self BotDecisionLog( action, "start", reason );
+	return true;
+}
+
+/*
+	Releases only the lease owned by the caller, avoiding stale cleanup from an old
+	thread erasing a newer action.
+*/
+BotReleaseAction( action, reason )
+{
+	if ( !isdefined( self.bot.intent_name ) || self.bot.intent_name != action )
+	{
+		return;
+	}
+
+	self BotDecisionLog( action, "stop", reason );
+	self.bot.intent_name = "none";
+	self.bot.intent_priority = 0;
+	self.bot.intent_until = 0;
+	self.bot.intent_hard_until = 0;
+	self.bot.intent_reason = "";
+}
+
+BotActionIs( action )
+{
+	return isdefined( self.bot.intent_name ) && self.bot.intent_name == action && self.bot.intent_until > gettime();
+}
+
+BotActionBlocksPriority( priority )
+{
+	return isdefined( self.bot.intent_name ) && self.bot.intent_name != "none" && self.bot.intent_until > gettime() && self.bot.intent_priority >= priority;
+}
+
+/*
 	Sets the bot to prioritize the objective over targeting enemies
 */
 SetPriorityObjective()
 {
 	self.bot.prio_objective = true;
+	self BotTryClaimAction( "critical_objective", 12000, 2500, "objective_use" );
 	self notify( "kill_goal" );
 }
 
@@ -474,6 +646,7 @@ SetPriorityObjective()
 ClearPriorityObjective()
 {
 	self.bot.prio_objective = false;
+	self BotReleaseAction( "critical_objective", "objective_complete" );
 	self notify( "kill_goal" );
 }
 
@@ -769,6 +942,231 @@ getValidGrenade()
 	}
 	
 	return random( possibles );
+}
+
+/*
+	Returns whether a grenade can damage the thrower or nearby teammates.
+*/
+grenadeIsLethal( nade )
+{
+	return ( nade == "frag_grenade_mp" || nade == "semtex_mp" );
+}
+
+/*
+	Avoids throws that are likely to punish the bot's own team. Smoke is harmless
+	here and is allowed through this check.
+*/
+botGrenadeIsSafe( pos, nade )
+{
+	if ( !isdefined( pos ) || nade == "smoke_grenade_mp" )
+	{
+		return true;
+	}
+
+	radius = 190;
+
+	if ( grenadeIsLethal( nade ) )
+	{
+		radius = 280;
+
+		if ( distancesquared( self.origin, pos ) < radius * radius )
+		{
+			return false;
+		}
+	}
+
+	if ( !level.teambased )
+	{
+		return true;
+	}
+
+	for ( i = 0; i < level.players.size; i++ )
+	{
+		player = level.players[ i ];
+
+		if ( player == self || !isalive( player ) || player.team != self.team )
+		{
+			continue;
+		}
+
+		if ( distancesquared( player.origin, pos ) < radius * radius )
+		{
+			return false;
+		}
+	}
+
+	return true;
+}
+
+/*
+	Chooses the offhand that fits a known target position instead of selecting
+	randomly. The normal inventory rules still decide what is available.
+*/
+getBestGrenadeForPosition( pos, targetVisible )
+{
+	frag = undefined;
+	semtex = undefined;
+	knife = undefined;
+	tactical = undefined;
+	smokeNade = undefined;
+
+	if ( self hasweapon( "frag_grenade_mp" ) && self getammocount( "frag_grenade_mp" ) )
+	{
+		frag = "frag_grenade_mp";
+	}
+
+	if ( self hasweapon( "semtex_mp" ) && self getammocount( "semtex_mp" ) )
+	{
+		semtex = "semtex_mp";
+	}
+
+	if ( self hasweapon( "throwingknife_mp" ) && self getammocount( "throwingknife_mp" ) )
+	{
+		knife = "throwingknife_mp";
+	}
+
+	if ( self hasweapon( "concussion_grenade_mp" ) && self getammocount( "concussion_grenade_mp" ) )
+	{
+		tactical = "concussion_grenade_mp";
+	}
+	else if ( self hasweapon( "flash_grenade_mp" ) && self getammocount( "flash_grenade_mp" ) )
+	{
+		tactical = "flash_grenade_mp";
+	}
+
+	if ( self hasweapon( "smoke_grenade_mp" ) && self getammocount( "smoke_grenade_mp" ) )
+	{
+		smokeNade = "smoke_grenade_mp";
+	}
+
+	if ( !isdefined( pos ) )
+	{
+		return self getValidGrenade();
+	}
+
+	dist = distance( self.origin, pos );
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+
+	if ( targetVisible && isdefined( knife ) && dist > 280 && dist < 650 && self botGrenadeIsSafe( pos, knife ) && randomint( 100 ) < 12 + skill * 5 )
+	{
+		return knife;
+	}
+
+	// Inside lethal splash range a stun or flash is the sensible offhand.
+	if ( dist < 400 )
+	{
+		if ( isdefined( tactical ) && self botGrenadeIsSafe( pos, tactical ) )
+		{
+			return tactical;
+		}
+
+		return undefined;
+	}
+
+	lethal = frag;
+
+	if ( isdefined( semtex ) && ( targetVisible || !isdefined( frag ) ) )
+	{
+		lethal = semtex;
+	}
+
+	lethalChance = 52 + skill * 5;
+
+	if ( !targetVisible )
+	{
+		lethalChance += 8;
+	}
+
+	if ( isdefined( lethal ) && self botGrenadeIsSafe( pos, lethal ) && randomint( 100 ) < lethalChance )
+	{
+		return lethal;
+	}
+
+	if ( isdefined( tactical ) && self botGrenadeIsSafe( pos, tactical ) )
+	{
+		return tactical;
+	}
+
+	if ( isdefined( lethal ) && self botGrenadeIsSafe( pos, lethal ) )
+	{
+		return lethal;
+	}
+
+	if ( isdefined( smokeNade ) )
+	{
+		return smokeNade;
+	}
+
+	return undefined;
+}
+
+/*
+	Computes a useful aim point for a grenade landing position.
+*/
+botGetGrenadeAimPosition( pos, nade )
+{
+	dist = distancesquared( self.origin, pos );
+	arc = dist / 3000;
+
+	if ( nade == "throwingknife_mp" )
+	{
+		arc = dist / 16000;
+	}
+
+	return pos + ( 0, 0, self getplayerviewheight() + arc );
+}
+
+/*
+	Basic launch-lane validation. It intentionally does not peek at the target's
+	current hidden position; callers pass only the bot's remembered position.
+*/
+botGrenadePathClear( pos, nade, ignoreEnt )
+{
+	myEye = self geteye();
+	aimpos = self botGetGrenadeAimPosition( pos, nade );
+	traceIgnore = self;
+
+	if ( isdefined( ignoreEnt ) )
+	{
+		traceIgnore = ignoreEnt;
+	}
+
+	if ( !bullettracepassed( myEye, aimpos, false, traceIgnore ) )
+	{
+		return false;
+	}
+
+	if ( nade != "throwingknife_mp" && !bullettracepassed( pos + ( 0, 0, 5 ), pos + ( 0, 0, 96 ), false, undefined ) )
+	{
+		return false;
+	}
+
+	return true;
+}
+
+/*
+	Close frags are cooked longer; distant throws leave more fuse for flight time.
+*/
+botGetGrenadeCookTime( nade, pos )
+{
+	if ( nade != "frag_grenade_mp" || !isdefined( pos ) )
+	{
+		return 0.05;
+	}
+
+	dist = distance( self.origin, pos );
+	time = 2.45 - ( dist - 256 ) / 700;
+
+	if ( time < 1.15 )
+	{
+		time = 1.15;
+	}
+	else if ( time > 2.5 )
+	{
+		time = 2.5;
+	}
+
+	return time;
 }
 
 /*
@@ -1317,6 +1715,9 @@ load_waypoints()
 	level.waypointusage = [];
 	level.waypointusage[ "allies" ] = [];
 	level.waypointusage[ "axis" ] = [];
+	level.waypointdanger = [];
+	level.waypointdanger[ "allies" ] = [];
+	level.waypointdanger[ "axis" ] = [];
 	
 	if ( !isdefined( level.waypoints ) )
 	{
@@ -2547,13 +2948,126 @@ getNearestWaypoint( pos )
 }
 
 /*
+	Squared distance from a point to a world-space line segment.
+*/
+BotDistanceToSegmentSquared( point, start, finish )
+{
+	segment = finish - start;
+	segmentLengthSq = lengthsquared( segment );
+
+	if ( segmentLengthSq <= 1 )
+	{
+		return distancesquared( point, start );
+	}
+
+	t = vectordot( point - start, segment ) / segmentLengthSq;
+
+	if ( t < 0 )
+	{
+		t = 0;
+	}
+	else if ( t > 1 )
+	{
+		t = 1;
+	}
+
+	nearest = start + segment * t;
+	return distancesquared( point, nearest );
+}
+
+/*
+	Marks a real-space danger corridor, not a fixed number of waypoint hops. This
+	behaves consistently on graphs whose adjacent nodes range from a few units to
+	several hundred units apart. FFA memories are private; team modes share them.
+*/
+MarkWaypointDanger( team, pos, duration, sourcePos )
+{
+	if ( !isdefined( level.waypoints ) || !level.waypoints.size )
+	{
+		return;
+	}
+
+	if ( !isdefined( sourcePos ) )
+	{
+		sourcePos = pos;
+	}
+
+	if ( level.teambased && ( !isdefined( team ) || !isdefined( level.waypointdanger ) || !isdefined( level.waypointdanger[ team ] ) ) )
+	{
+		return;
+	}
+
+	if ( !level.teambased && !isdefined( self.pers[ "bots" ][ "waypointdanger" ] ) )
+	{
+		self.pers[ "bots" ][ "waypointdanger" ] = [];
+	}
+
+	radius = 320;
+	radiusSq = radius * radius;
+	expires = gettime() + duration;
+
+	for ( i = 0; i < level.waypoints.size; i++ )
+	{
+		wp = level.waypoints[ i ];
+		distSq = BotDistanceToSegmentSquared( wp.origin, pos, sourcePos );
+
+		if ( distSq > radiusSq )
+		{
+			continue;
+		}
+
+		weight = 0.25 + ( 1.0 - sqrt( distSq ) / radius ) * 0.75;
+		key = i + "";
+		entry = undefined;
+
+		if ( level.teambased )
+		{
+			entry = level.waypointdanger[ team ][ key ];
+		}
+		else
+		{
+			entry = self.pers[ "bots" ][ "waypointdanger" ][ key ];
+		}
+
+		if ( !isdefined( entry ) )
+		{
+			entry = spawnstruct();
+			entry.expires = expires;
+			entry.weight = weight;
+		}
+		else
+		{
+			if ( entry.expires < expires )
+			{
+				entry.expires = expires;
+			}
+
+			if ( entry.weight < weight )
+			{
+				entry.weight = weight;
+			}
+		}
+
+		if ( level.teambased )
+		{
+			level.waypointdanger[ team ][ key ] = entry;
+		}
+		else
+		{
+			self.pers[ "bots" ][ "waypointdanger" ][ key ] = entry;
+		}
+	}
+}
+
+/*
 	Modified Pezbot astar search.
 	This makes use of sets for quick look up and a heap for a priority queue instead of simple lists which require to linearly search for elements everytime.
 	It is also modified to make paths with bots already on more expensive and will try a less congested path first. Thus spliting up the bots onto more paths instead of just one (the smallest).
 */
-AStarSearch( start, goal, team, greedy_path )
+AStarSearch( start, goal, team, greedy_path, route_seed )
 {
 	open = NewHeap( ::ReverseHeapAStar ); // heap
+	searchTime = gettime();
 	openset = []; // set for quick lookup
 	closed = []; // set for quick lookup
 	
@@ -2600,7 +3114,7 @@ AStarSearch( start, goal, team, greedy_path )
 	
 	node = spawnstruct();
 	node.g = 0; // path dist so far
-	node.h = distancesquared( level.waypoints[ startWp ].origin, level.waypoints[ goalWp ].origin ); // herustic, distance to goal for path finding
+	node.h = distance( level.waypoints[ startWp ].origin, level.waypoints[ goalWp ].origin ); // admissible linear-distance heuristic
 	node.f = node.h + node.g; // combine path dist and heru, use reverse heap to sort the priority queue by this attru
 	node.index = startWp;
 	node.parent = undefined; // we are start, so we have no parent
@@ -2628,7 +3142,7 @@ AStarSearch( start, goal, team, greedy_path )
 			{
 				bestNodeStr = bestNode.index + "";
 				
-				if ( isdefined( team ) && isdefined( level.waypointusage ) )
+				if ( level.teambased && isdefined( team ) && isdefined( level.waypointusage ) )
 				{
 					if ( !isdefined( level.waypointusage[ team ][ bestNodeStr ] ) )
 					{
@@ -2654,31 +3168,73 @@ AStarSearch( start, goal, team, greedy_path )
 			childStr = child + "";
 			childWp = level.waypoints[ child ];
 			
-			penalty = 1;
+			penalty = 1.0;
 			
-			if ( !greedy_path && isdefined( team ) && isdefined( level.waypointusage ) )
+			if ( level.teambased && !greedy_path && !self.bot.air_escape_active && isdefined( team ) && isdefined( level.waypointusage ) )
 			{
-				temppen = 1;
-				
 				if ( isdefined( level.waypointusage[ team ][ childStr ] ) )
 				{
-					temppen = level.waypointusage[ team ][ childStr ]; // consider how many bots are taking this path
-				}
-				
-				if ( temppen > 1 )
-				{
-					penalty = temppen;
+					// Penalize the second bot already, rather than waiting until a
+					// corridor has multiple bots committed to it.
+					penalty += level.waypointusage[ team ][ childStr ] * 0.45;
 				}
 			}
 			
-			// have certain types of nodes more expensive
-			if ( childWp.type == "climb" || childWp.type == "prone" )
+			dangerEntry = undefined;
+
+			if ( !greedy_path && !self.bot.air_escape_active )
 			{
-				penalty += 4;
+				if ( level.teambased && isdefined( team ) && isdefined( level.waypointdanger ) && isdefined( level.waypointdanger[ team ] ) )
+				{
+					dangerEntry = level.waypointdanger[ team ][ childStr ];
+				}
+				else if ( !level.teambased && isdefined( self.pers[ "bots" ][ "waypointdanger" ] ) )
+				{
+					dangerEntry = self.pers[ "bots" ][ "waypointdanger" ][ childStr ];
+				}
+			}
+
+			if ( isdefined( dangerEntry ) )
+			{
+				dangerLeft = dangerEntry.expires - searchTime;
+
+				if ( dangerLeft > 0 )
+				{
+					dangerPenalty = ( dangerLeft / 30000.0 ) * dangerEntry.weight * 1.8;
+
+					// Some bots deliberately challenge a dangerous lane. The rest
+					// prefer a flank until the shared danger memory expires.
+					if ( isdefined( route_seed ) && route_seed % 5 == 0 )
+					{
+						dangerPenalty *= 0.25;
+					}
+
+					penalty += dangerPenalty;
+				}
+			}
+
+			if ( !greedy_path && !self.bot.air_escape_active && isdefined( route_seed ) )
+			{
+				// A stable per-life preference makes equal routes differ between
+				// bots without causing route oscillation during a single push.
+				cellX = int( childWp.origin[ 0 ] / 256 );
+				cellY = int( childWp.origin[ 1 ] / 256 );
+				routeRoll = int( abs( cellX * 37 + cellY * 23 + route_seed * 17 ) ) % 31;
+				penalty += routeRoll / 100.0;
+			}
+
+			// have certain types of nodes more expensive
+			if ( childWp.type == "climb" )
+			{
+				penalty += 1.5;
+			}
+			else if ( childWp.type == "prone" )
+			{
+				penalty += 0.75;
 			}
 			
 			// calc the total path we have took
-			newg = bestNode.g + distancesquared( wp.origin, childWp.origin ) * penalty; // bots on same team's path are more expensive
+			newg = bestNode.g + distance( wp.origin, childWp.origin ) * penalty; // route personality, danger and congestion all influence cost
 			
 			// check if this child is in open or close with a g value less than newg
 			inopen = isdefined( openset[ childStr ] );
@@ -2712,7 +3268,7 @@ AStarSearch( start, goal, team, greedy_path )
 			
 			node.parent = bestNode;
 			node.g = newg;
-			node.h = distancesquared( childWp.origin, level.waypoints[ goalWp ].origin );
+			node.h = distance( childWp.origin, level.waypoints[ goalWp ].origin );
 			node.f = node.g + node.h;
 			node.index = child;
 			

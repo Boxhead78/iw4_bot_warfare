@@ -90,6 +90,50 @@ onDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoin
 }
 
 /*
+	Receives the bot's hitmarker feedback. A confirmed hit does not create a new
+	target, but it tightens and briefly extends an already active blind-fire burst.
+*/
+onHitTarget( victim, damage )
+{
+	if ( damage <= 0 || !isdefined( victim ) || !isdefined( self.bot.target ) || !isdefined( self.bot.target.entity ) )
+	{
+		return;
+	}
+
+	obj = self.bot.target;
+	now = gettime();
+
+	if ( obj.entity != victim || !obj.no_trace_time )
+	{
+		return;
+	}
+
+	wasSuppressing = isdefined( obj.suppress_fire_until ) && obj.suppress_fire_until > now;
+	wasFinishingBurst = isdefined( self.bot.after_target ) && self.bot.after_target == victim;
+
+	if ( !wasSuppressing && !wasFinishingBurst )
+	{
+		return;
+	}
+
+	// A hitmarker confirms the current lane. Follow the victim only through
+	// further real hits; losing those hits lets the burst expire normally.
+	obj.last_seen_pos = victim.origin;
+	obj.last_seen_velocity = victim getvelocity();
+	obj.dist = distancesquared( self.origin, victim.origin );
+	obj.suppress_decided = true;
+	obj.suppress_confirmed_until = now + 700;
+	obj.suppress_fire_until = now + 650;
+	obj.suppress_aim_offset = ( 0, 0, 0 );
+	obj.suppress_next_jitter = now + 150;
+
+	if ( isdefined( self.bot.after_target ) && self.bot.after_target == victim )
+	{
+		self.bot.after_target_pos = victim.origin;
+	}
+}
+
+/*
 	We clear all of the script variables and other stuff for the bots.
 */
 resetBotVars()
@@ -104,6 +148,39 @@ resetBotVars()
 	self.bot.after_target_pos = undefined;
 	
 	self.bot.script_aimpos = undefined;
+	self.bot.aim_angle_velocity = ( 0, 0, 0 );
+	self.bot.remote_platform = undefined;
+	self.bot.remote_platform_origin = undefined;
+	self.bot.remote_platform_time = 0;
+	self.bot.remote_platform_velocity = ( 0, 0, 0 );
+	self.bot.grenade_aim_pos = undefined;
+	self.bot.grenade_aim_nade = undefined;
+	self.bot.grenade_cooldown = 0;
+	self.bot.throwingknife_cooldown = 0;
+	self.bot.air_escape_active = false;
+	self.bot.air_cover_wp = -1;
+	self.bot.air_cover_failed_wp = -1;
+	self.bot.air_cover_failed_until = 0;
+	self.bot.air_escape_retry_time = 0;
+	self.bot.air_attack_active = false;
+	self.bot.air_attack_target = undefined;
+	self.bot.air_attack_cooldown = 0;
+	self.bot.aa_class_check_time = 0;
+	self.bot.vehicle_attack_active = false;
+	self.bot.vehicle_attack_target = undefined;
+	self.bot.vehicle_attack_cooldown = 0;
+	self.bot.intent_name = "none";
+	self.bot.intent_priority = 0;
+	self.bot.intent_until = 0;
+	self.bot.intent_hard_until = 0;
+	self.bot.intent_reason = "";
+	if ( !isdefined( self.pers[ "bots" ][ "waypointdanger" ] ) )
+	{
+		self.pers[ "bots" ][ "waypointdanger" ] = [];
+	}
+	self.bot.peek_side = 0;
+	self.bot.peek_switch_time = 0;
+	self.bot.peek_force_switch = false;
 	
 	self.bot.script_goal = undefined;
 	self.bot.script_goal_dist = 0.0;
@@ -115,7 +192,14 @@ resetBotVars()
 	self.bot.moveto = self.origin;
 	self.bot.stop_move = false;
 	self.bot.greedy_path = false;
+	if ( !isdefined( self.pers[ "bots" ][ "route_epoch" ] ) )
+	{
+		self.pers[ "bots" ][ "route_epoch" ] = 0;
+	}
+
+	self.bot.route_seed = randomint( 100 ) + ( self getentitynumber() * 31 ) + ( self.pers[ "bots" ][ "route_epoch" ] * 53 );
 	self.bot.climbing = false;
+	self.bot.prone_route = false;
 	self.bot.wantsprint = false;
 	self.bot.last_next_wp = -1;
 	self.bot.last_second_next_wp = -1;
@@ -123,6 +207,7 @@ resetBotVars()
 	self.bot.isfrozen = false;
 	self.bot.sprintendtime = -1;
 	self.bot.isreloading = false;
+	self.bot.reload_emergency_swap = false;
 	self.bot.issprinting = false;
 	self.bot.isfragging = false;
 	self.bot.issmoking = false;
@@ -253,12 +338,15 @@ onWeaponChange()
 reload_watch_loop()
 {
 	self.bot.isreloading = true;
-	
+	self.bot.wantsprint = false;
+	self.bot.moveto = self.origin;
+	self notify( "new_goal_internal" );
+
 	while ( true )
 	{
-		ret = self waittill_any_timeout( 7.5, "reload" );
-		
-		if ( ret == "timeout" )
+		ret = self waittill_any_timeout( 7.5, "reload", "weapon_change", "weapon_fired" );
+
+		if ( ret == "timeout" || ret == "weapon_change" || ret == "weapon_fired" )
 		{
 			break;
 		}
@@ -270,13 +358,15 @@ reload_watch_loop()
 			break;
 		}
 		
-		if ( self getweaponammoclip( weap ) >= weaponclipsize( weap ) )
+		if ( self getweaponammoclip( weap ) >= weaponclipsize( weap ) || !self getweaponammostock( weap ) )
 		{
 			break;
 		}
 	}
-	
+
 	self.bot.isreloading = false;
+	self.bot.moveto = self.origin;
+	self notify( "new_goal_internal" );
 }
 
 /*
@@ -822,7 +912,7 @@ doBotMovement_loop( data )
 	else if ( data.wasmantling )
 	{
 		data.wasmantling = false;
-		self stand();
+		self stance_loop();
 	}
 	
 	startPos = self.origin + ( 0, 0, 50 );
@@ -834,7 +924,7 @@ doBotMovement_loop( data )
 		// check if need to jump
 		bt = bullettrace( startPosForward, startPosForward - ( 0, 0, 40 ), false, self );
 		
-		if ( bt[ "fraction" ] < 1 && bt[ "normal" ][ 2 ] > 0.9 && data.i > 1.5 && !self isonladder() )
+		if ( bt[ "fraction" ] < 1 && bt[ "normal" ][ 2 ] > 0.9 && data.i > 1.5 && !self isonladder() && !self.bot.prone_route )
 		{
 			data.i = 0;
 			self thread jump();
@@ -852,7 +942,7 @@ doBotMovement_loop( data )
 	else
 	{
 		// check if need to crouch
-		if ( bullettracepassed( startPos - ( 0, 0, 25 ), startPosForward - ( 0, 0, 25 ), false, self ) && !self.bot.climbing )
+		if ( bullettracepassed( startPos - ( 0, 0, 25 ), startPosForward - ( 0, 0, 25 ), false, self ) && !self.bot.climbing && !self.bot.prone_route )
 		{
 			self crouch();
 		}
@@ -996,6 +1086,24 @@ stance_loop()
 	if ( self.bot.next_wp != -1 )
 	{
 		toStance = level.waypoints[ self.bot.next_wp ].type;
+
+		if ( toStance == "prone" && self.bot.second_next_wp != -1 && level.waypoints[ self.bot.second_next_wp ].type == "prone" )
+		{
+			self.bot.prone_route = true;
+		}
+		else if ( toStance != "prone" )
+		{
+			self.bot.prone_route = false;
+		}
+	}
+	else
+	{
+		self.bot.prone_route = false;
+	}
+
+	if ( self.bot.prone_route )
+	{
+		toStance = "prone";
 	}
 	
 	if ( !isdefined( toStance ) )
@@ -1003,7 +1111,7 @@ stance_loop()
 		toStance = "crouch";
 	}
 	
-	if ( toStance == "stand" && randomint( 100 ) <= self.pers[ "bots" ][ "behavior" ][ "crouch" ] )
+	if ( toStance == "stand" && !self.bot.air_escape_active && randomint( 100 ) <= self.pers[ "bots" ][ "behavior" ][ "crouch" ] )
 	{
 		toStance = "crouch";
 	}
@@ -1023,7 +1131,7 @@ stance_loop()
 	{
 		toStance = "crouch";
 	}
-	
+
 	if ( toStance == "stand" )
 	{
 		self stand();
@@ -1038,6 +1146,11 @@ stance_loop()
 	}
 	
 	chance = self.pers[ "bots" ][ "behavior" ][ "sprint" ];
+
+	if ( self.bot.air_escape_active )
+	{
+		chance = 100;
+	}
 	
 	if ( gettime() - self.lastspawntime < 5000 )
 	{
@@ -1059,12 +1172,12 @@ stance_loop()
 		return;
 	}
 	
-	if ( isdefined( self.bot.target ) && self canFire( self getcurrentweapon() ) && self isInRange( self.bot.target.dist, self getcurrentweapon() ) )
+	if ( !self.bot.air_escape_active && isdefined( self.bot.target ) && self canFire( self getcurrentweapon() ) && self isInRange( self.bot.target.dist, self getcurrentweapon() ) )
 	{
 		return;
 	}
 	
-	if ( self.bot.sprintendtime != -1 && gettime() - self.bot.sprintendtime < 2000 )
+	if ( !self.bot.air_escape_active && self.bot.sprintendtime != -1 && gettime() - self.bot.sprintendtime < 2000 )
 	{
 		return;
 	}
@@ -1143,14 +1256,22 @@ reload_thread()
 	self endon( "death" );
 	self endon( "weapon_fired" );
 	
-	wait 2.5;
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	reloadDelay = 2.55 - skill * 0.17;
+
+	if ( reloadDelay < 1.25 )
+	{
+		reloadDelay = 1.25;
+	}
+
+	wait reloadDelay;
 	
 	if ( self.bot.isfrozen || level.gameended || !gameflag( "prematch_done" ) )
 	{
 		return;
 	}
 	
-	if ( isdefined( self.bot.target ) || self.bot.isreloading || self.bot.isfraggingafter || self.bot.issmokingafter || self.bot.isfrozen )
+	if ( self.bot.isreloading || self.bot.isfraggingafter || self.bot.issmokingafter || self.bot.isfrozen )
 	{
 		return;
 	}
@@ -1169,8 +1290,17 @@ reload_thread()
 	
 	maxsize = weaponclipsize( cur );
 	cursize = self getweaponammoclip( cur );
-	
-	if ( cursize / maxsize < 0.5 )
+
+	// Do not start a voluntary reload in a live gunfight while usable rounds
+	// remain. An empty weapon still has to reload immediately.
+	if ( cursize > 0 && isdefined( self.bot.target ) && self.bot.target.trace_time > 0 && self.bot.target.no_trace_time < 350 )
+	{
+		return;
+	}
+
+	reloadRatio = 0.42 + skill * 0.03;
+
+	if ( cursize / maxsize < reloadRatio )
 	{
 		self thread reload();
 	}
@@ -1227,6 +1357,20 @@ createTargetObj( ent, theTime )
 	obj.bone = undefined;
 	obj.aim_offset = undefined;
 	obj.aim_offset_base = undefined;
+	obj.human_aim_current = ( 0, 0, 0 );
+	obj.human_aim_target = ( 0, 0, 0 );
+	obj.human_aim_next_time = 0;
+	obj.knife_decided = false;
+	obj.knife_aim_error = ( 0, 0, 0 );
+	obj.last_seen_velocity = ( 0, 0, 0 );
+	obj.suppress_decided = false;
+	obj.suppress_fire_until = 0;
+	obj.suppress_confirmed_until = 0;
+	obj.suppress_next_jitter = 0;
+	obj.suppress_aim_offset = ( 0, 0, 0 );
+	obj.search_pos = undefined;
+	obj.search_phase = -1;
+	obj.search_seed = randomint( 100 );
 	
 	return obj;
 }
@@ -1268,10 +1412,385 @@ updateAimOffset( obj, theTime )
 }
 
 /*
+	Adds small, smoothly changing angular corrections to combat aim. The bot still
+	uses its configured accuracy values; this prevents a perfectly fixed crosshair
+	when those values have already settled to zero.
+*/
+humanizeTargetAim( obj, aimpos, eyePos, adsAmount )
+{
+	if ( !isdefined( obj.human_aim_current ) )
+	{
+		obj.human_aim_current = ( 0, 0, 0 );
+		obj.human_aim_target = ( 0, 0, 0 );
+		obj.human_aim_next_time = 0;
+	}
+
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+
+	if ( skill < 1 )
+	{
+		skill = 1;
+	}
+	else if ( skill > 7 )
+	{
+		skill = 7;
+	}
+
+	now = gettime();
+
+	if ( obj.human_aim_next_time <= now )
+	{
+		amount = 0.65 - skill * 0.065;
+
+		if ( adsAmount > 0 )
+		{
+			amount *= 1 - adsAmount * 0.35;
+		}
+
+		obj.human_aim_target = ( randomfloatrange( 0 - amount, amount ),
+					randomfloatrange( 0 - amount, amount ), 0 );
+		obj.human_aim_next_time = now + randomintrange( 110, 230 );
+	}
+
+	correction = 0.28 + skill * 0.045;
+	obj.human_aim_current += ( obj.human_aim_target - obj.human_aim_current ) * correction;
+
+	range = distance( eyePos, aimpos );
+
+	if ( range <= 0 )
+	{
+		return aimpos;
+	}
+
+	aimAngles = vectortoangles( aimpos - eyePos );
+	aimAngles = ( aimAngles[ 0 ] + obj.human_aim_current[ 0 ],
+			aimAngles[ 1 ] + obj.human_aim_current[ 1 ], 0 );
+
+	return eyePos + anglestoforward( aimAngles ) * range;
+}
+
+/*
+	Large flicks take longer than tiny tracking corrections, even on profiles with
+	a very low configured aim_time. This caps angular speed instead of weakening
+	the bot's final accuracy.
+*/
+getHumanAimTime( aimpos, eyePos, currentAngles, configuredTime )
+{
+	desiredAngles = vectortoangles( aimpos - eyePos );
+	pitchDelta = abs( angleclamp180( desiredAngles[ 0 ] - currentAngles[ 0 ] ) );
+	yawDelta = abs( angleclamp180( desiredAngles[ 1 ] - currentAngles[ 1 ] ) );
+	angularDelta = pitchDelta;
+
+	if ( yawDelta > angularDelta )
+	{
+		angularDelta = yawDelta;
+	}
+
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	turnRate = 420 + skill * 75;
+	humanTime = angularDelta / turnRate;
+
+	if ( angularDelta > 20 )
+	{
+		humanTime += 0.025;
+	}
+
+	if ( humanTime > configuredTime )
+	{
+		return humanTime;
+	}
+
+	return configuredTime;
+}
+
+/*
+	Leads the remembered position and slightly favors the center of a known enemy
+	group. Only target objects already seen by this bot are considered.
+*/
+botGetSmartGrenadeTarget( obj, nade )
+{
+	basePos = obj.last_seen_pos;
+	velocity = obj.last_seen_velocity;
+
+	if ( !isdefined( velocity ) )
+	{
+		velocity = ( 0, 0, 0 );
+	}
+
+	if ( lengthsquared( velocity ) > 320 * 320 )
+	{
+		velocity = vectornormalize( velocity ) * 320;
+	}
+
+	range = distance( self.origin, basePos );
+	leadTime = 0.12 + range / 1400;
+	lostLead = obj.no_trace_time / 1000;
+
+	if ( lostLead > 0.75 )
+	{
+		lostLead = 0.75;
+	}
+
+	leadTime += lostLead;
+
+	if ( nade == "frag_grenade_mp" )
+	{
+		leadTime *= 0.7;
+	}
+	else if ( leadTime > 1.15 )
+	{
+		leadTime = 1.15;
+	}
+
+	total = basePos + velocity * leadTime;
+	count = 1;
+	keys = getarraykeys( self.bot.targets );
+
+	for ( i = 0; i < keys.size; i++ )
+	{
+		other = self.bot.targets[ keys[ i ] ];
+
+		if ( !isdefined( other ) || !isdefined( other.entity ) || other.entity == obj.entity || !isplayer( other.entity ) || !isalive( other.entity ) )
+		{
+			continue;
+		}
+
+		if ( other.no_trace_time > 1500 || distancesquared( other.last_seen_pos, basePos ) > 300 * 300 )
+		{
+			continue;
+		}
+
+		otherVelocity = other.last_seen_velocity;
+
+		if ( !isdefined( otherVelocity ) )
+		{
+			otherVelocity = ( 0, 0, 0 );
+		}
+
+		if ( lengthsquared( otherVelocity ) > 320 * 320 )
+		{
+			otherVelocity = vectornormalize( otherVelocity ) * 320;
+		}
+
+		total += other.last_seen_pos + otherVelocity * leadTime;
+		count++;
+	}
+
+	result = total / count;
+
+	// Keep imperfect velocity estimates from producing impossible cross-map throws.
+	if ( distancesquared( result, basePos ) > 360 * 360 )
+	{
+		result = basePos + vectornormalize( result - basePos ) * 360;
+	}
+
+	return result;
+}
+
+/*
+	Pre-aims an intelligent throw before pressing the offhand button. This matters
+	most for tacticals and Semtex, which should not need a long artificial cook.
+*/
+throwSmartGrenade( nade, pos, cookTime )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	self endon( "spawned_player" );
+
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	maxAimTime = 700 - skill * 50;
+	startTime = gettime();
+	aimpos = self botGetGrenadeAimPosition( pos, nade );
+
+	while ( gettime() - startTime < maxAimTime && getConeDot( aimpos, self geteye(), self getplayerangles() ) < 0.995 )
+	{
+		wait 0.05;
+	}
+
+	if ( !self botGrenadeIsSafe( pos, nade ) || !self botGrenadePathClear( pos, nade ) )
+	{
+		self.bot.grenade_aim_pos = undefined;
+		self.bot.grenade_aim_nade = undefined;
+		return;
+	}
+
+	if ( isSecondaryGrenade( nade ) )
+	{
+		self thread smoke( cookTime );
+	}
+	else
+	{
+		self thread frag( cookTime );
+	}
+}
+
+/*
+	Predicts a moving player's position for the throwing knife. The projectile
+	lead remains accurate for strong profiles while lower profiles retain a small
+	human error chosen once per attempt rather than jittering every frame.
+*/
+botGetThrowingKnifeTarget( obj, target )
+{
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	velocity = target getvelocity();
+
+	if ( lengthsquared( velocity ) > 400 * 400 )
+	{
+		velocity = vectornormalize( velocity ) * 400;
+	}
+
+	range = distance( self.origin, target.origin );
+	flightTime = range / 1500;
+	leadAccuracy = 0.72 + skill * 0.04;
+
+	return target.origin + velocity * flightTime * leadAccuracy + obj.knife_aim_error;
+}
+
+/*
+	Continuously refreshes knife lead while the bot raises its hand, then releases
+	only with a clear lane and a settled crosshair.
+*/
+throwSmartKnife( obj, target )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	self endon( "spawned_player" );
+
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	maxAimTime = 650 - skill * 35;
+	startTime = gettime();
+	aligned = false;
+
+	for ( ;; )
+	{
+		if ( !isdefined( target ) || !isreallyalive( target ) || !isdefined( self.bot.target ) || self.bot.target.entity != target || self.bot.target.no_trace_time )
+		{
+			break;
+		}
+
+		pos = self botGetThrowingKnifeTarget( obj, target );
+		aimpos = self botGetGrenadeAimPosition( pos, "throwingknife_mp" );
+
+		if ( !self botGrenadePathClear( pos, "throwingknife_mp", target ) )
+		{
+			break;
+		}
+
+		self.bot.grenade_aim_pos = pos;
+		self.bot.grenade_aim_nade = "throwingknife_mp";
+
+		if ( gettime() - startTime >= 100 && getConeDot( aimpos, self geteye(), self getplayerangles() ) > 0.998 )
+		{
+			aligned = true;
+			break;
+		}
+
+		if ( gettime() - startTime >= maxAimTime )
+		{
+			aligned = ( getConeDot( aimpos, self geteye(), self getplayerangles() ) > 0.995 );
+			break;
+		}
+
+		wait 0.05;
+	}
+
+	if ( aligned && isreallyalive( target ) && isdefined( self.bot.target ) && self.bot.target.entity == target )
+	{
+		pos = self botGetThrowingKnifeTarget( obj, target );
+
+		if ( self botGrenadePathClear( pos, "throwingknife_mp", target ) )
+		{
+			self.bot.grenade_aim_pos = pos;
+			self.bot.grenade_aim_nade = "throwingknife_mp";
+			self thread frag( 0.05 );
+			return;
+		}
+	}
+
+	self.bot.grenade_aim_pos = undefined;
+	self.bot.grenade_aim_nade = undefined;
+}
+
+/*
+	Starts a dedicated throwing-knife attempt against a visible player.
+*/
+tryThrowingKnife( obj, target, usingRemote )
+{
+	if ( usingRemote || self.bot.air_escape_active || obj.knife_decided || gettime() < self.bot.throwingknife_cooldown || self.bot.isfraggingafter || self.bot.issmokingafter || !getdvarint( "bots_play_nade" ) )
+	{
+		return false;
+	}
+
+	if ( !self hasweapon( "throwingknife_mp" ) || !self getammocount( "throwingknife_mp" ) )
+	{
+		return false;
+	}
+
+	reactionTime = self.pers[ "bots" ][ "skill" ][ "reaction_time" ];
+
+	if ( obj.trace_time < reactionTime + 100 )
+	{
+		return false;
+	}
+
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	range = distance( self.origin, target.origin );
+	maxRange = 800 + skill * 115;
+
+	if ( range < 220 || range > maxRange )
+	{
+		return false;
+	}
+
+	obj.knife_decided = true;
+	chance = 28 + skill * 9;
+
+	if ( target isPlanting() || target isDefusing() || lengthsquared( target getvelocity() ) < 40 * 40 )
+	{
+		chance += 12;
+	}
+
+	if ( chance > 95 )
+	{
+		chance = 95;
+	}
+
+	if ( target getcurrentweapon() == "riotshield_mp" && getConeDot( self.origin, target.origin, target getplayerangles() ) > 0.5 )
+	{
+		return false;
+	}
+
+	if ( randomint( 100 ) >= chance )
+	{
+		return false;
+	}
+
+	error = ( 7 - skill ) * 1.5;
+	obj.knife_aim_error = ( randomfloatrange( 0 - error, error ),
+				randomfloatrange( 0 - error, error ),
+				randomfloatrange( ( 0 - error ) * 0.4, error * 0.4 ) );
+	pos = self botGetThrowingKnifeTarget( obj, target );
+
+	if ( !self botGrenadePathClear( pos, "throwingknife_mp", target ) )
+	{
+		return false;
+	}
+
+	self.bot.throwingknife_cooldown = gettime() + 6000;
+	self.bot.grenade_aim_pos = pos;
+	self.bot.grenade_aim_nade = "throwingknife_mp";
+	self notify( "kill_goal" );
+	self thread throwSmartKnife( obj, target );
+
+	return true;
+}
+
+/*
 	Updates the target object to be traced Has LOS
 */
 targetObjUpdateTraced( obj, daDist, ent, theTime, isScriptObj, usingRemote )
 {
+	regainedSight = obj.no_trace_time > 0;
 	distClose = self.pers[ "bots" ][ "skill" ][ "dist_start" ];
 	distClose *= self.bot.cur_weap_dist_multi;
 	distClose *= distClose;
@@ -1299,6 +1818,26 @@ targetObjUpdateTraced( obj, daDist, ent, theTime, isScriptObj, usingRemote )
 	obj.dist = daDist;
 	obj.last_seen_pos = ent.origin;
 	obj.trace_time_time = theTime;
+	obj.suppress_decided = false;
+	obj.suppress_fire_until = 0;
+	obj.suppress_confirmed_until = 0;
+	obj.suppress_next_jitter = 0;
+	obj.suppress_aim_offset = ( 0, 0, 0 );
+	obj.search_pos = undefined;
+	obj.search_phase = -1;
+	self BotReleaseAction( "search", "target_visible" );
+
+	if ( regainedSight && isplayer( ent ) )
+	{
+		// Stop a last-known-position walk immediately when the same target becomes
+		// visible again; target identity alone did not previously emit new_enemy.
+		self notify( "new_enemy" );
+	}
+
+	if ( isplayer( ent ) )
+	{
+		obj.last_seen_velocity = ent getvelocity();
+	}
 	
 	self updateAimOffset( obj, theTime );
 }
@@ -1311,6 +1850,11 @@ targetObjUpdateNoTrace( obj )
 	obj.no_trace_time += 50;
 	obj.trace_time = 0;
 	obj.didlook = false;
+
+	if ( obj.no_trace_time == 50 )
+	{
+		obj.knife_decided = false;
+	}
 }
 
 /*
@@ -1539,11 +2083,6 @@ target_loop()
 		}
 	}
 	
-	if ( hasTarget && isdefined( bestTargets[ self.bot.target.entity getentitynumber() + "" ] ) )
-	{
-		return;
-	}
-	
 	closest = 2147483647;
 	toBeTarget = undefined;
 	
@@ -1551,7 +2090,38 @@ target_loop()
 	
 	for ( i = bestKeys.size - 1; i >= 0; i-- )
 	{
-		theDist = bestTargets[ bestKeys[ i ] ].dist;
+		candidate = bestTargets[ bestKeys[ i ] ];
+		theDist = candidate.dist;
+
+		if ( isdefined( candidate.entity ) && isplayer( candidate.entity ) )
+		{
+			player = candidate.entity;
+
+			// Objective actions are short, round-deciding windows. Focus them first.
+			if ( player isPlanting() || player isDefusing() )
+			{
+				theDist *= 0.05;
+			}
+			else if ( player isBombCarrier() || player isFlagCarrier() )
+			{
+				theDist *= 0.35;
+			}
+			else if ( isdefined( player.isvip ) && player.isvip )
+			{
+				theDist *= 0.2;
+			}
+
+			if ( isdefined( player.bots_firing ) && player.bots_firing )
+			{
+				theDist *= 0.75;
+			}
+		}
+
+		// Mild hysteresis prevents rapid target flickering without hiding a planter.
+		if ( hasTarget && candidate.entity == self.bot.target.entity )
+		{
+			theDist *= 0.85;
+		}
 		
 		if ( theDist > closest )
 		{
@@ -1559,7 +2129,7 @@ target_loop()
 		}
 		
 		closest = theDist;
-		toBeTarget = bestTargets[ bestKeys[ i ] ];
+		toBeTarget = candidate;
 	}
 	
 	beforeTargetID = -1;
@@ -1578,6 +2148,7 @@ target_loop()
 	if ( beforeTargetID != newTargetID )
 	{
 		self.bot.target = toBeTarget;
+		self.bot.aim_angle_velocity = ( 0, 0, 0 );
 		self notify( "new_enemy" );
 	}
 }
@@ -1668,6 +2239,11 @@ watchToLook()
 		self.bot.target.didlook = true;
 		
 		if ( self.bot.isfrozen )
+		{
+			continue;
+		}
+
+		if ( self.bot.prone_route )
 		{
 			continue;
 		}
@@ -1767,6 +2343,273 @@ clear_bot_after_target()
 }
 
 /*
+	Returns whether the current weapon is suitable for a short blind-fire burst.
+*/
+canSuppressWithWeapon( curweap )
+{
+	if ( curweap == "none" || curweap == "riotshield_mp" || curweap == "onemanarmy_mp" || curweap == "throwingknife_mp" )
+	{
+		return false;
+	}
+
+	weapClass = weaponclass( curweap );
+
+	if ( weapClass == "grenade" || weapClass == "spread" || weapClass == "sniper" || getweaponclass( curweap ) == "weapon_projectile" )
+	{
+		return false;
+	}
+
+	return !self.bot.is_cur_akimbo;
+}
+
+/*
+	Chooses one likely exit around the last-known position. Candidate spacing and
+	distance are measured in world units, so search breadth is independent of how
+	densely a map author placed waypoints.
+*/
+botGetSearchPosition( obj )
+{
+	if ( !isdefined( obj ) || !isdefined( obj.last_seen_pos ) )
+	{
+		return self.origin;
+	}
+
+	if ( !getdvarint( "bots_play_search" ) )
+	{
+		return obj.last_seen_pos;
+	}
+
+	phase = int( obj.no_trace_time / 1400 );
+
+	if ( phase > 2 )
+	{
+		phase = 2;
+	}
+
+	if ( isdefined( obj.search_pos ) && obj.search_phase == phase )
+	{
+		return obj.search_pos;
+	}
+
+	basePos = obj.last_seen_pos;
+	velocity = obj.last_seen_velocity;
+
+	if ( lengthsquared( velocity ) > 320 * 320 )
+	{
+		velocity = vectornormalize( velocity ) * 320;
+	}
+
+	if ( lengthsquared( velocity ) > 35 * 35 )
+	{
+		direction = vectornormalize( velocity );
+		basePos += velocity * 0.35;
+	}
+	else
+	{
+		direction = vectornormalize( obj.last_seen_pos - self.origin );
+	}
+
+	directionAngles = vectortoangles( direction );
+	directionYaw = directionAngles[ 1 ];
+	side = 1;
+
+	if ( ( obj.search_seed + self.bot.route_seed ) % 2 )
+	{
+		side = -1;
+	}
+
+	if ( phase == 1 )
+	{
+		directionYaw += 70 * side;
+	}
+	else if ( phase == 2 )
+	{
+		directionYaw -= 70 * side;
+	}
+
+	factor = self BotGetDecisionFactor();
+	minDist = 96;
+	maxDist = 384 + factor * 224;
+	desiredDist = 176 + phase * 112;
+	bestPos = undefined;
+	bestScore = 2147483647;
+
+	for ( i = 0; i < level.waypoints.size; i++ )
+	{
+		wp = level.waypoints[ i ];
+		dist = distance( basePos, wp.origin );
+
+		if ( dist < minDist || dist > maxDist || wp.type == "climb" || !isdefined( wp.children ) || !wp.children.size )
+		{
+			continue;
+		}
+
+		candidateAngles = vectortoangles( wp.origin - basePos );
+		yawError = abs( angleclamp180( candidateAngles[ 1 ] - directionYaw ) );
+		score = yawError * 5 + abs( dist - desiredDist );
+
+		if ( bullettracepassed( basePos + ( 0, 0, 42 ), wp.origin + ( 0, 0, 42 ), false, undefined ) )
+		{
+			score -= 60;
+		}
+
+		cellX = int( wp.origin[ 0 ] / 192 );
+		cellY = int( wp.origin[ 1 ] / 192 );
+		score += int( abs( cellX * 19 + cellY * 29 + obj.search_seed ) ) % 19;
+
+		if ( score < bestScore )
+		{
+			bestScore = score;
+			bestPos = wp.origin;
+		}
+	}
+
+	if ( !isdefined( bestPos ) )
+	{
+		bestPos = basePos;
+	}
+
+	obj.search_phase = phase;
+	obj.search_pos = bestPos;
+	return bestPos;
+}
+
+/*
+	Occasionally fires at an extrapolated last-known position through smoke or
+	penetrable cover. Accuracy starts as a spray and tightens only after a real hit.
+*/
+trySuppressiveFire( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingRemote )
+{
+	if ( !getdvarint( "bots_play_suppressive_fire" ) || !getdvarint( "bots_play_fire" ) || usingRemote || !isplayer( obj.entity ) )
+	{
+		return false;
+	}
+
+	if ( !self canSuppressWithWeapon( curweap ) || !self canFire( curweap ) || obj.no_trace_time > 1750 )
+	{
+		return false;
+	}
+
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	leadTime = 0.10 + skill * 0.02;
+	lastVelocity = obj.last_seen_velocity;
+
+	if ( lengthsquared( lastVelocity ) > 300 * 300 )
+	{
+		lastVelocity = vectornormalize( lastVelocity ) * 300;
+	}
+
+	predictedPos = obj.last_seen_pos + lastVelocity * leadTime;
+	aimBase = predictedPos + ( 0, 0, self getplayerviewheight() );
+	dist = distancesquared( self.origin, predictedPos );
+
+	if ( !self isInRange( dist, curweap ) )
+	{
+		return false;
+	}
+
+	smokeBlocked = !SmokeTrace( eyePos, aimBase, level.smokeradius );
+	worldBlocked = !bullettracepassed( eyePos, aimBase, false, obj.entity );
+
+	if ( !smokeBlocked && !worldBlocked )
+	{
+		return false;
+	}
+
+	now = gettime();
+
+	if ( !obj.suppress_decided )
+	{
+		// Only make the initial decision shortly after losing sight. This prevents
+		// stale memory from turning into knowledge of a player behind a wall.
+		if ( obj.no_trace_time > 650 )
+		{
+			return false;
+		}
+
+		obj.suppress_decided = true;
+		chance = 5 + skill * 4;
+
+		if ( self.bot.is_cur_full_auto )
+		{
+			chance += 8;
+		}
+
+		if ( smokeBlocked )
+		{
+			chance += 8;
+		}
+
+		if ( chance > 65 )
+		{
+			chance = 65;
+		}
+
+		if ( randomint( 100 ) >= chance )
+		{
+			obj.suppress_fire_until = 0;
+			return false;
+		}
+
+		obj.suppress_fire_until = now + randomintrange( 300 + skill * 60, 550 + skill * 110 );
+		obj.suppress_next_jitter = 0;
+	}
+
+	if ( obj.suppress_fire_until <= now )
+	{
+		return false;
+	}
+
+	confirmed = obj.suppress_confirmed_until > now;
+
+	if ( obj.suppress_next_jitter <= now )
+	{
+		spread = 38 - skill * 4;
+
+		if ( confirmed )
+		{
+			spread = 10 - skill;
+		}
+
+		if ( spread < 3 )
+		{
+			spread = 3;
+		}
+
+		obj.suppress_aim_offset = ( randomfloatrange( 0 - spread, spread ),
+					randomfloatrange( 0 - spread, spread ),
+					randomfloatrange( ( 0 - spread ) * 0.5, spread * 0.5 ) );
+		obj.suppress_next_jitter = now + 140;
+	}
+
+	aimpos = aimBase + obj.suppress_aim_offset;
+	suppressAimSpeed = aimspeed;
+
+	if ( confirmed && suppressAimSpeed > 0.08 )
+	{
+		suppressAimSpeed = 0.08;
+	}
+
+	self thread bot_lookat( aimpos, suppressAimSpeed, ( 0, 0, 0 ), true );
+	conedot = getConeDot( aimpos, eyePos, angles );
+	canADS = self canAds( dist, curweap );
+
+	if ( canADS )
+	{
+		self thread pressADS();
+	}
+
+	readyToFire = !canADS || adsAmount >= 0.65 || skill < 5 || self inLastStand() || self getstance() == "prone";
+
+	if ( readyToFire && conedot > 0.93 )
+	{
+		self botFire( curweap );
+	}
+
+	return true;
+}
+
+/*
 	This is the bot's main aimming thread. The bot will aim at its targets or a node its going towards. Bots will aim, fire, ads, grenade.
 */
 aim_loop()
@@ -1803,6 +2646,14 @@ aim_loop()
 			self botFire( curweap );
 		}
 		
+		return;
+	}
+
+	if ( isdefined( self.bot.grenade_aim_pos ) && !usingRemote )
+	{
+		aimpos = self botGetGrenadeAimPosition( self.bot.grenade_aim_pos, self.bot.grenade_aim_nade );
+		grenadeAimTime = self getHumanAimTime( aimpos, eyePos, angles, aimspeed );
+		self thread bot_lookat( aimpos, grenadeAimTime, ( 0, 0, 0 ), true );
 		return;
 	}
 	
@@ -1864,34 +2715,36 @@ aim_loop()
 			
 			if ( no_trace_time && ( !isdefined( self.bot.after_target ) || self.bot.after_target != target ) )
 			{
+				if ( isplay && self trySuppressiveFire( self.bot.target, curweap, eyePos, angles, adsAmount, aimspeed, usingRemote ) )
+				{
+					return;
+				}
+
 				if ( no_trace_time > no_trace_ads_time && !usingRemote )
 				{
 					if ( isplay )
 					{
 						// better room to nade? cook time function with dist?
-						if ( !self.bot.isfraggingafter && !self.bot.issmokingafter && getdvarint( "bots_play_nade" ) )
+						if ( !self.bot.air_escape_active && !self.bot.isfraggingafter && !self.bot.issmokingafter && gettime() >= self.bot.grenade_cooldown && getdvarint( "bots_play_nade" ) )
 						{
-							nade = self getValidGrenade();
+							nade = self getBestGrenadeForPosition( last_pos, false );
 							
-							if ( isdefined( nade ) && rand <= self.pers[ "bots" ][ "behavior" ][ "nade" ] && bullettracepassed( eyePos, eyePos + ( 0, 0, 75 ), false, self ) && bullettracepassed( last_pos, last_pos + ( 0, 0, 100 ), false, target ) && dist > level.bots_mingrenadedistance && dist < level.bots_maxgrenadedistance )
+							if ( isdefined( nade ) )
 							{
-								time = 0.5;
-								
-								if ( nade == "frag_grenade_mp" )
+								grenadePos = self botGetSmartGrenadeTarget( self.bot.target, nade );
+								grenadeDist = distancesquared( self.origin, grenadePos );
+
+								if ( rand <= self.pers[ "bots" ][ "behavior" ][ "nade" ] && grenadeDist > level.bots_mingrenadedistance && grenadeDist < level.bots_maxgrenadedistance && self botGrenadeIsSafe( grenadePos, nade ) && self botGrenadePathClear( grenadePos, nade ) )
 								{
-									time = 2;
+									time = self botGetGrenadeCookTime( nade, grenadePos );
+									self.bot.grenade_aim_pos = grenadePos;
+									self.bot.grenade_aim_nade = nade;
+									self.bot.grenade_cooldown = gettime() + 8000;
+
+									self thread throwSmartGrenade( nade, grenadePos, time );
+
+									self notify( "kill_goal" );
 								}
-								
-								if ( isSecondaryGrenade( nade ) )
-								{
-									self thread smoke( time );
-								}
-								else
-								{
-									self thread frag( time );
-								}
-								
-								self notify( "kill_goal" );
 							}
 						}
 					}
@@ -1923,25 +2776,37 @@ aim_loop()
 			{
 				if ( isplay )
 				{
+					if ( self tryThrowingKnife( self.bot.target, target, usingRemote ) )
+					{
+						return;
+					}
+
 					aimpos = target gettagorigin( bone );
-					aimpos += offset;
-					aimpos += aimoffset;
-					aimpos += ( 0, 0, nadeAimOffset );
-					
-					conedot = getConeDot( aimpos, eyePos, angles );
+						aimpos += offset;
+						aimpos += aimoffset;
+						aimpos += ( 0, 0, nadeAimOffset );
+						humanAimSpeed = aimspeed;
+
+						if ( !nadeAimOffset )
+						{
+							aimpos = self humanizeTargetAim( self.bot.target, aimpos, eyePos, adsAmount );
+							humanAimSpeed = self getHumanAimTime( aimpos, eyePos, angles, aimspeed );
+						}
+
+						conedot = getConeDot( aimpos, eyePos, angles );
 					
 					if ( isdefined( self.bot.knifing_target ) && self.bot.knifing_target == target )
 					{
 						self thread bot_lookat( target gettagorigin( "j_spine4" ), 0.05 );
 					}
-					else if ( !nadeAimOffset && conedot > 0.999995 && lengthsquared( aimoffset ) < 0.05 )
-					{
-						self thread bot_lookat( aimpos, 0.05 );
-					}
-					else
-					{
-						self thread bot_lookat( aimpos, aimspeed, target getvelocity(), true );
-					}
+						else if ( !nadeAimOffset && conedot > 0.999995 && lengthsquared( aimoffset ) < 0.05 )
+						{
+							self thread bot_lookat( aimpos, 0.05, target getvelocity(), true );
+						}
+						else
+						{
+							self thread bot_lookat( aimpos, humanAimSpeed, target getvelocity(), true );
+						}
 				}
 				else
 				{
@@ -2349,11 +3214,195 @@ killWalkCauseNoWaypoints()
 }
 
 /*
+	Chooses a short, reachable reload move that gains distance or breaks line of
+	sight to the current threat. Better bots evaluate lateral and diagonal cover;
+	lower skills at least stop feeding forward into the enemy.
+*/
+botGetReloadEscapePosition( targetObj )
+{
+	if ( !isdefined( targetObj ) || !isdefined( targetObj.last_seen_pos ) )
+	{
+		return undefined;
+	}
+
+	myOrigin = self.origin;
+	threatPos = targetObj.last_seen_pos;
+	away = myOrigin - threatPos;
+	away = ( away[ 0 ], away[ 1 ], 0 );
+
+	if ( lengthsquared( away ) < 1 )
+	{
+		away = anglestoforward( self getplayerangles() ) * -1;
+	}
+	else
+	{
+		away = vectornormalize( away );
+	}
+
+	right = ( 0 - away[ 1 ], away[ 0 ], 0 );
+
+	if ( self.bot.route_seed % 2 )
+	{
+		right = right * -1;
+	}
+
+	directions = [];
+	directions[ directions.size ] = away;
+	directions[ directions.size ] = right;
+	directions[ directions.size ] = right * -1;
+	directions[ directions.size ] = vectornormalize( away + right );
+	directions[ directions.size ] = vectornormalize( away - right );
+
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	candidateCount = 1;
+
+	if ( skill >= 3 )
+	{
+		candidateCount = 3;
+	}
+
+	if ( skill >= 5 )
+	{
+		candidateCount = directions.size;
+	}
+
+	bestPos = undefined;
+	bestScore = -1000000;
+	currentThreatDist = distance( myOrigin, threatPos );
+	moveDistance = 168 + skill * 8;
+	ignoreEnt = undefined;
+
+	if ( isdefined( targetObj.entity ) )
+	{
+		ignoreEnt = targetObj.entity;
+	}
+
+	for ( i = 0; i < candidateCount; i++ )
+	{
+		dir = directions[ i ];
+		traceStart = myOrigin + ( 0, 0, 18 );
+		traceEnd = traceStart + dir * moveDistance;
+		reached = playerphysicstrace( traceStart, traceEnd, false, self );
+		midPoint = traceStart + ( reached - traceStart ) * 0.5;
+		midGround = physicstrace( midPoint + ( 0, 0, 48 ), midPoint - ( 0, 0, 96 ), false, self );
+		ground = physicstrace( reached + ( 0, 0, 48 ), reached - ( 0, 0, 96 ), false, self );
+		candidate = ( ground[ 0 ], ground[ 1 ], ground[ 2 ] );
+		travel = distance( myOrigin, candidate );
+
+		if ( travel < 40 || midGround[ 2 ] < myOrigin[ 2 ] - 72 || candidate[ 2 ] < myOrigin[ 2 ] - 72 || candidate[ 2 ] > myOrigin[ 2 ] + 72 )
+		{
+			continue;
+		}
+
+		candidateThreatDist = distance( candidate, threatPos );
+		score = travel + ( candidateThreatDist - currentThreatDist ) * 2;
+		score += vectordot( vectornormalize( candidate - myOrigin ), away ) * 80;
+
+		if ( candidateThreatDist + 8 < currentThreatDist )
+		{
+			score -= 260;
+		}
+
+		if ( !bullettracepassed( candidate + ( 0, 0, 42 ), threatPos + ( 0, 0, 42 ), false, ignoreEnt ) )
+		{
+			score += 220 + skill * 28;
+		}
+
+		if ( !isdefined( bestPos ) || score > bestScore )
+		{
+			bestScore = score;
+			bestPos = candidate;
+		}
+	}
+
+	return bestPos;
+}
+
+/*
+	Handles movement for the duration of a dangerous reload. The bot keeps facing
+	and tracking its opponent, so this produces backpedalling/side movement instead
+	of turning around or continuing the old route into the fight.
+*/
+botReloadEvasion()
+{
+	if ( !self.bot.isreloading || self.bot.prio_objective || self.bot.air_escape_active || self.bot.climbing || self.bot.prone_route || self isonladder() )
+	{
+		return false;
+	}
+
+	targetObj = self.bot.target;
+
+	if ( !isdefined( targetObj ) || !isdefined( targetObj.entity ) || !isplayer( targetObj.entity ) )
+	{
+		return false;
+	}
+
+	if ( !self BotTryClaimAction( "reload", 2500, 250, "reload_under_threat" ) )
+	{
+		return false;
+	}
+
+	// If the bot already broke hard line of sight, staying behind that cover is
+	// safer than stepping back out merely to gain a little more distance.
+	if ( targetObj.no_trace_time > 8000 || ( targetObj.no_trace_time > 0 && !bullettracepassed( self.origin + ( 0, 0, 42 ), targetObj.last_seen_pos + ( 0, 0, 42 ), false, targetObj.entity ) ) )
+	{
+		escapePos = undefined;
+	}
+	else
+	{
+		escapePos = self botGetReloadEscapePosition( targetObj );
+	}
+
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+
+	while ( self.bot.isreloading && !self.bot.prio_objective && !self.bot.air_escape_active )
+	{
+		if ( !isdefined( escapePos ) || distancesquared( self.origin, escapePos ) <= 36 * 36 )
+		{
+			self botSetMoveTo( self.origin );
+
+			if ( skill >= 4 && !self.bot.prone_route && !self isonladder() )
+			{
+				self crouch();
+			}
+		}
+		else
+		{
+			self botSetMoveTo( escapePos );
+		}
+
+		wait 0.05;
+	}
+
+	self botSetMoveTo( self.origin );
+	self BotReleaseAction( "reload", "reload_finished" );
+	return true;
+}
+
+/*
 	This is the main walking logic for the bot.
 */
 walk_loop()
 {
-	hasTarget = ( ( isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) && !self.bot.prio_objective ) || isdefined( self.bot.jav_loc ) );
+	if ( self botReloadEvasion() )
+	{
+		return;
+	}
+
+	hasTarget = ( ( isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) && !self.bot.prio_objective && !self.bot.air_escape_active ) || isdefined( self.bot.jav_loc ) );
+
+	if ( hasTarget && isdefined( self.bot.target ) && isplayer( self.bot.target.entity ) && self.bot.target.no_trace_time > 500 )
+	{
+		if ( !self BotTryClaimAction( "search", 2800, 500, "last_known_position" ) )
+		{
+			hasTarget = false;
+		}
+	}
+
+	if ( !hasTarget && self BotActionIs( "support" ) && !self HasScriptGoal() )
+	{
+		return;
+	}
 	
 	if ( hasTarget )
 	{
@@ -2364,6 +3413,17 @@ walk_loop()
 			return;
 		}
 		
+		if ( isplayer( self.bot.target.entity ) && self.bot.target.no_trace_time )
+		{
+			suppressing = isdefined( self.bot.target.suppress_fire_until ) && self.bot.target.suppress_fire_until > gettime();
+			finishingBurst = isdefined( self.bot.after_target ) && self.bot.after_target == self.bot.target.entity;
+
+			if ( suppressing || finishingBurst )
+			{
+				return;
+			}
+		}
+
 		if ( isplayer( self.bot.target.entity ) && self.bot.target.trace_time && self canFire( curweap ) && self isInRange( self.bot.target.dist, curweap ) )
 		{
 			if ( self inLastStand() || self getstance() == "prone" || ( self.bot.is_cur_sniper && self playerads() > 0 ) )
@@ -2437,7 +3497,15 @@ walk_loop()
 	{
 		if ( hasTarget )
 		{
-			goal = self.bot.target.last_seen_pos;
+			if ( isplayer( self.bot.target.entity ) && self.bot.target.no_trace_time > 500 )
+			{
+				goal = self botGetSearchPosition( self.bot.target );
+				dist = 72;
+			}
+			else
+			{
+				goal = self.bot.target.last_seen_pos;
+			}
 		}
 		
 		self notify( "new_goal_internal" );
@@ -2493,33 +3561,101 @@ walk()
 /*
 	The bot will strafe left or right from their enemy.
 */
+botStrafePositionOccupied( pos )
+{
+	if ( !level.teambased )
+	{
+		return false;
+	}
+
+	for ( i = 0; i < level.players.size; i++ )
+	{
+		player = level.players[ i ];
+
+		if ( !isdefined( player ) || player == self || !isalive( player ) || player.team != self.team )
+		{
+			continue;
+		}
+
+		if ( distancesquared( player.origin, pos ) < 96 * 96 )
+		{
+			return true;
+		}
+	}
+
+	return false;
+}
+
 strafe( target )
 {
 	self endon( "kill_goal" );
 	self thread killWalkOnEvents();
-	
+
 	angles = vectortoangles( vectornormalize( target.origin - self.origin ) );
 	anglesLeft = ( 0, angles[ 1 ] + 90, 0 );
 	anglesRight = ( 0, angles[ 1 ] - 90, 0 );
-	
+	factor = self BotGetDecisionFactor();
+	moveDistance = 180 + factor * 120;
+	peekDuration = 1.15 - factor * 0.30 + randomfloatrange( 0, 0.25 );
+
+	if ( isplayer( target ) && weaponclass( target getcurrentweapon() ) == "sniper" )
+	{
+		moveDistance = 128;
+		peekDuration = 0.55 + randomfloatrange( 0, 0.25 );
+	}
+
 	myOrg = self.origin + ( 0, 0, 16 );
-	left = myOrg + anglestoforward( anglesLeft ) * 500;
-	right = myOrg + anglestoforward( anglesRight ) * 500;
-	
+	left = myOrg + anglestoforward( anglesLeft ) * moveDistance;
+	right = myOrg + anglestoforward( anglesRight ) * moveDistance;
+
 	traceLeft = bullettrace( myOrg, left, false, self );
 	traceRight = bullettrace( myOrg, right, false, self );
-	
-	strafe = traceLeft[ "position" ];
-	
-	if ( traceRight[ "fraction" ] > traceLeft[ "fraction" ] )
+
+	if ( self.bot.peek_side == 0 )
+	{
+		self.bot.peek_side = 1;
+
+		if ( self.bot.route_seed % 2 )
+		{
+			self.bot.peek_side = -1;
+		}
+	}
+
+	if ( self.bot.peek_force_switch || gettime() >= self.bot.peek_switch_time )
+	{
+		self.bot.peek_side *= -1;
+		self.bot.peek_force_switch = false;
+		self.bot.peek_switch_time = gettime() + randomintrange( 1800, 3600 );
+	}
+
+	if ( self.bot.peek_side < 0 )
 	{
 		strafe = traceRight[ "position" ];
+		otherStrafe = traceLeft[ "position" ];
+		selectedFraction = traceRight[ "fraction" ];
+		otherFraction = traceLeft[ "fraction" ];
 	}
-	
+	else
+	{
+		strafe = traceLeft[ "position" ];
+		otherStrafe = traceRight[ "position" ];
+		selectedFraction = traceLeft[ "fraction" ];
+		otherFraction = traceRight[ "fraction" ];
+	}
+
+	if ( selectedFraction < 0.35 || self botStrafePositionOccupied( strafe ) )
+	{
+		if ( otherFraction > selectedFraction && !self botStrafePositionOccupied( otherStrafe ) )
+		{
+			strafe = otherStrafe;
+			self.bot.peek_side *= -1;
+		}
+	}
+
 	self.bot.last_next_wp = -1;
 	self.bot.last_second_next_wp = -1;
 	self botSetMoveTo( strafe );
-	wait 2;
+	wait peekDuration;
 	self notify( "kill_goal" );
 }
 
@@ -2565,7 +3701,7 @@ initAStar( goal )
 		team = self.team;
 	}
 	
-	self.bot.astar = AStarSearch( self.origin, goal, team, self.bot.greedy_path );
+	self.bot.astar = AStarSearch( self.origin, goal, team, self.bot.greedy_path, self.bot.route_seed );
 	
 	if ( isdefined( team ) )
 	{
@@ -2748,7 +3884,10 @@ movetowards( goal )
 				
 				self botSetMoveTo( randomDir );
 				wait stucks;
-				self stand();
+				if ( !self.bot.prone_route )
+				{
+					self stand();
+				}
 				
 				self.bot.last_next_wp = -1;
 				self.bot.last_second_next_wp = -1;
@@ -2758,11 +3897,14 @@ movetowards( goal )
 		}
 		else if ( timeslow > 0 && ( timeslow % 1000 ) == 0 )
 		{
-			self thread doMantle();
+			if ( !self.bot.prone_route )
+			{
+				self thread doMantle();
+			}
 		}
 		else if ( time == 2000 )
 		{
-			if ( distancesquared( self.origin, lastOri ) < 32 * 32 )
+			if ( distancesquared( self.origin, lastOri ) < 32 * 32 && !self.bot.prone_route )
 			{
 				self crouch();
 			}
@@ -2999,6 +4141,8 @@ frag( time )
 	
 	self BotBuiltinBotAction( "-frag" );
 	self.bot.isfragging = false;
+	self.bot.grenade_aim_pos = undefined;
+	self.bot.grenade_aim_nade = undefined;
 	
 	wait 1.25;
 	self.bot.isfraggingafter = false;
@@ -3030,6 +4174,8 @@ smoke( time )
 	
 	self BotBuiltinBotAction( "-smoke" );
 	self.bot.issmoking = false;
+	self.bot.grenade_aim_pos = undefined;
+	self.bot.grenade_aim_nade = undefined;
 	
 	wait 1.25;
 	self.bot.issmokingafter = false;
@@ -3154,7 +4300,7 @@ jump()
 	self notify( "bot_jump" );
 	self endon( "bot_jump" );
 	
-	if ( self isusingremote() )
+	if ( self isusingremote() || self.bot.prone_route )
 	{
 		return;
 	}
@@ -3259,6 +4405,51 @@ botGetThirdPersonOffset( angles )
 }
 
 /*
+	Measures a remote killstreak platform per bot. Keeping this state on the bot
+	avoids several aim threads overwriting a shared plane lastOrigin value.
+*/
+botGetRemotePlatformVelocity( platform )
+{
+	now = gettime();
+
+	if ( !isdefined( platform ) )
+	{
+		return ( 0, 0, 0 );
+	}
+
+	if ( !isdefined( self.bot.remote_platform ) || self.bot.remote_platform != platform || !isdefined( self.bot.remote_platform_origin ) )
+	{
+		self.bot.remote_platform = platform;
+		self.bot.remote_platform_origin = platform.origin;
+		self.bot.remote_platform_time = now;
+		self.bot.remote_platform_velocity = ( 0, 0, 0 );
+		return self.bot.remote_platform_velocity;
+	}
+
+	elapsed = now - self.bot.remote_platform_time;
+
+	if ( elapsed <= 0 )
+	{
+		return self.bot.remote_platform_velocity;
+	}
+
+	if ( elapsed > 500 )
+	{
+		self.bot.remote_platform_velocity = ( 0, 0, 0 );
+	}
+	else
+	{
+		measuredVelocity = ( platform.origin - self.bot.remote_platform_origin ) * ( 1000.0 / elapsed );
+		self.bot.remote_platform_velocity += ( measuredVelocity - self.bot.remote_platform_velocity ) * 0.4;
+	}
+
+	self.bot.remote_platform_origin = platform.origin;
+	self.bot.remote_platform_time = now;
+
+	return self.bot.remote_platform_velocity;
+}
+
+/*
 	Bots will look at the pos
 */
 bot_lookat( pos, time, vel, doAimPredict )
@@ -3309,23 +4500,110 @@ bot_lookat( pos, time, vel, doAimPredict )
 	
 	if ( doAimPredict )
 	{
-		myEye += ( self getvelocity() * 0.05 ) * ( steps - 1 ); // account for our velocity
-		
-		pos += ( vel * 0.05 ) * ( steps - 1 ); // add the velocity vector
+		aimHorizon = 0.05 * ( steps - 1 );
+		curweap = self getcurrentweapon();
+		isAc130Weapon = ( curweap == "ac130_105mm_mp" || curweap == "ac130_40mm_mp" || curweap == "ac130_25mm_mp" );
+
+		if ( isAc130Weapon && isdefined( level.ac130 ) && isdefined( level.ac130.planemodel ) )
+		{
+			platformVelocity = self botGetRemotePlatformVelocity( level.ac130.planemodel );
+			myEye += platformVelocity * aimHorizon;
+
+			projectileSpeed = 10000;
+
+			if ( curweap == "ac130_105mm_mp" )
+			{
+				projectileSpeed = 3000;
+			}
+			else if ( curweap == "ac130_40mm_mp" )
+			{
+				projectileSpeed = 5000;
+			}
+
+			if ( lengthsquared( vel ) > 400 * 400 )
+			{
+				vel = vectornormalize( vel ) * 400;
+			}
+
+			flightTime = distance( myEye, pos ) / projectileSpeed;
+
+			if ( flightTime > 2.5 )
+			{
+				flightTime = 2.5;
+			}
+
+			leadAccuracy = 0.6 + self.pers[ "bots" ][ "skill" ][ "base" ] * 0.055;
+			pos += vel * ( aimHorizon + flightTime * leadAccuracy );
+		}
+		else if ( curweap == "heli_remote_mp" && isdefined( level.chopper ) )
+		{
+			platformVelocity = self botGetRemotePlatformVelocity( level.chopper );
+			myEye += platformVelocity * aimHorizon;
+			pos += vel * aimHorizon;
+		}
+		else
+		{
+			myEye += ( self getvelocity() * 0.05 ) * ( steps - 1 ); // account for our velocity
+			pos += ( vel * 0.05 ) * ( steps - 1 ); // add the velocity vector
+		}
 	}
 	
 	angles = vectortoangles( ( pos - myEye ) - anglestoforward( myAngle ) );
 	
 	X = angleclamp180( angles[ 0 ] - myAngle[ 0 ] );
-	X = X / steps;
-	
 	Y = angleclamp180( angles[ 1 ] - myAngle[ 1 ] );
-	Y = Y / steps;
-	
-	for ( i = 0; i < steps; i++ )
+
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	response = 0.34 + skill * 0.055;
+	desiredX = X / steps;
+	desiredY = Y / steps;
+	previousVelocity = self.bot.aim_angle_velocity;
+	stepX = previousVelocity[ 0 ] + ( desiredX - previousVelocity[ 0 ] ) * response;
+	stepY = previousVelocity[ 1 ] + ( desiredY - previousVelocity[ 1 ] ) * response;
+	maxStep = ( 420 + skill * 75 ) * 0.05;
+
+	if ( abs( stepX ) > maxStep )
 	{
-		myAngle = ( angleclamp180( myAngle[ 0 ] + X ), angleclamp180( myAngle[ 1 ] + Y ), 0 );
-		self BotBuiltinBotAngles( myAngle );
-		wait 0.05;
+		stepX = maxStep;
+
+		if ( X < 0 )
+		{
+			stepX = 0 - stepX;
+		}
 	}
+
+	if ( abs( stepY ) > maxStep )
+	{
+		stepY = maxStep;
+
+		if ( Y < 0 )
+		{
+			stepY = 0 - stepY;
+		}
+	}
+
+	if ( stepX * X < 0 )
+	{
+		stepX = desiredX * response;
+	}
+
+	if ( abs( stepX ) > abs( X ) )
+	{
+		stepX = X;
+	}
+
+	if ( stepY * Y < 0 )
+	{
+		stepY = desiredY * response;
+	}
+
+	if ( abs( stepY ) > abs( Y ) )
+	{
+		stepY = Y;
+	}
+
+	self.bot.aim_angle_velocity = ( stepX, stepY, 0 );
+	myAngle = ( angleclamp180( myAngle[ 0 ] + stepX ), angleclamp180( myAngle[ 1 ] + stepY ), 0 );
+	self BotBuiltinBotAngles( myAngle );
+	wait 0.05;
 }

@@ -175,6 +175,11 @@ init()
 		setdvar( "bots_play_fire", true );
 	}
 	
+	if ( getdvar( "bots_play_suppressive_fire" ) == "" ) // bots occasionally spray through smoke and penetrable cover
+	{
+		setdvar( "bots_play_suppressive_fire", true );
+	}
+
 	if ( getdvar( "bots_play_nade" ) == "" ) // bots grenade
 	{
 		setdvar( "bots_play_nade", true );
@@ -194,7 +199,32 @@ init()
 	{
 		setdvar( "bots_play_camp", true );
 	}
-	
+
+	if ( getdvar( "bots_play_airstreak_avoidance" ) == "" ) // bots seek protected camp spots during enemy air streaks
+	{
+		setdvar( "bots_play_airstreak_avoidance", true );
+	}
+
+	if ( getdvar( "bots_play_airstreak_attackers" ) == "" ) // launcher bots assigned to fight each persistent enemy air streak
+	{
+		setdvar( "bots_play_airstreak_attackers", 1 );
+	}
+
+	if ( getdvar( "bots_play_adaptive_loadouts" ) == "" ) // one suitable bot may prepare an anti-air class for the next spawn
+	{
+		setdvar( "bots_play_adaptive_loadouts", true );
+	}
+
+	if ( getdvar( "bots_play_search" ) == "" ) // bots search likely exits from a last-known position
+	{
+		setdvar( "bots_play_search", true );
+	}
+
+	if ( getdvar( "bots_debug_decisions" ) == "" ) // print high-level AI decisions for balancing
+	{
+		setdvar( "bots_debug_decisions", false );
+	}
+
 	if ( getdvar( "bots_play_jumpdrop" ) == "" ) // bots jump and dropshot
 	{
 		setdvar( "bots_play_jumpdrop", true );
@@ -345,6 +375,14 @@ handleBots()
 */
 onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, timeOffset )
 {
+	if ( iDamage > 0 && isdefined( eAttacker ) && isplayer( eAttacker ) && eAttacker != self && eAttacker is_bot() )
+	{
+		if ( !level.teambased || !isdefined( self.team ) || !isdefined( eAttacker.team ) || self.team != eAttacker.team )
+		{
+			eAttacker maps\mp\bots\_bot_internal::onHitTarget( self, iDamage );
+		}
+	}
+
 	if ( self is_bot() )
 	{
 		self maps\mp\bots\_bot_internal::onDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, timeOffset );
