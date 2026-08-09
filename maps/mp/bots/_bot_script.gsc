@@ -7892,706 +7892,640 @@ bot_cap_get_flag( flag )
 }
 
 /*
-	Bots go plant the demo bomb
+    DEMOLITION BOT LOGIC – objective-fokussiert
+    - Angreifer: aggressiv auf Sites, nahe Site IMMER planten, Gegner ignorieren
+    - Verteidiger: Bombe IMMER priorisiert defusen, auch wenn keine Gegner da sind
+    - Beide Seiten: roamen/campen etwas, selten Spawnpush
+*/
+
+/*
+    Bots go plant the demo bomb
+    - bricht ab, wenn an der Site schon eine Bombe liegt
 */
 bot_dem_go_plant( plant )
 {
-	self endon( "death" );
-	self endon( "disconnect" );
-	level endon( "game_ended" );
-	self endon( "goal" );
-	self endon( "bad_path" );
-	self endon( "new_goal" );
-	
-	for ( ;; )
-	{
-		wait 0.5;
-		
-		if ( ( plant.label == "_b" && level.bombbplanted ) || ( plant.label == "_a" && level.bombaplanted ) )
-		{
-			break;
-		}
-		
-		if ( self istouching( plant.trigger ) )
-		{
-			break;
-		}
-	}
-	
-	if ( ( plant.label == "_b" && level.bombbplanted ) || ( plant.label == "_a" && level.bombaplanted ) )
-	{
-		self notify( "bad_path" );
-	}
-	else
-	{
-		self notify( "goal" );
-	}
+    self endon( "death" );
+    self endon( "disconnect" );
+    level endon( "game_ended" );
+    self endon( "goal" );
+    self endon( "bad_path" );
+    self endon( "new_goal" );
+
+    for ( ;; )
+    {
+        wait 0.5;
+
+        // Site bereits planted? -> abbrechen
+        if ( ( plant.label == "_a" && level.bombaplanted )
+            || ( plant.label == "_b" && level.bombbplanted )
+            || ( plant.label == "_c" && isdefined( level.bombcplanted ) && level.bombcplanted ) )
+        {
+            break;
+        }
+
+        // am Trigger angekommen
+        if ( self istouching( plant.trigger ) )
+        {
+            break;
+        }
+    }
+
+    if ( ( plant.label == "_a" && level.bombaplanted )
+        || ( plant.label == "_b" && level.bombbplanted )
+        || ( plant.label == "_c" && isdefined( level.bombcplanted ) && level.bombcplanted ) )
+    {
+        self notify( "bad_path" );
+    }
+    else
+    {
+        self notify( "goal" );
+    }
 }
 
 /*
-	Bots spawn kill dom attackers
-*/
-bot_dem_attack_spawnkill()
-{
-	self endon( "death" );
-	self endon( "disconnect" );
-	level endon( "game_ended" );
-	self endon( "goal" );
-	self endon( "bad_path" );
-	self endon( "new_goal" );
-	
-	l1 = level.bombaplanted;
-	l2 = level.bombbplanted;
-	
-	for ( ;; )
-	{
-		wait 0.5;
-		
-		if ( l1 != level.bombaplanted || l2 != level.bombbplanted )
-		{
-			break;
-		}
-	}
-	
-	self notify( "bad_path" );
-}
-
-/*
-	Bots play demo attackers
-*/
-bot_dem_attackers_loop()
-{
-	myTeam = self.pers[ "team" ];
-	otherTeam = getotherteam( myTeam );
-	
-	bombs = []; // sites with bombs
-	sites = []; // sites to bomb at
-	bombed = 0; // exploded sites
-	
-	for ( i = 0; i < level.bombzones.size; i++ )
-	{
-		bomb = level.bombzones[ i ];
-		
-		if ( isdefined( bomb.bombexploded ) && bomb.bombexploded )
-		{
-			bombed++;
-			continue;
-		}
-		
-		if ( bomb.label == "_a" )
-		{
-			if ( level.bombaplanted )
-			{
-				bombs[ bombs.size ] = bomb;
-			}
-			else
-			{
-				sites[ sites.size ] = bomb;
-			}
-			
-			continue;
-		}
-		
-		if ( bomb.label == "_b" )
-		{
-			if ( level.bombbplanted )
-			{
-				bombs[ bombs.size ] = bomb;
-			}
-			else
-			{
-				sites[ sites.size ] = bomb;
-			}
-			
-			continue;
-		}
-	}
-	
-	timeleft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
-	
-	shouldLet = ( game[ "teamScores" ][ myTeam ] > game[ "teamScores" ][ otherTeam ] && timeleft < 90 && bombed == 1 );
-	
-	// spawnkill conditions
-	// if we have bombed one site or 1 bomb is planted with lots of time left, spawn kill
-	// if we want the other team to win for overtime and they do not need to defuse, spawn kill
-	if ( ( ( bombed + bombs.size == 1 && timeleft >= 90 ) || ( shouldLet && !bombs.size ) ) && randomint( 100 ) < 95 )
-	{
-		if ( self HasScriptGoal() )
-		{
-			return;
-		}
-		
-		spawnPoints = maps\mp\gametypes\_spawnlogic::getspawnpointarray( "mp_dd_spawn_defender_start" );
-		
-		if ( !spawnPoints.size )
-		{
-			return;
-		}
-		
-		spawnpoint = maps\mp\gametypes\_spawnlogic::getspawnpoint_random( spawnPoints );
-		
-		if ( distancesquared( spawnpoint.origin, self.origin ) <= 2048 * 2048 )
-		{
-			return;
-		}
-		
-		self SetScriptGoal( spawnpoint.origin, 1024 );
-		
-		self thread bot_dem_attack_spawnkill();
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		return;
-	}
-	
-	// let defuse conditions
-	// if enemy is going to lose and lots of time left, let them defuse to play longer
-	// or if want to go into overtime near end of the extended game
-	if ( ( ( bombs.size + bombed == 2 && timeleft >= 90 ) || ( shouldLet && bombs.size ) ) && randomint( 100 ) < 95 )
-	{
-		spawnPoints = maps\mp\gametypes\_spawnlogic::getspawnpointarray( "mp_dd_spawn_attacker_start" );
-		
-		if ( !spawnPoints.size )
-		{
-			return;
-		}
-		
-		spawnpoint = maps\mp\gametypes\_spawnlogic::getspawnpoint_random( spawnPoints );
-		
-		if ( distancesquared( spawnpoint.origin, self.origin ) <= 1024 * 1024 )
-		{
-			return;
-		}
-		
-		self.bot_lock_goal = true;
-		self SetScriptGoal( spawnpoint.origin, 512 );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		self.bot_lock_goal = false;
-		return;
-	}
-	
-	// defend bomb conditions
-	// if time is running out and we have a bomb planted
-	if ( bombs.size && timeleft < 240 && ( !sites.size || randomint( 100 ) < 95 ) )
-	{
-		site = self bot_array_nearest_curorigin( bombs );
-		origin = ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
-		
-		if ( site isInUse() ) // somebody is defusing
-		{
-			self BotNotifyBotEvent( "dem", "start", "defuser", site );
-			
-			self.bot_lock_goal = true;
-			self SetScriptGoal( origin, 64 );
-			
-			self thread bot_defend_site( site );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			
-			self.bot_lock_goal = false;
-			
-			self BotNotifyBotEvent( "dem", "stop", "defuser", site );
-			return;
-		}
-		
-		// else hang around the site
-		if ( distancesquared( origin, self.origin ) <= 1024 * 1024 )
-		{
-			return;
-		}
-		
-		self.bot_lock_goal = true;
-		self SetScriptGoal( origin, 256 );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		self.bot_lock_goal = false;
-		return;
-	}
-	
-	// else go plant
-	if ( !sites.size )
-	{
-		return;
-	}
-	
-	plant = self bot_array_nearest_curorigin( sites );
-	
-	if ( !isdefined( plant ) )
-	{
-		return;
-	}
-	
-	if ( !isdefined( plant.bots ) )
-	{
-		plant.bots = 0;
-	}
-	
-	origin = ( plant.curorigin[ 0 ] + 50, plant.curorigin[ 1 ] + 50, plant.curorigin[ 2 ] + 5 );
-	
-	// hang around the site if lots of time left
-	if ( plant.bots > 1 && timeleft >= 60 )
-	{
-		if ( self HasScriptGoal() )
-		{
-			return;
-		}
-		
-		if ( distancesquared( origin, self.origin ) <= 1024 * 1024 )
-		{
-			return;
-		}
-		
-		self SetScriptGoal( origin, 256 );
-		self thread bot_dem_go_plant( plant );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		return;
-	}
-	
-	self BotNotifyBotEvent( "dem", "go", "plant", plant );
-	
-	self.bot_lock_goal = true;
-	
-	self SetScriptGoal( origin, 1 );
-	self thread bot_inc_bots( plant );
-	self thread bot_dem_go_plant( plant );
-	
-	event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-	
-	if ( event != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
-	
-	if ( event != "goal" || ( plant.label == "_b" && level.bombbplanted ) || ( plant.label == "_a" && level.bombaplanted ) || plant isInUse() || !self istouching( plant.trigger ) || self inLastStand() || self hasThreat() )
-	{
-		self.bot_lock_goal = false;
-		return;
-	}
-	
-	self BotNotifyBotEvent( "dem", "start", "plant", plant );
-	
-	self BotRandomStance();
-	self SetScriptGoal( self.origin, 64 );
-	self bot_wait_stop_move();
-	
-	waitTime = ( plant.usetime / 1000 ) + 2.5;
-	self thread BotPressUse( waitTime );
-	wait waitTime;
-	
-	self ClearScriptGoal();
-	
-	self.bot_lock_goal = false;
-	
-	self BotNotifyBotEvent( "dem", "stop", "plant", plant );
-}
-
-/*
-	Bots play demo attackers
-*/
-bot_dem_attackers()
-{
-	self endon( "death" );
-	self endon( "disconnect" );
-	level endon( "game_ended" );
-	
-	if ( level.gametype != "dd" )
-	{
-		return;
-	}
-	
-	if ( self.team != game[ "attackers" ] )
-	{
-		return;
-	}
-	
-	for ( ;; )
-	{
-		wait( randomintrange( 3, 5 ) );
-		
-		if ( self isusingremote() || self.bot_lock_goal )
-		{
-			continue;
-		}
-		
-		if ( !isdefined( level.bombzones ) || !level.bombzones.size )
-		{
-			continue;
-		}
-		
-		self bot_dem_attackers_loop();
-	}
-}
-
-/*
-	Bots play demo defenders
-*/
-bot_dem_defenders_loop()
-{
-	myTeam = self.pers[ "team" ];
-	otherTeam = getotherteam( myTeam );
-	
-	bombs = []; // sites with bombs
-	sites = []; // sites to bomb at
-	bombed = 0; // exploded sites
-	
-	for ( i = 0; i < level.bombzones.size; i++ )
-	{
-		bomb = level.bombzones[ i ];
-		
-		if ( isdefined( bomb.bombexploded ) && bomb.bombexploded )
-		{
-			bombed++;
-			continue;
-		}
-		
-		if ( bomb.label == "_a" )
-		{
-			if ( level.bombaplanted )
-			{
-				bombs[ bombs.size ] = bomb;
-			}
-			else
-			{
-				sites[ sites.size ] = bomb;
-			}
-			
-			continue;
-		}
-		
-		if ( bomb.label == "_b" )
-		{
-			if ( level.bombbplanted )
-			{
-				bombs[ bombs.size ] = bomb;
-			}
-			else
-			{
-				sites[ sites.size ] = bomb;
-			}
-			
-			continue;
-		}
-	}
-	
-	timeleft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
-	
-	shouldLet = ( timeleft < 239 && ( ( bombed == 0 && bombs.size != 2 ) || ( game[ "teamScores" ][ myTeam ] > game[ "teamScores" ][ otherTeam ] && bombed == 1 ) ) && randomint( 100 ) < 98 );
-	
-	// spawnkill conditions
-	// if nothing to defuse with a lot of time left, spawn kill
-	// or letting a bomb site to explode but a bomb is planted, so spawnkill
-	if ( ( !bombs.size && timeleft >= 239 && randomint( 100 ) < 95 ) || ( shouldLet && bombs.size == 1 ) )
-	{
-		if ( self HasScriptGoal() )
-		{
-			return;
-		}
-		
-		spawnPoints = maps\mp\gametypes\_spawnlogic::getspawnpointarray( "mp_dd_spawn_attacker_start" );
-		
-		if ( !spawnPoints.size )
-		{
-			return;
-		}
-		
-		spawnpoint = maps\mp\gametypes\_spawnlogic::getspawnpoint_random( spawnPoints );
-		
-		if ( distancesquared( spawnpoint.origin, self.origin ) <= 2048 * 2048 )
-		{
-			return;
-		}
-		
-		self SetScriptGoal( spawnpoint.origin, 1024 );
-		
-		self thread bot_dem_defend_spawnkill();
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		return;
-	}
-	
-	// let blow up conditions
-	// let enemy blow up at least one to extend play time
-	// or if want to go into overtime after extended game
-	if ( shouldLet )
-	{
-		spawnPoints = maps\mp\gametypes\_spawnlogic::getspawnpointarray( "mp_dd_spawn_defender_start" );
-		
-		if ( !spawnPoints.size )
-		{
-			return;
-		}
-		
-		spawnpoint = maps\mp\gametypes\_spawnlogic::getspawnpoint_random( spawnPoints );
-		
-		if ( distancesquared( spawnpoint.origin, self.origin ) <= 1024 * 1024 )
-		{
-			return;
-		}
-		
-		self.bot_lock_goal = true;
-		self SetScriptGoal( spawnpoint.origin, 512 );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		self.bot_lock_goal = false;
-		return;
-	}
-	
-	// defend conditions
-	// if no bombs planted with little time left
-	if ( !bombs.size && timeleft < 239 && randomint( 100 ) < 95 && sites.size )
-	{
-		site = self bot_array_nearest_curorigin( sites );
-		origin = ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
-		
-		if ( site isInUse() ) // somebody is planting
-		{
-			self BotNotifyBotEvent( "dem", "start", "planter", site );
-			
-			self.bot_lock_goal = true;
-			self SetScriptGoal( origin, 64 );
-			
-			self thread bot_defend_site( site );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			
-			self.bot_lock_goal = false;
-			
-			self BotNotifyBotEvent( "dem", "stop", "planter", site );
-			return;
-		}
-		
-		// else hang around the site
-		
-		if ( distancesquared( origin, self.origin ) <= 1024 * 1024 )
-		{
-			return;
-		}
-		
-		self.bot_lock_goal = true;
-		self SetScriptGoal( origin, 256 );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		self.bot_lock_goal = false;
-		return;
-	}
-	
-	// else go defuse
-	
-	if ( !bombs.size )
-	{
-		return;
-	}
-	
-	defuse = self bot_array_nearest_curorigin( bombs );
-	
-	if ( !isdefined( defuse ) )
-	{
-		return;
-	}
-	
-	if ( !isdefined( defuse.bots ) )
-	{
-		defuse.bots = 0;
-	}
-	
-	origin = ( defuse.curorigin[ 0 ] + 50, defuse.curorigin[ 1 ] + 50, defuse.curorigin[ 2 ] + 5 );
-	
-	// hang around the site if not in danger of losing
-	if ( defuse.bots > 1 && bombed + bombs.size != 2 )
-	{
-		if ( self HasScriptGoal() )
-		{
-			return;
-		}
-		
-		if ( distancesquared( origin, self.origin ) <= 1024 * 1024 )
-		{
-			return;
-		}
-		
-		self SetScriptGoal( origin, 256 );
-		
-		self thread bot_dem_go_defuse( defuse );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		return;
-	}
-	
-	self BotNotifyBotEvent( "dem", "go", "defuse", defuse );
-	
-	self.bot_lock_goal = true;
-	
-	self SetScriptGoal( origin, 1 );
-	self thread bot_inc_bots( defuse );
-	self thread bot_dem_go_defuse( defuse );
-	
-	event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-	
-	if ( event != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
-	
-	if ( event != "goal" || ( defuse.label == "_b" && !level.bombbplanted ) || ( defuse.label == "_a" && !level.bombaplanted ) || defuse isInUse() || !self istouching( defuse.trigger ) || self inLastStand() || self hasThreat() )
-	{
-		self.bot_lock_goal = false;
-		return;
-	}
-	
-	self BotNotifyBotEvent( "dem", "start", "defuse", defuse );
-	
-	self BotRandomStance();
-	self SetScriptGoal( self.origin, 64 );
-	self bot_wait_stop_move();
-	
-	waitTime = ( defuse.usetime / 1000 ) + 2.5;
-	self thread BotPressUse( waitTime );
-	wait waitTime;
-	
-	self ClearScriptGoal();
-	
-	self.bot_lock_goal = false;
-	
-	self BotNotifyBotEvent( "dem", "stop", "defuse", defuse );
-}
-
-/*
-	Bots play demo defenders
-*/
-bot_dem_defenders()
-{
-	self endon( "death" );
-	self endon( "disconnect" );
-	level endon( "game_ended" );
-	
-	if ( level.gametype != "dd" )
-	{
-		return;
-	}
-	
-	if ( self.team == game[ "attackers" ] )
-	{
-		return;
-	}
-	
-	for ( ;; )
-	{
-		wait( randomintrange( 3, 5 ) );
-		
-		if ( self isusingremote() || self.bot_lock_goal )
-		{
-			continue;
-		}
-		
-		if ( !isdefined( level.bombzones ) || !level.bombzones.size )
-		{
-			continue;
-		}
-		
-		self bot_dem_defenders_loop();
-	}
-}
-
-/*
-	Bots go defuse
+    Bots go defuse the demo bomb
 */
 bot_dem_go_defuse( defuse )
 {
-	self endon( "death" );
-	self endon( "disconnect" );
-	level endon( "game_ended" );
-	self endon( "goal" );
-	self endon( "bad_path" );
-	self endon( "new_goal" );
-	
-	for ( ;; )
-	{
-		wait 0.5;
-		
-		if ( self istouching( defuse.trigger ) )
-		{
-			break;
-		}
-		
-		if ( ( defuse.label == "_b" && !level.bombbplanted ) || ( defuse.label == "_a" && !level.bombaplanted ) )
-		{
-			break;
-		}
-	}
-	
-	if ( ( defuse.label == "_b" && !level.bombbplanted ) || ( defuse.label == "_a" && !level.bombaplanted ) )
-	{
-		self notify( "bad_path" );
-	}
-	else
-	{
-		self notify( "goal" );
-	}
+    self endon( "death" );
+    self endon( "disconnect" );
+    level endon( "game_ended" );
+    self endon( "goal" );
+    self endon( "bad_path" );
+    self endon( "new_goal" );
+
+    for ( ;; )
+    {
+        wait 0.5;
+
+        // Bombe weg? -> abbrechen
+        if ( ( defuse.label == "_a" && !level.bombaplanted )
+            || ( defuse.label == "_b" && !level.bombbplanted )
+            || ( defuse.label == "_c" && isdefined( level.bombcplanted ) && !level.bombcplanted ) )
+        {
+            break;
+        }
+
+        // am Trigger angekommen
+        if ( self istouching( defuse.trigger ) )
+        {
+            break;
+        }
+    }
+
+    if ( ( defuse.label == "_a" && !level.bombaplanted )
+        || ( defuse.label == "_b" && !level.bombbplanted )
+        || ( defuse.label == "_c" && isdefined( level.bombcplanted ) && !level.bombcplanted ) )
+    {
+        self notify( "bad_path" );
+    }
+    else
+    {
+        self notify( "goal" );
+    }
 }
 
 /*
-	Bots go spawn kill
+    Angreifer roamen / campen etwas auf der Map
 */
-bot_dem_defend_spawnkill()
+bot_dem_roam_attacker()
 {
-	self endon( "death" );
-	self endon( "disconnect" );
-	level endon( "game_ended" );
-	self endon( "goal" );
-	self endon( "bad_path" );
-	self endon( "new_goal" );
-	
-	for ( ;; )
-	{
-		wait 0.5;
-		
-		if ( level.bombbplanted || level.bombaplanted )
-		{
-			break;
-		}
-	}
-	
-	self notify( "bad_path" );
+    if ( !isdefined( level.bombzones ) || !level.bombzones.size )
+        return;
+
+    site = level.bombzones[ randomint( level.bombzones.size ) ];
+    origin = ( site.curorigin[ 0 ] + randomintrange( -256, 256 ),
+               site.curorigin[ 1 ] + randomintrange( -256, 256 ),
+               site.curorigin[ 2 ] + 5 );
+
+    self.bot_lock_goal = true;
+    self SetScriptGoal( origin, 256 );
+
+    if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+        self ClearScriptGoal();
+
+    // ganz kurze Camp-Phase, damit sie nicht nur rennen
+    self BotRandomStance();
+    wait( randomintrange( 3, 8 ) );
+
+    self.bot_lock_goal = false;
 }
+
+/*
+    Defender roamen / campen etwas auf der Map
+*/
+bot_dem_roam_defender()
+{
+    if ( !isdefined( level.bombzones ) || !level.bombzones.size )
+        return;
+
+    site = level.bombzones[ randomint( level.bombzones.size ) ];
+    origin = ( site.curorigin[ 0 ] + randomintrange( -320, 320 ),
+               site.curorigin[ 1 ] + randomintrange( -320, 320 ),
+               site.curorigin[ 2 ] + 5 );
+
+    self.bot_lock_goal = true;
+    self SetScriptGoal( origin, 256 );
+
+    if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+        self ClearScriptGoal();
+
+    self BotRandomStance();
+    wait( randomintrange( 4, 10 ) );
+
+    self.bot_lock_goal = false;
+}
+
+/*
+    Bots play demo attackers – aggressiv auf Sites, wenig Camping
+*/
+bot_dem_attackers_loop()
+{
+    myTeam    = self.pers[ "team" ];
+    otherTeam = getotherteam( myTeam );
+
+    bombs  = []; // Sites mit gelegter Bombe
+    sites  = []; // Sites zum Pflanzen
+    bombed = 0;  // explodierte Sites
+
+    for ( i = 0; i < level.bombzones.size; i++ )
+    {
+        bomb = level.bombzones[ i ];
+
+        if ( isdefined( bomb.bombexploded ) && bomb.bombexploded )
+        {
+            bombed++;
+            continue;
+        }
+
+        // A
+        if ( bomb.label == "_a" )
+        {
+            if ( level.bombaplanted )
+                bombs[ bombs.size ] = bomb;
+            else
+                sites[ sites.size ] = bomb;
+
+            continue;
+        }
+
+        // B
+        if ( bomb.label == "_b" )
+        {
+            if ( level.bombbplanted )
+                bombs[ bombs.size ] = bomb;
+            else
+                sites[ sites.size ] = bomb;
+
+            continue;
+        }
+
+        // C (optional)
+        if ( bomb.label == "_c" )
+        {
+            if ( isdefined( level.bombcplanted ) && level.bombcplanted )
+                bombs[ bombs.size ] = bomb;
+            else
+                sites[ sites.size ] = bomb;
+
+            continue;
+        }
+    }
+
+    timeleft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
+
+    // In den letzten 60 Sekunden: Voll auf Objective
+    if ( timeleft <= 60 )
+    {
+        // Liegt schon eine Bombe? -> Verteidigen
+        if ( bombs.size )
+        {
+            site   = self bot_array_nearest_curorigin( bombs );
+            origin = ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
+
+            self.bot_lock_goal = true;
+            self SetScriptGoal( origin, 128 );
+            self thread bot_defend_site( site );
+
+            if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+                self ClearScriptGoal();
+
+            self.bot_lock_goal = false;
+            return;
+        }
+
+        // sonst: Pflanzen gehen
+        if ( !sites.size )
+            return;
+
+        plant = self bot_array_nearest_curorigin( sites );
+
+        if ( !isdefined( plant ) )
+            return;
+
+        origin = ( plant.curorigin[ 0 ] + 50, plant.curorigin[ 1 ] + 50, plant.curorigin[ 2 ] + 5 );
+
+        self BotNotifyBotEvent( "dem", "go", "plant", plant );
+
+        self.bot_lock_goal = true;
+
+        self SetScriptGoal( origin, 1 );
+        self thread bot_inc_bots( plant );
+        self thread bot_dem_go_plant( plant );
+
+        event = self waittill_any_return( "goal", "bad_path", "new_goal" );
+
+        if ( event != "new_goal" )
+            self ClearScriptGoal();
+
+        // nah dran? -> immer planten, Gegner ignorieren
+        if ( event != "goal"
+            || ( plant.label == "_b" && level.bombbplanted )
+            || ( plant.label == "_a" && level.bombaplanted )
+            || ( plant.label == "_c" && isdefined( level.bombcplanted ) && level.bombcplanted )
+            || plant isInUse()
+            || !self istouching( plant.trigger )
+            || self inLastStand() )
+        {
+            self.bot_lock_goal = false;
+            return;
+        }
+
+        self BotNotifyBotEvent( "dem", "start", "plant", plant );
+
+        self BotRandomStance();
+        self SetScriptGoal( self.origin, 64 );
+        self bot_wait_stop_move();
+
+        waitTime = ( plant.usetime / 1000 ) + 2.5;
+        self thread BotPressUse( waitTime );
+        wait waitTime;
+
+        self ClearScriptGoal();
+        self.bot_lock_goal = false;
+
+        self BotNotifyBotEvent( "dem", "stop", "plant", plant );
+        return;
+    }
+
+    // Normale Phase (zeitlich noch entspannt)
+
+    // 1) Wenn eine Bombe liegt: meist verteidigen, etwas roam
+    if ( bombs.size )
+    {
+        if ( randomint( 100 ) < 80 ) // 80% verteidigen
+        {
+            site   = self bot_array_nearest_curorigin( bombs );
+            origin = ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
+
+            self.bot_lock_goal = true;
+            self SetScriptGoal( origin, 192 );
+            self thread bot_defend_site( site );
+
+            if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+                self ClearScriptGoal();
+
+            self.bot_lock_goal = false;
+            return;
+        }
+        else // 20% etwas roam um die Map
+        {
+            self bot_dem_roam_attacker();
+            return;
+        }
+    }
+
+    // 2) Keine Bombe gelegt: aggressiv auf Sites, selten Spawncamping
+    if ( !sites.size )
+    {
+        // nichts zu planten -> roam
+        self bot_dem_roam_attacker();
+        return;
+    }
+
+    r = randomint( 100 );
+
+    // 0–74: zum Bombenplatz gehen
+    if ( r < 75 )
+    {
+        // manchmal nächstgelegene, manchmal zufällig
+        if ( randomint( 100 ) < 50 )
+            plant = self bot_array_nearest_curorigin( sites );
+        else
+            plant = sites[ randomint( sites.size ) ];
+
+        if ( !isdefined( plant ) )
+            return;
+
+        origin = ( plant.curorigin[ 0 ] + 50, plant.curorigin[ 1 ] + 50, plant.curorigin[ 2 ] + 5 );
+        dist2  = distancesquared( origin, self.origin );
+
+        self BotNotifyBotEvent( "dem", "go", "plant", plant );
+
+        self.bot_lock_goal = true;
+
+        self SetScriptGoal( origin, 1 );
+        self thread bot_inc_bots( plant );
+        self thread bot_dem_go_plant( plant );
+
+        event = self waittill_any_return( "goal", "bad_path", "new_goal" );
+
+        if ( event != "new_goal" )
+            self ClearScriptGoal();
+
+        // Wenn wir nah dran waren, IMMER versuchen zu planten, auch mit Gegnern
+        if ( event != "goal"
+            || ( plant.label == "_b" && level.bombbplanted )
+            || ( plant.label == "_a" && level.bombaplanted )
+            || ( plant.label == "_c" && isdefined( level.bombcplanted ) && level.bombcplanted )
+            || plant isInUse()
+            || !self istouching( plant.trigger )
+            || self inLastStand() )
+        {
+            self.bot_lock_goal = false;
+            return;
+        }
+
+        self BotNotifyBotEvent( "dem", "start", "plant", plant );
+
+        self BotRandomStance();
+        self SetScriptGoal( self.origin, 64 );
+        self bot_wait_stop_move();
+
+        waitTime = ( plant.usetime / 1000 ) + 2.5;
+        self thread BotPressUse( waitTime );
+        wait waitTime;
+
+        self ClearScriptGoal();
+        self.bot_lock_goal = false;
+
+        self BotNotifyBotEvent( "dem", "stop", "plant", plant );
+        return;
+    }
+
+    // 75–89: selten Spawncamping beim Defender-Spawn
+    if ( r < 90 )
+    {
+        spawnPoints = maps\mp\gametypes\_spawnlogic::getspawnpointarray( "mp_dd_spawn_defender_start" );
+
+        if ( !spawnPoints.size )
+            return;
+
+        spawnpoint = maps\mp\gametypes\_spawnlogic::getspawnpoint_random( spawnPoints );
+
+        if ( distancesquared( spawnpoint.origin, self.origin ) <= 1024 * 1024 )
+            return;
+
+        self.bot_lock_goal = true;
+        self SetScriptGoal( spawnpoint.origin, 256 );
+
+        if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+            self ClearScriptGoal();
+
+        // kurz campen
+        self BotRandomStance();
+        wait( randomintrange( 5, 15 ) );
+
+        self.bot_lock_goal = false;
+        return;
+    }
+
+    // 90–99: roam / leichte Camp-Position in der Nähe einer Site
+    self bot_dem_roam_attacker();
+}
+
+/*
+    Bots play demo attackers – Thread
+*/
+bot_dem_attackers()
+{
+    self endon( "death" );
+    self endon( "disconnect" );
+    level endon( "game_ended" );
+
+    if ( level.gametype != "dd" )
+        return;
+
+    if ( self.team != game[ "attackers" ] )
+        return;
+
+    for ( ;; )
+    {
+        wait( randomintrange( 3, 5 ) );
+
+        if ( self isusingremote() || self.bot_lock_goal )
+            continue;
+
+        if ( !isdefined( level.bombzones ) || !level.bombzones.size )
+            continue;
+
+        self bot_dem_attackers_loop();
+    }
+}
+
+/*
+    Bots play demo defenders – Bombe immer priorisieren
+*/
+bot_dem_defenders_loop()
+{
+    myTeam    = self.pers[ "team" ];
+    otherTeam = getotherteam( myTeam );
+
+    bombs  = []; // Sites mit gelegter Bombe
+    sites  = []; // noch intakte Sites ohne Bombe
+    bombed = 0;  // explodierte Sites
+
+    for ( i = 0; i < level.bombzones.size; i++ )
+    {
+        bomb = level.bombzones[ i ];
+
+        if ( isdefined( bomb.bombexploded ) && bomb.bombexploded )
+        {
+            bombed++;
+            continue;
+        }
+
+        if ( bomb.label == "_a" )
+        {
+            if ( level.bombaplanted )
+                bombs[ bombs.size ] = bomb;
+            else
+                sites[ sites.size ] = bomb;
+
+            continue;
+        }
+
+        if ( bomb.label == "_b" )
+        {
+            if ( level.bombbplanted )
+                bombs[ bombs.size ] = bomb;
+            else
+                sites[ sites.size ] = bomb;
+
+            continue;
+        }
+
+        if ( bomb.label == "_c" )
+        {
+            if ( isdefined( level.bombcplanted ) && level.bombcplanted )
+                bombs[ bombs.size ] = bomb;
+            else
+                sites[ sites.size ] = bomb;
+
+            continue;
+        }
+    }
+
+    timeleft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
+
+    // Wenn eine Bombe liegt: IMMER defusen priorisieren
+    if ( bombs.size )
+    {
+        defuse = self bot_array_nearest_curorigin( bombs );
+
+        if ( !isdefined( defuse ) )
+            return;
+
+        origin = ( defuse.curorigin[ 0 ] + 50, defuse.curorigin[ 1 ] + 50, defuse.curorigin[ 2 ] + 5 );
+
+        self BotNotifyBotEvent( "dem", "go", "defuse", defuse );
+
+        self.bot_lock_goal = true;
+
+        self SetScriptGoal( origin, 1 );
+        self thread bot_inc_bots( defuse );
+        self thread bot_dem_go_defuse( defuse );
+
+        event = self waittill_any_return( "goal", "bad_path", "new_goal" );
+
+        if ( event != "new_goal" )
+            self ClearScriptGoal();
+
+        // Wenn wir da sind und die Bombe liegt noch: defusen, auch wenn keine Gegner da sind
+        if ( event != "goal"
+            || ( defuse.label == "_b" && !level.bombbplanted )
+            || ( defuse.label == "_a" && !level.bombaplanted )
+            || ( defuse.label == "_c" && isdefined( level.bombcplanted ) && !level.bombcplanted )
+            || defuse isInUse()
+            || !self istouching( defuse.trigger )
+            || self inLastStand() )
+        {
+            self.bot_lock_goal = false;
+            return;
+        }
+
+        self BotNotifyBotEvent( "dem", "start", "defuse", defuse );
+
+        self BotRandomStance();
+        self SetScriptGoal( self.origin, 64 );
+        self bot_wait_stop_move();
+
+        waitTime = ( defuse.usetime / 1000 ) + 2.5;
+        self thread BotPressUse( waitTime );
+        wait waitTime;
+
+        self ClearScriptGoal();
+        self.bot_lock_goal = false;
+
+        self BotNotifyBotEvent( "dem", "stop", "defuse", defuse );
+        return;
+    }
+
+    // Keine Bombe liegt → verteidigen / roamen / selten Spawnpush
+    if ( !sites.size )
+    {
+        self bot_dem_roam_defender();
+        return;
+    }
+
+    r = randomint( 100 );
+
+    // 0–59: Bombenplätze anlaufen / halten
+    if ( r < 60 || timeleft <= 60 )
+    {
+        site   = self bot_array_nearest_curorigin( sites );
+        origin = ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
+
+        if ( distancesquared( origin, self.origin ) <= 1024 * 1024 && timeleft > 60 )
+        {
+            // schon in der Nähe, nichts machen
+            return;
+        }
+
+        self.bot_lock_goal = true;
+        self SetScriptGoal( origin, 256 );
+
+        if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+            self ClearScriptGoal();
+
+        // leichte Camp-Phase als "Site-Hold"
+        self BotRandomStance();
+        wait( randomintrange( 4, 10 ) );
+
+        self.bot_lock_goal = false;
+        return;
+    }
+
+    // 60–79: selten zum Attacker-Spawn pushen
+    if ( r < 80 )
+    {
+        spawnPoints = maps\mp\gametypes\_spawnlogic::getspawnpointarray( "mp_dd_spawn_attacker_start" );
+
+        if ( !spawnPoints.size )
+            return;
+
+        spawnpoint = maps\mp\gametypes\_spawnlogic::getspawnpoint_random( spawnPoints );
+
+        if ( distancesquared( spawnpoint.origin, self.origin ) <= 1024 * 1024 )
+            return;
+
+        self.bot_lock_goal = true;
+        self SetScriptGoal( spawnpoint.origin, 256 );
+
+        if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+            self ClearScriptGoal();
+
+        // hier ruhig etwas länger bleiben, wenn sie schon mal da sind
+        self BotRandomStance();
+        wait( randomintrange( 6, 14 ) );
+
+        self.bot_lock_goal = false;
+        return;
+    }
+
+    // 80–99: allgemeines Roamen / kleine Campposition
+    self bot_dem_roam_defender();
+}
+
+/*
+    Bots play demo defenders – Thread
+*/
+bot_dem_defenders()
+{
+    self endon( "death" );
+    self endon( "disconnect" );
+    level endon( "game_ended" );
+
+    if ( level.gametype != "dd" )
+        return;
+
+    if ( self.team == game[ "attackers" ] )
+        return;
+
+    for ( ;; )
+    {
+        wait( randomintrange( 3, 5 ) );
+
+        if ( self isusingremote() || self.bot_lock_goal )
+            continue;
+
+        if ( !isdefined( level.bombzones ) || !level.bombzones.size )
+            continue;
+
+        self bot_dem_defenders_loop();
+    }
+}
+
 
 /*
 	Bots think to revive
