@@ -56,6 +56,12 @@ added()
 	
 	self.pers[ "bots" ][ "behavior" ][ "quickscope" ] = false; // is a quickscoper
 	self.pers[ "bots" ][ "behavior" ][ "initswitch" ] = 10; // percentage of how often the bot will switch weapons on spawn
+
+	// Weak profiles use one consistent human-looking weakness for the match.
+	// Only 20-35% keep the traditional slow reaction; the rest acquire targets
+	// quickly but deliberately miss a portion of their opening shots.
+	self.pers[ "bots" ][ "behavior" ][ "slow_reaction_chance" ] = randomintrange( 20, 36 );
+	self.pers[ "bots" ][ "behavior" ][ "slow_reaction" ] = randomint( 100 ) < self.pers[ "bots" ][ "behavior" ][ "slow_reaction_chance" ];
 	
 	self.pers[ "bots" ][ "unlocks" ] = [];
 }
@@ -122,8 +128,8 @@ onHitTarget( victim, damage )
 	obj.last_seen_velocity = victim getvelocity();
 	obj.dist = distancesquared( self.origin, victim.origin );
 	obj.suppress_decided = true;
-	obj.suppress_confirmed_until = now + 700;
-	obj.suppress_fire_until = now + 650;
+	obj.suppress_confirmed_until = now + 950;
+	obj.suppress_fire_until = now + 900;
 	obj.suppress_aim_offset = ( 0, 0, 0 );
 	obj.suppress_next_jitter = now + 150;
 
@@ -178,7 +184,9 @@ resetBotVars()
 	self.bot.mode_role_state = "";
 	self.bot.mode_role_name = "none";
 	self.bot.mode_role_until = 0;
+	self.bot.random_obj_action = undefined;
 	self.bot.stationary_turret = undefined;
+	self.bot.stationary_turret_action = "combat";
 	self.bot.turret_hold_until = 0;
 	self.bot.turret_leave_time = 0;
 	self.bot.turret_last_threat_time = 0;
@@ -1024,7 +1032,34 @@ watchHoldBreath()
 }
 
 /*
-	Throws back frag grenades
+	Commits to the engine's normal frag throwback interaction. The reservation
+	prevents every nearby bot from pressing frag for the same grenade.
+*/
+bot_throwback_grenade( frag )
+{
+	self endon( "disconnect" );
+	self endon( "death" );
+
+	if ( !isdefined( frag ) || !isdefined( frag.grenade ) )
+	{
+		return;
+	}
+
+	frag.throwback = self;
+	self BotNotifyBotEvent( "throwback", "start", frag );
+	self thread frag( 0.12 );
+	wait 0.45;
+
+	if ( isdefined( frag ) && isdefined( frag.throwback ) && frag.throwback == self )
+	{
+		frag.throwback = undefined;
+	}
+
+	self BotNotifyBotEvent( "throwback", "stop", frag );
+}
+
+/*
+	Sometimes throws back a nearby, settled hostile frag.
 */
 grenade_danager_loop()
 {
@@ -1033,18 +1068,33 @@ grenade_danager_loop()
 	for ( i = level.bots_fraglist.count - 1; i >= 0; i-- )
 	{
 		frag = level.bots_fraglist.data[ i ];
-		
+
+		if ( !isdefined( frag ) || !isdefined( frag.grenade ) )
+		{
+			continue;
+		}
+
 		if ( level.teambased && frag.team == self.team )
 		{
 			continue;
 		}
-		
-		if ( lengthsquared( frag.velocity ) > 10000 )
+
+		if ( isdefined( frag.owner ) && frag.owner == self )
 		{
 			continue;
 		}
 		
-		if ( distancesquared( self.origin, frag.origin ) > 20000 )
+		if ( isdefined( frag.throwback ) && frag.throwback != self )
+		{
+			continue;
+		}
+
+		if ( lengthsquared( frag.velocity ) > 130 * 130 )
+		{
+			continue;
+		}
+
+		if ( distancesquared( self.origin, frag.origin ) > 145 * 145 )
 		{
 			continue;
 		}
@@ -1053,9 +1103,28 @@ grenade_danager_loop()
 		{
 			continue;
 		}
-		
-		self BotNotifyBotEvent( "throwback", "stop", frag );
-		self thread frag();
+
+		skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+		chance = 12 + skill * 9;
+
+		if ( self maps\mp\bots\_bot_script::bot_is_competitive() )
+		{
+			chance += 10;
+		}
+
+		if ( chance > 88 )
+		{
+			chance = 88;
+		}
+
+		roll = int( abs( self getentitynumber() * 37 + frag.grenade getentitynumber() * 19 + frag.track_time ) ) % 100;
+
+		if ( roll >= chance )
+		{
+			continue;
+		}
+
+		self thread bot_throwback_grenade( frag );
 		break;
 	}
 }
@@ -1070,7 +1139,7 @@ grenade_danager()
 	
 	for ( ;; )
 	{
-		wait 1;
+		wait 0.1;
 		
 		if ( self inLastStand() && !self _hasperk( "specialty_laststandoffhand" ) && !self inFinalStand() )
 		{
@@ -1316,6 +1385,11 @@ reload_thread()
 	maxsize = weaponclipsize( cur );
 	cursize = self getweaponammoclip( cur );
 
+	if ( maxsize <= 0 )
+	{
+		return;
+	}
+
 	// Do not start a voluntary reload in a live gunfight while usable rounds
 	// remain. An empty weapon still has to reload immediately.
 	if ( cursize > 0 && isdefined( self.bot.target ) && self.bot.target.trace_time > 0 && self.bot.target.no_trace_time < 350 )
@@ -1396,7 +1470,26 @@ createTargetObj( ent, theTime )
 	obj.search_pos = undefined;
 	obj.search_phase = -1;
 	obj.search_seed = randomint( 100 );
-	
+	obj.fast_reaction = false;
+	obj.intentional_miss_until = 0;
+	obj.intentional_miss_angles = ( 0, 0, 0 );
+
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+
+	if ( skill <= 3 && !self.pers[ "bots" ][ "behavior" ][ "slow_reaction" ] )
+	{
+		obj.fast_reaction = true;
+		missChance = 84 - skill * 6;
+
+		if ( randomint( 100 ) < missChance )
+		{
+			missAngle = 3.8 - skill * 0.65;
+			obj.intentional_miss_until = randomintrange( 450, 850 );
+			obj.intentional_miss_angles = ( randomfloatrange( 0 - missAngle * 0.65, missAngle * 0.65 ),
+					randomfloatrange( 0 - missAngle, missAngle ), 0 );
+		}
+	}
+
 	return obj;
 }
 
@@ -1526,6 +1619,85 @@ getHumanAimTime( aimpos, eyePos, currentAngles, configuredTime )
 	}
 
 	return configuredTime;
+}
+
+/*
+	A stationary or loudly firing opponent is easier for a human to read. This
+	shortens both the reaction and correction time without changing final accuracy.
+*/
+getTargetReadabilityFactor( obj )
+{
+	if ( !isdefined( obj ) || !isdefined( obj.entity ) || !isplayer( obj.entity ) )
+	{
+		return 1.0;
+	}
+
+	factor = 1.0;
+	target = obj.entity;
+
+	if ( lengthsquared( target getvelocity() ) < 40 * 40 )
+	{
+		factor *= 0.68;
+	}
+
+	if ( isdefined( target.bots_firing ) && target.bots_firing )
+	{
+		factor *= 0.68;
+	}
+
+	if ( factor < 0.46 )
+	{
+		factor = 0.46;
+	}
+
+	return factor;
+}
+
+/*
+	Returns the target-specific reaction delay. Weak fast-reaction profiles fire
+	early, but their target object supplies a deliberate opening miss instead.
+*/
+getEffectiveTargetReactionTime( obj, configuredTime, initialTarget )
+{
+	reactionTime = configuredTime;
+
+	if ( isdefined( obj.fast_reaction ) && obj.fast_reaction )
+	{
+		skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+		reactionTime = 90 + skill * 30;
+
+		if ( isdefined( initialTarget ) && initialTarget )
+		{
+			reactionTime += 60;
+		}
+	}
+
+	reactionTime = int( reactionTime * self getTargetReadabilityFactor( obj ) );
+
+	if ( reactionTime < 50 )
+	{
+		reactionTime = 50;
+	}
+
+	return reactionTime;
+}
+
+/*
+	Offsets the opening aim by a small angular error, which scales naturally with
+	distance. The bot visibly corrects onto the target after the opening burst.
+*/
+applyIntentionalAimMiss( obj, aimpos, eyePos )
+{
+	if ( !isdefined( obj.intentional_miss_until ) || obj.trace_time >= obj.intentional_miss_until )
+	{
+		return aimpos;
+	}
+
+	range = distance( eyePos, aimpos );
+	aimAngles = vectortoangles( aimpos - eyePos );
+	aimAngles = ( aimAngles[ 0 ] + obj.intentional_miss_angles[ 0 ],
+			aimAngles[ 1 ] + obj.intentional_miss_angles[ 1 ], 0 );
+	return eyePos + anglestoforward( aimAngles ) * range;
 }
 
 /*
@@ -2099,7 +2271,9 @@ target_loop()
 			continue;
 		}
 		
-		if ( theTime - obj.time < initReactTime )
+		candidateReactTime = self getEffectiveTargetReactionTime( obj, initReactTime, true );
+
+		if ( theTime - obj.time < candidateReactTime )
 		{
 			continue;
 		}
@@ -2520,7 +2694,7 @@ trySuppressiveFire( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingRemo
 		return false;
 	}
 
-	if ( !self canSuppressWithWeapon( curweap ) || !self canFire( curweap ) || obj.no_trace_time > 1750 )
+	if ( !self canSuppressWithWeapon( curweap ) || !self canFire( curweap ) || obj.no_trace_time > 2300 )
 	{
 		return false;
 	}
@@ -2557,27 +2731,37 @@ trySuppressiveFire( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingRemo
 	{
 		// Only make the initial decision shortly after losing sight. This prevents
 		// stale memory from turning into knowledge of a player behind a wall.
-		if ( obj.no_trace_time > 650 )
+		if ( obj.no_trace_time > 950 )
 		{
 			return false;
 		}
 
 		obj.suppress_decided = true;
-		chance = 5 + skill * 4;
+		chance = 14 + skill * 6;
 
 		if ( self.bot.is_cur_full_auto )
 		{
-			chance += 8;
+			chance += 12;
 		}
 
 		if ( smokeBlocked )
 		{
-			chance += 8;
+			chance += 10;
 		}
 
-		if ( chance > 65 )
+		if ( worldBlocked )
 		{
-			chance = 65;
+			chance += 14;
+		}
+
+		if ( isdefined( obj.entity.bots_firing ) && obj.entity.bots_firing )
+		{
+			chance += 12;
+		}
+
+		if ( chance > 88 )
+		{
+			chance = 88;
 		}
 
 		if ( randomint( 100 ) >= chance )
@@ -2586,7 +2770,7 @@ trySuppressiveFire( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingRemo
 			return false;
 		}
 
-		obj.suppress_fire_until = now + randomintrange( 300 + skill * 60, 550 + skill * 110 );
+		obj.suppress_fire_until = now + randomintrange( 550 + skill * 70, 900 + skill * 125 );
 		obj.suppress_next_jitter = 0;
 	}
 
@@ -2599,11 +2783,11 @@ trySuppressiveFire( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingRemo
 
 	if ( obj.suppress_next_jitter <= now )
 	{
-		spread = 38 - skill * 4;
+		spread = 25 - skill * 2.5;
 
 		if ( confirmed )
 		{
-			spread = 10 - skill;
+			spread = 7 - skill * 0.6;
 		}
 
 		if ( spread < 3 )
@@ -2636,7 +2820,7 @@ trySuppressiveFire( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingRemo
 
 	readyToFire = !canADS || adsAmount >= 0.65 || skill < 5 || self inLastStand() || self getstance() == "prone";
 
-	if ( readyToFire && conedot > 0.93 )
+	if ( readyToFire && conedot > 0.965 )
 	{
 		self botFire( curweap );
 	}
@@ -2723,6 +2907,7 @@ aim_loop()
 			rand = self.bot.target.rand;
 			no_trace_ads_time = self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ];
 			reaction_time = self.pers[ "bots" ][ "skill" ][ "reaction_time" ];
+			reaction_time = self getEffectiveTargetReactionTime( self.bot.target, reaction_time, false );
 			nadeAimOffset = 0;
 			
 			bone = self.bot.target.bone;
@@ -2825,7 +3010,14 @@ aim_loop()
 						if ( !nadeAimOffset )
 						{
 							aimpos = self humanizeTargetAim( self.bot.target, aimpos, eyePos, adsAmount );
+							aimpos = self applyIntentionalAimMiss( self.bot.target, aimpos, eyePos );
 							humanAimSpeed = self getHumanAimTime( aimpos, eyePos, angles, aimspeed );
+							humanAimSpeed *= self getTargetReadabilityFactor( self.bot.target );
+
+							if ( isdefined( self.bot.target.fast_reaction ) && self.bot.target.fast_reaction && humanAimSpeed > 0.22 )
+							{
+								humanAimSpeed = 0.22;
+							}
 						}
 
 						conedot = getConeDot( aimpos, eyePos, angles );

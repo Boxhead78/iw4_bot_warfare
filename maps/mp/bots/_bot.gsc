@@ -286,6 +286,12 @@ init()
 	level.smokeradius = 255;
 	
 	level.bots = [];
+	// Each team independently has a one-in-four chance to coordinate as a full
+	// competitive squad for this match. bots_skill 9 still controls the actual
+	// aim/weapon skill profile of every individual bot.
+	level.bots_team_tryhard = [];
+	level.bots_team_tryhard[ "allies" ] = randomint( 100 ) < 25;
+	level.bots_team_tryhard[ "axis" ] = randomint( 100 ) < 25;
 	
 	level.bots_fullautoguns = [];
 	level.bots_fullautoguns[ "aa12" ] = true;
@@ -1305,6 +1311,7 @@ AddToFragList( who )
 	grenade.owner = who;
 	grenade.team = who.team;
 	grenade.throwback = undefined;
+	grenade.track_time = gettime();
 	
 	grenade thread thinkFrag();
 	

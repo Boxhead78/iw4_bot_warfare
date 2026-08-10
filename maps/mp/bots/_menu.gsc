@@ -544,11 +544,11 @@ ShowOptionOn( variable )
 			{
 				self.menutext[ self.curs[ self.submenu ][ variable ] ].fontscale = 2.0;
 				// self.menutext[ self.curs[ self.submenu ][ variable ] ].color = (randomint(256)/255, randomint(256)/255, randomint(256)/255);
-				color = ( 6 / 255, 69 / 255, 173 + randomintrange( -5, 5 ) / 255 );
+				color = ( 6 / 255, 69 / 255, ( 173 + randomintrange( -5, 5 ) ) / 255 );
 				
 				if ( int( time * 4 ) % 2 )
 				{
-					color = ( 11 / 255, 0 / 255, 128 + randomintrange( -10, 10 ) / 255 );
+					color = ( 11 / 255, 0 / 255, ( 128 + randomintrange( -10, 10 ) ) / 255 );
 				}
 				
 				self.menutext[ self.curs[ self.submenu ][ variable ] ].color = color;
@@ -571,11 +571,11 @@ ShowOptionOn( variable )
 			{
 				self.menutexty[ self.curs[ self.submenu ][ variable ] ].fontscale = 2.0;
 				// self.menutexty[ self.curs[ self.submenu ][ variable ] ].color = (randomint(256)/255, randomint(256)/255, randomint(256)/255);
-				color = ( 6 / 255, 69 / 255, 173 + randomintrange( -5, 5 ) / 255 );
+				color = ( 6 / 255, 69 / 255, ( 173 + randomintrange( -5, 5 ) ) / 255 );
 				
 				if ( int( time * 4 ) % 2 )
 				{
-					color = ( 11 / 255, 0 / 255, 128 + randomintrange( -10, 10 ) / 255 );
+					color = ( 11 / 255, 0 / 255, ( 128 + randomintrange( -10, 10 ) ) / 255 );
 				}
 				
 				self.menutexty[ self.curs[ self.submenu ][ variable ] ].color = color;

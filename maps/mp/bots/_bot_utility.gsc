@@ -2979,6 +2979,39 @@ BotDistanceToSegmentSquared( point, start, finish )
 }
 
 /*
+	Moves an A* node whose score improved back toward the root of the heap.
+	AStarSearch updates existing open nodes in place, so inserting them again would
+	leave a duplicate while doing nothing would violate the heap invariant.
+*/
+HeapAStarRescore( item )
+{
+	current = 0;
+
+	for ( i = 0; i < self.data.size; i++ )
+	{
+		if ( self.data[ i ].index == item.index )
+		{
+			current = i + 1;
+			break;
+		}
+	}
+
+	while ( current > 1 )
+	{
+		last = current;
+		current = int( current / 2 );
+
+		if ( ![[ self.compare ]]( item, self.data[ current - 1 ] ) )
+		{
+			break;
+		}
+
+		self.data[ last - 1 ] = self.data[ current - 1 ];
+		self.data[ current - 1 ] = item;
+	}
+}
+
+/*
 	Marks a real-space danger corridor, not a fixed number of waypoint hops. This
 	behaves consistently on graphs whose adjacent nodes range from a few units to
 	several hundred units apart. FFA memories are private; team modes share them.
@@ -3287,6 +3320,10 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 				open HeapInsert( node );
 				openset[ childStr ] = node;
 			}
+			else
+			{
+				open HeapAStarRescore( node );
+			}
 		}
 		
 		// done with children, push onto closed
@@ -3348,7 +3385,7 @@ random_normal_distribution( mean, std_deviation, lower_bound, upper_bound )
 	w = 1;
 	y1 = 0;
 	
-	while ( w >= 1 )
+	while ( w >= 1 || w <= 0 )
 	{
 		x1 = 2 * randomfloatrange( 0, 1 ) - 1;
 		x2 = 2 * randomfloatrange( 0, 1 ) - 1;
