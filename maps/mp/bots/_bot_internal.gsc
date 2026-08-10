@@ -174,6 +174,14 @@ resetBotVars()
 	self.bot.intent_until = 0;
 	self.bot.intent_hard_until = 0;
 	self.bot.intent_reason = "";
+	self.bot.mode_role_mode = "none";
+	self.bot.mode_role_state = "";
+	self.bot.mode_role_name = "none";
+	self.bot.mode_role_until = 0;
+	self.bot.stationary_turret = undefined;
+	self.bot.turret_hold_until = 0;
+	self.bot.turret_leave_time = 0;
+	self.bot.turret_last_threat_time = 0;
 	if ( !isdefined( self.pers[ "bots" ][ "waypointdanger" ] ) )
 	{
 		self.pers[ "bots" ][ "waypointdanger" ] = [];
@@ -773,10 +781,27 @@ watchPickupGun()
 			continue;
 		}
 		
-		// todo have bots use turrets instead of just kicking them off of it
 		if ( isdefined( self.turret ) )
 		{
-			self thread use( 0.5 );
+			shouldLeave = !isdefined( self.bot.stationary_turret ) || self.bot.stationary_turret != self.turret;
+
+			if ( isdefined( self.bot.stationary_turret ) && self.bot.stationary_turret == self.turret )
+			{
+				if ( self hasThreat() )
+				{
+					self.bot.turret_last_threat_time = gettime();
+				}
+
+				shouldLeave = self HasPriorityObjective() || self.bot.air_escape_active || self.bot.air_attack_active ||
+					gettime() >= self.bot.turret_leave_time ||
+					( gettime() >= self.bot.turret_hold_until && ( self HasScriptGoal() || ( !self hasThreat() && gettime() - self.bot.turret_last_threat_time > 4000 ) ) );
+			}
+
+			if ( shouldLeave )
+			{
+				self thread use( 0.5 );
+			}
+
 			continue;
 		}
 		
@@ -1766,9 +1791,19 @@ tryThrowingKnife( obj, target, usingRemote )
 	}
 
 	error = ( 7 - skill ) * 1.5;
-	obj.knife_aim_error = ( randomfloatrange( 0 - error, error ),
-				randomfloatrange( 0 - error, error ),
-				randomfloatrange( ( 0 - error ) * 0.4, error * 0.4 ) );
+
+	if ( error > 0 )
+	{
+		obj.knife_aim_error = ( randomfloatrange( 0 - error, error ),
+					randomfloatrange( 0 - error, error ),
+					randomfloatrange( ( 0 - error ) * 0.4, error * 0.4 ) );
+	}
+	else
+	{
+		// Perfect knife profiles need no random call; IW4 warns on range 0, 0.
+		obj.knife_aim_error = ( 0, 0, 0 );
+	}
+
 	pos = self botGetThrowingKnifeTarget( obj, target );
 
 	if ( !self botGrenadePathClear( pos, "throwingknife_mp", target ) )

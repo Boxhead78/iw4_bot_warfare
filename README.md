@@ -116,6 +116,7 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 | bots_play_airstreak_attackers    | Maximum launcher-equipped bots assigned to fight each persistent enemy air killstreak.         | 1          |
 | bots_play_adaptive_loadouts      | If a limited number of bots can prepare an anti-air class for their next spawn.                 | 1          |
 | bots_play_search                 | If bots search likely exits around an enemy's last-known position.                             | 1          |
+| bots_play_turrets                | If bots can reserve and use stationary map-mounted miniguns.                                   | 1          |
 | bots_play_jumpdrop               | If the bots can jump/drop shot.                                                                | 1          |
 | bots_play_target_other           | If the bots can target other entities other than players.                                      | 1          |
 | bots_play_killstreak             | If the bots can call in killstreaks.                                                           | 1          |

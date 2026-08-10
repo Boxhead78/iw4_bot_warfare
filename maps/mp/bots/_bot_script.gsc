@@ -2470,6 +2470,11 @@ start_bot_threads()
 		self thread bot_equipment_kill_think();
 		self thread bot_turret_think();
 	}
+
+	if ( getdvarint( "bots_play_turrets" ) )
+	{
+		self thread bot_use_stationary_turret();
+	}
 	
 	// airdrop
 	if ( getdvarint( "bots_play_take_carepackages" ) )
@@ -2947,6 +2952,107 @@ bot_get_team_rank()
 	}
 
 	return rank;
+}
+
+/*
+	Returns the number of living bots on this bot's team. Humans still influence
+	actual objective state (for example GTNW touch counts), but bot role slots are
+	allocated only among agents that this script can coordinate.
+*/
+bot_get_alive_team_bot_count()
+{
+	count = 0;
+
+	for ( i = 0; i < level.players.size; i++ )
+	{
+		player = level.players[ i ];
+
+		if ( !isdefined( player ) || !isalive( player ) || !player is_bot() || player.team != self.team )
+		{
+			continue;
+		}
+
+		count++;
+	}
+
+	return count;
+}
+
+bot_get_alive_team_count()
+{
+	count = 0;
+
+	for ( i = 0; i < level.players.size; i++ )
+	{
+		player = level.players[ i ];
+
+		if ( !isdefined( player ) || !isalive( player ) || player.team != self.team )
+		{
+			continue;
+		}
+
+		count++;
+	}
+
+	return count;
+}
+
+/*
+	Stable skill rank while excluding a carrier/VIP from the available role slots.
+	This prevents the identity of the objective carrier from shifting every escort
+	into a different job.
+*/
+bot_get_team_role_rank_excluding( excluded )
+{
+	rank = 0;
+	myNum = self getentitynumber();
+	mySkill = self.pers[ "bots" ][ "skill" ][ "base" ];
+
+	for ( i = 0; i < level.players.size; i++ )
+	{
+		player = level.players[ i ];
+
+		if ( !isdefined( player ) || player == self || player == excluded || !isalive( player ) || !player is_bot() || player.team != self.team )
+		{
+			continue;
+		}
+
+		playerSkill = player.pers[ "bots" ][ "skill" ][ "base" ];
+
+		if ( playerSkill > mySkill || ( playerSkill == mySkill && player getentitynumber() < myNum ) )
+		{
+			rank++;
+		}
+	}
+
+	return rank;
+}
+
+/*
+	Keeps a mode role stable for a short lease. A real state transition (carrier
+	change, point majority change, overtime, etc.) invalidates the lease at once.
+*/
+bot_select_mode_role( mode, state, proposedRole, duration )
+{
+	now = gettime();
+
+	if ( isdefined( self.bot.mode_role_mode ) && self.bot.mode_role_mode == mode &&
+		self.bot.mode_role_state == state && self.bot.mode_role_until > now )
+	{
+		return self.bot.mode_role_name;
+	}
+
+	if ( isdefined( self.bot.mode_role_mode ) && self.bot.mode_role_mode == mode && self.bot.mode_role_name != proposedRole )
+	{
+		self BotDecisionLog( mode + "_" + self.bot.mode_role_name, "switch", proposedRole );
+	}
+
+	self.bot.mode_role_mode = mode;
+	self.bot.mode_role_state = state;
+	self.bot.mode_role_name = proposedRole;
+	self.bot.mode_role_until = now + duration;
+	self BotDecisionLog( mode + "_" + proposedRole, "role", state );
+	return proposedRole;
 }
 
 /*
@@ -5902,6 +6008,259 @@ bot_turret_think()
 		wait( 1 );
 		
 		self bot_turret_think_loop();
+	}
+}
+
+/*
+	Returns true only for the indestructible miniguns placed in the map. Sentry
+	guns and killstreak aircraft are misc_turret entities too, but use different
+	weaponinfo values and must never be treated as mountable positions.
+*/
+bot_is_stationary_turret( turret )
+{
+	if ( !isdefined( turret ) || !isdefined( turret.classname ) || turret.classname != "misc_turret" )
+	{
+		return false;
+	}
+
+	if ( !isdefined( turret.weaponinfo ) || turret.weaponinfo != "turret_minigun_mp" )
+	{
+		return false;
+	}
+
+	if ( isdefined( turret.carriedby ) )
+	{
+		return false;
+	}
+
+	if ( isdefined( turret.health ) && turret.health <= 0 )
+	{
+		return false;
+	}
+
+	return true;
+}
+
+/*
+	A separate watcher releases the map entity even when the behavior thread is
+	ended immediately by death or disconnect.
+*/
+bot_stationary_turret_reservation_watch( turret )
+{
+	self waittill_any_return( "death", "disconnect", "stationary_turret_release" );
+
+	if ( isdefined( turret ) && isdefined( turret.bot_user ) && turret.bot_user == self )
+	{
+		turret.bot_user = undefined;
+		turret.bot_user_until = 0;
+	}
+}
+
+bot_release_stationary_turret( turret, reason )
+{
+	if ( isdefined( turret ) && isdefined( turret.bot_user ) && turret.bot_user == self )
+	{
+		turret.bot_user = undefined;
+		turret.bot_user_until = 0;
+	}
+
+	self.bot.stationary_turret = undefined;
+	self.bot.turret_hold_until = 0;
+	self.bot.turret_leave_time = 0;
+	self.bot.turret_last_threat_time = 0;
+	self notify( "stationary_turret_release" );
+	self BotReleaseAction( "support", reason );
+}
+
+/*
+	Finds a nearby unoccupied map minigun. One reservation per gun prevents a
+	whole team from walking to the same interaction point.
+*/
+bot_find_stationary_turret()
+{
+	turrets = getentarray( "misc_turret", "classname" );
+	best = undefined;
+	bestScore = 999999999;
+	now = gettime();
+
+	for ( i = 0; i < turrets.size; i++ )
+	{
+		turret = turrets[ i ];
+
+		if ( !self bot_is_stationary_turret( turret ) )
+		{
+			continue;
+		}
+
+		if ( isdefined( turret.owner ) && turret.owner != self )
+		{
+			continue;
+		}
+
+		if ( isdefined( turret.bot_user ) && ( !isdefined( turret.bot_user_until ) || turret.bot_user_until > now ) && turret.bot_user != self )
+		{
+			continue;
+		}
+
+		distSq = distancesquared( self.origin, turret.origin );
+
+		if ( distSq > 1400 * 1400 )
+		{
+			continue;
+		}
+
+		chance = 38 + int( self BotGetDecisionFactor() * 47 );
+
+		if ( distSq < 700 * 700 )
+		{
+			chance += 10;
+		}
+
+		roll = int( abs( self.bot.route_seed * 17 + turret getentitynumber() * 31 + self.deaths * 7 ) ) % 100;
+
+		if ( roll >= chance )
+		{
+			continue;
+		}
+
+		// The deterministic tie-breaker keeps the choice stable without making
+		// dense waypoint areas more attractive.
+		score = distSq + ( ( self.bot.route_seed + turret getentitynumber() * 13 ) % 37 ) * 256;
+
+		if ( score < bestScore )
+		{
+			bestScore = score;
+			best = turret;
+		}
+	}
+
+	return best;
+}
+
+bot_use_stationary_turret_loop()
+{
+	if ( self.pers[ "bots" ][ "skill" ][ "base" ] <= 1 || self isusingremote() || self.bot_lock_goal || self HasPriorityObjective() )
+	{
+		return;
+	}
+
+	if ( self.bot.air_escape_active || self.bot.air_attack_active || self.bot.vehicle_attack_active || self BotActionBlocksPriority( 55 ) )
+	{
+		return;
+	}
+
+	if ( self isBombCarrier() || self isFlagCarrier() || self inLastStand() || self isPlanting() || self isDefusing() || self hasThreat() )
+	{
+		return;
+	}
+
+	turret = self bot_find_stationary_turret();
+
+	if ( !isdefined( turret ) )
+	{
+		return;
+	}
+
+	if ( !self BotTryClaimAction( "support", 26000, 2500, "stationary_turret" ) )
+	{
+		return;
+	}
+
+	// Claim before changing the goal; other bots see this in the same frame.
+	turret.bot_user = self;
+	turret.bot_user_until = gettime() + 28000;
+	self thread bot_stationary_turret_reservation_watch( turret );
+
+	turretAngles = ( 0, 0, 0 );
+
+	if ( isdefined( turret.angles ) )
+	{
+		turretAngles = turret.angles;
+	}
+
+	forward = anglestoforward( turretAngles );
+	// Stand close behind the barrel pivot. The previous wide arrival radius could
+	// leave a bot just outside the engine's short activate range.
+	mountOrigin = turret.origin - forward * 32;
+	self BotNotifyBotEvent( "stationary_turret", "go", turret );
+	self SetScriptGoal( mountOrigin, 16 );
+	pathResult = self waittill_any_return( "bad_path", "goal", "new_goal" );
+
+	if ( pathResult != "new_goal" )
+	{
+		self ClearScriptGoal();
+	}
+
+	if ( pathResult != "goal" || !self bot_is_stationary_turret( turret ) || ( isdefined( turret.owner ) && turret.owner != self ) || distancesquared( self.origin, turret.origin ) > 144 * 144 )
+	{
+		self bot_release_stationary_turret( turret, "turret_path_failed" );
+		return;
+	}
+
+	factor = self BotGetDecisionFactor();
+	self.bot.stationary_turret = turret;
+	self.bot.turret_hold_until = gettime() + 5000 + int( factor * 4000 );
+	self.bot.turret_leave_time = gettime() + 14000 + int( factor * 9000 );
+	self.bot.turret_last_threat_time = gettime();
+	aimPoint = turret.origin + ( 0, 0, 24 );
+	self SetScriptAimPos( aimPoint );
+	self BotStopMoving( true );
+	self bot_wait_stop_move();
+	self botWaitForAimPosition( aimPoint, 1.5 );
+
+	for ( attempt = 0; attempt < 2 && !isdefined( self.turret ); attempt++ )
+	{
+		self thread BotPressUse( 0.6 );
+		wait 0.7;
+	}
+
+	self BotStopMoving( false );
+
+	for ( i = 0; i < 8 && !isdefined( self.turret ); i++ )
+	{
+		wait 0.25;
+	}
+
+	self ClearScriptAimPos();
+
+	if ( !isdefined( self.turret ) || self.turret != turret )
+	{
+		self bot_release_stationary_turret( turret, "turret_mount_failed" );
+		return;
+	}
+
+	self BotNotifyBotEvent( "stationary_turret", "start", turret );
+	self BotDecisionLog( "stationary_turret", "mounted", "hold" );
+
+	while ( isdefined( self.turret ) && self.turret == turret )
+	{
+		wait 0.25;
+
+		if ( self HasPriorityObjective() || self.bot.air_escape_active || self.bot.air_attack_active )
+		{
+			self thread BotPressUse( 0.5 );
+		}
+	}
+
+	self BotNotifyBotEvent( "stationary_turret", "stop", turret );
+	self BotDecisionLog( "stationary_turret", "dismounted", "release" );
+	self bot_release_stationary_turret( turret, "turret_complete" );
+}
+
+/*
+	Bots occasionally take strong fixed positions, but objectives, combat and air
+	streak survival always have higher priority.
+*/
+bot_use_stationary_turret()
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+
+	for ( ;; )
+	{
+		wait randomfloatrange( 2.0, 3.0 );
+		self bot_use_stationary_turret_loop();
 	}
 }
 
@@ -9119,175 +9478,253 @@ bot_sd_attackers()
 /*
 	Bots play capture the flag
 */
+bot_follow_mode_carrier( objective, carrier, radius )
+{
+	if ( !isdefined( carrier ) || !isalive( carrier ) || self HasScriptGoal() )
+	{
+		return;
+	}
+
+	if ( distancesquared( carrier.origin, self.origin ) <= radius * radius )
+	{
+		wait 0.75;
+		return;
+	}
+
+	self SetScriptGoal( carrier.origin, radius );
+	self thread bot_escort_obj( objective, carrier );
+
+	if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+	{
+		self ClearScriptGoal();
+	}
+}
+
 bot_cap_loop()
 {
 	myTeam = self.pers[ "team" ];
 	otherTeam = getotherteam( myTeam );
 	rank = self bot_get_team_rank();
-	
+	teamBots = self bot_get_alive_team_bot_count();
+
 	myflag = level.teamflags[ myTeam ];
 	myzone = level.capzones[ myTeam ];
-	
+
 	theirflag = level.teamflags[ otherTeam ];
 	theirzone = level.capzones[ otherTeam ];
-	
-	if ( !myflag maps\mp\gametypes\_gameobjects::ishome() )
+
+	/*
+		A carrier cannot score while their own flag is missing. Keep the carrier
+		alive near the capture zone instead of letting a generic recovery branch
+		pull them across the map.
+	*/
+	if ( self isFlagCarrier() )
 	{
-		carrier = myflag.carrier;
-		
-		if ( !isdefined( carrier ) ) // someone doesnt has our flag
+		if ( myflag maps\mp\gametypes\_gameobjects::ishome() )
 		{
-			if ( !isdefined( theirflag.carrier ) && distancesquared( self.origin, theirflag.curorigin ) < distancesquared( self.origin, myflag.curorigin ) ) // no one has their flag and its closer
-			{
-				self BotNotifyBotEvent( "cap", "start", "their_flag", theirflag );
-				
-				self bot_cap_get_flag( theirflag );
-				
-				self BotNotifyBotEvent( "cap", "stop", "their_flag", theirflag );
-			}
-			else // go get it
-			{
-				self BotNotifyBotEvent( "cap", "start", "my_flag", myflag );
-				
-				self bot_cap_get_flag( myflag );
-				
-				self BotNotifyBotEvent( "cap", "stop", "my_flag", myflag );
-			}
-			
-			return;
-		}
-		else
-		{
-			if ( theirflag maps\mp\gametypes\_gameobjects::ishome() && randomint( 100 ) < 50 )
-			{
-				// take their flag
-				self BotNotifyBotEvent( "cap", "start", "their_flag", theirflag );
-				
-				self bot_cap_get_flag( theirflag );
-				
-				self BotNotifyBotEvent( "cap", "stop", "their_flag", theirflag );
-			}
-			else
-			{
-				if ( self HasScriptGoal() )
-				{
-					return;
-				}
-				
-				if ( !isdefined( theirzone.bots ) )
-				{
-					theirzone.bots = 0;
-				}
-				
-				origin = theirzone.curorigin;
-				
-				if ( theirzone.bots > 2 || randomint( 100 ) < 45 )
-				{
-					// kill carrier
-					if ( carrier _hasperk( "specialty_coldblooded" ) )
-					{
-						return;
-					}
-					
-					origin = carrier.origin;
-					
-					self SetScriptGoal( origin, 64 );
-					self thread bot_escort_obj( myflag, carrier );
-					
-					if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-					{
-						self ClearScriptGoal();
-					}
-					
-					return;
-				}
-				
-				self thread bot_inc_bots( theirzone );
-				
-				// camp their zone
-				if ( distancesquared( origin, self.origin ) <= 1024 * 1024 )
-				{
-					wait 4;
-					self notify( "bot_inc_bots" );
-					return;
-				}
-				
-				self SetScriptGoal( origin, 256 );
-				self thread bot_escort_obj( myflag, carrier );
-				
-				if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-				{
-					self ClearScriptGoal();
-				}
-			}
-		}
-	}
-	else // our flag is ok
-	{
-		if ( self isFlagCarrier() ) // if have flag
-		{
-			// go cap
-			origin = myzone.curorigin;
-			
+			self bot_select_mode_role( "ctf", "carrier_score", "runner", 8000 );
 			self BotNotifyBotEvent( "cap", "start", "cap" );
-			
 			self.bot_lock_goal = true;
-			self SetScriptGoal( origin, 32 );
-			
+			self SetScriptGoal( myzone.curorigin, 32 );
 			self thread bot_get_obj( myflag );
 			evt = self waittill_any_return( "goal", "bad_path", "new_goal" );
-			
 			wait 1;
-			
+
 			if ( evt != "new_goal" )
 			{
 				self ClearScriptGoal();
 			}
-			
+
 			self.bot_lock_goal = false;
-			
 			self BotNotifyBotEvent( "cap", "stop", "cap" );
+		}
+		else
+		{
+			self bot_select_mode_role( "ctf", "carrier_wait_" + myflag getCarrierEntNum(), "carrier_hold", 6000 );
+			self bot_move_to_tactical_position( myzone.curorigin, 96, 384 );
+		}
+
+		return;
+	}
+
+	if ( !myflag maps\mp\gametypes\_gameobjects::ishome() )
+	{
+		carrier = myflag.carrier;
+		roleRank = rank;
+
+		if ( isdefined( theirflag.carrier ) )
+		{
+			roleRank = self bot_get_team_role_rank_excluding( theirflag.carrier );
+		}
+
+		if ( !isdefined( carrier ) ) // someone doesnt has our flag
+		{
+			returnLimit = 2;
+
+			if ( teamBots <= 3 )
+			{
+				returnLimit = 1;
+			}
+
+			state = "own_dropped_" + myflag getCarrierEntNum();
+
+			if ( roleRank < returnLimit )
+			{
+				role = self bot_select_mode_role( "ctf", state, "returner", 5000 );
+			}
+			else if ( !isdefined( theirflag.carrier ) && roleRank == returnLimit )
+			{
+				role = self bot_select_mode_role( "ctf", state, "counter_runner", 5000 );
+			}
+			else
+			{
+				role = self bot_select_mode_role( "ctf", state, "return_screen", 5000 );
+			}
+
+			if ( role == "returner" )
+			{
+				self BotNotifyBotEvent( "cap", "start", "my_flag", myflag );
+				self bot_cap_get_flag( myflag );
+				self BotNotifyBotEvent( "cap", "stop", "my_flag", myflag );
+			}
+			else if ( role == "counter_runner" )
+			{
+				self BotNotifyBotEvent( "cap", "start", "their_flag", theirflag );
+				self bot_cap_get_flag( theirflag );
+				self BotNotifyBotEvent( "cap", "stop", "their_flag", theirflag );
+			}
+			else
+			{
+				self bot_move_to_tactical_position( myflag.curorigin, 128, 512 );
+			}
+
 			return;
 		}
-		
-		carrier = theirflag.carrier;
-		
-		if ( !isdefined( carrier ) ) // if no one has enemy flag
+
+		hunterLimit = 2;
+
+		if ( teamBots <= 3 )
+		{
+			hunterLimit = 1;
+		}
+		else if ( teamBots >= 6 )
+		{
+			hunterLimit = 3;
+		}
+
+		state = "own_carried_" + carrier getentitynumber();
+
+		if ( roleRank < hunterLimit )
+		{
+			role = self bot_select_mode_role( "ctf", state, "interceptor", 5000 );
+		}
+		else if ( theirflag maps\mp\gametypes\_gameobjects::ishome() && roleRank == hunterLimit )
+		{
+			role = self bot_select_mode_role( "ctf", state, "counter_runner", 5000 );
+		}
+		else
+		{
+			role = self bot_select_mode_role( "ctf", state, "capture_blocker", 5000 );
+		}
+
+		if ( role == "interceptor" )
+		{
+			self bot_follow_mode_carrier( myflag, carrier, 72 );
+		}
+		else if ( role == "counter_runner" )
 		{
 			self BotNotifyBotEvent( "cap", "start", "their_flag", theirflag );
-			
 			self bot_cap_get_flag( theirflag );
-			
 			self BotNotifyBotEvent( "cap", "stop", "their_flag", theirflag );
-			return;
 		}
-		
-		// escort them
-		if ( self bot_is_competitive() && rank > 1 )
+		else
 		{
-			self bot_move_to_tactical_position( carrier.origin, 192, 576 );
-			return;
+			self bot_move_to_tactical_position( theirzone.curorigin, 128, 512 );
 		}
-		
-		if ( self HasScriptGoal() )
+
+		return;
+	}
+
+	carrier = theirflag.carrier;
+
+	if ( isdefined( carrier ) )
+	{
+		escortRank = self bot_get_team_role_rank_excluding( carrier );
+		closeLimit = 1;
+
+		if ( teamBots >= 5 )
 		{
-			return;
+			closeLimit = 2;
 		}
-		
-		origin = carrier.origin;
-		
-		if ( distancesquared( origin, self.origin ) <= 1024 * 1024 )
+
+		state = "enemy_carried_" + carrier getentitynumber();
+
+		if ( escortRank < closeLimit )
 		{
-			return;
+			role = self bot_select_mode_role( "ctf", state, "close_escort", 5500 );
 		}
-		
-		self SetScriptGoal( origin, 256 );
-		self thread bot_escort_obj( theirflag, carrier );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+		else if ( escortRank < closeLimit + 2 )
 		{
-			self ClearScriptGoal();
+			role = self bot_select_mode_role( "ctf", state, "advance_screen", 5500 );
 		}
+		else
+		{
+			role = self bot_select_mode_role( "ctf", state, "home_guard", 5500 );
+		}
+
+		if ( role == "close_escort" )
+		{
+			self bot_follow_mode_carrier( theirflag, carrier, 256 );
+		}
+		else if ( role == "advance_screen" )
+		{
+			direction = vectornormalize( myzone.curorigin - carrier.origin );
+			screenCenter = carrier.origin + direction * 256;
+			self bot_move_to_tactical_position( screenCenter, 96, 384 );
+		}
+		else
+		{
+			self bot_move_to_tactical_position( myzone.curorigin, 160, 576 );
+		}
+
+		return;
+	}
+
+	attackLimit = 1;
+
+	if ( !self bot_is_competitive() && teamBots >= 4 )
+	{
+		attackLimit = 2;
+	}
+
+	state = "flags_home";
+
+	if ( rank < attackLimit )
+	{
+		role = self bot_select_mode_role( "ctf", state, "runner", 6000 );
+	}
+	else if ( ( rank - attackLimit ) % 2 == 0 )
+	{
+		role = self bot_select_mode_role( "ctf", state, "home_guard", 6000 );
+	}
+	else
+	{
+		role = self bot_select_mode_role( "ctf", state, "attack_screen", 6000 );
+	}
+
+	if ( role == "runner" )
+	{
+		self BotNotifyBotEvent( "cap", "start", "their_flag", theirflag );
+		self bot_cap_get_flag( theirflag );
+		self BotNotifyBotEvent( "cap", "stop", "their_flag", theirflag );
+	}
+	else if ( role == "home_guard" )
+	{
+		self bot_move_to_tactical_position( myflag.curorigin, 160, 576 );
+	}
+	else
+	{
+		self bot_move_to_tactical_position( theirflag.curorigin, 192, 640 );
 	}
 }
 
@@ -9307,7 +9744,7 @@ bot_cap()
 	
 	for ( ;; )
 	{
-		wait( randomintrange( 3, 5 ) );
+		wait randomfloatrange( 1.0, 1.6 );
 		
 		if ( self isusingremote() || self.bot_lock_goal )
 		{
@@ -10155,93 +10592,326 @@ bot_think_revive()
 }
 
 /*
-	Bots play the Global thermonuclear warfare
+	Returns the real number of players touching the permanent GTNW objective.
+	GTNW uses associative touch lists, not the generic curprogress field used by
+	other capture modes.
 */
-bot_gtnw_loop()
+bot_gtnw_touch_count( team )
+{
+	if ( !isdefined( level.nukesite ) || !isdefined( level.nukesite.touchlist ) || !isdefined( level.nukesite.touchlist[ team ] ) )
+	{
+		return 0;
+	}
+
+	return level.nukesite.touchlist[ team ].size;
+}
+
+bot_gtnw_bot_touch_count( team, trigger )
+{
+	count = 0;
+
+	for ( i = 0; i < level.players.size; i++ )
+	{
+		player = level.players[ i ];
+
+		if ( !isdefined( player ) || !isalive( player ) || !player is_bot() || player.team != team || !player istouching( trigger ) )
+		{
+			continue;
+		}
+
+		count++;
+	}
+
+	return count;
+}
+
+bot_gtnw_touch_rank( trigger )
+{
+	rank = 0;
+	myNum = self getentitynumber();
+	mySkill = self.pers[ "bots" ][ "skill" ][ "base" ];
+
+	for ( i = 0; i < level.players.size; i++ )
+	{
+		player = level.players[ i ];
+
+		if ( !isdefined( player ) || player == self || !isalive( player ) || !player is_bot() || player.team != self.team || !player istouching( trigger ) )
+		{
+			continue;
+		}
+
+		playerSkill = player.pers[ "bots" ][ "skill" ][ "base" ];
+
+		if ( playerSkill > mySkill || ( playerSkill == mySkill && player getentitynumber() < myNum ) )
+		{
+			rank++;
+		}
+	}
+
+	return rank;
+}
+
+bot_gtnw_approach_rank( trigger )
+{
+	rank = 0;
+	myNum = self getentitynumber();
+	mySkill = self.pers[ "bots" ][ "skill" ][ "base" ];
+
+	for ( i = 0; i < level.players.size; i++ )
+	{
+		player = level.players[ i ];
+
+		if ( !isdefined( player ) || player == self || !isalive( player ) || !player is_bot() || player.team != self.team || player istouching( trigger ) )
+		{
+			continue;
+		}
+
+		playerSkill = player.pers[ "bots" ][ "skill" ][ "base" ];
+
+		if ( playerSkill > mySkill || ( playerSkill == mySkill && player getentitynumber() < myNum ) )
+		{
+			rank++;
+		}
+	}
+
+	return rank;
+}
+
+bot_gtnw_score( team )
+{
+	if ( !isdefined( game[ "teamScores" ] ) || !isdefined( game[ "teamScores" ][ team ] ) )
+	{
+		return 0;
+	}
+
+	return game[ "teamScores" ][ team ];
+}
+
+/*
+	One player scores at the same speed as several players. Extra bodies are sent
+	only when needed to create a majority, protect a late finish, or recover during
+	overtime. This leaves the rest of the team available to control approaches.
+*/
+bot_gtnw_required_occupants( ourTouch, theirTouch, teamPlayers, ourScore, theirScore )
+{
+	required = 1;
+
+	if ( !self bot_is_competitive() && teamPlayers >= 4 && !ourTouch && !theirTouch )
+	{
+		required = 2;
+	}
+
+	if ( theirTouch >= required )
+	{
+		required = theirTouch + 1;
+	}
+
+	urgent = ( isdefined( level.inOvertime ) && level.inOvertime ) || theirScore >= 85;
+	timeLeft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
+
+	if ( timeLeft > 0 && timeLeft <= 60 && ourScore < theirScore )
+	{
+		urgent = true;
+	}
+
+	if ( urgent && theirTouch > 0 )
+	{
+		required++;
+	}
+
+	if ( required > teamPlayers )
+	{
+		required = teamPlayers;
+	}
+
+	if ( required < 1 )
+	{
+		required = 1;
+	}
+
+	return required;
+}
+
+bot_gtnw_capture( trigger, origin )
 {
 	myTeam = self.team;
-	theirteam = getotherteam( myTeam );
-	origin = level.nukesite.trigger.origin;
-	trigger = level.nukesite.trigger;
-	rank = self bot_get_team_rank();
-	actorLimit = 2;
+	theirTeam = getotherteam( myTeam );
+	self BotNotifyBotEvent( "gtnw", "go", "cap" );
+	self.bot_lock_goal = true;
 
-	if ( self bot_is_competitive() )
+	if ( !self istouching( trigger ) )
 	{
-		actorLimit = 1;
-	}
-	
-	ourCapCount = level.nukesite.touchlist[ myTeam ];
-	theirCapCount = level.nukesite.touchlist[ theirteam ];
-	rand = self BotGetRandom();
-	
-	if ( ( !ourCapCount && !theirCapCount && rank < actorLimit ) || ( rand <= 20 && rank < actorLimit ) )
-	{
-		// go cap the obj
-		self BotNotifyBotEvent( "gtnw", "go", "cap" );
-		
-		self.bot_lock_goal = true;
 		self SetScriptGoal( origin, 64 );
 		self thread bots_watch_touch_obj( trigger );
-		
 		ret = self waittill_any_return( "goal", "bad_path", "new_goal" );
-		
+
 		if ( ret != "new_goal" )
 		{
 			self ClearScriptGoal();
 		}
-		
+
 		if ( ret != "goal" || !self istouching( trigger ) )
 		{
 			self.bot_lock_goal = false;
 			return;
 		}
-		
-		self BotNotifyBotEvent( "gtnw", "start", "cap" );
-
-		self SetPriorityObjective();
-		self SetScriptGoal( self.origin, 64 );
-
-		while ( self istouching( trigger ) )
-		{
-			cur = level.nukesite.curprogress;
-			wait 0.5;
-
-			if ( cur == level.nukesite.curprogress && !level.nukesite.touchlist[ theirteam ] )
-			{
-				break;
-			}
-
-			self thread bot_do_random_action_for_objective( trigger );
-		}
-
-		self ClearScriptGoal();
-		self ClearPriorityObjective();
-		self.bot_lock_goal = false;
-		
-		self BotNotifyBotEvent( "gtnw", "stop", "cap" );
-		return;
 	}
-	
-	if ( theirCapCount )
+
+	self BotNotifyBotEvent( "gtnw", "start", "cap" );
+	self SetPriorityObjective();
+	self SetScriptGoal( self.origin, 56 );
+	hardUntil = gettime() + 2500;
+	nextAction = 0;
+
+	while ( isdefined( level.nukesite ) && self istouching( trigger ) )
 	{
-		// kill capturtour
-		self.bot_lock_goal = true;
-		
-		self SetScriptGoal( origin, 64 );
-		self thread bots_watch_touch_obj( trigger );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+		ourScore = self bot_gtnw_score( myTeam );
+
+		if ( ourScore >= 100 || ( isdefined( level.nukeIncoming ) && level.nukeIncoming ) || ( isdefined( level.nukeDetonated ) && level.nukeDetonated ) )
 		{
-			self ClearScriptGoal();
+			break;
 		}
-		
-		self.bot_lock_goal = false;
+
+		ourTouch = self bot_gtnw_touch_count( myTeam );
+		theirTouch = self bot_gtnw_touch_count( theirTeam );
+		botTouch = self bot_gtnw_bot_touch_count( myTeam, trigger );
+		humanTouch = ourTouch - botTouch;
+		required = self bot_gtnw_required_occupants( ourTouch, theirTouch, self bot_get_alive_team_count(), ourScore, self bot_gtnw_score( theirTeam ) );
+		neededBots = required - humanTouch;
+
+		if ( neededBots < 0 )
+		{
+			neededBots = 0;
+		}
+
+		if ( gettime() >= hardUntil && self bot_gtnw_touch_rank( trigger ) >= neededBots )
+		{
+			self.bot.mode_role_until = 0;
+			break;
+		}
+
+		if ( gettime() >= nextAction )
+		{
+			self thread bot_do_random_action_for_objective( trigger );
+			nextAction = gettime() + 1500;
+		}
+
+		wait 0.25;
+	}
+
+	self ClearScriptGoal();
+	self ClearPriorityObjective();
+	self.bot_lock_goal = false;
+	self BotNotifyBotEvent( "gtnw", "stop", "cap" );
+}
+
+/*
+	Bots play GTNW as permanent area control: the minimum necessary majority stays
+	on the site, inner defenders clear contests, and outer defenders hold different
+	approaches around the one objective that remains fixed for the whole match.
+*/
+bot_gtnw_loop()
+{
+	myTeam = self.team;
+	theirTeam = getotherteam( myTeam );
+	trigger = level.nukesite.trigger;
+	origin = trigger.origin;
+	ourScore = self bot_gtnw_score( myTeam );
+	theirScore = self bot_gtnw_score( theirTeam );
+
+	if ( ourScore >= 100 || theirScore >= 100 || ( isdefined( level.nukeIncoming ) && level.nukeIncoming ) )
+	{
 		return;
 	}
-	
-	// The remaining team holds different approaches around the capture area.
-	self bot_move_to_tactical_position( origin, 192, 640 );
+
+	ourTouch = self bot_gtnw_touch_count( myTeam );
+	theirTouch = self bot_gtnw_touch_count( theirTeam );
+	botTouch = self bot_gtnw_bot_touch_count( myTeam, trigger );
+	humanTouch = ourTouch - botTouch;
+	required = self bot_gtnw_required_occupants( ourTouch, theirTouch, self bot_get_alive_team_count(), ourScore, theirScore );
+	neededBots = required - humanTouch;
+
+	if ( neededBots < 0 )
+	{
+		neededBots = 0;
+	}
+
+	if ( !ourTouch && !theirTouch )
+	{
+		majorityState = "neutral";
+	}
+	else if ( ourTouch > theirTouch )
+	{
+		majorityState = "ours";
+	}
+	else if ( ourTouch < theirTouch )
+	{
+		majorityState = "theirs";
+	}
+	else
+	{
+		majorityState = "contested";
+	}
+
+	phase = "normal";
+
+	if ( isdefined( level.inOvertime ) && level.inOvertime )
+	{
+		phase = "overtime";
+	}
+	else if ( ourScore >= 85 || theirScore >= 85 )
+	{
+		phase = "finish";
+	}
+	else if ( maps\mp\gametypes\_gamelogic::gettimeremaining() > 0 && maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000 <= 60 && ourScore < theirScore )
+	{
+		phase = "comeback";
+	}
+
+	state = majorityState + "_" + phase + "_" + required;
+	proposedRole = "outer";
+
+	if ( self istouching( trigger ) )
+	{
+		if ( self bot_gtnw_touch_rank( trigger ) < neededBots )
+		{
+			proposedRole = "cap";
+		}
+		else
+		{
+			proposedRole = "inner";
+		}
+	}
+	else
+	{
+		missingBots = neededBots - botTouch;
+
+		if ( missingBots > 0 && self bot_gtnw_approach_rank( trigger ) < missingBots )
+		{
+			proposedRole = "cap";
+		}
+		else if ( theirTouch > 0 || ( self.bot.route_seed + self bot_get_team_rank() ) % 3 == 0 )
+		{
+			proposedRole = "inner";
+		}
+	}
+
+	role = self bot_select_mode_role( "gtnw", state, proposedRole, 4500 );
+
+	if ( role == "cap" )
+	{
+		self bot_gtnw_capture( trigger, origin );
+	}
+	else if ( role == "inner" )
+	{
+		self BotNotifyBotEvent( "gtnw", "go", "inner" );
+		self bot_move_to_tactical_position( origin, 144, 416 );
+	}
+	else
+	{
+		self BotNotifyBotEvent( "gtnw", "go", "outer" );
+		self bot_move_to_tactical_position( origin, 416, 896 );
+	}
 }
 
 /*
@@ -10260,7 +10930,7 @@ bot_gtnw()
 	
 	for ( ;; )
 	{
-		wait( randomintrange( 3, 5 ) );
+		wait randomfloatrange( 0.65, 1.05 );
 		
 		if ( self isusingremote() || self.bot_lock_goal )
 		{
@@ -10284,163 +10954,212 @@ bot_oneflag_loop()
 	myTeam = self.pers[ "team" ];
 	otherTeam = getotherteam( myTeam );
 	rank = self bot_get_team_rank();
-	
+	teamBots = self bot_get_alive_team_bot_count();
+
 	if ( myTeam == game[ "attackers" ] )
 	{
 		myzone = level.capzones[ myTeam ];
 		theirflag = level.teamflags[ otherTeam ];
-		
+
 		if ( self isFlagCarrier() )
 		{
-			// go cap
-			origin = myzone.curorigin;
-			
+			self bot_select_mode_role( "oneflag", "attacker_carrier", "runner", 8000 );
 			self BotNotifyBotEvent( "oneflag", "start", "cap" );
-			
 			self.bot_lock_goal = true;
-			self SetScriptGoal( origin, 32 );
-			
+			self SetScriptGoal( myzone.curorigin, 32 );
 			evt = self waittill_any_return( "goal", "bad_path", "new_goal" );
-			
 			wait 1;
-			
+
 			if ( evt != "new_goal" )
 			{
 				self ClearScriptGoal();
 			}
-			
 			self.bot_lock_goal = false;
-			
 			self BotNotifyBotEvent( "oneflag", "stop", "cap" );
 			return;
 		}
-		
+
 		carrier = theirflag.carrier;
-		
-		if ( !isdefined( carrier ) ) // if no one has enemy flag
+
+		if ( isdefined( carrier ) )
+		{
+			escortRank = self bot_get_team_role_rank_excluding( carrier );
+			closeLimit = 1;
+
+			if ( teamBots >= 5 )
+			{
+				closeLimit = 2;
+			}
+
+			state = "attack_carried_" + carrier getentitynumber();
+
+			if ( escortRank < closeLimit )
+			{
+				role = self bot_select_mode_role( "oneflag", state, "close_escort", 5500 );
+			}
+			else if ( escortRank < closeLimit + 2 )
+			{
+				role = self bot_select_mode_role( "oneflag", state, "advance_screen", 5500 );
+			}
+			else
+			{
+				role = self bot_select_mode_role( "oneflag", state, "capture_guard", 5500 );
+			}
+
+			if ( role == "close_escort" )
+			{
+				self bot_follow_mode_carrier( theirflag, carrier, 256 );
+			}
+			else if ( role == "advance_screen" )
+			{
+				direction = vectornormalize( myzone.curorigin - carrier.origin );
+				screenCenter = carrier.origin + direction * 256;
+				self bot_move_to_tactical_position( screenCenter, 96, 384 );
+			}
+			else
+			{
+				self bot_move_to_tactical_position( myzone.curorigin, 128, 512 );
+			}
+
+			return;
+		}
+
+		attackLimit = 1;
+
+		if ( !self bot_is_competitive() && teamBots >= 4 )
+		{
+			attackLimit = 2;
+		}
+
+		state = "attack_flag_" + theirflag getCarrierEntNum();
+
+		if ( rank < attackLimit )
+		{
+			role = self bot_select_mode_role( "oneflag", state, "runner", 6000 );
+		}
+		else if ( ( rank - attackLimit ) % 2 == 0 )
+		{
+			role = self bot_select_mode_role( "oneflag", state, "flag_screen", 6000 );
+		}
+		else
+		{
+			role = self bot_select_mode_role( "oneflag", state, "route_screen", 6000 );
+		}
+
+		if ( role == "runner" )
 		{
 			self BotNotifyBotEvent( "oneflag", "start", "their_flag" );
 			self bot_cap_get_flag( theirflag );
 			self BotNotifyBotEvent( "oneflag", "stop", "their_flag" );
-			return;
 		}
-		
-		// escort them
-		if ( self bot_is_competitive() && rank > 1 )
+		else if ( role == "flag_screen" )
 		{
-			self bot_move_to_tactical_position( carrier.origin, 192, 576 );
-			return;
+			self bot_move_to_tactical_position( theirflag.curorigin, 128, 512 );
 		}
-		
-		if ( self HasScriptGoal() )
+		else
 		{
-			return;
-		}
-		
-		origin = carrier.origin;
-		
-		if ( distancesquared( origin, self.origin ) <= 1024 * 1024 )
-		{
-			return;
-		}
-		
-		self SetScriptGoal( origin, 256 );
-		self thread bot_escort_obj( theirflag, carrier );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
+			midpoint = ( theirflag.curorigin + myzone.curorigin ) * 0.5;
+			self bot_move_to_tactical_position( midpoint, 192, 640 );
 		}
 	}
 	else
 	{
 		myflag = level.teamflags[ myTeam ];
 		theirzone = level.capzones[ otherTeam ];
-		
+
 		if ( !myflag maps\mp\gametypes\_gameobjects::ishome() )
 		{
 			carrier = myflag.carrier;
-			
-			if ( !isdefined( carrier ) ) // someone doesnt has our flag
+
+			if ( !isdefined( carrier ) )
 			{
-				self BotNotifyBotEvent( "oneflag", "start", "my_flag" );
-				self bot_cap_get_flag( myflag );
-				self BotNotifyBotEvent( "oneflag", "stop", "my_flag" );
-				return;
-			}
-			
-			if ( self HasScriptGoal() )
-			{
-				return;
-			}
-			
-			if ( !isdefined( theirzone.bots ) )
-			{
-				theirzone.bots = 0;
-			}
-			
-			origin = theirzone.curorigin;
-			
-			if ( theirzone.bots > 2 || randomint( 100 ) < 45 )
-			{
-				// kill carrier
-				if ( carrier _hasperk( "specialty_coldblooded" ) )
+				returnLimit = 2;
+
+				if ( teamBots <= 3 )
 				{
-					return;
+					returnLimit = 1;
 				}
-				
-				origin = carrier.origin;
-				
-				self SetScriptGoal( origin, 64 );
-				self thread bot_escort_obj( myflag, carrier );
-				
-				if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+
+				if ( rank < returnLimit )
 				{
-					self ClearScriptGoal();
+					role = self bot_select_mode_role( "oneflag", "defend_dropped", "returner", 5000 );
 				}
-				
+				else
+				{
+					role = self bot_select_mode_role( "oneflag", "defend_dropped", "return_screen", 5000 );
+				}
+
+				if ( role == "returner" )
+				{
+					self BotNotifyBotEvent( "oneflag", "start", "my_flag" );
+					self bot_cap_get_flag( myflag );
+					self BotNotifyBotEvent( "oneflag", "stop", "my_flag" );
+				}
+				else
+				{
+					self bot_move_to_tactical_position( myflag.curorigin, 128, 512 );
+				}
+
 				return;
 			}
-			
-			self thread bot_inc_bots( theirzone );
-			
-			// camp their zone
-			if ( distancesquared( origin, self.origin ) <= 1024 * 1024 )
+
+			hunterLimit = 2;
+
+			if ( teamBots <= 3 )
 			{
-				wait 4;
-				self notify( "bot_inc_bots" );
-				return;
+				hunterLimit = 1;
 			}
-			
-			self SetScriptGoal( origin, 256 );
-			self thread bot_escort_obj( myflag, carrier );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+			else if ( teamBots >= 6 )
 			{
-				self ClearScriptGoal();
+				hunterLimit = 3;
+			}
+
+			state = "defend_carried_" + carrier getentitynumber();
+
+			if ( rank < hunterLimit )
+			{
+				role = self bot_select_mode_role( "oneflag", state, "interceptor", 5000 );
+			}
+			else
+			{
+				role = self bot_select_mode_role( "oneflag", state, "capture_blocker", 5000 );
+			}
+
+			if ( role == "interceptor" )
+			{
+				// Cold-Blooded must not make an objective carrier invisible to mode logic.
+				self bot_follow_mode_carrier( myflag, carrier, 72 );
+			}
+			else
+			{
+				self bot_move_to_tactical_position( theirzone.curorigin, 128, 512 );
 			}
 		}
 		else
 		{
-			// is home, lets hang around and protect
-			if ( self HasScriptGoal() )
+			innerLimit = 1;
+
+			if ( teamBots >= 5 )
 			{
-				return;
+				innerLimit = 2;
 			}
-			
-			origin = myflag.curorigin;
-			
-			if ( distancesquared( origin, self.origin ) <= 1024 * 1024 )
+
+			if ( rank < innerLimit )
 			{
-				return;
+				role = self bot_select_mode_role( "oneflag", "defend_home", "inner_guard", 6500 );
 			}
-			
-			self SetScriptGoal( origin, 256 );
-			self thread bot_get_obj( myflag );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+			else
 			{
-				self ClearScriptGoal();
+				role = self bot_select_mode_role( "oneflag", "defend_home", "outer_guard", 6500 );
+			}
+
+			if ( role == "inner_guard" )
+			{
+				self bot_move_to_tactical_position( myflag.curorigin, 96, 384 );
+			}
+			else
+			{
+				self bot_move_to_tactical_position( myflag.curorigin, 320, 768 );
 			}
 		}
 	}
@@ -10462,7 +11181,7 @@ bot_oneflag()
 	
 	for ( ;; )
 	{
-		wait( randomintrange( 3, 5 ) );
+		wait randomfloatrange( 1.0, 1.6 );
 		
 		if ( self isusingremote() || self.bot_lock_goal )
 		{
@@ -10573,6 +11292,31 @@ bot_arena()
 }
 
 /*
+	Follows a moving VIP while leaving a small combat radius around the player.
+*/
+bot_follow_mode_player( player, radius )
+{
+	if ( !isdefined( player ) || !isalive( player ) || self HasScriptGoal() )
+	{
+		return;
+	}
+
+	if ( distancesquared( player.origin, self.origin ) <= radius * radius )
+	{
+		wait 0.75;
+		return;
+	}
+
+	self SetScriptGoal( player.origin, radius );
+	self thread bot_follow_player( player );
+
+	if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+	{
+		self ClearScriptGoal();
+	}
+}
+
+/*
 	bot_vip_loop
 
 	For those wondering why i call a function for these loops like this
@@ -10585,7 +11329,8 @@ bot_vip_loop()
 {
 	vip = undefined;
 	rank = self bot_get_team_rank();
-	
+	teamBots = self bot_get_alive_team_bot_count();
+
 	for ( i = 0; i < level.players.size; i++ )
 	{
 		player = level.players[ i ];
@@ -10607,65 +11352,150 @@ bot_vip_loop()
 		{
 			if ( isdefined( level.extractionzone ) && !isdefined( level.extractiontime ) )
 			{
-				// go to extraction zone
+				self bot_select_mode_role( "vip", "vip_extraction_open", "runner", 8000 );
 				self BotNotifyBotEvent( "vip", "start", "cap" );
-				
 				self.bot_lock_goal = true;
 				self SetScriptGoal( level.extractionzone.trigger.origin, 32 );
-				
 				evt = self waittill_any_return( "goal", "bad_path", "new_goal" );
-				
 				wait 1;
-				
+
 				if ( evt != "new_goal" )
 				{
 					self ClearScriptGoal();
 				}
-				
 				self.bot_lock_goal = false;
-				
 				self BotNotifyBotEvent( "vip", "stop", "cap" );
 			}
+		else if ( isdefined( level.extractionzone ) )
+		{
+			// Extraction has started: do not wander out of the trigger while the
+			// countdown is running.
+			self bot_select_mode_role( "vip", "vip_extracting", "hold_extract", 8000 );
+			self.bot_lock_goal = true;
+			self SetPriorityObjective();
+			self SetScriptGoal( level.extractionzone.trigger.origin, 24 );
+			evt = self waittill_any_return( "goal", "bad_path", "new_goal" );
+
+			if ( evt != "new_goal" )
+			{
+				self ClearScriptGoal();
+			}
+
+			self ClearPriorityObjective();
+			self.bot_lock_goal = false;
+		}
+
+			return;
 		}
 		else if ( isdefined( vip ) )
 		{
-			// protect the vip
-			if ( self bot_is_competitive() && rank > 1 )
+			escortRank = self bot_get_team_role_rank_excluding( vip );
+			closeLimit = 1;
+
+			if ( teamBots >= 5 )
 			{
-				self bot_move_to_tactical_position( vip.origin, 192, 576 );
-				return;
+				closeLimit = 2;
 			}
 
-			if ( distancesquared( vip.origin, self.origin ) <= 512 * 512 )
+			state = "defend_vip_" + vip getentitynumber();
+
+			if ( isdefined( level.extractiontime ) )
 			{
-				return;
+				state = state + "_extracting";
 			}
-			
-			self SetScriptGoal( vip.origin, 256 );
-			self thread bot_follow_player( vip );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+
+			if ( escortRank < closeLimit )
 			{
-				self ClearScriptGoal();
+				role = self bot_select_mode_role( "vip", state, "close_escort", 5500 );
+			}
+			else if ( escortRank < closeLimit + 2 )
+			{
+				role = self bot_select_mode_role( "vip", state, "advance_screen", 5500 );
+			}
+			else
+			{
+				role = self bot_select_mode_role( "vip", state, "rear_guard", 5500 );
+			}
+
+			if ( role == "close_escort" )
+			{
+				self bot_follow_mode_player( vip, 256 );
+			}
+			else if ( role == "advance_screen" && isdefined( level.extractionzone ) )
+			{
+				direction = vectornormalize( level.extractionzone.trigger.origin - vip.origin );
+				screenCenter = vip.origin + direction * 256;
+				self bot_move_to_tactical_position( screenCenter, 96, 384 );
+			}
+			else if ( isdefined( level.extractionzone ) )
+			{
+				direction = vectornormalize( level.extractionzone.trigger.origin - vip.origin );
+				screenCenter = vip.origin - direction * 192;
+				self bot_move_to_tactical_position( screenCenter, 96, 416 );
+			}
+			else
+			{
+				self bot_move_to_tactical_position( vip.origin, 192, 576 );
 			}
 		}
 	}
 	else
 	{
-		if ( isdefined( level.extractionzone ) && !isdefined( level.extractiontime ) && ( self BotGetRandom() < 65 || ( self bot_is_competitive() && rank > 0 ) ) )
+		hunterLimit = 2;
+
+		if ( teamBots <= 3 )
 		{
-			// Ambush separate approaches instead of forming one stack on extraction.
-			self bot_move_to_tactical_position( level.extractionzone.trigger.origin, 192, 640 );
+			hunterLimit = 1;
+		}
+		else if ( teamBots >= 6 )
+		{
+			hunterLimit = 3;
+		}
+
+		state = "attack_vip_missing";
+
+		if ( isdefined( vip ) )
+		{
+			state = "attack_vip_" + vip getentitynumber();
+		}
+
+		if ( rank < hunterLimit && isdefined( vip ) )
+		{
+			role = self bot_select_mode_role( "vip", state, "interceptor", 5000 );
+		}
+		else if ( rank < hunterLimit + 2 && isdefined( level.extractionzone ) )
+		{
+			role = self bot_select_mode_role( "vip", state, "extraction_blocker", 5000 );
+		}
+		else
+		{
+			role = self bot_select_mode_role( "vip", state, "route_flank", 5000 );
+		}
+
+		if ( role == "interceptor" )
+		{
+			self bot_follow_mode_player( vip, 72 );
+		}
+		else if ( role == "extraction_blocker" )
+		{
+			self bot_move_to_tactical_position( level.extractionzone.trigger.origin, 128, 512 );
+		}
+		else if ( isdefined( vip ) && isdefined( level.extractionzone ) )
+		{
+			midpoint = ( vip.origin + level.extractionzone.trigger.origin ) * 0.5;
+			self bot_move_to_tactical_position( midpoint, 192, 640 );
 		}
 		else if ( isdefined( vip ) )
 		{
-			// kill the vip
-			self SetScriptGoal( vip.origin, 32 );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
+			self bot_follow_mode_player( vip, 192 );
+		}
+		else if ( isdefined( level.extractionzone ) )
+		{
+			self bot_move_to_tactical_position( level.extractionzone.trigger.origin, 192, 640 );
+		}
+		else
+		{
+			wait 1;
 		}
 	}
 }
@@ -10686,7 +11516,7 @@ bot_vip()
 	
 	for ( ;; )
 	{
-		wait( randomintrange( 3, 5 ) );
+		wait randomfloatrange( 1.0, 1.6 );
 		
 		if ( self isusingremote() || self.bot_lock_goal )
 		{

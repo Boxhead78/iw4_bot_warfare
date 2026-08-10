@@ -814,7 +814,10 @@ inFinalStand()
 */
 isFlagCarrier()
 {
-	return ( isdefined( self.carryflag ) && self.carryflag );
+	// carryFlag contains the attached flag model name, not a boolean. IW4 cannot
+	// cast that string to bool; the gametype clears the field to undefined when
+	// the flag is dropped or scored.
+	return isdefined( self.carryflag );
 }
 
 /*

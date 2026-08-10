@@ -220,6 +220,11 @@ init()
 		setdvar( "bots_play_search", true );
 	}
 
+	if ( getdvar( "bots_play_turrets" ) == "" ) // bots use stationary map-mounted miniguns
+	{
+		setdvar( "bots_play_turrets", true );
+	}
+
 	if ( getdvar( "bots_debug_decisions" ) == "" ) // print high-level AI decisions for balancing
 	{
 		setdvar( "bots_debug_decisions", false );
