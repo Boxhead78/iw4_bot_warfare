@@ -227,6 +227,13 @@ BotAiLogEvent( msg, a, b, c, d, e, f, g )
 		return;
 	}
 
+	// This notification is broadcast to every existing bot. lifecycle/connect
+	// already records each bot once, so logging it here creates an N-squared block.
+	if ( msg == "connection" )
+	{
+		return;
+	}
+
 	// UAV tracking is a state, not a polling sample. Suppress duplicate starts and
 	// orphan stops while keeping the actual bot_event notification untouched.
 	if ( msg == "uav_target" )
@@ -711,6 +718,14 @@ BotAiSnapshotLoop()
 		}
 
 		alive = isalive( self );
+
+		// Death has a dedicated lifecycle entry. Repeating frozen target, goal and
+		// fire state for dead round-based players bloats and misleads log analysis.
+		if ( !alive )
+		{
+			continue;
+		}
+
 		weapon = "-";
 		stance = "-";
 		ads = 0;
@@ -793,8 +808,9 @@ BotAiSnapshotLoop()
 			",fire_profile=" + self.pers[ "bots" ][ "behavior" ][ "fire_profile" ] + ",fire_mode=" + self.bot.fire_mode_active +
 			",fire_down=" + self.bot.fire_input_down + ",weapon_personality=" + self.bot.weapon_personality +
 			",archetype=" + self BotGetArchetype() + ",combat_class=" + self BotGetCombatClass() + ",situation=" + self.bot.personality_state +
-			",skill=" + self.pers[ "bots" ][ "skill" ][ "base" ] + ",skill9_roll=" + self BotGetSkill9Roll() +
-			",skill9_profile=" + self BotGetSkill9Profile() + ",aim_time=" + self.pers[ "bots" ][ "skill" ][ "aim_time" ] +
+			",skill=" + self.pers[ "bots" ][ "skill" ][ "base" ] +
+			",skill9_roll=" + self BotGetSkill9Roll() + ",skill9_profile=" + self BotGetSkill9Profile() +
+			",aim_time=" + self.pers[ "bots" ][ "skill" ][ "aim_time" ] +
 			",reaction_time=" + self.pers[ "bots" ][ "skill" ][ "reaction_time" ] + ",aim_profile=" + self.pers[ "bots" ][ "human_aim" ].name +
 			",visible_bone=" + visibleBone + ",target_bone=" + targetBone + ",actual_aim_bone=" + actualAimBone + ",acquisition_left=" + acquisitionLeft +
 			",mantle_active=" + ( self.bot.mantle_active_until > gettime() ) + ",mantle_move=" + self.bot.mantle_move_scale;
@@ -1258,6 +1274,36 @@ BotSetPersonalityAxes( aggression, patience, objective, teamwork, flank, utility
 	p.mobility = mobility;
 }
 
+BotGetLoadoutLevel()
+{
+	return self maps\mp\gametypes\_rank::getrankforxp( self getplayerdata( "experience" ) ) + 1;
+}
+
+BotGetLoadoutDifficulty()
+{
+	difficulty = self.pers[ "bots" ][ "skill" ][ "base" ];
+	skill9Profile = self BotGetSkill9Profile();
+
+	// Skill 9 contains two different level-seven legacy profiles. Preserve that
+	// distinction for loadouts without changing their public base difficulty.
+	if ( skill9Profile > difficulty )
+	{
+		difficulty = skill9Profile;
+	}
+
+	if ( difficulty < 1 )
+	{
+		return 1;
+	}
+
+	if ( difficulty > 8 )
+	{
+		return 8;
+	}
+
+	return difficulty;
+}
+
 /*
 	Combat classes are a stable layer between strategic archetypes and weapon
 	personalities. The ranges below are the documented 100 percent distribution.
@@ -1361,13 +1407,15 @@ BotCombatClassAllowedForMode( combatClass )
 
 	if ( combatClass == "bomb_technician" )
 	{
-		return level.gametype == "sd" || level.gametype == "sab" || level.gametype == "dem";
+		// IW4 names Demolition "dd". Keep "dem" as a compatibility alias for
+		// adapters that expose the older/internal name.
+		return level.gametype == "sd" || level.gametype == "sab" || level.gametype == "dd" || level.gametype == "dem";
 	}
 
 	if ( combatClass == "retake_specialist" )
 	{
 		return level.gametype == "dom" || level.gametype == "koth" || level.gametype == "hq" || level.gametype == "gtnw" ||
-			level.gametype == "sab" || level.gametype == "dem" || level.gametype == "ctf" || level.gametype == "oneflag";
+			level.gametype == "sab" || level.gametype == "dd" || level.gametype == "dem" || level.gametype == "ctf" || level.gametype == "oneflag";
 	}
 
 	return true;
@@ -1511,6 +1559,14 @@ BotFinalizeCombatClass()
 {
 	p = self.pers[ "bots" ][ "personality" ];
 
+	// Round-based modes can swap the bot to the opposite team without creating a
+	// new personality. Revalidate only the team-dependent class restrictions;
+	// an unchanged class therefore keeps exactly the same generated loadouts.
+	if ( p.class_finalized && isdefined( self.team ) && ( !isdefined( p.class_team ) || p.class_team != self.team ) )
+	{
+		p.class_finalized = false;
+	}
+
 	if ( p.class_finalized || !isdefined( self.team ) )
 	{
 		return false;
@@ -1518,13 +1574,24 @@ BotFinalizeCombatClass()
 
 	original = p.combat_class;
 	tryhard = false;
+	loadoutLevel = self BotGetLoadoutLevel();
 
 	if ( level.teambased && isdefined( level.bots_team_tryhard ) && isdefined( level.bots_team_tryhard[ self.team ] ) )
 	{
 		tryhard = level.bots_team_tryhard[ self.team ];
 	}
 
-	if ( tryhard && p.combat_class == "one_man_army_explosives" )
+	if ( p.combat_class == "one_man_army_explosives" && loadoutLevel < 45 )
+	{
+		p.combat_class = self BotCombatClassFallback();
+	}
+	else if ( p.combat_class == "knife_runner" && loadoutLevel < 7 )
+	{
+		// The class identity depends on the throwing knife. Do not keep a nominal
+		// knife runner whose level-one fallback equipment would be Semtex.
+		p.combat_class = self BotCombatClassFallback();
+	}
+	else if ( tryhard && p.combat_class == "one_man_army_explosives" )
 	{
 		p.combat_class = self BotCombatClassFallback();
 	}
@@ -1553,6 +1620,32 @@ BotGetCombatClass()
 BotCombatClassIs( combatClass )
 {
 	return self BotGetCombatClass() == combatClass;
+}
+
+/*
+	Returns whether a player is looking sufficiently close to the bot. Shield
+	logic uses the opponent's view rather than granting knowledge about reload
+	state or animation internals that a human player could not reliably read.
+*/
+BotShieldTargetFacesBot( target, minDot )
+{
+	if ( !isdefined( target ) || !isplayer( target ) )
+	{
+		return false;
+	}
+
+	if ( !isdefined( minDot ) )
+	{
+		minDot = 0.45;
+	}
+
+	return getConeDot( self.origin, target.origin, target getplayerangles() ) > minDot;
+}
+
+BotShieldTargetFiresAtBot( target )
+{
+	return isdefined( target ) && isplayer( target ) && isdefined( target.bots_firing ) && target.bots_firing &&
+		self BotShieldTargetFacesBot( target, 0.35 );
 }
 
 BotCombatClassModifier( key )

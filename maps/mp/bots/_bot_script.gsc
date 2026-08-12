@@ -26,12 +26,12 @@ added()
 		self setplayerdata( "cardTitle", random( getCardTitles() ) );
 		self setplayerdata( "cardIcon", random( getCardIcons() ) );
 	}
-	
+
 	self BotInitPersonality();
+	self set_diff();
 	self setClasses();
 	self setKillstreaks();
-	
-	self set_diff();
+
 	self bot_apply_combat_class_behavior();
 }
 
@@ -630,8 +630,13 @@ chooseRandomCamo()
 /*
 	choose a random primary
 */
-chooseRandomPrimary()
+chooseRandomPrimary( slot )
 {
+	if ( getdvarint( "bots_play_combat_classes" ) && self BotCombatClassIs( "flex_player" ) )
+	{
+		return self bot_combat_class_weapon( "ump45,m4,scar,famas,mp5k,tavor,kriss,rpd,cheytac,barrett,p90,aug,fal,m16,masada,ak47,uzi,sa80,mg4,m240,wa2000,m21,fn2000", slot, false );
+	}
+
 	primaries = getPrimaries();
 	allowOp = ( getdvarint( "bots_loadout_allow_op" ) >= 1 );
 	reasonable = getdvarint( "bots_loadout_reasonable" );
@@ -698,13 +703,18 @@ chooseRandomPrimary()
 /*
 	choose a random secondary
 */
-chooseRandomSecondary( perk1 )
+chooseRandomSecondary( perk1, slot )
 {
 	if ( perk1 == "specialty_onemanarmy" )
 	{
 		return "onemanarmy";
 	}
-	
+
+	if ( getdvarint( "bots_play_combat_classes" ) && self BotCombatClassIs( "flex_player" ) )
+	{
+		return self bot_combat_class_weapon( "usp,spas12,coltanaconda,beretta393,glock,pp2000,m79,aa12,beretta,striker,at4,tmp,m1014,ranger,stinger,javelin,deserteagle,model1887,rpg", slot, true );
+	}
+
 	secondaries = getSecondaries();
 	allowOp = ( getdvarint( "bots_loadout_allow_op" ) >= 1 );
 	reasonable = getdvarint( "bots_loadout_reasonable" );
@@ -864,6 +874,120 @@ bot_combat_class_item( values, slot )
 }
 
 /*
+	Rotates a role's lethal-equipment choices while respecting the bot's current
+	unlock level. Semtex and frag are level-one fallbacks, so a specialist never
+	loses its equipment slot because its preferred claymore, C4 or throwing knife
+	is not unlocked yet.
+*/
+bot_combat_class_equipment( values, slot )
+{
+	items = strtok( values, "," );
+	roll = self.pers[ "bots" ][ "personality" ].class_loadout_roll;
+	start = ( slot + roll ) % items.size;
+
+	for ( i = 0; i < items.size; i++ )
+	{
+		item = items[ ( start + i ) % items.size ];
+
+		if ( self isitemunlocked( item ) )
+		{
+			return item;
+		}
+	}
+
+	if ( self isitemunlocked( "semtex_mp" ) )
+	{
+		return "semtex_mp";
+	}
+
+	return "frag_grenade_mp";
+}
+
+/*
+	Builds a stable, progression-correct weapon choice for a combat-class slot.
+	The ordered pool starts with the most characteristic choices for that role.
+	Level controls availability, while bot difficulty favors those proven choices
+	without making every strong bot use the same gun. Five custom slots avoid
+	repeats until the currently unlocked pool has been exhausted.
+*/
+bot_combat_class_weapon( values, slot, secondary )
+{
+	items = strtok( values, "," );
+	unlocked = [];
+	p = self.pers[ "bots" ][ "personality" ];
+
+	for ( i = 0; i < items.size; i++ )
+	{
+		if ( self isitemunlocked( items[ i ] ) )
+		{
+			unlocked[ unlocked.size ] = items[ i ];
+		}
+	}
+
+	// Every role pool deliberately contains a level-one fallback. Retain a safe
+	// fallback if a custom unlock table ever reports otherwise.
+	if ( !unlocked.size )
+	{
+		unlocked[ 0 ] = items[ 0 ];
+	}
+
+	choices = [];
+
+	for ( i = 0; i < unlocked.size; i++ )
+	{
+		weapon = unlocked[ i ];
+		used = isdefined( p.loadout_primary_used[ weapon ] );
+
+		if ( secondary )
+		{
+			used = isdefined( p.loadout_secondary_used[ weapon ] );
+		}
+
+		if ( !used )
+		{
+			choices[ choices.size ] = weapon;
+		}
+	}
+
+	if ( !choices.size )
+	{
+		choices = unlocked;
+	}
+
+	loadoutLevel = self BotGetLoadoutLevel();
+	difficulty = self BotGetLoadoutDifficulty();
+	seed = p.class_loadout_roll * 13 + p.class_roll * 3 + slot * 29 + loadoutLevel * 7 + difficulty * 11;
+
+	if ( secondary )
+	{
+		seed += 17;
+	}
+
+	selectCount = choices.size;
+	focusChance = 12 + difficulty * 9;
+
+	// Stronger bots more often choose from the characteristic first half
+	// of a role pool, but the remaining roll preserves casual and unusual kits.
+	if ( choices.size > 2 && seed % 100 < focusChance )
+	{
+		selectCount = int( ( choices.size + 1 ) / 2 );
+	}
+
+	weapon = choices[ int( abs( seed ) ) % selectCount ];
+
+	if ( secondary )
+	{
+		p.loadout_secondary_used[ weapon ] = true;
+	}
+	else
+	{
+		p.loadout_primary_used[ weapon ] = true;
+	}
+
+	return weapon;
+}
+
+/*
 	Turns the stable combat class into five compatible loadout variants. Strategic
 	archetypes remain independent, so the same breacher can still be an objective
 	player, flanker or supporter.
@@ -890,9 +1014,9 @@ bot_apply_combat_class_loadout( slot, loadout )
 	switch ( combatClass )
 	{
 		case "shotgun_breacher":
-			loadout.primary = self bot_combat_class_item( "ump45,mp5k,p90,tavor,m4", slot );
-			loadout.secondary = self bot_combat_class_item( "spas12,striker,m1014,aa12,ranger", slot );
-			loadout.equipment = self bot_combat_class_item( "semtex_mp,claymore_mp", slot );
+			loadout.primary = self bot_combat_class_weapon( "ump45,mp5k,kriss,m4,tavor,scar,p90,uzi,masada", slot, false );
+			loadout.secondary = self bot_combat_class_weapon( "spas12,aa12,striker,m1014,ranger,model1887", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "semtex_mp,claymore_mp", slot );
 			loadout.tactical = self bot_combat_class_item( "flash_grenade,concussion_grenade", slot );
 			loadout.perk1 = "specialty_marathon";
 			loadout.perk2 = "specialty_lightweight";
@@ -900,9 +1024,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "quickscoper":
-			loadout.primary = self bot_combat_class_item( "cheytac,barrett", slot );
+			loadout.primary = self bot_combat_class_weapon( "cheytac,barrett,wa2000,m21", slot, false );
 			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "fmj,none", slot );
-			loadout.secondary = self bot_combat_class_item( "glock,pp2000,usp", slot );
+			loadout.secondary = self bot_combat_class_weapon( "usp,coltanaconda,beretta393,tmp,glock,beretta,pp2000,spas12", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "throwingknife_mp,semtex_mp", slot );
 			loadout.tactical = "concussion_grenade";
 			loadout.perk1 = "specialty_fastreload";
 			loadout.perk2 = "specialty_bulletdamage";
@@ -910,10 +1035,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "overwatch_sniper":
-			loadout.primary = self bot_combat_class_item( "barrett,m21,wa2000,cheytac", slot );
+			loadout.primary = self bot_combat_class_weapon( "barrett,cheytac,wa2000,m21", slot, false );
 			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "thermal,fmj,heartbeat", slot );
-			loadout.secondary = self bot_combat_class_item( "usp,glock,pp2000", slot );
-			loadout.equipment = "claymore_mp";
+			loadout.secondary = self bot_combat_class_weapon( "usp,beretta,coltanaconda,tmp,beretta393,spas12,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "claymore_mp,semtex_mp", slot );
 			loadout.tactical = "smoke_grenade";
 			loadout.perk1 = "specialty_scavenger";
 			loadout.perk2 = "specialty_coldblooded";
@@ -921,9 +1046,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "counter_sniper":
-			loadout.primary = self bot_combat_class_item( "cheytac,wa2000,barrett,m21", slot );
+			loadout.primary = self bot_combat_class_weapon( "cheytac,barrett,wa2000,m21", slot, false );
 			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "thermal,fmj", slot );
-			loadout.secondary = self bot_combat_class_item( "glock,pp2000,usp", slot );
+			loadout.secondary = self bot_combat_class_weapon( "tmp,beretta393,usp,glock,coltanaconda,spas12,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "claymore_mp,semtex_mp", slot );
 			loadout.tactical = "smoke_grenade";
 			loadout.perk1 = "specialty_fastreload";
 			loadout.perk2 = "specialty_coldblooded";
@@ -931,10 +1057,11 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "akimbo_rusher":
-			loadout.primary = self bot_combat_class_item( "ump45,mp5k,p90,uzi,kriss", slot );
-			loadout.secondary = self bot_combat_class_item( "glock,pp2000,ranger,model1887", slot );
+			loadout.primary = self bot_combat_class_weapon( "ump45,mp5k,kriss,p90,uzi", slot, false );
+			loadout.primaryAtts[ 0 ] = "akimbo";
+			loadout.secondary = self bot_combat_class_weapon( "glock,beretta393,tmp,coltanaconda,usp,pp2000,ranger,model1887", slot, true );
 			loadout.secondaryAtts[ 0 ] = "akimbo";
-			loadout.equipment = "semtex_mp";
+			loadout.equipment = self bot_combat_class_equipment( "semtex_mp", slot );
 			loadout.tactical = "concussion_grenade";
 			loadout.perk1 = "specialty_marathon";
 			loadout.perk2 = "specialty_lightweight";
@@ -942,10 +1069,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "lmg_suppressor":
-			loadout.primary = self bot_combat_class_item( "rpd,aug,sa80,mg4,m240", slot );
+			loadout.primary = self bot_combat_class_weapon( "rpd,sa80,mg4,aug,m240", slot, false );
 			loadout.primaryAtts[ 0 ] = "grip";
-			loadout.secondary = self bot_combat_class_item( "usp,pp2000,spas12", slot );
-			loadout.equipment = "claymore_mp";
+			loadout.secondary = self bot_combat_class_weapon( "usp,beretta393,tmp,coltanaconda,m1014,spas12,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "claymore_mp,semtex_mp", slot );
 			loadout.tactical = "smoke_grenade";
 			loadout.perk1 = "specialty_scavenger";
 			loadout.perk2 = "specialty_bulletdamage";
@@ -953,10 +1080,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "combat_engineer":
-			loadout.primary = self bot_combat_class_item( "m4,masada,ump45,scar,tavor", slot );
+			loadout.primary = self bot_combat_class_weapon( "m4,scar,ump45,famas,tavor,fal,masada,m16,ak47", slot, false );
 			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "fmj,none", slot );
-			loadout.secondary = self bot_combat_class_item( "usp,pp2000,spas12", slot );
-			loadout.equipment = self bot_combat_class_item( "claymore_mp,c4_mp", slot );
+			loadout.secondary = self bot_combat_class_weapon( "usp,beretta,coltanaconda,tmp,beretta393,m1014,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "claymore_mp,c4_mp,semtex_mp", slot );
 			loadout.tactical = "flash_grenade";
 			loadout.perk1 = "specialty_scavenger";
 			loadout.perk2 = "specialty_coldblooded";
@@ -964,10 +1091,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "tactical_grenadier":
-			loadout.primary = self bot_combat_class_item( "m4,famas,scar,tavor,masada", slot );
+			loadout.primary = self bot_combat_class_weapon( "famas,m4,scar,tavor,m16,fal,masada,ak47", slot, false );
 			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "reflex,fmj,none", slot );
-			loadout.secondary = self bot_combat_class_item( "usp,pp2000,spas12", slot );
-			loadout.equipment = self bot_combat_class_item( "semtex_mp,frag_grenade_mp", slot );
+			loadout.secondary = self bot_combat_class_weapon( "m79,usp,beretta393,rpg,coltanaconda,tmp,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "semtex_mp,frag_grenade_mp", slot );
 			loadout.tactical = self bot_combat_class_item( "flash_grenade,concussion_grenade", slot );
 			loadout.perk1 = "specialty_scavenger";
 			loadout.perk2 = "specialty_explosivedamage";
@@ -975,10 +1102,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "bomb_technician":
-			loadout.primary = self bot_combat_class_item( "ump45,tavor,masada,mp5k,m4", slot );
+			loadout.primary = self bot_combat_class_weapon( "ump45,mp5k,kriss,m4,tavor,p90,scar,masada,uzi", slot, false );
 			loadout.primaryAtts[ 0 ] = "silencer";
-			loadout.secondary = self bot_combat_class_item( "usp,pp2000,spas12", slot );
-			loadout.equipment = self bot_combat_class_item( "semtex_mp,claymore_mp,c4_mp", slot );
+			loadout.secondary = self bot_combat_class_weapon( "usp,tmp,coltanaconda,beretta393,beretta,glock,spas12,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "semtex_mp,claymore_mp,c4_mp", slot );
 			loadout.tactical = self bot_combat_class_item( "smoke_grenade,flash_grenade", slot );
 			loadout.perk1 = "specialty_fastreload";
 			loadout.perk2 = "specialty_coldblooded";
@@ -986,10 +1113,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "objective_bodyguard":
-			loadout.primary = self bot_combat_class_item( "m4,tavor,rpd,ump45,scar", slot );
+			loadout.primary = self bot_combat_class_weapon( "m4,ump45,scar,tavor,rpd,famas,masada,aug,m16,ak47", slot, false );
 			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "fmj,none", slot );
-			loadout.secondary = self bot_combat_class_item( "spas12,pp2000,usp", slot );
-			loadout.equipment = "semtex_mp";
+			loadout.secondary = self bot_combat_class_weapon( "spas12,m1014,beretta393,coltanaconda,tmp,usp,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "semtex_mp", slot );
 			loadout.tactical = "smoke_grenade";
 			loadout.perk1 = "specialty_marathon";
 			loadout.perk2 = "specialty_bulletdamage";
@@ -997,10 +1124,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "retake_specialist":
-			loadout.primary = self bot_combat_class_item( "ump45,mp5k,tavor,masada,m4", slot );
+			loadout.primary = self bot_combat_class_weapon( "ump45,mp5k,kriss,m4,tavor,scar,p90,masada,uzi", slot, false );
 			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "reflex,fmj,none", slot );
-			loadout.secondary = self bot_combat_class_item( "spas12,pp2000,usp", slot );
-			loadout.equipment = "semtex_mp";
+			loadout.secondary = self bot_combat_class_weapon( "m1014,spas12,aa12,beretta393,glock,tmp,usp,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "semtex_mp", slot );
 			loadout.tactical = self bot_combat_class_item( "flash_grenade,concussion_grenade", slot );
 			loadout.perk1 = "specialty_marathon";
 			loadout.perk2 = "specialty_lightweight";
@@ -1008,10 +1135,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "spawn_controller":
-			loadout.primary = self bot_combat_class_item( "scar,fal,m16,rpd,m4", slot );
+			loadout.primary = self bot_combat_class_weapon( "scar,m4,famas,fal,m16,rpd,tavor,masada,ak47", slot, false );
 			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "heartbeat,fmj,none", slot );
-			loadout.secondary = self bot_combat_class_item( "usp,spas12,pp2000", slot );
-			loadout.equipment = "claymore_mp";
+			loadout.secondary = self bot_combat_class_weapon( "usp,coltanaconda,tmp,beretta393,beretta,m1014,spas12,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "claymore_mp,semtex_mp", slot );
 			loadout.tactical = "smoke_grenade";
 			loadout.perk1 = "specialty_scavenger";
 			loadout.perk2 = "specialty_coldblooded";
@@ -1019,10 +1146,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "anti_camper_breacher":
-			loadout.primary = self bot_combat_class_item( "scar,tavor,m4,famas,masada", slot );
+			loadout.primary = self bot_combat_class_weapon( "famas,m4,scar,tavor,ump45,m16,fal,masada,ak47", slot, false );
 			loadout.primaryAtts[ 0 ] = "fmj";
-			loadout.secondary = self bot_combat_class_item( "spas12,pp2000,m79", slot );
-			loadout.equipment = "semtex_mp";
+			loadout.secondary = self bot_combat_class_weapon( "m79,spas12,m1014,rpg,beretta393,tmp,usp,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "semtex_mp", slot );
 			loadout.tactical = "concussion_grenade";
 			loadout.perk1 = "specialty_fastreload";
 			loadout.perk2 = "specialty_explosivedamage";
@@ -1030,11 +1157,11 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "stealth_infiltrator":
-			loadout.primary = self bot_combat_class_item( "ump45,mp5k,tavor,m4,p90", slot );
+			loadout.primary = self bot_combat_class_weapon( "ump45,mp5k,kriss,m4,p90,tavor,scar,uzi,masada", slot, false );
 			loadout.primaryAtts[ 0 ] = "silencer";
-			loadout.secondary = self bot_combat_class_item( "usp,pp2000,glock", slot );
+			loadout.secondary = self bot_combat_class_weapon( "usp,tmp,glock,beretta,beretta393,pp2000", slot, true );
 			loadout.secondaryAtts[ 0 ] = "silencer";
-			loadout.equipment = self bot_combat_class_item( "throwingknife_mp,claymore_mp", slot );
+			loadout.equipment = self bot_combat_class_equipment( "throwingknife_mp,claymore_mp,semtex_mp", slot );
 			loadout.tactical = "smoke_grenade";
 			loadout.perk1 = "specialty_marathon";
 			loadout.perk2 = "specialty_coldblooded";
@@ -1042,10 +1169,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "scavenger_gunner":
-			loadout.primary = self bot_combat_class_item( "rpd,ump45,m4,aug,scar", slot );
+			loadout.primary = self bot_combat_class_weapon( "rpd,ump45,m4,scar,aug,tavor,mg4,masada,ak47", slot, false );
 			loadout.primaryAtts[ 0 ] = "fmj";
-			loadout.secondary = self bot_combat_class_item( "spas12,pp2000,usp", slot );
-			loadout.equipment = "semtex_mp";
+			loadout.secondary = self bot_combat_class_weapon( "m1014,striker,tmp,beretta393,coltanaconda,usp,spas12,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "semtex_mp", slot );
 			loadout.tactical = "flash_grenade";
 			loadout.perk1 = "specialty_scavenger";
 			loadout.perk2 = "specialty_bulletdamage";
@@ -1053,10 +1180,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "launcher_engineer":
-			loadout.primary = self bot_combat_class_item( "m4,ump45,famas,scar,tavor", slot );
+			loadout.primary = self bot_combat_class_weapon( "m4,ump45,famas,scar,tavor,rpd,masada,m16", slot, false );
 			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "reflex,fmj,none", slot );
-			loadout.secondary = self bot_combat_class_item( "stinger,javelin,at4", slot );
-			loadout.equipment = "claymore_mp";
+			loadout.secondary = self bot_combat_class_weapon( "stinger,at4,javelin", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "claymore_mp,semtex_mp", slot );
 			loadout.tactical = "smoke_grenade";
 			loadout.perk1 = "specialty_scavenger";
 			loadout.perk2 = "specialty_coldblooded";
@@ -1064,10 +1191,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "bait_and_trade":
-			loadout.primary = self bot_combat_class_item( "ump45,tavor,m4,p90,masada", slot );
+			loadout.primary = self bot_combat_class_weapon( "ump45,tavor,m4,mp5k,kriss,p90,scar,masada", slot, false );
 			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "reflex,fmj,none", slot );
-			loadout.secondary = self bot_combat_class_item( "spas12,pp2000,usp", slot );
-			loadout.equipment = "semtex_mp";
+			loadout.secondary = self bot_combat_class_weapon( "spas12,aa12,glock,tmp,coltanaconda,beretta393,usp,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "semtex_mp", slot );
 			loadout.tactical = "flash_grenade";
 			loadout.perk1 = "specialty_marathon";
 			loadout.perk2 = "specialty_bulletdamage";
@@ -1076,8 +1203,8 @@ bot_apply_combat_class_loadout( slot, loadout )
 
 		case "shield_breacher":
 			loadout.primary = "riotshield";
-			loadout.secondary = self bot_combat_class_item( "pp2000,spas12,glock", slot );
-			loadout.equipment = self bot_combat_class_item( "throwingknife_mp,semtex_mp", slot );
+			loadout.secondary = self bot_combat_class_weapon( "glock,beretta393,tmp,usp,coltanaconda,spas12,pp2000", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "throwingknife_mp,semtex_mp", slot );
 			loadout.tactical = self bot_combat_class_item( "smoke_grenade,concussion_grenade", slot );
 			loadout.perk1 = "specialty_marathon";
 			loadout.perk2 = "specialty_lightweight";
@@ -1085,11 +1212,11 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "knife_runner":
-			loadout.primary = self bot_combat_class_item( "mp5k,ump45,p90,uzi,kriss", slot );
+			loadout.primary = self bot_combat_class_weapon( "mp5k,ump45,kriss,p90,uzi,tavor", slot, false );
 			loadout.primaryAtts[ 0 ] = "silencer";
-			loadout.secondary = "usp";
+			loadout.secondary = self bot_combat_class_weapon( "usp,beretta,coltanaconda,deserteagle", slot, true );
 			loadout.secondaryAtts[ 0 ] = "tactical";
-			loadout.equipment = "throwingknife_mp";
+			loadout.equipment = self bot_combat_class_equipment( "throwingknife_mp", slot );
 			loadout.tactical = "smoke_grenade";
 			loadout.perk1 = "specialty_marathon";
 			loadout.perk2 = "specialty_lightweight";
@@ -1097,10 +1224,10 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "noobtuber":
-			loadout.primary = self bot_combat_class_item( "m4,famas,scar,tavor,masada", slot );
+			loadout.primary = self bot_combat_class_weapon( "famas,m4,scar,tavor,m16,fal,masada,ak47", slot, false );
 			loadout.primaryAtts[ 0 ] = "gl";
-			loadout.secondary = "m79";
-			loadout.equipment = "semtex_mp";
+			loadout.secondary = self bot_combat_class_weapon( "m79,at4,rpg", slot, true );
+			loadout.equipment = self bot_combat_class_equipment( "semtex_mp", slot );
 			loadout.tactical = "concussion_grenade";
 			loadout.perk1 = "specialty_scavenger";
 			loadout.perk2 = "specialty_explosivedamage";
@@ -1108,15 +1235,31 @@ bot_apply_combat_class_loadout( slot, loadout )
 			break;
 
 		case "one_man_army_explosives":
-			loadout.primary = self bot_combat_class_item( "m4,famas,scar,tavor,masada", slot );
+			loadout.primary = self bot_combat_class_weapon( "famas,m4,scar,tavor,m16,fal,masada,ak47", slot, false );
 			loadout.primaryAtts[ 0 ] = "gl";
 			loadout.secondary = "onemanarmy";
-			loadout.equipment = self bot_combat_class_item( "claymore_mp,semtex_mp", slot );
+			loadout.equipment = self bot_combat_class_equipment( "claymore_mp,semtex_mp", slot );
 			loadout.tactical = "concussion_grenade";
 			loadout.perk1 = "specialty_onemanarmy";
 			loadout.perk2 = "specialty_explosivedamage";
 			loadout.perk3 = "specialty_detectexplosive";
 			break;
+	}
+
+	// Copycat is intentionally a flex-only behaviour (see doKillcamStuff).
+	// Leaving it on a specialist class produced a deathstreak that could never
+	// activate. Preserve the slot when Painkiller is unlocked, otherwise use the
+	// same neutral value as a class without an available deathstreak.
+	if ( loadout.deathstreak == "specialty_copycat" )
+	{
+		if ( self isitemunlocked( "specialty_combathigh" ) )
+		{
+			loadout.deathstreak = "specialty_combathigh";
+		}
+		else
+		{
+			loadout.deathstreak = "specialty_null";
+		}
 	}
 
 	return loadout;
@@ -1142,6 +1285,11 @@ setClasses()
 		self.pers[ "bots" ][ "behavior" ][ "quickscope" ] = true;
 	}
 	
+	self.pers[ "bots" ][ "personality" ].loadout_primary_used = [];
+	self.pers[ "bots" ][ "personality" ].loadout_secondary_used = [];
+	self.pers[ "bots" ][ "personality" ].loadout_generated_level = self BotGetLoadoutLevel();
+	self.pers[ "bots" ][ "personality" ].loadout_generated_difficulty = self BotGetLoadoutDifficulty();
+
 	for ( i = 0; i < n; i++ )
 	{
 		loadout = spawnstruct();
@@ -1149,7 +1297,7 @@ setClasses()
 		loadout.perk3 = chooseRandomPerk( "perk3" );
 		loadout.deathstreak = chooseRandomPerk( "perk4" );
 		loadout.tactical = chooseRandomTactical();
-		loadout.primary = chooseRandomPrimary();
+		loadout.primary = chooseRandomPrimary( i );
 		loadout.primaryAtts = chooseRandomAttachmentComboForGun( loadout.primary );
 		loadout.perk1 = chooseRandomPerk( "perk1", loadout.primary, loadout.primaryAtts );
 		
@@ -1160,7 +1308,7 @@ setClasses()
 		
 		loadout.perk2 = chooseRandomPerk( "perk2", loadout.primary, loadout.primaryAtts );
 		loadout.primaryCamo = chooseRandomCamo();
-		loadout.secondary = chooseRandomSecondary( loadout.perk1 );
+		loadout.secondary = chooseRandomSecondary( loadout.perk1, i );
 		loadout.secondaryAtts = chooseRandomAttachmentComboForGun( loadout.secondary );
 		
 		if ( loadout.perk1 != "specialty_bling" || !isdefined( self.pers[ "bots" ][ "unlocks" ][ "upgraded_specialty_bling" ] ) )
@@ -1169,7 +1317,12 @@ setClasses()
 		}
 
 		loadout = self bot_apply_combat_class_loadout( i, loadout );
-		
+		self BotAiWrite( "loadout", "class_slot", "generated", "slot=" + i + ",type=" + self BotGetCombatClass() +
+			",primary=" + loadout.primary + ",primary_att1=" + loadout.primaryAtts[ 0 ] + ",primary_att2=" + loadout.primaryAtts[ 1 ] +
+			",secondary=" + loadout.secondary + ",secondary_att1=" + loadout.secondaryAtts[ 0 ] + ",secondary_att2=" + loadout.secondaryAtts[ 1 ] +
+			",equipment=" + loadout.equipment + ",tactical=" + loadout.tactical + ",perk1=" + loadout.perk1 +
+			",perk2=" + loadout.perk2 + ",perk3=" + loadout.perk3 + ",deathstreak=" + loadout.deathstreak );
+
 		if ( !getdvarint( "developer_script" ) )
 		{
 			self setplayerdata( "customClasses", i, "weaponSetups", 0, "weapon", loadout.primary );
@@ -1452,6 +1605,21 @@ onDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoin
 		MarkWaypointDanger( self.team, self.origin, 12000, eAttacker.origin );
 	}
 
+	// A shield breacher caught during a sidearm, grenade or knife opening should
+	// immediately protect themselves again instead of waiting up to four seconds
+	// for the ordinary weapon-selection interval.
+	if ( getdvarint( "bots_play_combat_classes" ) && self BotCombatClassIs( "shield_breacher" ) &&
+		self hasweapon( "riotshield_mp" ) && self getcurrentweapon() != "riotshield_mp" )
+	{
+		self.bot.shield_guard_until = gettime() + 2600;
+		self notify( "bot_force_check_switch" );
+
+		if ( self BotAiRateAllowed( "shield_guard", 750 ) )
+		{
+			self BotAiWrite( "combat", "shield", "guard", "attacker=" + eAttacker getentitynumber() + ",damage=" + iDamage );
+		}
+	}
+
 	self.bot.peek_force_switch = true;
 	
 	self setAttacker( eAttacker );
@@ -1560,8 +1728,11 @@ doKillcamStuff()
 	
 	wait 0.5 + randomint( 3 );
 	
-	if ( randomint( 100 ) > 25 )
+	canCopycat = !getdvarint( "bots_play_combat_classes" ) || self BotCombatClassIs( "flex_player" );
+
+	if ( canCopycat && randomint( 100 ) > 25 )
 	{
+		self.bot_copycat_pending = true;
 		self notify( "use_copycat" );
 	}
 	
@@ -1684,23 +1855,8 @@ bot_get_class_secondary( class )
 	return maps\mp\gametypes\_class::table_getweapon( level.classtablename, classNum, 1 );
 }
 
-/*
-	Finds one of this bot's existing classes with a real anti-air secondary. Class
-	contents are never rewritten.
-*/
-chooseAntiAirClass()
+bot_get_anti_air_class_choices( classes )
 {
-	classes = [];
-	classes[ classes.size ] = "class0";
-	classes[ classes.size ] = "class1";
-	classes[ classes.size ] = "class2";
-	classes[ classes.size ] = "class3";
-	classes[ classes.size ] = "class4";
-	classes[ classes.size ] = "custom1";
-	classes[ classes.size ] = "custom2";
-	classes[ classes.size ] = "custom3";
-	classes[ classes.size ] = "custom4";
-	classes[ classes.size ] = "custom5";
 	choices = [];
 
 	for ( i = 0; i < classes.size; i++ )
@@ -1711,6 +1867,35 @@ chooseAntiAirClass()
 		{
 			choices[ choices.size ] = classes[ i ];
 		}
+	}
+
+	return choices;
+}
+
+/*
+	Finds one of this bot's existing classes with a real anti-air secondary. Class
+	contents are never rewritten. Role-compatible custom classes take precedence;
+	stock classes are only a fallback when none of the five custom slots has AA.
+*/
+chooseAntiAirClass()
+{
+	classes = [];
+	classes[ classes.size ] = "custom1";
+	classes[ classes.size ] = "custom2";
+	classes[ classes.size ] = "custom3";
+	classes[ classes.size ] = "custom4";
+	classes[ classes.size ] = "custom5";
+	choices = self bot_get_anti_air_class_choices( classes );
+
+	if ( !choices.size )
+	{
+		classes = [];
+		classes[ classes.size ] = "class0";
+		classes[ classes.size ] = "class1";
+		classes[ classes.size ] = "class2";
+		classes[ classes.size ] = "class3";
+		classes[ classes.size ] = "class4";
+		choices = self bot_get_anti_air_class_choices( classes );
 	}
 
 	if ( !choices.size )
@@ -1738,7 +1923,7 @@ chooseRandomClass()
 		}
 	}
 
-	if ( getdvarint( "bots_play_combat_classes" ) && self.pers[ "bots" ][ "personality" ].class_finalized )
+	if ( rank >= 4 && getdvarint( "bots_play_combat_classes" ) && self.pers[ "bots" ][ "personality" ].class_finalized )
 	{
 		return "custom" + ( randomint( 5 ) + 1 );
 	}
@@ -2083,20 +2268,37 @@ onDeath()
 onGiveLoadout_loop()
 {
 	class = self.class;
-	
+	loadoutContext = "combat_class";
+
 	if ( isdefined( self.bot_oma_class ) )
 	{
 		class = self.bot_oma_class;
+		loadoutContext = "one_man_army";
 	}
-	
+	else if ( isdefined( self.bot_copycat_pending ) )
+	{
+		loadoutContext = "copycat";
+	}
+	else if ( getdvarint( "bots_play_adaptive_loadouts" ) && isdefined( self.bot_aa_class_assigned ) && gettime() < self.bot_aa_class_until )
+	{
+		loadoutContext = "anti_air";
+	}
+	else if ( !issubstr( class, "custom" ) )
+	{
+		loadoutContext = "default";
+	}
+
 	if ( allowClassChoiceUtil() )
 	{
 		self botGiveLoadout( self.team, class, !isdefined( self.bot_oma_class ) );
 		self BotAiWrite( "loadout", "combat_class", "given", "type=" + self BotGetCombatClass() + ",class=" + class +
-			",primary=" + self.loadoutprimary + ",secondary=" + self.loadoutsecondary );
+			",primary=" + self.loadoutprimary + ",secondary=" + self.loadoutsecondary +
+			",primary_full=" + self.primaryweapon + ",secondary_full=" + self.secondaryweapon +
+			",context=" + loadoutContext + ",level=" + self BotGetLoadoutLevel() + ",difficulty=" + self BotGetLoadoutDifficulty() );
 	}
-	
+
 	self.bot_oma_class = undefined;
+	self.bot_copycat_pending = undefined;
 }
 
 /*
@@ -2124,12 +2326,24 @@ onSpawned()
 	for ( ;; )
 	{
 		self waittill( "spawned_player" );
-		
+
+		p = self.pers[ "bots" ][ "personality" ];
+
+		if ( getdvarint( "bots_play_combat_classes" ) &&
+			( !isdefined( p.loadout_generated_level ) || p.loadout_generated_level != self BotGetLoadoutLevel() ||
+			!isdefined( p.loadout_generated_difficulty ) || p.loadout_generated_difficulty != self BotGetLoadoutDifficulty() ) )
+		{
+			self setClasses();
+			self.bot_change_class = undefined;
+			self BotAiWrite( "loadout", "progression", "refreshed", "level=" + self BotGetLoadoutLevel() +
+				",difficulty=" + self BotGetLoadoutDifficulty() );
+		}
+
 		if ( randomint( 100 ) <= self.pers[ "bots" ][ "behavior" ][ "class" ] )
 		{
 			self.bot_change_class = undefined;
 		}
-		
+
 		self.bot_lock_goal = false;
 		self.bot_oma_class = undefined;
 		self.help_time = undefined;
@@ -2921,7 +3135,8 @@ bot_should_escalate_objective( maxChance )
 	{
 		chance += 10 + int( urgency * 15 );
 	}
-	else if ( self BotCombatClassIs( "bomb_technician" ) && ( level.gametype == "sd" || level.gametype == "sab" || level.gametype == "dem" ) )
+	else if ( self BotCombatClassIs( "bomb_technician" ) &&
+		( level.gametype == "sd" || level.gametype == "sab" || level.gametype == "dd" || level.gametype == "dem" ) )
 	{
 		chance += 8 + int( urgency * 12 );
 	}
@@ -5269,6 +5484,12 @@ bot_watch_riot_weapons_loop()
 	threat = self getThreat();
 	dist = distancesquared( threat.origin, self.origin );
 	curWeap = self getcurrentweapon();
+	shieldBreacher = getdvarint( "bots_play_combat_classes" ) && self BotCombatClassIs( "shield_breacher" );
+
+	if ( shieldBreacher && self BotShieldTargetFiresAtBot( threat ) )
+	{
+		return;
+	}
 	
 	if ( randomint( 2 ) )
 	{
@@ -5317,6 +5538,13 @@ bot_watch_riot_weapons_loop()
 	}
 	else
 	{
+		// The combat-class selector owns deliberate shield/sidearm windows. The
+		// legacy random switch would otherwise fight it every two to four seconds.
+		if ( shieldBreacher )
+		{
+			return;
+		}
+
 		if ( randomint( 100 ) > self.pers[ "bots" ][ "behavior" ][ "switch" ] * 10 )
 		{
 			return;
@@ -7258,8 +7486,26 @@ bot_get_combat_class_weapon( targetDist )
 		}
 		else if ( combatClass == "shield_breacher" )
 		{
-			if ( weapon == "riotshield_mp" && targetDist >= 325 ) score = 120;
-			else if ( weapon != "riotshield_mp" && targetDist < 425 ) score = 100;
+			threat = self getThreat();
+			forcedGuard = isdefined( self.bot.shield_guard_until ) && self.bot.shield_guard_until > gettime();
+			threatFacing = isdefined( threat ) && isplayer( threat ) && self BotShieldTargetFacesBot( threat, 0.45 );
+			threatFiring = isdefined( threat ) && isplayer( threat ) && isdefined( threat.bots_firing ) && threat.bots_firing;
+			weakTarget = isdefined( threat ) && isplayer( threat ) && isdefined( threat.health ) && threat.health <= 35;
+			safeOpening = weakTarget || !threatFacing || !threatFiring;
+
+			if ( weapon == "riotshield_mp" &&
+				( forcedGuard || self.health <= 45 || targetDist >= 420 || targetDist <= 220 || ( threatFacing && threatFiring ) ) )
+			{
+				score = 140;
+			}
+			else if ( weapon == "riotshield_mp" )
+			{
+				score = 55;
+			}
+			else if ( targetDist > 220 && targetDist < 420 && safeOpening )
+			{
+				score = 125;
+			}
 		}
 		else if ( combatClass == "lmg_suppressor" )
 		{

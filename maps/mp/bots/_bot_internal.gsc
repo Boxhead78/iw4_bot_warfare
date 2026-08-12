@@ -164,7 +164,8 @@ connected()
 	self botSelectFireProfile();
 	self thread BotAiSnapshotLoop();
 	self BotAiWrite( "lifecycle", "connect", "initialized", "skill=" + self.pers[ "bots" ][ "skill" ][ "base" ] +
-		",skill9_roll=" + self BotGetSkill9Roll() + ",skill9_profile=" + self BotGetSkill9Profile() +
+		",skill9_roll=" + self BotGetSkill9Roll() +
+		",skill9_profile=" + self BotGetSkill9Profile() +
 		",archetype=" + self BotGetArchetype() + ",trait=" + self.pers[ "bots" ][ "personality" ].trait +
 		",combat_class=" + self BotGetCombatClass() + ",fire_profile=" + self.pers[ "bots" ][ "behavior" ][ "fire_profile" ] +
 		",aim_profile=" + self.pers[ "bots" ][ "human_aim" ].name );
@@ -339,6 +340,9 @@ resetBotVars()
 	self.bot.route_style = self BotGetRouteStyle();
 	self.bot.climbing = false;
 	self.bot.prone_route = false;
+	self.bot.ladder_nav_active = false;
+	self.bot.ladder_nav_started = 0;
+	self.bot.ladder_nav_goal = undefined;
 	self.bot.wantsprint = false;
 	self.bot.last_next_wp = -1;
 	self.bot.last_second_next_wp = -1;
@@ -377,6 +381,7 @@ resetBotVars()
 	self.bot.weapon_personality = "balanced_fire";
 	self.bot.ai_uav_log_target = undefined;
 	self.bot.force_combat_strafe_until = 0;
+	self.bot.shield_guard_until = 0;
 
 	self.bot.is_cur_full_auto = false;
 	self.bot.cur_weap_dist_multi = 1;
@@ -902,7 +907,8 @@ spawned()
 	
 	wait self.pers[ "bots" ][ "skill" ][ "spawn_time" ];
 	self BotAiWrite( "lifecycle", "spawn", "ready", "skill=" + self.pers[ "bots" ][ "skill" ][ "base" ] +
-		",skill9_roll=" + self BotGetSkill9Roll() + ",skill9_profile=" + self BotGetSkill9Profile() +
+		",skill9_roll=" + self BotGetSkill9Roll() +
+		",skill9_profile=" + self BotGetSkill9Profile() +
 		",route_seed=" + self.bot.route_seed + ",archetype=" + self BotGetArchetype() +
 		",combat_class=" + self BotGetCombatClass() + ",fire_profile=" + self.pers[ "bots" ][ "behavior" ][ "fire_profile" ] );
 
@@ -1408,6 +1414,43 @@ botTryMantleNavigation( goal )
 doBotMovement_loop( data )
 {
 	move_To = self.bot.moveto;
+	ladderDelta = move_To[ 2 ] - self.origin[ 2 ];
+	ladderControl = self isonladder() && abs( ladderDelta ) > 32;
+
+	// On a ladder the engine interprets ordinary view-relative strafing poorly.
+	// Hold a clean forward/back input until the vertical route segment is done;
+	// combat aiming is temporarily aligned by aim_loop below.
+	if ( ladderControl )
+	{
+		if ( !self.bot.ladder_nav_active )
+		{
+			self.bot.ladder_nav_active = true;
+			self.bot.ladder_nav_started = gettime();
+			self BotAiWrite( "movement", "ladder", "start", "direction=" + ( ladderDelta > 0 ) +
+				",goal=" + move_To[ 0 ] + "," + move_To[ 1 ] + "," + move_To[ 2 ] );
+		}
+
+		self.bot.ladder_nav_goal = move_To;
+
+		if ( ladderDelta > 0 )
+		{
+			self BotBuiltinBotMovement( 127, 0 );
+		}
+		else
+		{
+			self BotBuiltinBotMovement( -127, 0 );
+		}
+
+		return;
+	}
+
+	if ( self.bot.ladder_nav_active )
+	{
+		self BotAiWrite( "movement", "ladder", "stop", "held_ms=" + ( gettime() - self.bot.ladder_nav_started ) );
+		self.bot.ladder_nav_active = false;
+		self.bot.ladder_nav_goal = undefined;
+	}
+
 	angles = self getplayerangles();
 	dir = ( 0, 0, 0 );
 	worldMoveDir = ( move_To[ 0 ] - self.origin[ 0 ], move_To[ 1 ] - self.origin[ 1 ], 0 );
@@ -2550,10 +2593,23 @@ tryThrowingKnife( obj, target, usingRemote )
 	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
 	range = distance( self.origin, target.origin );
 	maxRange = 800 + skill * 115;
+	shieldBreacher = self BotCombatClassIs( "shield_breacher" ) && self getcurrentweapon() == "riotshield_mp";
 
 	if ( self BotCombatClassIs( "knife_runner" ) )
 	{
 		maxRange += 250;
+	}
+	else if ( shieldBreacher )
+	{
+		maxRange += 125;
+
+		// Do not lower the shield for a throw while the opponent is actively
+		// shooting into its front. Wait for the same readable opening a human
+		// shield player would use.
+		if ( self BotShieldTargetFiresAtBot( target ) )
+		{
+			return false;
+		}
 	}
 
 	if ( range < 220 || range > maxRange )
@@ -2567,6 +2623,10 @@ tryThrowingKnife( obj, target, usingRemote )
 	if ( self BotCombatClassIs( "knife_runner" ) )
 	{
 		chance += 25;
+	}
+	else if ( shieldBreacher )
+	{
+		chance += 18;
 	}
 
 	if ( target isPlanting() || target isDefusing() || lengthsquared( target getvelocity() ) < 40 * 40 )
@@ -2615,6 +2675,10 @@ tryThrowingKnife( obj, target, usingRemote )
 	if ( self BotCombatClassIs( "knife_runner" ) )
 	{
 		knifeCooldown = 3500;
+	}
+	else if ( shieldBreacher )
+	{
+		knifeCooldown = 4500;
 	}
 
 	self.bot.throwingknife_cooldown = gettime() + knifeCooldown;
@@ -4331,6 +4395,7 @@ botAimAtVisibleTarget( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingR
 	fireMode = self botGetCombatFireMode( obj, curweap, dist );
 	nadeAimOffset = self botProjectileAimOffset( curweap, dist );
 	reactionTime = self getEffectiveTargetReactionTime( obj, self.pers[ "bots" ][ "skill" ][ "reaction_time" ], false );
+	shieldGuardAim = self BotCombatClassIs( "shield_breacher" ) && curweap == "riotshield_mp";
 
 	if ( !isdefined( offset ) )
 	{
@@ -4350,6 +4415,13 @@ botAimAtVisibleTarget( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingR
 		}
 
 		bone = obj.bone;
+
+		if ( shieldGuardAim )
+		{
+			// A shield carrier protects their centre mass instead of following the
+			// normal head/ankle aim personality and exposing the shield edge.
+			bone = "j_spineupper";
+		}
 
 		if ( !isdefined( bone ) )
 		{
@@ -4376,7 +4448,21 @@ botAimAtVisibleTarget( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingR
 		aimpos = aimBase + offset + aimoffset + ( 0, 0, nadeAimOffset );
 		humanAimSpeed = aimspeed;
 
-		if ( !nadeAimOffset )
+		if ( shieldGuardAim )
+		{
+			aimpos = ( aimpos[ 0 ], aimpos[ 1 ], target.origin[ 2 ] + self getplayerviewheight() * 0.68 );
+			humanAimSpeed = self getHumanAimTime( aimpos, eyePos, angles, aimspeed ) * 0.72;
+
+			if ( humanAimSpeed < 0.10 )
+			{
+				humanAimSpeed = 0.10;
+			}
+			else if ( humanAimSpeed > 0.28 )
+			{
+				humanAimSpeed = 0.28;
+			}
+		}
+		else if ( !nadeAimOffset )
 		{
 			aimpos = self applyHumanAcquisitionError( obj, aimpos, eyePos );
 			aimpos = self humanizeTargetAim( obj, aimpos, eyePos, adsAmount );
@@ -4431,7 +4517,9 @@ botAimAtVisibleTarget( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingR
 
 	if ( self _hasperk( "specialty_extendedmelee" ) )
 	{
-		knifeDist *= 1.995;
+		// Both knifeDist and obj.dist are squared. Apply the linear Commando
+		// multiplier twice so its intended lunge range is not shortened.
+		knifeDist *= 1.995 * 1.995;
 	}
 
 	if ( ( isplay || target.classname == "misc_turret" ) && !self.bot.isknifingafter && conedot > 0.9 && dist < knifeDist && obj.trace_time > reactionTime && !usingRemote && getdvarint( "bots_play_knife" ) )
@@ -4703,6 +4791,15 @@ aim_loop()
 	{
 		self.bot.mantle_aim_pos = undefined;
 		self.bot.mantle_goal = undefined;
+	}
+
+	// Vertical ladder traversal needs a stable view direction. Looking at an
+	// enemy here rotates the view-relative movement input and caused bots to
+	// oscillate indefinitely at ladder exits.
+	if ( self isonladder() && isdefined( self.bot.ladder_nav_goal ) && !usingRemote )
+	{
+		self thread bot_lookat( self.bot.ladder_nav_goal + ( 0, 0, self getplayerviewheight() ), 0.18 );
+		return;
 	}
 
 	if ( isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) && !( self.bot.prio_objective && isdefined( self.bot.script_aimpos ) ) )
@@ -5466,6 +5563,69 @@ botReloadEvasion()
 }
 
 /*
+	Closes a visible opponent behind the shield while keeping the view-facing
+	protection useful. A slowly alternating lateral offset prevents a perfectly
+	straight, robotic charge without changing the waypoint graph or chasing a
+	distant player across the entire map.
+*/
+botShieldCombatMovement( target )
+{
+	if ( !getdvarint( "bots_play_combat_classes" ) || !self BotCombatClassIs( "shield_breacher" ) ||
+		self getcurrentweapon() != "riotshield_mp" || !isdefined( target ) || !isplayer( target ) || !isalive( target ) ||
+		self.bot.prio_objective || self.bot.climbing || self.bot.prone_route || self isonladder() || self ismantling() )
+	{
+		return false;
+	}
+
+	dist = distancesquared( self.origin, target.origin );
+
+	if ( dist > 1100 * 1100 )
+	{
+		return false;
+	}
+
+	self.bot.wantsprint = false;
+	self crouch();
+
+	if ( dist <= 105 * 105 )
+	{
+		self botSetMoveTo( self.origin );
+	}
+	else
+	{
+		goal = target.origin;
+
+		if ( dist > 260 * 260 )
+		{
+			delta = ( target.origin[ 0 ] - self.origin[ 0 ], target.origin[ 1 ] - self.origin[ 1 ], 0 );
+
+			if ( lengthsquared( delta ) > 1 )
+			{
+				lateral = vectornormalize( ( 0 - delta[ 1 ], delta[ 0 ], 0 ) );
+				side = 1;
+
+				if ( ( int( gettime() / 1400 ) + self.bot.route_seed ) % 2 )
+				{
+					side = -1;
+				}
+
+				offset = 55 + self BotGetPersonalityValue( "mobility" ) * 0.35;
+				goal += lateral * offset * side;
+			}
+		}
+
+		self botSetMoveTo( goal );
+	}
+
+	if ( self BotAiRateAllowed( "shield_advance", 1500 ) )
+	{
+		self BotAiWrite( "combat", "shield", "advance", "target=" + target getentitynumber() + ",dist_sq=" + dist );
+	}
+
+	return true;
+}
+
+/*
 	This is the main walking logic for the bot.
 */
 walk_loop()
@@ -5508,6 +5668,11 @@ walk_loop()
 			{
 				return;
 			}
+		}
+
+		if ( isplayer( self.bot.target.entity ) && self.bot.target.trace_time && self botShieldCombatMovement( self.bot.target.entity ) )
+		{
+			return;
 		}
 
 		if ( isplayer( self.bot.target.entity ) && self.bot.target.trace_time && self canFire( curweap ) && self isInRange( self.bot.target.dist, curweap ) )

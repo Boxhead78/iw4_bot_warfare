@@ -328,7 +328,7 @@ init()
 	level.bots_team_tactic_epoch = 0;
 	level.bots_team_tactic_round = -1;
 	bot_select_round_tactics( "map_start" );
-	
+
 	level.bots_fullautoguns = [];
 	level.bots_fullautoguns[ "aa12" ] = true;
 	level.bots_fullautoguns[ "ak47" ] = true;
@@ -596,7 +596,7 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 		self maps\mp\bots\_bot_script::onDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, timeOffset );
 	}
 	
-	if ( isdefined( level.prevcallbackplayerdamage ) )
+	if ( isdefined( level.prevcallbackplayerdamage ) && level.prevcallbackplayerdamage != ::onPlayerDamage )
 	{
 		self [[ level.prevcallbackplayerdamage ]]( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, timeOffset );
 	}
@@ -619,7 +619,7 @@ onPlayerKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sH
 		self maps\mp\bots\_bot_script::onKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc, timeOffset, deathAnimDuration );
 	}
 	
-	if ( isdefined( level.prevcallbackplayerkilled ) )
+	if ( isdefined( level.prevcallbackplayerkilled ) && level.prevcallbackplayerkilled != ::onPlayerKilled )
 	{
 		self [[ level.prevcallbackplayerkilled ]]( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc, timeOffset, deathAnimDuration );
 	}
