@@ -27,10 +27,12 @@ added()
 		self setplayerdata( "cardIcon", random( getCardIcons() ) );
 	}
 	
+	self BotInitPersonality();
 	self setClasses();
 	self setKillstreaks();
 	
 	self set_diff();
+	self bot_apply_combat_class_behavior();
 }
 
 /*
@@ -854,6 +856,272 @@ chooseRandomTactical()
 	}
 }
 
+bot_combat_class_item( values, slot )
+{
+	items = strtok( values, "," );
+	roll = self.pers[ "bots" ][ "personality" ].class_loadout_roll;
+	return items[ ( slot + roll ) % items.size ];
+}
+
+/*
+	Turns the stable combat class into five compatible loadout variants. Strategic
+	archetypes remain independent, so the same breacher can still be an objective
+	player, flanker or supporter.
+*/
+bot_apply_combat_class_loadout( slot, loadout )
+{
+	if ( !getdvarint( "bots_play_combat_classes" ) )
+	{
+		return loadout;
+	}
+
+	combatClass = self BotGetCombatClass();
+
+	if ( combatClass == "flex_player" )
+	{
+		return loadout;
+	}
+
+	loadout.primaryAtts[ 0 ] = "none";
+	loadout.primaryAtts[ 1 ] = "none";
+	loadout.secondaryAtts[ 0 ] = "none";
+	loadout.secondaryAtts[ 1 ] = "none";
+
+	switch ( combatClass )
+	{
+		case "shotgun_breacher":
+			loadout.primary = self bot_combat_class_item( "ump45,mp5k,p90,tavor,m4", slot );
+			loadout.secondary = self bot_combat_class_item( "spas12,striker,m1014,aa12,ranger", slot );
+			loadout.equipment = self bot_combat_class_item( "semtex_mp,claymore_mp", slot );
+			loadout.tactical = self bot_combat_class_item( "flash_grenade,concussion_grenade", slot );
+			loadout.perk1 = "specialty_marathon";
+			loadout.perk2 = "specialty_lightweight";
+			loadout.perk3 = "specialty_bulletaccuracy";
+			break;
+
+		case "quickscoper":
+			loadout.primary = self bot_combat_class_item( "cheytac,barrett", slot );
+			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "fmj,none", slot );
+			loadout.secondary = self bot_combat_class_item( "glock,pp2000,usp", slot );
+			loadout.tactical = "concussion_grenade";
+			loadout.perk1 = "specialty_fastreload";
+			loadout.perk2 = "specialty_bulletdamage";
+			loadout.perk3 = "specialty_bulletaccuracy";
+			break;
+
+		case "overwatch_sniper":
+			loadout.primary = self bot_combat_class_item( "barrett,m21,wa2000,cheytac", slot );
+			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "thermal,fmj,heartbeat", slot );
+			loadout.secondary = self bot_combat_class_item( "usp,glock,pp2000", slot );
+			loadout.equipment = "claymore_mp";
+			loadout.tactical = "smoke_grenade";
+			loadout.perk1 = "specialty_scavenger";
+			loadout.perk2 = "specialty_coldblooded";
+			loadout.perk3 = "specialty_detectexplosive";
+			break;
+
+		case "counter_sniper":
+			loadout.primary = self bot_combat_class_item( "cheytac,wa2000,barrett,m21", slot );
+			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "thermal,fmj", slot );
+			loadout.secondary = self bot_combat_class_item( "glock,pp2000,usp", slot );
+			loadout.tactical = "smoke_grenade";
+			loadout.perk1 = "specialty_fastreload";
+			loadout.perk2 = "specialty_coldblooded";
+			loadout.perk3 = "specialty_quieter";
+			break;
+
+		case "akimbo_rusher":
+			loadout.primary = self bot_combat_class_item( "ump45,mp5k,p90,uzi,kriss", slot );
+			loadout.secondary = self bot_combat_class_item( "glock,pp2000,ranger,model1887", slot );
+			loadout.secondaryAtts[ 0 ] = "akimbo";
+			loadout.equipment = "semtex_mp";
+			loadout.tactical = "concussion_grenade";
+			loadout.perk1 = "specialty_marathon";
+			loadout.perk2 = "specialty_lightweight";
+			loadout.perk3 = "specialty_bulletaccuracy";
+			break;
+
+		case "lmg_suppressor":
+			loadout.primary = self bot_combat_class_item( "rpd,aug,sa80,mg4,m240", slot );
+			loadout.primaryAtts[ 0 ] = "grip";
+			loadout.secondary = self bot_combat_class_item( "usp,pp2000,spas12", slot );
+			loadout.equipment = "claymore_mp";
+			loadout.tactical = "smoke_grenade";
+			loadout.perk1 = "specialty_scavenger";
+			loadout.perk2 = "specialty_bulletdamage";
+			loadout.perk3 = "specialty_bulletaccuracy";
+			break;
+
+		case "combat_engineer":
+			loadout.primary = self bot_combat_class_item( "m4,masada,ump45,scar,tavor", slot );
+			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "fmj,none", slot );
+			loadout.secondary = self bot_combat_class_item( "usp,pp2000,spas12", slot );
+			loadout.equipment = self bot_combat_class_item( "claymore_mp,c4_mp", slot );
+			loadout.tactical = "flash_grenade";
+			loadout.perk1 = "specialty_scavenger";
+			loadout.perk2 = "specialty_coldblooded";
+			loadout.perk3 = "specialty_detectexplosive";
+			break;
+
+		case "tactical_grenadier":
+			loadout.primary = self bot_combat_class_item( "m4,famas,scar,tavor,masada", slot );
+			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "reflex,fmj,none", slot );
+			loadout.secondary = self bot_combat_class_item( "usp,pp2000,spas12", slot );
+			loadout.equipment = self bot_combat_class_item( "semtex_mp,frag_grenade_mp", slot );
+			loadout.tactical = self bot_combat_class_item( "flash_grenade,concussion_grenade", slot );
+			loadout.perk1 = "specialty_scavenger";
+			loadout.perk2 = "specialty_explosivedamage";
+			loadout.perk3 = "specialty_bulletaccuracy";
+			break;
+
+		case "bomb_technician":
+			loadout.primary = self bot_combat_class_item( "ump45,tavor,masada,mp5k,m4", slot );
+			loadout.primaryAtts[ 0 ] = "silencer";
+			loadout.secondary = self bot_combat_class_item( "usp,pp2000,spas12", slot );
+			loadout.equipment = self bot_combat_class_item( "semtex_mp,claymore_mp,c4_mp", slot );
+			loadout.tactical = self bot_combat_class_item( "smoke_grenade,flash_grenade", slot );
+			loadout.perk1 = "specialty_fastreload";
+			loadout.perk2 = "specialty_coldblooded";
+			loadout.perk3 = "specialty_quieter";
+			break;
+
+		case "objective_bodyguard":
+			loadout.primary = self bot_combat_class_item( "m4,tavor,rpd,ump45,scar", slot );
+			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "fmj,none", slot );
+			loadout.secondary = self bot_combat_class_item( "spas12,pp2000,usp", slot );
+			loadout.equipment = "semtex_mp";
+			loadout.tactical = "smoke_grenade";
+			loadout.perk1 = "specialty_marathon";
+			loadout.perk2 = "specialty_bulletdamage";
+			loadout.perk3 = "specialty_bulletaccuracy";
+			break;
+
+		case "retake_specialist":
+			loadout.primary = self bot_combat_class_item( "ump45,mp5k,tavor,masada,m4", slot );
+			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "reflex,fmj,none", slot );
+			loadout.secondary = self bot_combat_class_item( "spas12,pp2000,usp", slot );
+			loadout.equipment = "semtex_mp";
+			loadout.tactical = self bot_combat_class_item( "flash_grenade,concussion_grenade", slot );
+			loadout.perk1 = "specialty_marathon";
+			loadout.perk2 = "specialty_lightweight";
+			loadout.perk3 = "specialty_bulletaccuracy";
+			break;
+
+		case "spawn_controller":
+			loadout.primary = self bot_combat_class_item( "scar,fal,m16,rpd,m4", slot );
+			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "heartbeat,fmj,none", slot );
+			loadout.secondary = self bot_combat_class_item( "usp,spas12,pp2000", slot );
+			loadout.equipment = "claymore_mp";
+			loadout.tactical = "smoke_grenade";
+			loadout.perk1 = "specialty_scavenger";
+			loadout.perk2 = "specialty_coldblooded";
+			loadout.perk3 = "specialty_detectexplosive";
+			break;
+
+		case "anti_camper_breacher":
+			loadout.primary = self bot_combat_class_item( "scar,tavor,m4,famas,masada", slot );
+			loadout.primaryAtts[ 0 ] = "fmj";
+			loadout.secondary = self bot_combat_class_item( "spas12,pp2000,m79", slot );
+			loadout.equipment = "semtex_mp";
+			loadout.tactical = "concussion_grenade";
+			loadout.perk1 = "specialty_fastreload";
+			loadout.perk2 = "specialty_explosivedamage";
+			loadout.perk3 = "specialty_detectexplosive";
+			break;
+
+		case "stealth_infiltrator":
+			loadout.primary = self bot_combat_class_item( "ump45,mp5k,tavor,m4,p90", slot );
+			loadout.primaryAtts[ 0 ] = "silencer";
+			loadout.secondary = self bot_combat_class_item( "usp,pp2000,glock", slot );
+			loadout.secondaryAtts[ 0 ] = "silencer";
+			loadout.equipment = self bot_combat_class_item( "throwingknife_mp,claymore_mp", slot );
+			loadout.tactical = "smoke_grenade";
+			loadout.perk1 = "specialty_marathon";
+			loadout.perk2 = "specialty_coldblooded";
+			loadout.perk3 = "specialty_quieter";
+			break;
+
+		case "scavenger_gunner":
+			loadout.primary = self bot_combat_class_item( "rpd,ump45,m4,aug,scar", slot );
+			loadout.primaryAtts[ 0 ] = "fmj";
+			loadout.secondary = self bot_combat_class_item( "spas12,pp2000,usp", slot );
+			loadout.equipment = "semtex_mp";
+			loadout.tactical = "flash_grenade";
+			loadout.perk1 = "specialty_scavenger";
+			loadout.perk2 = "specialty_bulletdamage";
+			loadout.perk3 = "specialty_bulletaccuracy";
+			break;
+
+		case "launcher_engineer":
+			loadout.primary = self bot_combat_class_item( "m4,ump45,famas,scar,tavor", slot );
+			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "reflex,fmj,none", slot );
+			loadout.secondary = self bot_combat_class_item( "stinger,javelin,at4", slot );
+			loadout.equipment = "claymore_mp";
+			loadout.tactical = "smoke_grenade";
+			loadout.perk1 = "specialty_scavenger";
+			loadout.perk2 = "specialty_coldblooded";
+			loadout.perk3 = "specialty_detectexplosive";
+			break;
+
+		case "bait_and_trade":
+			loadout.primary = self bot_combat_class_item( "ump45,tavor,m4,p90,masada", slot );
+			loadout.primaryAtts[ 0 ] = self bot_combat_class_item( "reflex,fmj,none", slot );
+			loadout.secondary = self bot_combat_class_item( "spas12,pp2000,usp", slot );
+			loadout.equipment = "semtex_mp";
+			loadout.tactical = "flash_grenade";
+			loadout.perk1 = "specialty_marathon";
+			loadout.perk2 = "specialty_bulletdamage";
+			loadout.perk3 = "specialty_bulletaccuracy";
+			break;
+
+		case "shield_breacher":
+			loadout.primary = "riotshield";
+			loadout.secondary = self bot_combat_class_item( "pp2000,spas12,glock", slot );
+			loadout.equipment = self bot_combat_class_item( "throwingknife_mp,semtex_mp", slot );
+			loadout.tactical = self bot_combat_class_item( "smoke_grenade,concussion_grenade", slot );
+			loadout.perk1 = "specialty_marathon";
+			loadout.perk2 = "specialty_lightweight";
+			loadout.perk3 = "specialty_extendedmelee";
+			break;
+
+		case "knife_runner":
+			loadout.primary = self bot_combat_class_item( "mp5k,ump45,p90,uzi,kriss", slot );
+			loadout.primaryAtts[ 0 ] = "silencer";
+			loadout.secondary = "usp";
+			loadout.secondaryAtts[ 0 ] = "tactical";
+			loadout.equipment = "throwingknife_mp";
+			loadout.tactical = "smoke_grenade";
+			loadout.perk1 = "specialty_marathon";
+			loadout.perk2 = "specialty_lightweight";
+			loadout.perk3 = "specialty_extendedmelee";
+			break;
+
+		case "noobtuber":
+			loadout.primary = self bot_combat_class_item( "m4,famas,scar,tavor,masada", slot );
+			loadout.primaryAtts[ 0 ] = "gl";
+			loadout.secondary = "m79";
+			loadout.equipment = "semtex_mp";
+			loadout.tactical = "concussion_grenade";
+			loadout.perk1 = "specialty_scavenger";
+			loadout.perk2 = "specialty_explosivedamage";
+			loadout.perk3 = "specialty_detectexplosive";
+			break;
+
+		case "one_man_army_explosives":
+			loadout.primary = self bot_combat_class_item( "m4,famas,scar,tavor,masada", slot );
+			loadout.primaryAtts[ 0 ] = "gl";
+			loadout.secondary = "onemanarmy";
+			loadout.equipment = self bot_combat_class_item( "claymore_mp,semtex_mp", slot );
+			loadout.tactical = "concussion_grenade";
+			loadout.perk1 = "specialty_onemanarmy";
+			loadout.perk2 = "specialty_explosivedamage";
+			loadout.perk3 = "specialty_detectexplosive";
+			break;
+	}
+
+	return loadout;
+}
+
 /*
 	sets up all classes for a bot
 */
@@ -876,46 +1144,49 @@ setClasses()
 	
 	for ( i = 0; i < n; i++ )
 	{
-		equipment = chooseRandomPerk( "equipment" );
-		perk3 = chooseRandomPerk( "perk3" );
-		deathstreak = chooseRandomPerk( "perk4" );
-		tactical = chooseRandomTactical();
-		primary = chooseRandomPrimary();
-		primaryAtts = chooseRandomAttachmentComboForGun( primary );
-		perk1 = chooseRandomPerk( "perk1", primary, primaryAtts );
+		loadout = spawnstruct();
+		loadout.equipment = chooseRandomPerk( "equipment" );
+		loadout.perk3 = chooseRandomPerk( "perk3" );
+		loadout.deathstreak = chooseRandomPerk( "perk4" );
+		loadout.tactical = chooseRandomTactical();
+		loadout.primary = chooseRandomPrimary();
+		loadout.primaryAtts = chooseRandomAttachmentComboForGun( loadout.primary );
+		loadout.perk1 = chooseRandomPerk( "perk1", loadout.primary, loadout.primaryAtts );
 		
-		if ( perk1 != "specialty_bling" )
+		if ( loadout.perk1 != "specialty_bling" )
 		{
-			primaryAtts[ 1 ] = "none";
+			loadout.primaryAtts[ 1 ] = "none";
 		}
 		
-		perk2 = chooseRandomPerk( "perk2", primary, primaryAtts );
-		primaryCamo = chooseRandomCamo();
-		secondary = chooseRandomSecondary( perk1 );
-		secondaryAtts = chooseRandomAttachmentComboForGun( secondary );
+		loadout.perk2 = chooseRandomPerk( "perk2", loadout.primary, loadout.primaryAtts );
+		loadout.primaryCamo = chooseRandomCamo();
+		loadout.secondary = chooseRandomSecondary( loadout.perk1 );
+		loadout.secondaryAtts = chooseRandomAttachmentComboForGun( loadout.secondary );
 		
-		if ( perk1 != "specialty_bling" || !isdefined( self.pers[ "bots" ][ "unlocks" ][ "upgraded_specialty_bling" ] ) )
+		if ( loadout.perk1 != "specialty_bling" || !isdefined( self.pers[ "bots" ][ "unlocks" ][ "upgraded_specialty_bling" ] ) )
 		{
-			secondaryAtts[ 1 ] = "none";
+			loadout.secondaryAtts[ 1 ] = "none";
 		}
+
+		loadout = self bot_apply_combat_class_loadout( i, loadout );
 		
 		if ( !getdvarint( "developer_script" ) )
 		{
-			self setplayerdata( "customClasses", i, "weaponSetups", 0, "weapon", primary );
-			self setplayerdata( "customClasses", i, "weaponSetups", 0, "attachment", 0, primaryAtts[ 0 ] );
-			self setplayerdata( "customClasses", i, "weaponSetups", 0, "attachment", 1, primaryAtts[ 1 ] );
-			self setplayerdata( "customClasses", i, "weaponSetups", 0, "camo", primaryCamo );
+			self setplayerdata( "customClasses", i, "weaponSetups", 0, "weapon", loadout.primary );
+			self setplayerdata( "customClasses", i, "weaponSetups", 0, "attachment", 0, loadout.primaryAtts[ 0 ] );
+			self setplayerdata( "customClasses", i, "weaponSetups", 0, "attachment", 1, loadout.primaryAtts[ 1 ] );
+			self setplayerdata( "customClasses", i, "weaponSetups", 0, "camo", loadout.primaryCamo );
 			
-			self setplayerdata( "customClasses", i, "weaponSetups", 1, "weapon", secondary );
-			self setplayerdata( "customClasses", i, "weaponSetups", 1, "attachment", 0, secondaryAtts[ 0 ] );
-			self setplayerdata( "customClasses", i, "weaponSetups", 1, "attachment", 1, secondaryAtts[ 1 ] );
+			self setplayerdata( "customClasses", i, "weaponSetups", 1, "weapon", loadout.secondary );
+			self setplayerdata( "customClasses", i, "weaponSetups", 1, "attachment", 0, loadout.secondaryAtts[ 0 ] );
+			self setplayerdata( "customClasses", i, "weaponSetups", 1, "attachment", 1, loadout.secondaryAtts[ 1 ] );
 			
-			self setplayerdata( "customClasses", i, "perks", 0, equipment );
-			self setplayerdata( "customClasses", i, "perks", 1, perk1 );
-			self setplayerdata( "customClasses", i, "perks", 2, perk2 );
-			self setplayerdata( "customClasses", i, "perks", 3, perk3 );
-			self setplayerdata( "customClasses", i, "perks", 4, deathstreak );
-			self setplayerdata( "customClasses", i, "specialGrenade", tactical );
+			self setplayerdata( "customClasses", i, "perks", 0, loadout.equipment );
+			self setplayerdata( "customClasses", i, "perks", 1, loadout.perk1 );
+			self setplayerdata( "customClasses", i, "perks", 2, loadout.perk2 );
+			self setplayerdata( "customClasses", i, "perks", 3, loadout.perk3 );
+			self setplayerdata( "customClasses", i, "perks", 4, loadout.deathstreak );
+			self setplayerdata( "customClasses", i, "specialGrenade", loadout.tactical );
 		}
 	}
 }
@@ -962,6 +1233,16 @@ isColidingKillstreak( killstreaks, killstreak )
 /*
 	bots set their killstreaks
 */
+bot_loadout_allows_killstreak( streak, reasonable, allowOp )
+{
+	if ( reasonable && ( streak == "stealth_airstrike" || streak == "airdrop_mega" || streak == "emp" || streak == "airdrop_sentry_minigun" || streak == "airdrop" || streak == "precision_airstrike" || streak == "helicopter" ) )
+	{
+		return false;
+	}
+
+	return allowOp || streak != "nuke";
+}
+
 setKillstreaks()
 {
 	rankId = self maps\mp\gametypes\_rank::getrankforxp( self getplayerdata( "experience" ) ) + 1;
@@ -991,7 +1272,7 @@ setKillstreaks()
 	}
 	
 	reasonable = getdvarint( "bots_loadout_reasonable" );
-	op = getdvarint( "bots_loadout_allow_op" );
+	allowOp = getdvarint( "bots_loadout_allow_op" );
 	
 	i = 0;
 	
@@ -1011,50 +1292,9 @@ setKillstreaks()
 			continue;
 		}
 		
-		if ( reasonable )
+		if ( !bot_loadout_allows_killstreak( streak, reasonable, allowOp ) )
 		{
-			if ( streak == "stealth_airstrike" )
-			{
-				continue;
-			}
-			
-			if ( streak == "airdrop_mega" )
-			{
-				continue;
-			}
-			
-			if ( streak == "emp" )
-			{
-				continue;
-			}
-			
-			if ( streak == "airdrop_sentry_minigun" )
-			{
-				continue;
-			}
-			
-			if ( streak == "airdrop" )
-			{
-				continue;
-			}
-			
-			if ( streak == "precision_airstrike" )
-			{
-				continue;
-			}
-			
-			if ( streak == "helicopter" )
-			{
-				continue;
-			}
-		}
-		
-		if ( op )
-		{
-			if ( streak == "nuke" )
-			{
-				continue;
-			}
+			continue;
 		}
 		
 		killstreaks[ slot ] = streak;
@@ -1091,7 +1331,15 @@ onKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc,
 {
 	self.killerlocation = undefined;
 	self.lastkiller = undefined;
-	
+	attackerId = -1;
+
+	if ( isdefined( eAttacker ) && isplayer( eAttacker ) )
+	{
+		attackerId = eAttacker getentitynumber();
+	}
+
+	self BotAiWrite( "lifecycle", "death", sMeansOfDeath, "attacker=" + attackerId + ",weapon=" + sWeapon + ",hitloc=" + sHitLoc );
+
 	if ( !isdefined( self ) || !isdefined( self.team ) )
 	{
 		return;
@@ -1187,7 +1435,12 @@ onDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoin
 	{
 		return;
 	}
-	
+
+	if ( self BotAiRateAllowed( "damage", 500 ) )
+	{
+		self BotAiWrite( "combat", "damage", sMeansOfDeath, "attacker=" + eAttacker getentitynumber() + ",damage=" + iDamage + ",weapon=" + sWeapon );
+	}
+
 	if ( !issubstr( sWeapon, "_silencer_" ) )
 	{
 		self bot_cry_for_help( eAttacker );
@@ -1260,7 +1513,12 @@ bot_cry_for_help( attacker )
 			continue;
 		}
 		
-		helpChance = 45 + int( player BotGetDecisionFactor() * 35 );
+		helpChance = 30 + int( player BotGetDecisionFactor() * 25 ) + int( player BotGetPersonalityValue( "teamwork" ) * 0.35 );
+
+		if ( helpChance > 92 )
+		{
+			helpChance = 92;
+		}
 
 		if ( randomint( 100 ) < helpChance )
 		{
@@ -1317,6 +1575,64 @@ doKillcamStuff()
 /*
 	Selects a class for the bot.
 */
+bot_apply_combat_class_behavior()
+{
+	combatClass = self BotGetCombatClass();
+
+	if ( combatClass == "quickscoper" )
+	{
+		self.pers[ "bots" ][ "behavior" ][ "quickscope" ] = true;
+	}
+	else if ( combatClass == "overwatch_sniper" || combatClass == "counter_sniper" )
+	{
+		self.pers[ "bots" ][ "behavior" ][ "quickscope" ] = false;
+	}
+
+	switch ( combatClass )
+	{
+		case "knife_runner":
+			self.pers[ "bots" ][ "behavior" ][ "camp" ] = 0;
+			self.pers[ "bots" ][ "behavior" ][ "initswitch" ] = 100;
+			self.pers[ "bots" ][ "behavior" ][ "switch" ] = 18;
+			break;
+
+		case "shotgun_breacher":
+		case "akimbo_rusher":
+			self.pers[ "bots" ][ "behavior" ][ "camp" ] = 2;
+			self.pers[ "bots" ][ "behavior" ][ "initswitch" ] = 60;
+			self.pers[ "bots" ][ "behavior" ][ "switch" ] = 12;
+			break;
+
+		case "overwatch_sniper":
+		case "spawn_controller":
+			self.pers[ "bots" ][ "behavior" ][ "camp" ] = 75;
+			self.pers[ "bots" ][ "behavior" ][ "switch" ] = 1;
+			break;
+
+		case "lmg_suppressor":
+			self.pers[ "bots" ][ "behavior" ][ "camp" ] = 55;
+			self.pers[ "bots" ][ "behavior" ][ "switch" ] = 1;
+			break;
+
+		case "objective_bodyguard":
+		case "bait_and_trade":
+			self.pers[ "bots" ][ "behavior" ][ "follow" ] = 90;
+			break;
+
+		case "retake_specialist":
+		case "bomb_technician":
+			self.pers[ "bots" ][ "behavior" ][ "camp" ] = 4;
+			break;
+
+		case "combat_engineer":
+		case "tactical_grenadier":
+		case "noobtuber":
+		case "one_man_army_explosives":
+			self.pers[ "bots" ][ "behavior" ][ "nade" ] = 90;
+			break;
+	}
+}
+
 classWatch()
 {
 	self endon( "disconnect" );
@@ -1329,6 +1645,15 @@ classWatch()
 		}
 		
 		wait 0.5;
+
+		classChanged = self BotFinalizeCombatClass();
+
+		if ( classChanged )
+		{
+			self setClasses();
+		}
+
+		self bot_apply_combat_class_behavior();
 		
 		if ( !isvalidclass( self.class ) || !isdefined( self.bot_change_class ) )
 		{
@@ -1412,6 +1737,11 @@ chooseRandomClass()
 			return class;
 		}
 	}
+
+	if ( getdvarint( "bots_play_combat_classes" ) && self.pers[ "bots" ][ "personality" ].class_finalized )
+	{
+		return "custom" + ( randomint( 5 ) + 1 );
+	}
 	
 	if ( rank < 4 || ( randomint( 100 ) < 2 && !reasonable ) )
 	{
@@ -1488,242 +1818,217 @@ teamWatch()
 /*
 	Updates the bot's difficulty variables.
 */
+bot_apply_aim_skill( base, aimTime, initReactTime, reactionTime, semiTime, shootAfterTime, aimOffsetTime, aimOffsetAmount, boneUpdateInterval, bones )
+{
+	self.pers[ "bots" ][ "skill" ][ "base" ] = base;
+	self.pers[ "bots" ][ "skill" ][ "aim_time" ] = aimTime;
+	self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = initReactTime;
+	self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = reactionTime;
+	self.pers[ "bots" ][ "skill" ][ "semi_time" ] = semiTime;
+	self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = shootAfterTime;
+	self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = aimOffsetTime;
+	self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = aimOffsetAmount;
+	self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = boneUpdateInterval;
+	self.pers[ "bots" ][ "skill" ][ "bones" ] = bones;
+}
+
+bot_apply_awareness_skill( noTraceAdsTime, noTraceLookTime, rememberTime, fov, distMax, distStart, spawnTime, helpDist )
+{
+	self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = noTraceAdsTime;
+	self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = noTraceLookTime;
+	self.pers[ "bots" ][ "skill" ][ "remember_time" ] = rememberTime;
+	self.pers[ "bots" ][ "skill" ][ "fov" ] = fov;
+	self.pers[ "bots" ][ "skill" ][ "dist_max" ] = distMax;
+	self.pers[ "bots" ][ "skill" ][ "dist_start" ] = distStart;
+	self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = spawnTime;
+	self.pers[ "bots" ][ "skill" ][ "help_dist" ] = helpDist;
+	self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
+	self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
+}
+
+bot_apply_behavior_skill( strafe, nade, sprint, crouch, jump, randomPersonality )
+{
+	self.pers[ "bots" ][ "behavior" ][ "strafe" ] = strafe;
+	self.pers[ "bots" ][ "behavior" ][ "nade" ] = nade;
+	self.pers[ "bots" ][ "behavior" ][ "sprint" ] = sprint;
+
+	if ( randomPersonality )
+	{
+		self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
+		self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
+	}
+	else
+	{
+		self.pers[ "bots" ][ "behavior" ][ "camp" ] = 5;
+		self.pers[ "bots" ][ "behavior" ][ "follow" ] = 5;
+	}
+
+	self.pers[ "bots" ][ "behavior" ][ "crouch" ] = crouch;
+	self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
+	self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
+	self.pers[ "bots" ][ "behavior" ][ "jump" ] = jump;
+}
+
+bot_apply_skill_profile( skill, randomPersonality )
+{
+	switch ( skill )
+	{
+		case 1:
+			self bot_apply_aim_skill( 1, 0.65, 1500, 1000, 0.9, 1, 1.5, 4, 1.6, "j_spineupper,j_spineupper,j_ankle_le,j_ankle_ri" );
+			self bot_apply_awareness_skill( 500, 600, 750, 0.7, 2500, 1000, 0.75, 0 );
+			self bot_apply_behavior_skill( 0, 10, 30, 20, 0, randomPersonality );
+			break;
+
+		case 2:
+			self bot_apply_aim_skill( 2, 0.58, 1050, 850, 0.75, 0.75, 1, 3, 1.35, "j_spineupper,j_spineupper,j_ankle_le,j_ankle_ri,j_head" );
+			self bot_apply_awareness_skill( 1000, 1250, 1500, 0.65, 3000, 1500, 0.65, 500 );
+			self bot_apply_behavior_skill( 10, 15, 45, 15, 10, randomPersonality );
+			break;
+
+		case 3:
+			self bot_apply_aim_skill( 3, 0.46, 800, 550, 0.65, 0.65, 0.75, 2.5, 1.15, "j_spineupper,j_spineupper,j_ankle_le,j_ankle_ri,j_head" );
+			self bot_apply_awareness_skill( 1000, 1500, 2000, 0.6, 4000, 2250, 0.5, 750 );
+			self bot_apply_behavior_skill( 20, 20, 50, 10, 25, randomPersonality );
+			break;
+
+		case 4:
+			self bot_apply_aim_skill( 4, 0.38, 650, 450, 0.5, 0.5, 0.5, 2, 0.95, "j_spineupper,j_spineupper,j_spineupper,j_ankle_le,j_ankle_ri,j_head,j_head" );
+			self bot_apply_awareness_skill( 1500, 2000, 3000, 0.55, 5000, 3350, 0.35, 1000 );
+			self bot_apply_behavior_skill( 30, 25, 55, 10, 35, randomPersonality );
+			break;
+
+		case 5:
+			self bot_apply_aim_skill( 5, 0.31, 500, 340, 0.4, 0.35, 0.35, 1.5, 0.8, "j_spineupper,j_spineupper,j_head,j_head" );
+			self bot_apply_awareness_skill( 2500, 3000, 4000, 0.5, 7500, 5000, 0.25, 1500 );
+			self bot_apply_behavior_skill( 40, 35, 60, 10, 50, randomPersonality );
+			break;
+
+		case 6:
+			self bot_apply_aim_skill( 6, 0.25, 300, 210, 0.25, 0.25, 0.25, 1, 0.65, "j_spineupper,j_spineupper,j_head,j_head" );
+			self bot_apply_awareness_skill( 2500, 4000, 5000, 0.45, 10000, 7500, 0.2, 2000 );
+			self bot_apply_behavior_skill( 50, 45, 65, 10, 75, randomPersonality );
+			break;
+
+		case 7:
+			self bot_apply_aim_skill( 7, 0.2, 180, 120, 0.1, 0, 0, 0, 0.55, "j_spineupper,j_head,j_head" );
+			self bot_apply_awareness_skill( 2500, 4000, 7500, 0.4, 15000, 10000, 0.05, 3000 );
+			self bot_apply_behavior_skill( 65, 65, 70, 5, 90, randomPersonality );
+			break;
+	}
+}
+
+/*
+	Recreates the original bots_skill 9 lottery without duplicating all seventeen
+	old switch cases. The roll weights and every aim/awareness/behavior value are
+	kept exactly as in the legacy script; modern personalities still provide the
+	human variation around these difficulty limits.
+*/
+bot_apply_legacy_skill9_profile( roll )
+{
+	if ( roll == 0 )
+	{
+		profile = 1;
+	}
+	else if ( roll == 1 )
+	{
+		profile = 2;
+	}
+	else if ( roll == 2 )
+	{
+		profile = 3;
+	}
+	else if ( roll <= 4 )
+	{
+		profile = 4;
+	}
+	else if ( roll <= 7 )
+	{
+		profile = 5;
+	}
+	else if ( roll <= 13 )
+	{
+		profile = 6;
+	}
+	else if ( roll == 14 )
+	{
+		profile = 7;
+	}
+	else
+	{
+		profile = 8;
+	}
+
+	switch ( profile )
+	{
+		case 1:
+			self bot_apply_aim_skill( 1, 0.6, 1500, 1000, 0.9, 1, 1.5, 4, 2, "j_spineupper,j_ankle_le,j_ankle_ri" );
+			self bot_apply_awareness_skill( 500, 600, 750, 0.7, 2500, 1000, 0.75, 0 );
+			self bot_apply_behavior_skill( 0, 10, 30, 20, 0, true );
+			break;
+
+		case 2:
+			self bot_apply_aim_skill( 2, 0.55, 1000, 800, 0.75, 0.75, 1, 3, 1.5, "j_spineupper,j_ankle_le,j_ankle_ri,j_head" );
+			self bot_apply_awareness_skill( 1000, 1250, 1500, 0.65, 3000, 1500, 0.65, 500 );
+			self bot_apply_behavior_skill( 10, 15, 45, 15, 10, true );
+			break;
+
+		case 3:
+			self bot_apply_aim_skill( 3, 0.4, 750, 500, 0.65, 0.65, 0.75, 2.5, 1, "j_spineupper,j_spineupper,j_ankle_le,j_ankle_ri,j_head" );
+			self bot_apply_awareness_skill( 1000, 1500, 2000, 0.6, 4000, 2250, 0.5, 750 );
+			self bot_apply_behavior_skill( 20, 20, 50, 10, 25, true );
+			break;
+
+		case 4:
+			self bot_apply_aim_skill( 4, 0.3, 600, 400, 0.5, 0.5, 0.5, 2, 0.75, "j_spineupper,j_spineupper,j_ankle_le,j_ankle_ri,j_head,j_head" );
+			self bot_apply_awareness_skill( 1500, 2000, 3000, 0.55, 5000, 3350, 0.35, 1000 );
+			self bot_apply_behavior_skill( 30, 25, 55, 10, 35, true );
+			break;
+
+		case 5:
+			self bot_apply_aim_skill( 5, 0.25, 500, 300, 0.4, 0.35, 0.35, 1.5, 0.5, "j_spineupper,j_head" );
+			self bot_apply_awareness_skill( 2500, 3000, 4000, 0.5, 7500, 5000, 0.25, 1500 );
+			self bot_apply_behavior_skill( 40, 35, 60, 10, 50, true );
+			break;
+
+		case 6:
+			self bot_apply_aim_skill( 6, 0.2, 250, 150, 0.25, 0.25, 0.25, 1, 0.25, "j_spineupper,j_head,j_head" );
+			self bot_apply_awareness_skill( 2500, 4000, 5000, 0.45, 10000, 7500, 0.2, 2000 );
+			self bot_apply_behavior_skill( 50, 45, 65, 10, 75, true );
+			break;
+
+		case 7:
+			self bot_apply_aim_skill( 7, 0.1, 100, 50, 0.1, 0, 0, 0, 0.05, "j_head" );
+			self bot_apply_awareness_skill( 2500, 4000, 7500, 0.4, 15000, 10000, 0.05, 3000 );
+			self bot_apply_behavior_skill( 65, 65, 70, 5, 90, true );
+			break;
+
+		case 8:
+			self bot_apply_aim_skill( 7, 0.05, 50, 25, 0.1, 0, 0, 0, 0.05, "j_head" );
+			self bot_apply_awareness_skill( 2500, 4000, 7500, 0.4, 15000, 10000, 0.05, 3000 );
+			self bot_apply_behavior_skill( 65, 65, 70, 5, 90, true );
+			break;
+	}
+
+	self.pers[ "bots" ][ "skill" ][ "skill9_roll" ] = roll;
+	self.pers[ "bots" ][ "skill" ][ "skill9_profile" ] = profile;
+}
+
+/*
+	Updates the bot's difficulty variables.
+*/
 difficulty()
 {
 	self endon( "disconnect" );
-	
+
 	for ( ;; )
 	{
 		if ( getdvarint( "bots_skill" ) != 9 )
 		{
-			switch ( self.pers[ "bots" ][ "skill" ][ "base" ] )
-			{
-				case 1:
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.6;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 600;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 750;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.7;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.75;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.9;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 1.5;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 4;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 2;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_ankle_le,j_ankle_ri";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-					
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 0;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 30;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 20;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 0;
-					break;
-					
-				case 2:
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.55;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 800;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 1250;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.65;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.65;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 500;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.75;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.75;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 3;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 1.5;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_ankle_le,j_ankle_ri,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-					
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 15;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 45;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 15;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 10;
-					break;
-					
-				case 3:
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.4;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 750;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 2000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.6;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 2250;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 750;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.65;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.65;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.75;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 2.5;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_spineupper,j_ankle_le,j_ankle_ri,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-					
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 20;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 20;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 50;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 25;
-					break;
-					
-				case 4:
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.3;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 600;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 400;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 2000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.55;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 3350;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.35;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 2;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.75;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_spineupper,j_ankle_le,j_ankle_ri,j_head,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-					
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 30;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 25;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 55;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 35;
-					break;
-					
-				case 5:
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 500;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 300;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.4;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.35;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.35;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 1.5;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-					
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 40;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 35;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 60;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 50;
-					break;
-					
-				case 6:
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 250;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 150;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.45;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 10000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 2000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_head,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-					
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 50;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 45;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 75;
-					break;
-					
-				case 7:
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.1;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 100;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 50;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.4;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 15000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 10000;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.05;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.1;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.05;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-					
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 70;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 90;
-					break;
-			}
+			self bot_apply_skill_profile( self.pers[ "bots" ][ "skill" ][ "base" ], false );
 		}
-		
+
+		self bot_apply_combat_class_behavior();
+
 		wait 5;
 	}
 }
@@ -1734,583 +2039,22 @@ difficulty()
 set_diff()
 {
 	rankVar = getdvarint( "bots_skill" );
-	
+
 	switch ( rankVar )
 	{
 		case 0:
 			self.pers[ "bots" ][ "skill" ][ "base" ] = Round( random_normal_distribution( 3.5, 1.75, 1, 7 ) );
 			break;
-			
+
 		case 8:
 			break;
-			
+
 		case 9:
-			switch ( randomInt( 17 ) )
-			{
-				case 0:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.6;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 600;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 750;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.7;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.75;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.9;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 1.5;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 4;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 2;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_ankle_le,j_ankle_ri";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
+			roll = randomint( 17 );
+			self bot_apply_legacy_skill9_profile( roll );
 
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 0;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 30;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 20;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 0;
-					break;
-
-				case 1:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 2;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.55;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 800;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 1250;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.65;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.65;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 500;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.75;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.75;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 3;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 1.5;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_ankle_le,j_ankle_ri,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 15;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 45;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 15;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 10;
-					break;
-
-				case 2:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 3;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.4;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 750;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 2000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.6;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 2250;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 750;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.65;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.65;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.75;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 2.5;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_spineupper,j_ankle_le,j_ankle_ri,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 20;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 20;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 50;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 25;
-					break;
-
-				case 3:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 4;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.3;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 600;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 400;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 2000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.55;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 3350;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.35;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 2;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.75;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_spineupper,j_ankle_le,j_ankle_ri,j_head,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 30;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 25;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 55;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 35;
-					break;
-
-				case 4:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 4;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.3;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 600;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 400;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 2000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.55;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 3350;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.35;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 1000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 2;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.75;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_spineupper,j_ankle_le,j_ankle_ri,j_head,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 30;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 25;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 55;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 35;
-					break;
-
-				case 5:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 5;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 500;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 300;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.4;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.35;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.35;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 1.5;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 40;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 35;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 60;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 50;
-					break;
-
-				case 6:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 5;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 500;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 300;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.4;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.35;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.35;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 1.5;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 40;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 35;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 60;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 50;
-					break;
-
-				case 7:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 5;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 500;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 300;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 1500;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.4;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.35;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.35;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 1.5;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 40;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 35;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 60;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 50;
-					break;
-
-				case 8:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 6;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 250;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 150;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.45;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 10000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 2000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_head,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 50;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 45;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 75;
-					break;
-
-				case 9:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 6;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 250;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 150;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.45;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 10000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 2000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_head,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 50;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 45;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 75;
-					break;
-
-				case 10:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 6;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 250;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 150;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.45;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 10000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 2000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_head,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 50;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 45;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 75;
-					break;
-
-				case 11:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 6;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 250;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 150;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.45;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 10000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 2000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_head,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 50;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 45;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 75;
-					break;
-
-				case 12:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 6;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 250;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 150;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.45;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 10000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 2000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_head,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 50;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 45;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 75;
-					break;
-
-				case 13:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 6;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 250;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 150;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 5000;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.45;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 10000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.2;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 2000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 1;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.25;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_spineupper,j_head,j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 50;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 45;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 10;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 75;
-					break;
-
-				case 14:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 7;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.1;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 100;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 50;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.4;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 15000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 10000;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.05;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.1;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.05;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 70;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 90;
-					break;
-
-				case 15:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 7;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.05;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 50;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 25;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.4;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 15000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 10000;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.05;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.1;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.05;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 70;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 90;
-					break;
-
-				case 16:
-					self.pers[ "bots" ][ "skill" ][ "base" ] = 7;
-					self.pers[ "bots" ][ "skill" ][ "aim_time" ] = 0.05;
-					self.pers[ "bots" ][ "skill" ][ "init_react_time" ] = 50;
-					self.pers[ "bots" ][ "skill" ][ "reaction_time" ] = 25;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_ads_time" ] = 2500;
-					self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] = 4000;
-					self.pers[ "bots" ][ "skill" ][ "remember_time" ] = 7500;
-					self.pers[ "bots" ][ "skill" ][ "fov" ] = 0.4;
-					self.pers[ "bots" ][ "skill" ][ "dist_max" ] = 15000;
-					self.pers[ "bots" ][ "skill" ][ "dist_start" ] = 10000;
-					self.pers[ "bots" ][ "skill" ][ "spawn_time" ] = 0.05;
-					self.pers[ "bots" ][ "skill" ][ "help_dist" ] = 3000;
-					self.pers[ "bots" ][ "skill" ][ "semi_time" ] = 0.1;
-					self.pers[ "bots" ][ "skill" ][ "shoot_after_time" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_time" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "aim_offset_amount" ] = 0;
-					self.pers[ "bots" ][ "skill" ][ "bone_update_interval" ] = 0.05;
-					self.pers[ "bots" ][ "skill" ][ "bones" ] = "j_head";
-					self.pers[ "bots" ][ "skill" ][ "ads_fov_multi" ] = 0.5;
-					self.pers[ "bots" ][ "skill" ][ "ads_aimspeed_multi" ] = 0.5;
-
-					self.pers[ "bots" ][ "behavior" ][ "strafe" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "nade" ] = 65;
-					self.pers[ "bots" ][ "behavior" ][ "sprint" ] = 70;
-					self.pers[ "bots" ][ "behavior" ][ "camp" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "follow" ] = randomintrange( 0, 20 );
-					self.pers[ "bots" ][ "behavior" ][ "crouch" ] = 5;
-					self.pers[ "bots" ][ "behavior" ][ "switch" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "class" ] = 2;
-					self.pers[ "bots" ][ "behavior" ][ "jump" ] = 90;
-					break;
-
-			}
 			break;
-			
+
 		default:
 			self.pers[ "bots" ][ "skill" ][ "base" ] = rankVar;
 			break;
@@ -2348,6 +2092,8 @@ onGiveLoadout_loop()
 	if ( allowClassChoiceUtil() )
 	{
 		self botGiveLoadout( self.team, class, !isdefined( self.bot_oma_class ) );
+		self BotAiWrite( "loadout", "combat_class", "given", "type=" + self BotGetCombatClass() + ",class=" + class +
+			",primary=" + self.loadoutprimary + ",secondary=" + self.loadoutsecondary );
 	}
 	
 	self.bot_oma_class = undefined;
@@ -2927,7 +2673,7 @@ bot_get_team_rank()
 
 	rank = 0;
 	myNum = self getentitynumber();
-	mySkill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	myScore = self.pers[ "bots" ][ "skill" ][ "base" ] * 20 + self BotGetPersonalityValue( "objective" ) * 0.70 + self BotGetPersonalityValue( "teamwork" ) * 0.20;
 
 	for ( i = 0; i < level.players.size; i++ )
 	{
@@ -2943,9 +2689,9 @@ bot_get_team_rank()
 			continue;
 		}
 
-		playerSkill = player.pers[ "bots" ][ "skill" ][ "base" ];
+		playerScore = player.pers[ "bots" ][ "skill" ][ "base" ] * 20 + player BotGetPersonalityValue( "objective" ) * 0.70 + player BotGetPersonalityValue( "teamwork" ) * 0.20;
 
-		if ( playerSkill > mySkill || ( playerSkill == mySkill && player getentitynumber() < myNum ) )
+		if ( playerScore > myScore || ( playerScore == myScore && player getentitynumber() < myNum ) )
 		{
 			rank++;
 		}
@@ -3006,7 +2752,7 @@ bot_get_team_role_rank_excluding( excluded )
 {
 	rank = 0;
 	myNum = self getentitynumber();
-	mySkill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	myScore = self.pers[ "bots" ][ "skill" ][ "base" ] * 20 + self BotGetPersonalityValue( "objective" ) * 0.70 + self BotGetPersonalityValue( "teamwork" ) * 0.20;
 
 	for ( i = 0; i < level.players.size; i++ )
 	{
@@ -3017,9 +2763,9 @@ bot_get_team_role_rank_excluding( excluded )
 			continue;
 		}
 
-		playerSkill = player.pers[ "bots" ][ "skill" ][ "base" ];
+		playerScore = player.pers[ "bots" ][ "skill" ][ "base" ] * 20 + player BotGetPersonalityValue( "objective" ) * 0.70 + player BotGetPersonalityValue( "teamwork" ) * 0.20;
 
-		if ( playerSkill > mySkill || ( playerSkill == mySkill && player getentitynumber() < myNum ) )
+		if ( playerScore > myScore || ( playerScore == myScore && player getentitynumber() < myNum ) )
 		{
 			rank++;
 		}
@@ -3051,6 +2797,7 @@ bot_select_mode_role( mode, state, proposedRole, duration )
 	self.bot.mode_role_state = state;
 	self.bot.mode_role_name = proposedRole;
 	self.bot.mode_role_until = now + duration;
+	self BotAiWrite( "role", mode, proposedRole, state );
 	self BotDecisionLog( mode + "_" + proposedRole, "role", state );
 	return proposedRole;
 }
@@ -3168,6 +2915,16 @@ bot_should_escalate_objective( maxChance )
 {
 	urgency = self bot_get_objective_urgency();
 	chance = int( urgency * maxChance );
+	chance += int( urgency * ( self BotGetPersonalityValue( "objective" ) - 50 ) * 0.20 );
+
+	if ( self BotCombatClassIs( "retake_specialist" ) )
+	{
+		chance += 10 + int( urgency * 15 );
+	}
+	else if ( self BotCombatClassIs( "bomb_technician" ) && ( level.gametype == "sd" || level.gametype == "sab" || level.gametype == "dem" ) )
+	{
+		chance += 8 + int( urgency * 12 );
+	}
 
 	if ( chance <= 0 )
 	{
@@ -3196,6 +2953,129 @@ bot_should_escalate_objective( maxChance )
 }
 
 /*
+	Keeps the common "few actors now, one more when time is running out" policy
+	in one place. Competitive teams use fewer direct objective actors so the
+	rest can hold lanes and trade kills.
+*/
+bot_objective_actor_limit( casualLimit, competitiveLimit, escalationChance )
+{
+	limit = casualLimit;
+
+	if ( self bot_is_competitive() )
+	{
+		limit = competitiveLimit;
+	}
+
+	if ( self bot_should_escalate_objective( escalationChance ) )
+	{
+		limit++;
+	}
+
+	tactic = self BotGetTeamTactic();
+	phase = self BotGetTeamTacticPhase();
+
+	if ( tactic == "coordinated_rush" || ( tactic == "slow_execute" && phase == "execute" ) )
+	{
+		limit++;
+	}
+	else if ( ( tactic == "defensive_trap" || ( tactic == "slow_execute" && phase == "setup" ) ) && limit > 1 )
+	{
+		limit--;
+	}
+
+	return limit;
+}
+
+bot_close_escort_limit()
+{
+	limit = 1;
+
+	if ( self bot_get_alive_team_bot_count() >= 5 )
+	{
+		limit = 2;
+	}
+
+	if ( self bot_should_escalate_objective( 35 ) )
+	{
+		limit++;
+	}
+
+	return limit;
+}
+
+bot_flag_attack_limit()
+{
+	limit = 1;
+
+	if ( !self bot_is_competitive() && self bot_get_alive_team_bot_count() >= 4 )
+	{
+		limit = 2;
+	}
+
+	if ( self bot_should_escalate_objective( 45 ) )
+	{
+		limit++;
+	}
+
+	return limit;
+}
+
+bot_flag_return_limit()
+{
+	limit = 2;
+
+	if ( self bot_get_alive_team_bot_count() <= 3 )
+	{
+		limit = 1;
+	}
+
+	if ( self bot_should_escalate_objective( 40 ) )
+	{
+		limit++;
+	}
+
+	return limit;
+}
+
+bot_carrier_hunter_limit()
+{
+	teamBots = self bot_get_alive_team_bot_count();
+	limit = 2;
+
+	if ( teamBots <= 3 )
+	{
+		limit = 1;
+	}
+	else if ( teamBots >= 6 )
+	{
+		limit = 3;
+	}
+
+	if ( self bot_should_escalate_objective( 40 ) )
+	{
+		limit++;
+	}
+
+	return limit;
+}
+
+/*
+	Waits for the standard script-goal result and applies the shared cleanup rule.
+	A replacement goal owns the existing state; every other result releases it.
+*/
+bot_wait_for_script_goal()
+{
+	result = self waittill_any_return( "goal", "bad_path", "new_goal" );
+
+	if ( result != "new_goal" )
+	{
+		self ClearScriptGoal();
+	}
+
+	return result;
+}
+
+/*
 	Bomb carriers should create pressure without turning every round into an
 	immediate blind plant. Better decision makers and coordinated teams are less
 	likely to waste the opening and more willing to finish a plant under fire.
@@ -3204,10 +3084,38 @@ bot_bomb_plant_delay_chance()
 {
 	chance = 45 - int( self BotGetDecisionFactor() * 20 );
 	chance -= int( self bot_get_objective_urgency() * 15 );
+	chance -= int( ( self BotGetPersonalityValue( "objective" ) - 50 ) * 0.20 );
 
 	if ( self bot_is_competitive() )
 	{
 		chance -= 10;
+	}
+
+	if ( self BotCombatClassIs( "bomb_technician" ) )
+	{
+		chance -= 20;
+	}
+
+	tactic = self BotGetTeamTactic();
+
+	if ( tactic == "coordinated_rush" )
+	{
+		chance -= 22;
+	}
+	else if ( tactic == "slow_execute" )
+	{
+		if ( self BotGetTeamTacticPhase() == "setup" )
+		{
+			chance += 28;
+		}
+		else
+		{
+			chance -= 22;
+		}
+	}
+	else if ( tactic == "defensive_trap" )
+	{
+		chance += 12;
 	}
 
 	return chance;
@@ -3221,15 +3129,224 @@ bot_bomb_plant_blocked_by_threat( timeleft )
 	}
 
 	chance = 75 - int( self BotGetDecisionFactor() * 20 );
+	chance -= int( ( self BotGetPersonalityValue( "risk" ) - 50 ) * 0.25 );
+	chance -= int( ( self BotGetPersonalityValue( "objective" ) - 50 ) * 0.15 );
 
 	if ( self bot_is_competitive() )
 	{
 		chance -= 20;
 	}
 
+	if ( self BotCombatClassIs( "bomb_technician" ) )
+	{
+		chance -= 18;
+	}
+
 	chance -= int( self bot_get_objective_urgency() * 15 );
 
 	return randomint( 100 ) < chance;
+}
+
+/*
+	Turns the round plan into a stable bomb-site assignment. Rush/execute attackers
+	collapse on one site, split teams divide lanes, and defenders retain at least
+	one player away from a stacked site so the tactic has a real counterweight.
+*/
+bot_get_tactic_bomb_site( sites, rank, defending )
+{
+	if ( !isdefined( sites ) || !sites.size )
+	{
+		return undefined;
+	}
+
+	tactic = self BotGetTeamTactic();
+	seed = self BotGetTeamTacticSeed();
+	primary = int( abs( seed ) ) % sites.size;
+
+	if ( tactic == "split_push" )
+	{
+		return sites[ ( primary + rank ) % sites.size ];
+	}
+
+	if ( tactic == "coordinated_rush" || tactic == "slow_execute" || tactic == "deep_flank" )
+	{
+		if ( defending )
+		{
+			stackLimit = int( ( self bot_get_alive_team_bot_count() * 2 + 2 ) / 3 );
+
+			if ( rank >= stackLimit )
+			{
+				return sites[ ( primary + rank + 1 ) % sites.size ];
+			}
+		}
+
+		return sites[ primary ];
+	}
+
+	if ( tactic == "defensive_trap" && defending )
+	{
+		return sites[ ( primary + rank ) % sites.size ];
+	}
+
+	return undefined;
+}
+
+bot_mode_event( mode, state, action, target, includeTarget )
+{
+	if ( includeTarget )
+	{
+		self BotNotifyBotEvent( mode, state, action, target );
+	}
+	else
+	{
+		self BotNotifyBotEvent( mode, state, action );
+	}
+}
+
+/*
+	Shared final interaction for plant and defuse actions. Callers validate that
+	the bot reached the trigger and own the approach-specific priority state.
+*/
+bot_complete_bomb_use( mode, action, site, includeTarget )
+{
+	self bot_mode_event( mode, "start", action, site, includeTarget );
+	self BotRandomStance();
+	self SetScriptGoal( self.origin, 64 );
+	self bot_wait_stop_move();
+	self SetPriorityObjective();
+
+	waitTime = ( site.usetime / 1000 ) + 2.5;
+	self thread BotPressUse( waitTime );
+	wait waitTime;
+
+	self ClearScriptGoal();
+	self ClearPriorityObjective();
+	self.bot_lock_goal = false;
+	self bot_mode_event( mode, "stop", action, site, includeTarget );
+}
+
+bot_try_plant_bomb( mode, site, origin, requireVisible, includeTarget )
+{
+	self bot_mode_event( mode, "go", "plant", site, includeTarget );
+	self.bot_lock_goal = true;
+	self SetScriptGoal( origin, 1 );
+	self thread bot_go_plant( site );
+	event = self bot_wait_for_script_goal();
+	timeLeft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
+
+	if ( event != "goal" || level.bombplanted || ( requireVisible && site.visibleteam == "none" ) ||
+		!self istouching( site.trigger ) || site isInUse() || self inLastStand() || self bot_bomb_plant_blocked_by_threat( timeLeft ) )
+	{
+		self.bot_lock_goal = false;
+		return false;
+	}
+
+	self bot_complete_bomb_use( mode, "plant", site, includeTarget );
+	return true;
+}
+
+bot_try_defuse_bomb( mode, site, origin, includeTarget )
+{
+	self bot_mode_event( mode, "go", "defuse", site, includeTarget );
+	self SetPriorityObjective();
+	self.bot_lock_goal = true;
+	self SetScriptGoal( origin, 1 );
+	self thread bot_inc_bots( site );
+	self thread bot_go_defuse( site );
+	event = self bot_wait_for_script_goal();
+	timeLeft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
+
+	if ( event != "goal" || !level.bombplanted || site isInUse() || !self istouching( site.trigger ) ||
+		self inLastStand() || ( self hasThreat() && timeLeft > 28 && !self bot_is_competitive() ) )
+	{
+		self ClearPriorityObjective();
+		self.bot_lock_goal = false;
+		return false;
+	}
+
+	self bot_complete_bomb_use( mode, "defuse", site, includeTarget );
+	return true;
+}
+
+bot_run_locked_goal( origin, radius )
+{
+	self.bot_lock_goal = true;
+	self SetScriptGoal( origin, radius );
+	result = self bot_wait_for_script_goal();
+	self.bot_lock_goal = false;
+	return result;
+}
+
+bot_defend_mode_objective( mode, action, site, origin, includeTarget )
+{
+	self bot_mode_event( mode, "start", action, site, includeTarget );
+	self.bot_lock_goal = true;
+	self SetScriptGoal( origin, 64 );
+	self thread bot_defend_site( site );
+	self bot_wait_for_script_goal();
+	self.bot_lock_goal = false;
+	self bot_mode_event( mode, "stop", action, site, includeTarget );
+}
+
+bot_cover_planted_bomb( mode, site, origin, rank, includeTarget )
+{
+	if ( site isInUse() && ( !self bot_is_competitive() || rank == 0 ) )
+	{
+		self bot_defend_mode_objective( mode, "defuser", site, origin, includeTarget );
+		return;
+	}
+
+	cover = self bot_get_tactical_position( origin, 192, 640 );
+
+	if ( distancesquared( cover, self.origin ) > 192 * 192 )
+	{
+		self bot_run_locked_goal( cover, 256 );
+	}
+}
+
+bot_get_mode_bomb( mode, bomb )
+{
+	origin = ( bomb.curorigin[ 0 ], bomb.curorigin[ 1 ], bomb.curorigin[ 2 ] + 5 );
+
+	if ( !isdefined( bomb.bots ) )
+	{
+		bomb.bots = 0;
+	}
+
+	actorLimit = self bot_objective_actor_limit( 2, 1, 35 );
+
+	if ( bomb.bots >= actorLimit )
+	{
+		self bot_move_to_tactical_position( origin, 192, 576 );
+		return;
+	}
+
+	self BotNotifyBotEvent( mode, "start", "bomb" );
+	self.bot_lock_goal = true;
+	self SetScriptGoal( origin, 64 );
+	self thread bot_inc_bots( bomb );
+	self thread bot_get_obj( bomb );
+	self bot_wait_for_script_goal();
+	self.bot_lock_goal = false;
+	self BotNotifyBotEvent( mode, "stop", "bomb" );
+}
+
+bot_escort_bomb_carrier( bomb, carrier, rank )
+{
+	if ( self bot_is_competitive() && rank > 1 )
+	{
+		self bot_move_to_tactical_position( carrier.origin, 192, 576 );
+		return;
+	}
+
+	if ( self HasScriptGoal() || distancesquared( carrier.origin, self.origin ) <= 512 * 512 )
+	{
+		return;
+	}
+
+	self SetScriptGoal( carrier.origin, 256 );
+	self thread bot_escort_obj( bomb, carrier );
+	self bot_wait_for_script_goal();
 }
 
 /*
@@ -3341,12 +3458,7 @@ bot_move_to_tactical_position( center, minDist, maxDist )
 	self.bot_lock_goal = true;
 	self SetScriptGoal( origin, 96 );
 
-	result = self waittill_any_return( "goal", "bad_path", "new_goal" );
-
-	if ( result != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
+	result = self bot_wait_for_script_goal();
 
 	self.bot_lock_goal = false;
 
@@ -3438,12 +3550,9 @@ follow_target_loop()
 	
 	self SetScriptGoal( threat.origin, 64 );
 	self thread stop_go_target_on_death( threat );
-	
-	if ( self waittill_any_return( "new_goal", "goal", "bad_path" ) != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
-	
+
+	self bot_wait_for_script_goal();
+
 	self BotNotifyBotEvent( "follow_threat", "stop", threat );
 }
 
@@ -4188,18 +4297,14 @@ bot_think_camp_loop()
 		return;
 	}
 	
-	time = randomintrange( 30, 90 );
+	campValue = self BotGetPersonalityValue( "camp" );
+	time = randomintrange( 12 + int( campValue * 0.18 ), 28 + int( campValue * 0.52 ) );
 	
 	self BotNotifyBotEvent( "camp", "go", campSpot, time );
 	
 	self SetScriptGoal( campSpot.origin, 16 );
 	
-	ret = self waittill_any_return( "new_goal", "goal", "bad_path" );
-	
-	if ( ret != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
+	ret = self bot_wait_for_script_goal();
 	
 	if ( ret != "goal" )
 	{
@@ -4228,12 +4333,14 @@ bot_think_camp()
 	{
 		wait randomintrange( 4, 7 );
 		
-		if ( self HasScriptGoal() || self.bot_lock_goal || self HasScriptAimPos() )
+		if ( self HasScriptGoal() || self.bot_lock_goal || self HasScriptAimPos() || self BotPersonalityCriticalObjective() )
 		{
 			continue;
 		}
-		
-		if ( randomint( 100 ) > self.pers[ "bots" ][ "behavior" ][ "camp" ] )
+
+		campChance = ( self.pers[ "bots" ][ "behavior" ][ "camp" ] + self BotGetPersonalityValue( "camp" ) ) / 2;
+
+		if ( randomint( 100 ) > campChance )
 		{
 			continue;
 		}
@@ -4316,20 +4423,77 @@ CampAtSpot( origin, anglePos )
 /*
 	Bot logic for bot determining to follow another player.
 */
+bot_choose_combat_class_follow( follows )
+{
+	combatClass = self BotGetCombatClass();
+
+	if ( combatClass != "objective_bodyguard" && combatClass != "bait_and_trade" )
+	{
+		return random( follows );
+	}
+
+	best = undefined;
+	bestScore = -1;
+
+	for ( i = 0; i < follows.size; i++ )
+	{
+		player = follows[ i ];
+		score = randomint( 20 );
+
+		if ( combatClass == "objective_bodyguard" )
+		{
+			if ( player isBombCarrier() || player isFlagCarrier() )
+			{
+				score += 1000;
+			}
+
+			if ( player isPlanting() || player isDefusing() )
+			{
+				score += 800;
+			}
+
+			if ( player is_bot() && isdefined( player.pers[ "bots" ][ "personality" ] ) )
+			{
+				score += player BotGetPersonalityValue( "objective" );
+			}
+		}
+		else
+		{
+			if ( isdefined( player.bots_firing ) && player.bots_firing )
+			{
+				score += 500;
+			}
+
+			if ( player is_bot() && isdefined( player.pers[ "bots" ][ "personality" ] ) )
+			{
+				score += player BotGetPersonalityValue( "aggression" ) * 2;
+			}
+		}
+
+		if ( !isdefined( best ) || score > bestScore )
+		{
+			best = player;
+			bestScore = score;
+		}
+	}
+
+	return best;
+}
+
 bot_think_follow_loop()
 {
 	follows = [];
 	distSq = self.pers[ "bots" ][ "skill" ][ "help_dist" ] * self.pers[ "bots" ][ "skill" ][ "help_dist" ];
-	
+
 	for ( i = level.players.size - 1; i >= 0; i-- )
 	{
 		player = level.players[ i ];
-		
+
 		if ( player == self )
 		{
 			continue;
 		}
-		
+
 		if ( !isreallyalive( player ) )
 		{
 			continue;
@@ -4348,7 +4512,7 @@ bot_think_follow_loop()
 		follows[ follows.size ] = player;
 	}
 	
-	toFollow = random( follows );
+	toFollow = self bot_choose_combat_class_follow( follows );
 	
 	if ( !isdefined( toFollow ) )
 	{
@@ -4356,8 +4520,15 @@ bot_think_follow_loop()
 	}
 	
 	time = randomintrange( 10, 20 );
+	actionName = "utility";
 
-	if ( !self BotTryClaimAction( "utility", time * 1000, 1500, "follow_teammate" ) )
+	if ( self BotCombatClassIs( "objective_bodyguard" ) || self BotCombatClassIs( "bait_and_trade" ) )
+	{
+		time = randomintrange( 18, 31 );
+		actionName = "support";
+	}
+
+	if ( !self BotTryClaimAction( actionName, time * 1000, 1500, "follow_teammate" ) )
 	{
 		return;
 	}
@@ -4368,7 +4539,7 @@ bot_think_follow_loop()
 	self followPlayer( toFollow );
 	
 	self BotNotifyBotEvent( "follow", "stop", toFollow, time );
-	self BotReleaseAction( "utility", "follow_finished" );
+	self BotReleaseAction( actionName, "follow_finished" );
 }
 
 /*
@@ -4383,12 +4554,19 @@ bot_think_follow()
 	{
 		wait randomintrange( 3, 5 );
 		
-		if ( self HasScriptGoal() || self.bot_lock_goal || self HasScriptAimPos() )
+		if ( self HasScriptGoal() || self.bot_lock_goal || self HasScriptAimPos() || self BotPersonalityCriticalObjective() )
 		{
 			continue;
 		}
 		
-		if ( randomint( 100 ) > self.pers[ "bots" ][ "behavior" ][ "follow" ] )
+		followChance = ( self.pers[ "bots" ][ "behavior" ][ "follow" ] + self BotGetPersonalityValue( "teamwork" ) ) / 2;
+
+		if ( self BotCombatClassIs( "objective_bodyguard" ) || self BotCombatClassIs( "bait_and_trade" ) )
+		{
+			followChance = 92;
+		}
+
+		if ( randomint( 100 ) > followChance )
 		{
 			continue;
 		}
@@ -4449,6 +4627,16 @@ followPlayer( who )
 	self endon( "kill_follow_bot" );
 	
 	self thread watchForFollowNewGoal();
+	followDist = 32;
+
+	if ( self BotCombatClassIs( "objective_bodyguard" ) )
+	{
+		followDist = 96;
+	}
+	else if ( self BotCombatClassIs( "bait_and_trade" ) )
+	{
+		followDist = 160;
+	}
 	
 	for ( ;; )
 	{
@@ -4462,13 +4650,13 @@ followPlayer( who )
 		self SetScriptAimPos( who.origin + ( 0, 0, 42 ) );
 		myGoal = self GetScriptGoal();
 		
-		if ( isdefined( myGoal ) && distancesquared( myGoal, who.origin ) < 64 * 64 )
+		if ( isdefined( myGoal ) && distancesquared( myGoal, who.origin ) < ( followDist + 32 ) * ( followDist + 32 ) )
 		{
 			continue;
 		}
 		
 		self.bot_was_follow_script_update = true;
-		self SetScriptGoal( who.origin, 32 );
+		self SetScriptGoal( who.origin, followDist );
 		waittillframeend;
 		self.bot_was_follow_script_update = undefined;
 		
@@ -4537,7 +4725,14 @@ bot_perk_think_loop()
 			anyWeapout = true;
 		}
 		
-		if ( ( !anyWeapout && randomint( 100 ) < 90 ) || randomint( 100 ) < 10 )
+		if ( self BotCombatClassIs( "one_man_army_explosives" ) )
+		{
+			if ( ( !anyWeapout && randomint( 100 ) < 65 ) || randomint( 100 ) < 5 )
+			{
+				break;
+			}
+		}
+		else if ( ( !anyWeapout && randomint( 100 ) < 90 ) || randomint( 100 ) < 10 )
 		{
 			break;
 		}
@@ -4595,124 +4790,170 @@ bot_perk_think()
 	}
 }
 
+bot_begin_delayed_weapon_action( data, minWait, maxWait, actionType )
+{
+	if ( data.dofastcontinue )
+	{
+		data.dofastcontinue = false;
+		return true;
+	}
+
+	wait randomintrange( minWait, maxWait );
+	chance = ( self.pers[ "bots" ][ "behavior" ][ "nade" ] + self BotGetPersonalityValue( "utility" ) ) / 4;
+	combatClass = self BotGetCombatClass();
+	maxChance = 35;
+
+	if ( actionType == "tube" && ( combatClass == "noobtuber" || combatClass == "one_man_army_explosives" ) )
+	{
+		chance += 45;
+		maxChance = 80;
+	}
+	else if ( actionType == "grenade" && combatClass == "tactical_grenadier" )
+	{
+		chance += 35;
+		maxChance = 75;
+	}
+	else if ( actionType == "equipment" && combatClass == "combat_engineer" )
+	{
+		chance += 35;
+		maxChance = 75;
+	}
+	else if ( ( actionType == "tube" || actionType == "grenade" ) && combatClass == "anti_camper_breacher" )
+	{
+		chance += 18;
+		maxChance = 55;
+	}
+
+	if ( chance > maxChance )
+	{
+		chance = maxChance;
+	}
+
+	return randomint( 100 ) <= chance;
+}
+
+bot_can_use_aimed_weapon( allowLastStandOffhand, allowPlayerThreat )
+{
+	if ( ( self hasThreat() && !allowPlayerThreat ) || self HasBotJavelinLocation() || self HasScriptAimPos() || self BotIsFrozen() || self IsBotFragging() || self IsBotSmoking() )
+	{
+		return false;
+	}
+
+	if ( self isDefusing() || self isPlanting() || self isusingremote() )
+	{
+		return false;
+	}
+
+	if ( self inLastStand() && !self inFinalStand() && ( !allowLastStandOffhand || !self _hasperk( "specialty_laststandoffhand" ) ) )
+	{
+		return false;
+	}
+
+	return true;
+}
+
+bot_try_weapon_waypoint( data, waypointType, eventName, weapon )
+{
+	waypoint = getWaypointForIndex( random( self waypointsNear( getWaypointsOfType( waypointType ), 1024 ) ) );
+
+	if ( !isdefined( waypoint ) || self HasScriptGoal() || self.bot_lock_goal )
+	{
+		return false;
+	}
+
+	self BotNotifyBotEvent( eventName, "go", waypoint, weapon );
+	self SetScriptGoal( waypoint.origin, 16 );
+	result = self bot_wait_for_script_goal();
+
+	if ( result == "goal" )
+	{
+		data.dofastcontinue = true;
+	}
+
+	return true;
+}
+
+bot_get_forward_projectile_location( traceRange, maxDistance, arcDivisor )
+{
+	myEye = self geteye();
+	trace = bullettrace( myEye, myEye + anglestoforward( self getplayerangles() ) * traceRange, false, self );
+	location = trace[ "position" ];
+	dist = distancesquared( self.origin, location );
+
+	if ( dist < level.bots_mingrenadedistance || dist > maxDistance )
+	{
+		return undefined;
+	}
+
+	if ( !bullettracepassed( self.origin + ( 0, 0, 5 ), self.origin + ( 0, 0, 2048 ), false, self ) || !bullettracepassed( location + ( 0, 0, 5 ), location + ( 0, 0, 2048 ), false, self ) )
+	{
+		return undefined;
+	}
+
+	return location + ( 0, 0, dist / arcDivisor );
+}
+
 /*
 	Bots thinking of using a noobtube
 */
 bot_use_tube_think_loop( data )
 {
-	if ( data.dofastcontinue )
+	if ( !self bot_begin_delayed_weapon_action( data, 3, 7, "tube" ) )
 	{
-		data.dofastcontinue = false;
-	}
-	else
-	{
-		wait randomintrange( 3, 7 );
-		
-		chance = self.pers[ "bots" ][ "behavior" ][ "nade" ] / 2;
-		
-		if ( chance > 20 )
-		{
-			chance = 20;
-		}
-		
-		if ( randomint( 100 ) > chance )
-		{
-			return;
-		}
+		return;
 	}
 	
 	tube = self getValidTube();
-	
+
 	if ( !isdefined( tube ) )
 	{
 		return;
 	}
-	
-	if ( self hasThreat() || self HasBotJavelinLocation() || self HasScriptAimPos() )
+
+	combatClass = self BotGetCombatClass();
+	allowPlayerThreat = false;
+
+	if ( ( combatClass == "noobtuber" || combatClass == "one_man_army_explosives" ) && self hasThreat() && isplayer( self getThreat() ) )
+	{
+		allowPlayerThreat = true;
+	}
+
+	if ( !self bot_can_use_aimed_weapon( false, allowPlayerThreat ) )
 	{
 		return;
 	}
-	
-	if ( self BotIsFrozen() )
-	{
-		return;
-	}
-	
-	if ( self IsBotFragging() || self IsBotSmoking() )
-	{
-		return;
-	}
-	
-	if ( self isDefusing() || self isPlanting() )
-	{
-		return;
-	}
-	
-	if ( self isusingremote() )
-	{
-		return;
-	}
-	
-	if ( self inLastStand() && !self inFinalStand() )
-	{
-		return;
-	}
-	
+
 	loc = undefined;
-	
-	if ( !self nearAnyOfWaypoints( 128, getWaypointsOfType( "tube" ) ) )
+
+	if ( ( combatClass == "noobtuber" || combatClass == "one_man_army_explosives" ) && self hasThreat() )
 	{
-		tubeWp = getWaypointForIndex( random( self waypointsNear( getWaypointsOfType( "tube" ), 1024 ) ) );
-		
-		myEye = self geteye();
-		
-		if ( !isdefined( tubeWp ) || self HasScriptGoal() || self.bot_lock_goal )
+		threat = self getThreat();
+
+		if ( isplayer( threat ) )
 		{
-			traceForward = bullettrace( myEye, myEye + anglestoforward( self getplayerangles() ) * 900 * 5, false, self );
-			
-			loc = traceForward[ "position" ];
-			dist = distancesquared( self.origin, loc );
-			
-			if ( dist < level.bots_mingrenadedistance || dist > level.bots_maxgrenadedistance * 5 )
+			targetPos = threat.origin + threat getvelocity() * 0.18;
+			targetDist = distancesquared( self.origin, targetPos );
+			targetAim = targetPos + ( 0, 0, self getplayerviewheight() + targetDist / 16000 );
+
+			if ( targetDist > level.bots_mingrenadedistance * level.bots_mingrenadedistance && self botGrenadeIsSafe( targetPos, tube ) && bullettracepassed( self geteye(), targetAim, false, threat ) )
 			{
-				return;
+				loc = targetAim;
 			}
-			
-			if ( !bullettracepassed( self.origin + ( 0, 0, 5 ), self.origin + ( 0, 0, 2048 ), false, self ) )
-			{
-				return;
-			}
-			
-			if ( !bullettracepassed( loc + ( 0, 0, 5 ), loc + ( 0, 0, 2048 ), false, self ) )
-			{
-				return;
-			}
-			
-			loc += ( 0, 0, dist / 16000 );
-		}
-		else
-		{
-			self BotNotifyBotEvent( "tube", "go", tubeWp, tube );
-			
-			self SetScriptGoal( tubeWp.origin, 16 );
-			
-			ret = self waittill_any_return( "new_goal", "goal", "bad_path" );
-			
-			if ( ret != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			
-			if ( ret != "goal" )
-			{
-				return;
-			}
-			
-			data.dofastcontinue = true;
-			return;
 		}
 	}
-	else
+
+	nearWaypoint = self nearAnyOfWaypoints( 128, getWaypointsOfType( "tube" ) );
+
+	if ( !isdefined( loc ) && !nearWaypoint && self bot_try_weapon_waypoint( data, "tube", "tube", tube ) )
+	{
+		return;
+	}
+
+	if ( !isdefined( loc ) && !nearWaypoint )
+	{
+		loc = self bot_get_forward_projectile_location( 900 * 5, level.bots_maxgrenadedistance * 5, 16000 );
+	}
+	else if ( !isdefined( loc ) )
 	{
 		tubeWp = getWaypointForIndex( self getNearestWaypointOfWaypoints( getWaypointsOfType( "tube" ) ) );
 		loc = tubeWp.origin + anglestoforward( tubeWp.angles ) * 2048;
@@ -4763,25 +5004,9 @@ bot_use_tube_think()
 */
 bot_use_equipment_think_loop( data )
 {
-	if ( data.dofastcontinue )
+	if ( !self bot_begin_delayed_weapon_action( data, 2, 4, "equipment" ) )
 	{
-		data.dofastcontinue = false;
-	}
-	else
-	{
-		wait randomintrange( 2, 4 );
-		
-		chance = self.pers[ "bots" ][ "behavior" ][ "nade" ] / 2;
-		
-		if ( chance > 20 )
-		{
-			chance = 20;
-		}
-		
-		if ( randomint( 100 ) > chance )
-		{
-			return;
-		}
+		return;
 	}
 	
 	nade = undefined;
@@ -4806,71 +5031,27 @@ bot_use_equipment_think_loop( data )
 		return;
 	}
 	
-	if ( self hasThreat() || self HasBotJavelinLocation() || self HasScriptAimPos() )
-	{
-		return;
-	}
-	
-	if ( self BotIsFrozen() )
-	{
-		return;
-	}
-	
-	if ( self IsBotFragging() || self IsBotSmoking() )
-	{
-		return;
-	}
-	
-	if ( self isDefusing() || self isPlanting() )
-	{
-		return;
-	}
-	
-	if ( self isusingremote() )
-	{
-		return;
-	}
-	
-	if ( self inLastStand() && !self _hasperk( "specialty_laststandoffhand" ) && !self inFinalStand() )
+	if ( !self bot_can_use_aimed_weapon( true, false ) )
 	{
 		return;
 	}
 	
 	loc = undefined;
 	
-	if ( !self nearAnyOfWaypoints( 128, getWaypointsOfType( "claymore" ) ) )
+	nearWaypoint = self nearAnyOfWaypoints( 128, getWaypointsOfType( "claymore" ) );
+
+	if ( !nearWaypoint && self bot_try_weapon_waypoint( data, "claymore", "equ", nade ) )
 	{
-		clayWp = getWaypointForIndex( random( self waypointsNear( getWaypointsOfType( "claymore" ), 1024 ) ) );
-		
-		if ( !isdefined( clayWp ) || self HasScriptGoal() || self.bot_lock_goal )
+		return;
+	}
+
+	if ( !nearWaypoint )
+	{
+		myEye = self geteye();
+		loc = myEye + anglestoforward( self getplayerangles() ) * 256;
+
+		if ( !bullettracepassed( myEye, loc, false, self ) )
 		{
-			myEye = self geteye();
-			loc = myEye + anglestoforward( self getplayerangles() ) * 256;
-			
-			if ( !bullettracepassed( myEye, loc, false, self ) )
-			{
-				return;
-			}
-		}
-		else
-		{
-			self BotNotifyBotEvent( "equ", "go", clayWp, nade );
-			
-			self SetScriptGoal( clayWp.origin, 16 );
-			
-			ret = self waittill_any_return( "new_goal", "goal", "bad_path" );
-			
-			if ( ret != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			
-			if ( ret != "goal" )
-			{
-				return;
-			}
-			
-			data.dofastcontinue = true;
 			return;
 		}
 	}
@@ -4920,25 +5101,9 @@ bot_use_equipment_think()
 */
 bot_use_grenade_think_loop( data )
 {
-	if ( data.dofastcontinue )
+	if ( !self bot_begin_delayed_weapon_action( data, 4, 7, "grenade" ) )
 	{
-		data.dofastcontinue = false;
-	}
-	else
-	{
-		wait randomintrange( 4, 7 );
-		
-		chance = self.pers[ "bots" ][ "behavior" ][ "nade" ] / 2;
-		
-		if ( chance > 20 )
-		{
-			chance = 20;
-		}
-		
-		if ( randomint( 100 ) > chance )
-		{
-			return;
-		}
+		return;
 	}
 	
 	nade = self getValidGrenade();
@@ -4948,89 +5113,23 @@ bot_use_grenade_think_loop( data )
 		return;
 	}
 	
-	if ( self hasThreat() || self HasBotJavelinLocation() || self HasScriptAimPos() )
+	if ( !self bot_can_use_aimed_weapon( true, false ) )
 	{
 		return;
 	}
-	
-	if ( self BotIsFrozen() )
-	{
-		return;
-	}
-	
-	if ( self IsBotFragging() || self IsBotSmoking() )
-	{
-		return;
-	}
-	
-	if ( self isDefusing() || self isPlanting() )
-	{
-		return;
-	}
-	
-	if ( self isusingremote() )
-	{
-		return;
-	}
-	
-	if ( self inLastStand() && !self _hasperk( "specialty_laststandoffhand" ) && !self inFinalStand() )
-	{
-		return;
-	}
-	
+
 	loc = undefined;
-	
-	if ( !self nearAnyOfWaypoints( 128, getWaypointsOfType( "grenade" ) ) )
+
+	nearWaypoint = self nearAnyOfWaypoints( 128, getWaypointsOfType( "grenade" ) );
+
+	if ( !nearWaypoint && self bot_try_weapon_waypoint( data, "grenade", "nade", nade ) )
 	{
-		nadeWp = getWaypointForIndex( random( self waypointsNear( getWaypointsOfType( "grenade" ), 1024 ) ) );
-		
-		myEye = self geteye();
-		
-		if ( !isdefined( nadeWp ) || self HasScriptGoal() || self.bot_lock_goal )
-		{
-			traceForward = bullettrace( myEye, myEye + anglestoforward( self getplayerangles() ) * 900, false, self );
-			
-			loc = traceForward[ "position" ];
-			dist = distancesquared( self.origin, loc );
-			
-			if ( dist < level.bots_mingrenadedistance || dist > level.bots_maxgrenadedistance )
-			{
-				return;
-			}
-			
-			if ( !bullettracepassed( self.origin + ( 0, 0, 5 ), self.origin + ( 0, 0, 2048 ), false, self ) )
-			{
-				return;
-			}
-			
-			if ( !bullettracepassed( loc + ( 0, 0, 5 ), loc + ( 0, 0, 2048 ), false, self ) )
-			{
-				return;
-			}
-			
-			loc += ( 0, 0, dist / 3000 );
-		}
-		else
-		{
-			self BotNotifyBotEvent( "nade", "go", nadeWp, nade );
-			
-			self SetScriptGoal( nadeWp.origin, 16 );
-			
-			ret = self waittill_any_return( "new_goal", "goal", "bad_path" );
-			
-			if ( ret != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			
-			if ( ret != "goal" )
-			{
-				return;
-			}
-			
-			data.dofastcontinue = true;
-			return;
-		}
+		return;
+	}
+
+	if ( !nearWaypoint )
+	{
+		loc = self bot_get_forward_projectile_location( 900, level.bots_maxgrenadedistance, 3000 );
 	}
 	else
 	{
@@ -5405,12 +5504,7 @@ bot_jav_loc_think_loop( data )
 			
 			self SetScriptGoal( javWp.origin, 16 );
 			
-			ret = self waittill_any_return( "new_goal", "goal", "bad_path" );
-			
-			if ( ret != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
+			ret = self bot_wait_for_script_goal();
 			
 			if ( ret != "goal" )
 			{
@@ -5587,12 +5681,7 @@ bot_equipment_kill_think_loop()
 		self thread bot_inc_bots( target, true );
 		self thread bots_watch_touch_obj( target );
 		
-		path = self waittill_any_return( "bad_path", "goal", "new_goal" );
-		
-		if ( path != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
+		path = self bot_wait_for_script_goal();
 		
 		if ( path != "goal" || !isdefined( target ) )
 		{
@@ -5798,12 +5887,9 @@ bot_listen_to_steps_loop()
 	}
 	
 	self SetScriptGoal( heard.origin, 64 );
-	
-	if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
-	
+
+	self bot_wait_for_script_goal();
+
 	self BotNotifyBotEvent( "heard_target", "stop", heard );
 }
 
@@ -5881,8 +5967,6 @@ bot_uav_think_loop()
 		
 		if ( ( !issubstr( player getcurrentweapon(), "_silencer_" ) && player.bots_firing ) || ( hasRadar && !player _hasperk( "specialty_coldblooded" ) ) )
 		{
-			self BotNotifyBotEvent( "uav_target", "start", player );
-			
 			distSq = self.pers[ "bots" ][ "skill" ][ "help_dist" ] * self.pers[ "bots" ][ "skill" ][ "help_dist" ];
 			
 			if ( distFromPlayer < distSq && bullettracepassed( self geteye(), player gettagorigin( "j_spineupper" ), false, player ) )
@@ -5892,15 +5976,13 @@ bot_uav_think_loop()
 			
 			if ( !self HasScriptGoal() && !self.bot_lock_goal )
 			{
+				self BotNotifyBotEvent( "uav_target", "start", player, "target=" + player getentitynumber() );
 				self SetScriptGoal( player.origin, 128 );
 				self thread stop_go_target_on_death( player );
-				
-				if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-				{
-					self ClearScriptGoal();
-				}
-				
-				self BotNotifyBotEvent( "uav_target", "stop", player );
+
+				result = self bot_wait_for_script_goal();
+
+				self BotNotifyBotEvent( "uav_target", "stop", player, "target=" + player getentitynumber(), "reason=" + result );
 			}
 			
 			break;
@@ -5972,31 +6054,29 @@ bot_revenge_think()
 	
 	loc = self.killerlocation;
 	
-	for ( ;; )
+	wait( randomintrange( 1, 5 ) );
+
+	if ( self HasScriptGoal() || self.bot_lock_goal || self BotPersonalityCriticalObjective() )
 	{
-		wait( randomintrange( 1, 5 ) );
-		
-		if ( self HasScriptGoal() || self.bot_lock_goal )
-		{
-			return;
-		}
-		
-		if ( randomint( 100 ) < 75 )
-		{
-			return;
-		}
-		
-		self BotNotifyBotEvent( "revenge", "start", loc, self.lastkiller );
-		
-		self SetScriptGoal( loc, 64 );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		self BotNotifyBotEvent( "revenge", "stop", loc, self.lastkiller );
+		return;
 	}
+
+	revengeChance = 8 + int( self BotGetPersonalityValue( "aggression" ) * 0.16 ) + int( self BotGetPersonalityValue( "information" ) * 0.10 );
+
+	if ( self BotGetArchetype() == "avenger" )
+	{
+		revengeChance += 40;
+	}
+
+	if ( randomint( 100 ) >= revengeChance )
+	{
+		return;
+	}
+
+	self BotNotifyBotEvent( "revenge", "start", loc, self.lastkiller );
+	self SetScriptGoal( loc, 64 );
+	self bot_wait_for_script_goal();
+	self BotNotifyBotEvent( "revenge", "stop", loc, self.lastkiller );
 }
 
 /*
@@ -6216,12 +6296,7 @@ bot_turret_think_loop()
 		self thread turret_death_monitor( turret );
 		self thread bots_watch_touch_obj( turret );
 
-		pathResult = self waittill_any_return( "bad_path", "goal", "new_goal" );
-
-		if ( pathResult != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
+		pathResult = self bot_wait_for_script_goal();
 
 		if ( facing && pathResult != "goal" )
 		{
@@ -6318,6 +6393,8 @@ bot_stationary_turret_reservation_watch( turret )
 
 bot_release_stationary_turret( turret, reason )
 {
+	self BotAiWrite( "decision", "stationary_turret", "release", "reason=" + reason );
+
 	if ( isdefined( turret ) && isdefined( turret.bot_user ) && turret.bot_user == self )
 	{
 		turret.bot_user = undefined;
@@ -6325,9 +6402,13 @@ bot_release_stationary_turret( turret, reason )
 	}
 
 	self.bot.stationary_turret = undefined;
+	self.bot.stationary_turret_forward = undefined;
 	self.bot.turret_hold_until = 0;
 	self.bot.turret_leave_time = 0;
 	self.bot.turret_last_threat_time = 0;
+	self.bot.turret_rear_threat_until = 0;
+	self.bot.turret_exit_requested = false;
+	self.bot.turret_exit_reason = "turret_complete";
 	self notify( "stationary_turret_release" );
 	self BotReleaseAction( self.bot.stationary_turret_action, reason );
 }
@@ -6457,18 +6538,17 @@ bot_use_stationary_turret_loop()
 		turretAngles = turret.angles;
 	}
 
-	forward = anglestoforward( turretAngles );
+	// A mounted gun may currently be pitched almost vertically. Its pitch must
+	// never move the interaction goal into the air; only the map-facing yaw
+	// determines where a player stands behind the pivot.
+	forward = anglestoforward( ( 0, turretAngles[ 1 ], 0 ) );
 	// Stand close behind the barrel pivot. The previous wide arrival radius could
 	// leave a bot just outside the engine's short activate range.
-	mountOrigin = turret.origin - forward * 32;
+	mountBase = turret.origin - forward * 38;
+	mountOrigin = physicstrace( mountBase + ( 0, 0, 48 ), mountBase - ( 0, 0, 96 ), false, turret );
 	self BotNotifyBotEvent( "stationary_turret", "go", turret );
 	self SetScriptGoal( mountOrigin, 16 );
-	pathResult = self waittill_any_return( "bad_path", "goal", "new_goal" );
-
-	if ( pathResult != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
+	pathResult = self bot_wait_for_script_goal();
 
 	if ( pathResult != "goal" || !self bot_is_stationary_turret( turret ) || ( isdefined( turret.owner ) && turret.owner != self ) || distancesquared( self.origin, turret.origin ) > 144 * 144 )
 	{
@@ -6478,16 +6558,23 @@ bot_use_stationary_turret_loop()
 
 	factor = self BotGetDecisionFactor();
 	self.bot.stationary_turret = turret;
+	self.bot.stationary_turret_forward = forward;
+	self.bot.turret_rear_threat_until = 0;
+	self.bot.turret_exit_requested = false;
+	self.bot.turret_exit_reason = "turret_complete";
+	self.bot.turret_scan_phase = randomint( 4 );
+	self.bot.nav_look_pos = undefined;
+	self.bot.nav_look_until = 0;
 	self.bot.turret_hold_until = gettime() + 5000 + int( factor * 4000 );
 	self.bot.turret_leave_time = gettime() + 14000 + int( factor * 9000 );
 	self.bot.turret_last_threat_time = gettime();
-	aimPoint = turret.origin + ( 0, 0, 24 );
+	aimPoint = turret.origin + ( 0, 0, 8 );
 	self SetScriptAimPos( aimPoint );
 	self BotStopMoving( true );
 	self bot_wait_stop_move();
 	self botWaitForAimPosition( aimPoint, 1.5 );
 
-	for ( attempt = 0; attempt < 2 && !isdefined( self.turret ); attempt++ )
+	for ( attempt = 0; attempt < 3 && !isdefined( self.turret ); attempt++ )
 	{
 		self thread BotPressUse( 0.6 );
 		wait 0.7;
@@ -6515,15 +6602,25 @@ bot_use_stationary_turret_loop()
 	{
 		wait 0.25;
 
-		if ( self HasPriorityObjective() || self.bot.air_escape_active || self.bot.air_attack_active )
+		if ( self.bot.turret_rear_threat_until > gettime() && !self.bot.turret_exit_requested )
 		{
+			self.bot.turret_exit_requested = true;
+			self.bot.turret_exit_reason = "turret_rear_threat";
+			self BotAiWrite( "decision", "stationary_turret", "rear_exit", "arc=behind" );
+			self thread BotPressUse( 0.5 );
+		}
+		else if ( ( self HasPriorityObjective() || self.bot.air_escape_active || self.bot.air_attack_active ) && !self.bot.turret_exit_requested )
+		{
+			self.bot.turret_exit_requested = true;
+			self.bot.turret_exit_reason = "turret_priority_exit";
 			self thread BotPressUse( 0.5 );
 		}
 	}
 
 	self BotNotifyBotEvent( "stationary_turret", "stop", turret );
 	self BotDecisionLog( "stationary_turret", "dismounted", "release" );
-	self bot_release_stationary_turret( turret, "turret_complete" );
+	exitReason = self.bot.turret_exit_reason;
+	self bot_release_stationary_turret( turret, exitReason );
 }
 
 /*
@@ -6675,7 +6772,9 @@ bot_hack_capture_unreachable_crate( crate )
 */
 bot_get_crate_score( crate )
 {
-	score = int( distance( self.origin, crate.origin ) );
+	opportunism = self BotGetPersonalityValue( "opportunism" );
+	distanceWeight = 1.30 - opportunism * 0.006;
+	score = int( distance( self.origin, crate.origin ) * distanceWeight );
 
 	if ( isdefined( crate.owner ) && crate.owner == self )
 	{
@@ -6688,7 +6787,7 @@ bot_get_crate_score( crate )
 	}
 	else
 	{
-		score += 15000;
+		score += 15000 - opportunism * 100;
 	}
 
 	if ( isdefined( crate.cratetype ) )
@@ -6707,182 +6806,175 @@ bot_get_crate_score( crate )
 /*
 	Bots will capture carepackages
 */
+bot_can_seek_crate()
+{
+	return !self.bot_lock_goal && !self HasPriorityObjective() && !self BotActionBlocksPriority( 60 ) &&
+		!self isDefusing() && !self isPlanting() && !self isusingremote() && !self BotIsFrozen() && !self inLastStand();
+}
+
+bot_find_best_crate()
+{
+	crates = getentarray( "care_package", "targetname" );
+	bestCrate = undefined;
+	bestScore = 2147483647;
+
+	for ( i = crates.size - 1; i >= 0; i-- )
+	{
+		crate = crates[ i ];
+
+		if ( !isdefined( crate ) || !isdefined( crate.doingphysics ) || crate.doingphysics )
+		{
+			continue;
+		}
+
+		if ( isdefined( crate.bot_looter ) && isalive( crate.bot_looter ) && crate.bot_looter != self )
+		{
+			continue;
+		}
+
+		if ( !isdefined( crate.bots ) )
+		{
+			crate.bots = 0;
+		}
+
+		if ( crate.bots >= 1 )
+		{
+			continue;
+		}
+
+		score = self bot_get_crate_score( crate );
+
+		if ( score < bestScore )
+		{
+			bestScore = score;
+			bestCrate = crate;
+		}
+	}
+
+	return bestCrate;
+}
+
+bot_release_crate( crate, reason )
+{
+	if ( isdefined( crate ) && isdefined( crate.bot_looter ) && crate.bot_looter == self )
+	{
+		crate.bot_looter = undefined;
+	}
+
+	self BotReleaseAction( "objective", reason );
+}
+
+bot_approach_crate( crate )
+{
+	self BotNotifyBotEvent( "crate_cap", "go", crate );
+
+	if ( !self BotTryClaimAction( "objective", 22000, 1500, "carepackage" ) )
+	{
+		return false;
+	}
+
+	crate.bot_looter = self;
+	self.bot_lock_goal = true;
+	radius = getdvarfloat( "player_useRadius" ) - 16;
+	self SetScriptGoal( crate.origin, radius );
+	self thread bot_inc_bots( crate );
+	self thread bots_watch_touch_obj( crate );
+	path = self waittill_any_timeout( 14, "bad_path", "goal", "new_goal" );
+
+	if ( path != "new_goal" )
+	{
+		self ClearScriptGoal();
+	}
+
+	if ( path == "goal" && isdefined( crate ) && distancesquared( self.origin, crate.origin ) <= radius * radius )
+	{
+		return true;
+	}
+
+	self.bot_lock_goal = false;
+
+	if ( isdefined( crate ) && path != "new_goal" && ( path == "bad_path" || path == "timeout" || distancesquared( self.origin, crate.origin ) > radius * radius ) )
+	{
+		self BotNotifyBotEvent( "crate_cap", "unreachable", crate );
+		recovered = self bot_hack_capture_unreachable_crate( crate );
+		terminal = "not_eligible";
+
+		if ( recovered )
+		{
+			terminal = "recovered";
+		}
+		else if ( isdefined( crate.bot_hack_claimed ) && crate.bot_hack_claimed )
+		{
+			terminal = "already_claimed";
+		}
+
+		self BotAiWrite( "utility", "crate_unreachable", terminal, "path=" + path + ",eligible=" + self bot_can_hack_capture_crate( crate ) );
+	}
+
+	self bot_release_crate( crate, "crate_path_failed" );
+	return false;
+}
+
+bot_capture_crate( crate )
+{
+	self BotNotifyBotEvent( "crate_cap", "start", crate );
+	self BotRandomStance();
+	self BotFreezeControls( true );
+	self bot_wait_stop_move();
+	waitTime = 3.25;
+
+	if ( !isdefined( crate.owner ) || crate.owner == self )
+	{
+		waitTime = 0.75;
+	}
+
+	self thread BotPressUse( waitTime );
+	wait waitTime;
+	self BotFreezeControls( false );
+	self.bot_lock_goal = false;
+	self bot_release_crate( crate, "crate_capture_complete" );
+	self BotNotifyBotEvent( "crate_cap", "stop", crate );
+}
+
 bot_crate_think_loop( data )
 {
-	ret = "crate_physics_done";
-	
 	if ( data.first )
 	{
 		data.first = false;
 	}
 	else
 	{
-		ret = self waittill_any_timeout( randomintrange( 1, 3 ), "crate_physics_done" );
+		self waittill_any_timeout( randomintrange( 1, 3 ), "crate_physics_done" );
 	}
-	
-	myTeam = self.pers[ "team" ];
+
 	crate = self.bot_stuck_on_carepackage;
 	self.bot_stuck_on_carepackage = undefined;
-	
+
 	if ( !isdefined( crate ) )
 	{
-		if ( self.bot_lock_goal || self HasPriorityObjective() || self BotActionBlocksPriority( 60 ) )
-		{
-			return;
-		}
-		
-		if ( self isDefusing() || self isPlanting() )
-		{
-			return;
-		}
-		
-		if ( self isusingremote() || self BotIsFrozen() )
-		{
-			return;
-		}
-		
-		if ( self inLastStand() )
-		{
-			return;
-		}
-		
-		crates = getentarray( "care_package", "targetname" );
-		
-		if ( crates.size == 0 )
+		if ( !self bot_can_seek_crate() )
 		{
 			return;
 		}
 
-		crate = undefined;
-		bestScore = 2147483647;
+		crate = self bot_find_best_crate();
 
-		for ( i = crates.size - 1; i >= 0; i-- )
-		{
-			tempCrate = crates[ i ];
-			
-			if ( !isdefined( tempCrate ) )
-			{
-				continue;
-			}
-			
-			if ( !isdefined( tempCrate.doingphysics ) || tempCrate.doingphysics )
-			{
-				continue;
-			}
-			
-			if ( isdefined( tempCrate.bot_looter ) && isalive( tempCrate.bot_looter ) && tempCrate.bot_looter != self )
-			{
-				continue;
-			}
-
-			if ( !isdefined( tempCrate.bots ) )
-			{
-				tempCrate.bots = 0;
-			}
-
-			if ( tempCrate.bots >= 1 )
-			{
-				continue;
-			}
-
-			tempScore = self bot_get_crate_score( tempCrate );
-
-			if ( tempScore >= bestScore )
-			{
-				continue;
-			}
-
-			bestScore = tempScore;
-			crate = tempCrate;
-		}
-		
-		crates = undefined;
-		
-		if ( !isdefined( crate ) )
+		if ( !isdefined( crate ) || !self bot_approach_crate( crate ) )
 		{
 			return;
 		}
-		
-		self BotNotifyBotEvent( "crate_cap", "go", crate );
-
-		if ( !self BotTryClaimAction( "objective", 22000, 1500, "carepackage" ) )
-		{
-			return;
-		}
-
-		crate.bot_looter = self;
-		self.bot_lock_goal = true;
-		
-		radius = getdvarfloat( "player_useRadius" ) - 16;
-		self SetScriptGoal( crate.origin, radius );
-		self thread bot_inc_bots( crate );
-		self thread bots_watch_touch_obj( crate );
-
-		path = self waittill_any_timeout( 14, "bad_path", "goal", "new_goal" );
-
-		if ( path != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		if ( path != "goal" || !isdefined( crate ) || distancesquared( self.origin, crate.origin ) > radius * radius )
-		{
-			self.bot_lock_goal = false;
-
-			if ( isdefined( crate ) && path != "new_goal" &&
-				( path == "bad_path" || path == "timeout" || distancesquared( self.origin, crate.origin ) > radius * radius ) )
-			{
-				self BotNotifyBotEvent( "crate_cap", "unreachable", crate );
-				self bot_hack_capture_unreachable_crate( crate );
-			}
-
-			if ( isdefined( crate ) && isdefined( crate.bot_looter ) && crate.bot_looter == self )
-			{
-				crate.bot_looter = undefined;
-			}
-
-			self BotReleaseAction( "objective", "crate_path_failed" );
-			return;
-		}
-	}
-	else if ( !self BotTryClaimAction( "objective", 6000, 500, "carepackage_nearby" ) )
-	{
-		return;
 	}
 	else
 	{
+		if ( !self BotTryClaimAction( "objective", 6000, 500, "carepackage_nearby" ) )
+		{
+			return;
+		}
+
 		self.bot_lock_goal = true;
 	}
-	
-	self BotNotifyBotEvent( "crate_cap", "start", crate );
-	
-	self BotRandomStance();
-	
-	self BotFreezeControls( true );
-	self bot_wait_stop_move();
-	
-	waitTime = 3.25;
-	
-	if ( !isdefined( crate.owner ) || crate.owner == self )
-	{
-		waitTime = 0.75;
-	}
-	
-	self thread BotPressUse( waitTime );
-	wait waitTime;
-	
-	self BotFreezeControls( false );
-	self.bot_lock_goal = false;
 
-	if ( isdefined( crate ) && isdefined( crate.bot_looter ) && crate.bot_looter == self )
-	{
-		crate.bot_looter = undefined;
-	}
-
-	self BotReleaseAction( "objective", "crate_capture_complete" );
-
-	// check if actually captured it?
-	self BotNotifyBotEvent( "crate_cap", "stop", crate );
+	self bot_capture_crate( crate );
 }
 
 /*
@@ -6893,10 +6985,10 @@ bot_crate_think()
 	self endon( "death" );
 	self endon( "disconnect" );
 	level endon( "game_ended" );
-	
+
 	data = spawnstruct();
 	data.first = true;
-	
+
 	for ( ;; )
 	{
 		self bot_crate_think_loop( data );
@@ -6967,7 +7059,7 @@ bot_reload_emergency_swap()
 
 		skill = self.pers[ "bots" ][ "skill" ][ "base" ];
 
-		if ( skill < 4 )
+		if ( skill < 4 && !self.pers[ "bots" ][ "personality" ].panic_secondary )
 		{
 			continue;
 		}
@@ -7121,6 +7213,84 @@ doReloadCancel()
 /*
 	Bots will think to switch weapons
 */
+bot_get_combat_class_weapon( targetDist )
+{
+	combatClass = self BotGetCombatClass();
+
+	if ( combatClass != "knife_runner" && combatClass != "shotgun_breacher" && combatClass != "akimbo_rusher" &&
+		combatClass != "shield_breacher" && combatClass != "quickscoper" && combatClass != "overwatch_sniper" &&
+		combatClass != "counter_sniper" && combatClass != "lmg_suppressor" )
+	{
+		return undefined;
+	}
+
+	weapons = self getweaponslistall();
+	bestWeapon = undefined;
+	bestScore = -1;
+
+	for ( i = 0; i < weapons.size; i++ )
+	{
+		weapon = weapons[ i ];
+
+		if ( weapon == "none" || weapon == "" || !self getammocount( weapon ) || getweaponclass( weapon ) == "weapon_projectile" || weaponclass( weapon ) == "grenade" )
+		{
+			continue;
+		}
+
+		score = 0;
+		weapClass = weaponclass( weapon );
+
+		if ( combatClass == "knife_runner" )
+		{
+			if ( issubstr( weapon, "_tactical_" ) ) score = 120;
+			else if ( weapClass == "pistol" ) score = 85;
+			else if ( weapClass == "smg" ) score = 45;
+		}
+		else if ( combatClass == "shotgun_breacher" )
+		{
+			if ( weapClass == "spread" && targetDist < 850 ) score = 120;
+			else if ( weapClass != "spread" && targetDist >= 650 ) score = 70;
+		}
+		else if ( combatClass == "akimbo_rusher" )
+		{
+			if ( issubstr( weapon, "_akimbo_" ) && targetDist < 750 ) score = 120;
+			else if ( weapClass == "smg" ) score = 65;
+		}
+		else if ( combatClass == "shield_breacher" )
+		{
+			if ( weapon == "riotshield_mp" && targetDist >= 325 ) score = 120;
+			else if ( weapon != "riotshield_mp" && targetDist < 425 ) score = 100;
+		}
+		else if ( combatClass == "lmg_suppressor" )
+		{
+			if ( weapClass == "mg" ) score = 120;
+		}
+		else
+		{
+			if ( weapClass == "sniper" && targetDist >= 500 ) score = 120;
+			else if ( weapClass != "sniper" && targetDist < 500 ) score = 90;
+		}
+
+		if ( weapon == self getcurrentweapon() )
+		{
+			score += 3;
+		}
+
+		if ( score > bestScore )
+		{
+			bestScore = score;
+			bestWeapon = weapon;
+		}
+	}
+
+	if ( bestScore <= 0 )
+	{
+		return undefined;
+	}
+
+	return bestWeapon;
+}
+
 bot_weapon_think_loop( data )
 {
 	ret = self waittill_any_timeout( randomintrange( 2, 4 ), "bot_force_check_switch" );
@@ -7161,6 +7331,17 @@ bot_weapon_think_loop( data )
 			}
 			
 			return;
+		}
+
+		if ( isplayer( threat ) && isdefined( self.bot.target ) && self.bot.target.trace_time )
+		{
+			classWeapon = self bot_get_combat_class_weapon( distance( self.origin, threat.origin ) );
+
+			if ( isdefined( classWeapon ) && classWeapon != curWeap )
+			{
+				self thread changeToWeapon( classWeapon );
+				return;
+			}
 		}
 	}
 	
@@ -7420,6 +7601,7 @@ bot_get_vehicle_attack_score( target )
 	}
 
 	score += skill * 30;
+	score += self BotGetPersonalityValue( "anti_air" ) * 12;
 	score -= int( distance( self.origin, target.origin ) / 32 );
 	return score;
 }
@@ -7851,6 +8033,246 @@ isAnyEnemyPlanes()
 /*
 	Bots think to use killstreaks
 */
+bot_move_to_killstreak_cover( streakName, lifeId, data )
+{
+	if ( lifeId != self.deaths || self HasScriptGoal() || self.bot_lock_goal || streakName == "sentry" || self nearAnyOfWaypoints( 128, getWaypointsOfType( "camp" ) ) )
+	{
+		return false;
+	}
+
+	campSpot = getWaypointForIndex( random( self waypointsNear( getWaypointsOfType( "camp" ), 1024 ) ) );
+
+	if ( !isdefined( campSpot ) )
+	{
+		return false;
+	}
+
+	self BotNotifyBotEvent( "killstreak", "camp", streakName, campSpot );
+	self SetScriptGoal( campSpot.origin, 16 );
+	self bot_wait_for_script_goal();
+	data.dofastcontinue = true;
+	return true;
+}
+
+bot_call_sentry_streak( streakName, ksWeap )
+{
+	if ( self HasScriptAimPos() )
+	{
+		return;
+	}
+
+	myEye = self geteye();
+	angles = self getplayerangles();
+	forwardTrace = bullettrace( myEye, myEye + anglestoforward( angles ) * 1024, false, self );
+
+	if ( distancesquared( self.origin, forwardTrace[ "position" ] ) < 1000 * 1000 && self.pers[ "bots" ][ "skill" ][ "base" ] > 3 )
+	{
+		return;
+	}
+
+	self BotNotifyBotEvent( "killstreak", "call", streakName );
+	self BotStopMoving( true );
+	self SetScriptAimPos( forwardTrace[ "position" ] );
+
+	if ( !self changeToWeapon( ksWeap ) )
+	{
+		self BotStopMoving( false );
+		self ClearScriptAimPos();
+		return;
+	}
+
+	wait 1;
+	self notify( "place_sentry" );
+	wait 0.05;
+	self notify( "cancel_sentry" );
+	wait 0.5;
+	self BotStopMoving( false );
+	self ClearScriptAimPos();
+}
+
+bot_call_ride_streak( streakName, ksWeap )
+{
+	location = undefined;
+
+	if ( streakName == "predator_missile" )
+	{
+		location = self getKillstreakTargetLocation();
+
+		if ( !isdefined( location ) )
+		{
+			return;
+		}
+
+	}
+	else if ( streakName == "ac130" )
+	{
+		if ( isdefined( level.ac130player ) || level.ac130inuse )
+		{
+			return;
+		}
+	}
+	else if ( streakName == "helicopter_minigun" )
+	{
+		if ( isdefined( level.chopper ) )
+		{
+			return;
+		}
+	}
+	else
+	{
+		return;
+	}
+
+	if ( isdefined( location ) )
+	{
+		self BotNotifyBotEvent( "killstreak", "call", streakName, location );
+	}
+	else
+	{
+		self BotNotifyBotEvent( "killstreak", "call", streakName );
+	}
+
+	self BotRandomStance();
+	self BotStopMoving( true );
+
+	if ( !self changeToWeapon( ksWeap ) )
+	{
+		self BotStopMoving( false );
+		return;
+	}
+
+	wait 3;
+	self BotStopMoving( false );
+}
+
+bot_call_airdrop_streak( streakName, ksWeap )
+{
+	if ( self HasScriptAimPos() || ( streakName != "airdrop_mega" && level.littlebirds > 2 ) )
+	{
+		return;
+	}
+
+	myEye = self geteye();
+	angles = self getplayerangles();
+	dropPosition = self bot_get_safe_airdrop_position( streakName );
+
+	if ( !isdefined( dropPosition ) )
+	{
+		forwardTrace = bullettrace( myEye, myEye + anglestoforward( angles ) * 256, false, self );
+		dropPosition = forwardTrace[ "position" ];
+	}
+
+	if ( self.pers[ "bots" ][ "skill" ][ "base" ] > 3 && ( distancesquared( self.origin, dropPosition ) < 96 * 96 || !self bot_airdrop_position_has_sky( dropPosition, streakName ) ) )
+	{
+		return;
+	}
+
+	self BotNotifyBotEvent( "killstreak", "call", streakName );
+	self BotStopMoving( true );
+	self SetScriptAimPos( dropPosition );
+
+	if ( !self changeToWeapon( ksWeap ) )
+	{
+		self BotStopMoving( false );
+		self ClearScriptAimPos();
+		return;
+	}
+
+	self thread fire_current_weapon();
+	ret = self waittill_any_timeout( 5, "grenade_fire" );
+	self notify( "stop_firing_weapon" );
+
+	if ( ret == "timeout" )
+	{
+		self BotStopMoving( false );
+		self ClearScriptAimPos();
+		return;
+	}
+
+	self BotStopMoving( false );
+	self ClearScriptAimPos();
+}
+
+bot_killstreak_is_redundant( streakName )
+{
+	if ( streakName == "harrier_airstrike" && level.planes > 1 )
+	{
+		return true;
+	}
+
+	if ( streakName == "nuke" && isdefined( level.nukeincoming ) )
+	{
+		return true;
+	}
+
+	if ( self.pers[ "bots" ][ "skill" ][ "base" ] <= 3 )
+	{
+		return false;
+	}
+
+	if ( streakName == "counter_uav" && ( ( level.teambased && level.activecounteruavs[ self.team ] ) || ( !level.teambased && level.activecounteruavs[ self.guid ] ) ) )
+	{
+		return true;
+	}
+
+	if ( streakName == "uav" && ( ( level.teambased && ( level.activeuavs[ self.team ] || level.activecounteruavs[ level.otherteam[ self.team ] ] ) ) || ( !level.teambased && ( level.activeuavs[ self.guid ] || self.isradarblocked ) ) ) )
+	{
+		return true;
+	}
+
+	return streakName == "emp" && ( ( level.teambased && level.teamemped[ level.otherteam[ self.team ] ] ) || ( !level.teambased && isdefined( level.empplayer ) ) );
+}
+
+bot_call_map_streak( streakName, ksWeap )
+{
+	if ( self bot_killstreak_is_redundant( streakName ) )
+	{
+		return;
+	}
+
+	location = undefined;
+	directionYaw = undefined;
+
+	switch ( streakName )
+	{
+		case "harrier_airstrike":
+		case "stealth_airstrike":
+		case "precision_airstrike":
+			location = self getKillstreakTargetLocation();
+			directionYaw = randomint( 360 );
+
+			if ( !isdefined( location ) )
+			{
+				return;
+			}
+
+		case "helicopter":
+		case "helicopter_flares":
+		case "uav":
+		case "nuke":
+		case "counter_uav":
+		case "emp":
+			self BotStopMoving( true );
+			self BotNotifyBotEvent( "killstreak", "call", streakName, location, directionYaw );
+
+			if ( self changeToWeapon( ksWeap ) )
+			{
+				wait 1;
+
+				if ( isdefined( location ) )
+				{
+					self BotFreezeControls( true );
+					self notify( "confirm_location", location, directionYaw );
+					wait 1;
+					self BotFreezeControls( false );
+				}
+			}
+
+			self BotStopMoving( false );
+			break;
+	}
+}
+
 bot_killstreak_think_loop( data )
 {
 	if ( data.dofastcontinue )
@@ -7861,353 +8283,82 @@ bot_killstreak_think_loop( data )
 	{
 		wait randomintrange( 1, 3 );
 	}
-	
-	if ( !isdefined( self.pers[ "killstreaks" ][ 0 ] ) )
+
+	if ( !isdefined( self.pers[ "killstreaks" ][ 0 ] ) || self BotIsFrozen() || self hasThreat() || self HasBotJavelinLocation() || self isDefusing() || self isPlanting() || self isemped() || self isusingremote() || ( self inLastStand() && !self inFinalStand() ) )
 	{
 		return;
 	}
-	
-	if ( self BotIsFrozen() )
-	{
-		return;
-	}
-	
-	if ( self hasThreat() || self HasBotJavelinLocation() )
-	{
-		return;
-	}
-	
-	if ( self isDefusing() || self isPlanting() )
-	{
-		return;
-	}
-	
-	if ( self isemped() )
-	{
-		return;
-	}
-	
-	if ( self isusingremote() )
-	{
-		return;
-	}
-	
-	if ( self inLastStand() && !self inFinalStand() )
-	{
-		return;
-	}
-	
-	
+
 	if ( isdefined( self.iscarrying ) && self.iscarrying )
 	{
 		self notify( "place_sentry" );
 	}
-	
+
 	curWeap = self getcurrentweapon();
-	
+
 	if ( issubstr( curWeap, "airdrop_" ) )
 	{
 		self thread BotPressAttack( 0.05 );
 	}
-	
+
 	if ( iskillstreakweapon( curWeap ) )
 	{
 		self thread changeToWeapon( self getlastweapon() );
 		return;
 	}
-	
+
 	streakName = self.pers[ "killstreaks" ][ 0 ].streakname;
-	
+
 	if ( level.ingraceperiod && maps\mp\killstreaks\_killstreaks::deadlykillstreak( streakName ) )
 	{
 		return;
 	}
-	
+
 	ksWeap = maps\mp\killstreaks\_killstreaks::getkillstreakweapon( streakName );
-	
+
 	if ( curWeap == "none" || !isWeaponPrimary( curWeap ) )
 	{
 		curWeap = self getlastweapon();
 	}
-	
+
 	lifeId = self.pers[ "killstreaks" ][ 0 ].lifeid;
-	
+
 	if ( !isdefined( lifeId ) )
 	{
 		lifeId = -1;
 	}
-	
+
 	if ( isStrStart( streakName, "helicopter_" ) && self isAnyEnemyPlanes() && self.pers[ "bots" ][ "skill" ][ "base" ] > 3 )
 	{
 		return;
 	}
-	
+
 	if ( maps\mp\killstreaks\_killstreaks::isridekillstreak( streakName ) || maps\mp\killstreaks\_killstreaks::iscarrykillstreak( streakName ) )
 	{
-		if ( self inLastStand() )
+		if ( self inLastStand() || self bot_move_to_killstreak_cover( streakName, lifeId, data ) )
 		{
 			return;
 		}
-		
-		if ( lifeId == self.deaths && !self HasScriptGoal() && !self.bot_lock_goal && streakName != "sentry" && !self nearAnyOfWaypoints( 128, getWaypointsOfType( "camp" ) ) )
-		{
-			campSpot = getWaypointForIndex( random( self waypointsNear( getWaypointsOfType( "camp" ), 1024 ) ) );
-			
-			if ( isdefined( campSpot ) )
-			{
-				self BotNotifyBotEvent( "killstreak", "camp", streakName, campSpot );
-				
-				self SetScriptGoal( campSpot.origin, 16 );
-				
-				if ( self waittill_any_return( "new_goal", "goal", "bad_path" ) != "new_goal" )
-				{
-					self ClearScriptGoal();
-				}
-				
-				data.dofastcontinue = true;
-				return;
-			}
-		}
-		
+
 		if ( streakName == "sentry" )
 		{
-			if ( self HasScriptAimPos() )
-			{
-				return;
-			}
-			
-			myEye = self geteye();
-			angles = self getplayerangles();
-			
-			forwardTrace = bullettrace( myEye, myEye + anglestoforward( angles ) * 1024, false, self );
-			
-			if ( distancesquared( self.origin, forwardTrace[ "position" ] ) < 1000 * 1000 && self.pers[ "bots" ][ "skill" ][ "base" ] > 3 )
-			{
-				return;
-			}
-
-			self BotNotifyBotEvent( "killstreak", "call", streakName );
-
-			self BotStopMoving( true );
-			self SetScriptAimPos( forwardTrace[ "position" ] );
-			
-			if ( !self changeToWeapon( ksWeap ) )
-			{
-				self BotStopMoving( false );
-				self ClearScriptAimPos();
-				return;
-			}
-			
-			wait 1;
-			self notify( "place_sentry" );
-			wait 0.05;
-			self notify( "cancel_sentry" );
-			wait 0.5;
-			
-			self BotStopMoving( false );
-			self ClearScriptAimPos();
-		}
-		else if ( streakName == "predator_missile" )
-		{
-			location = self getKillstreakTargetLocation();
-			
-			if ( !isdefined( location ) )
-			{
-				return;
-			}
-			
-			self BotNotifyBotEvent( "killstreak", "call", streakName, location );
-			
-			self BotRandomStance();
-			self BotStopMoving( true );
-
-			if ( !self changeToWeapon( ksWeap ) )
-			{
-				self BotStopMoving( false );
-				return;
-			}
-
-			wait 3;
-			self BotStopMoving( false );
-		}
-		else if ( streakName == "ac130" )
-		{
-			if ( isdefined( level.ac130player ) || level.ac130inuse )
-			{
-				return;
-			}
-			
-			self BotNotifyBotEvent( "killstreak", "call", streakName );
-			
-			self BotRandomStance();
-			self BotStopMoving( true );
-
-			if ( !self changeToWeapon( ksWeap ) )
-			{
-				self BotStopMoving( false );
-				return;
-			}
-
-			wait 3;
-			self BotStopMoving( false );
-		}
-		else if ( streakName == "helicopter_minigun" )
-		{
-			if ( isdefined( level.chopper ) )
-			{
-				return;
-			}
-			
-			self BotNotifyBotEvent( "killstreak", "call", streakName );
-			
-			self BotRandomStance();
-			self BotStopMoving( true );
-
-			if ( !self changeToWeapon( ksWeap ) )
-			{
-				self BotStopMoving( false );
-				return;
-			}
-
-			wait 3;
-			self BotStopMoving( false );
-		}
-	}
-	else
-	{
-		if ( streakName == "airdrop_mega" || streakName == "airdrop_sentry_minigun" || streakName == "airdrop" )
-		{
-			if ( self HasScriptAimPos() )
-			{
-				return;
-			}
-			
-			if ( streakName != "airdrop_mega" && level.littlebirds > 2 )
-			{
-				return;
-			}
-			
-			myEye = self geteye();
-			angles = self getplayerangles();
-			dropPosition = self bot_get_safe_airdrop_position( streakName );
-
-			if ( !isdefined( dropPosition ) )
-			{
-				forwardTrace = bullettrace( myEye, myEye + anglestoforward( angles ) * 256, false, self );
-				dropPosition = forwardTrace[ "position" ];
-			}
-
-			if ( distancesquared( self.origin, dropPosition ) < 96 * 96 && self.pers[ "bots" ][ "skill" ][ "base" ] > 3 )
-			{
-				return;
-			}
-
-			if ( !self bot_airdrop_position_has_sky( dropPosition, streakName ) && self.pers[ "bots" ][ "skill" ][ "base" ] > 3 )
-			{
-				return;
-			}
-
-			self BotNotifyBotEvent( "killstreak", "call", streakName );
-
-			self BotStopMoving( true );
-			self SetScriptAimPos( dropPosition );
-			
-			if ( !self changeToWeapon( ksWeap ) )
-			{
-				self BotStopMoving( false );
-				self ClearScriptAimPos();
-				return;
-			}
-			
-			self thread fire_current_weapon();
-			
-			ret = self waittill_any_timeout( 5, "grenade_fire" );
-			
-			self notify( "stop_firing_weapon" );
-			
-			if ( ret == "timeout" )
-			{
-				self BotStopMoving( false );
-				self ClearScriptAimPos();
-				return;
-			}
-			
-			self BotStopMoving( false );
-			self ClearScriptAimPos();
+			self bot_call_sentry_streak( streakName, ksWeap );
 		}
 		else
 		{
-			if ( streakName == "harrier_airstrike" && level.planes > 1 )
-			{
-				return;
-			}
-			
-			if ( streakName == "nuke" && isdefined( level.nukeincoming ) )
-			{
-				return;
-			}
-			
-			if ( streakName == "counter_uav" && self.pers[ "bots" ][ "skill" ][ "base" ] > 3 && ( ( level.teambased && level.activecounteruavs[ self.team ] ) || ( !level.teambased && level.activecounteruavs[ self.guid ] ) ) )
-			{
-				return;
-			}
-			
-			if ( streakName == "uav" && self.pers[ "bots" ][ "skill" ][ "base" ] > 3 && ( ( level.teambased && ( level.activeuavs[ self.team ] || level.activecounteruavs[ level.otherteam[ self.team ] ] ) ) || ( !level.teambased && ( level.activeuavs[ self.guid ] || self.isradarblocked ) ) ) )
-			{
-				return;
-			}
-			
-			if ( streakName == "emp" && self.pers[ "bots" ][ "skill" ][ "base" ] > 3 && ( ( level.teambased && level.teamemped[ level.otherteam[ self.team ] ] ) || ( !level.teambased && isdefined( level.empplayer ) ) ) )
-			{
-				return;
-			}
-			
-			location = undefined;
-			directionYaw = undefined;
-			
-			switch ( streakName )
-			{
-				case "harrier_airstrike":
-				case "stealth_airstrike":
-				case "precision_airstrike":
-					location = self getKillstreakTargetLocation();
-					directionYaw = randomint( 360 );
-					
-					if ( !isdefined( location ) )
-					{
-						return;
-					}
-					
-				case "helicopter":
-				case "helicopter_flares":
-				case "uav":
-				case "nuke":
-				case "counter_uav":
-				case "emp":
-					self BotStopMoving( true );
-					
-					self BotNotifyBotEvent( "killstreak", "call", streakName, location, directionYaw );
-					
-					if ( self changeToWeapon( ksWeap ) )
-					{
-						wait 1;
-						
-						if ( isdefined( location ) )
-						{
-							self BotFreezeControls( true );
-							
-							self notify( "confirm_location", location, directionYaw );
-							wait 1;
-							
-							self BotFreezeControls( false );
-						}
-					}
-					
-					self BotStopMoving( false );
-					break;
-			}
+			self bot_call_ride_streak( streakName, ksWeap );
 		}
+
+		return;
 	}
+
+	if ( streakName == "airdrop_mega" || streakName == "airdrop_sentry_minigun" || streakName == "airdrop" )
+	{
+		self bot_call_airdrop_streak( streakName, ksWeap );
+		return;
+	}
+
+	self bot_call_map_streak( streakName, ksWeap );
 }
 
 /*
@@ -8436,12 +8587,9 @@ bot_dom_spawn_kill_think_loop()
 	self SetScriptGoal( flag.origin, 1024 );
 	
 	self thread bot_dom_watch_flags( myFlagCount, myTeam );
-	
-	if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
-	
+
+	self bot_wait_for_script_goal();
+
 	self BotNotifyBotEvent( "dom", "stop", "spawnkill", flag );
 }
 
@@ -8462,7 +8610,14 @@ bot_dom_spawn_kill_think()
 	{
 		wait( randomintrange( 10, 20 ) );
 		
-		if ( randomint( 100 ) < 20 )
+		if ( self BotCombatClassIs( "spawn_controller" ) )
+		{
+			if ( randomint( 100 ) < 8 )
+			{
+				continue;
+			}
+		}
+		else if ( randomint( 100 ) < 55 )
 		{
 			continue;
 		}
@@ -8508,17 +8663,7 @@ bot_dom_def_think_loop()
 	myTeam = self.pers[ "team" ];
 	flag = undefined;
 	rank = self bot_get_team_rank();
-	actorLimit = 2;
-
-	if ( self bot_is_competitive() )
-	{
-		actorLimit = 1;
-	}
-
-	if ( self bot_should_escalate_objective( 35 ) )
-	{
-		actorLimit++;
-	}
+	actorLimit = self bot_objective_actor_limit( 2, 1, 35 );
 
 	for ( i = 0; i < level.flags.size; i++ )
 	{
@@ -8555,12 +8700,9 @@ bot_dom_def_think_loop()
 	
 	self thread bot_dom_watch_for_flashing( flag, myTeam );
 	self thread bots_watch_touch_obj( flag );
-	
-	if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
-	
+
+	self bot_wait_for_script_goal();
+
 	self BotNotifyBotEvent( "dom", "stop", "defend", flag );
 }
 
@@ -8632,17 +8774,7 @@ bot_dom_cap_think_loop()
 	myTeam = self.pers[ "team" ];
 	otherTeam = getotherteam( myTeam );
 	rank = self bot_get_team_rank();
-	actorLimit = 3;
-
-	if ( self bot_is_competitive() )
-	{
-		actorLimit = 2;
-	}
-
-	if ( self bot_should_escalate_objective( 45 ) )
-	{
-		actorLimit++;
-	}
+	actorLimit = self bot_objective_actor_limit( 3, 2, 45 );
 
 	myFlagCount = maps\mp\gametypes\dom::getteamflagcount( myTeam );
 
@@ -8743,12 +8875,7 @@ bot_dom_cap_think_loop()
 
 	self thread bot_dom_go_cap_flag( flag, myTeam );
 
-	event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-
-	if ( event != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
+	event = self bot_wait_for_script_goal();
 
 	if ( event != "goal" || !isdefined( flag ) || flag maps\mp\gametypes\dom::getflagteam() == myTeam || !self istouching( flag ) )
 	{
@@ -8861,17 +8988,7 @@ bot_hq_loop()
 	myTeam = self.pers[ "team" ];
 	otherTeam = getotherteam( myTeam );
 	rank = self bot_get_team_rank();
-	actorLimit = 2;
-
-	if ( self bot_is_competitive() )
-	{
-		actorLimit = 1;
-	}
-
-	if ( self bot_should_escalate_objective( 40 ) )
-	{
-		actorLimit++;
-	}
+	actorLimit = self bot_objective_actor_limit( 2, 1, 40 );
 
 	radio = level.radio;
 	gameobj = radio.gameobject;
@@ -8905,12 +9022,7 @@ bot_hq_loop()
 		self SetScriptGoal( origin, 64 );
 		self thread bot_hq_go_cap( gameobj, radio );
 		
-		event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-		
-		if ( event != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
+		event = self bot_wait_for_script_goal();
 		
 		if ( event != "goal" )
 		{
@@ -8957,12 +9069,9 @@ bot_hq_loop()
 			self.bot_lock_goal = true;
 			self SetScriptGoal( origin, 64 );
 			self thread bot_hq_watch_flashing( gameobj, radio );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			
+
+			self bot_wait_for_script_goal();
+
 			self.bot_lock_goal = false;
 			
 			self BotNotifyBotEvent( "hq", "stop", "defend" );
@@ -9092,52 +9201,6 @@ bot_hq_watch_flashing( obj, radio )
 }
 
 /*
-	Sends only a small number of players to a dropped/neutral Sabotage bomb.
-*/
-bot_sab_get_bomb( bomb )
-{
-	origin = ( bomb.curorigin[ 0 ], bomb.curorigin[ 1 ], bomb.curorigin[ 2 ] + 5 );
-
-	if ( !isdefined( bomb.bots ) )
-	{
-		bomb.bots = 0;
-	}
-
-	actorLimit = 2;
-
-	if ( self bot_is_competitive() )
-	{
-		actorLimit = 1;
-	}
-
-	if ( self bot_should_escalate_objective( 35 ) )
-	{
-		actorLimit++;
-	}
-
-	if ( bomb.bots >= actorLimit )
-	{
-		self bot_move_to_tactical_position( origin, 192, 576 );
-		return;
-	}
-
-	self BotNotifyBotEvent( "sab", "start", "bomb" );
-
-	self.bot_lock_goal = true;
-	self SetScriptGoal( origin, 64 );
-	self thread bot_inc_bots( bomb );
-	self thread bot_get_obj( bomb );
-
-	if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
-
-	self.bot_lock_goal = false;
-	self BotNotifyBotEvent( "sab", "stop", "bomb" );
-}
-
-/*
 	Bots play sab
 */
 bot_sab_loop()
@@ -9160,44 +9223,7 @@ bot_sab_loop()
 		// protect our planted bomb
 		if ( level.bombplanted )
 		{
-			// kill defuser
-			if ( site isInUse() && ( !self bot_is_competitive() || rank == 0 ) ) // somebody is defusing our bomb we planted
-			{
-				self BotNotifyBotEvent( "sab", "start", "defuser" );
-				
-				self.bot_lock_goal = true;
-				self SetScriptGoal( origin, 64 );
-				
-				self thread bot_defend_site( site );
-				
-				if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-				{
-					self ClearScriptGoal();
-				}
-				
-				self.bot_lock_goal = false;
-				
-				self BotNotifyBotEvent( "sab", "stop", "defuser" );
-				return;
-			}
-			
-			// Else cover a distinct route into the planted site.
-			origin = self bot_get_tactical_position( origin, 192, 640 );
-
-			if ( distancesquared( origin, self.origin ) <= 192 * 192 )
-			{
-				return;
-			}
-			
-			self.bot_lock_goal = true;
-			self SetScriptGoal( origin, 256 );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			
-			self.bot_lock_goal = false;
+			self bot_cover_planted_bomb( "sab", site, origin, rank, false );
 			return;
 		}
 		
@@ -9206,37 +9232,11 @@ bot_sab_loop()
 		{
 			if ( !isdefined( carrier ) )
 			{
-				self bot_sab_get_bomb( bomb );
+				self bot_get_mode_bomb( "sab", bomb );
 				return;
 			}
 
-			if ( self bot_is_competitive() && rank > 1 )
-			{
-				self bot_move_to_tactical_position( carrier.origin, 192, 576 );
-				return;
-			}
-
-			// lets escort the bomb carrier
-			if ( self HasScriptGoal() )
-			{
-				return;
-			}
-			
-			origin = carrier.origin;
-			
-			if ( distancesquared( origin, self.origin ) <= 512 * 512 )
-			{
-				return;
-			}
-			
-			self SetScriptGoal( origin, 256 );
-			self thread bot_escort_obj( bomb, carrier );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			
+			self bot_escort_bomb_carrier( bomb, carrier, rank );
 			return;
 		}
 		
@@ -9248,44 +9248,8 @@ bot_sab_loop()
 			return;
 		}
 		
-		self BotNotifyBotEvent( "sab", "go", "plant" );
-		
-		self.bot_lock_goal = true;
-		self SetScriptGoal( origin, 1 );
-		
-		self thread bot_go_plant( site );
-		event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-		
-		if ( event != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		timeleft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
-
-		if ( event != "goal" || level.bombplanted || !self istouching( site.trigger ) || site isInUse() || self inLastStand() || self bot_bomb_plant_blocked_by_threat( timeleft ) )
-		{
-			self.bot_lock_goal = false;
-			return;
-		}
-		
-		self BotNotifyBotEvent( "sab", "start", "plant" );
-		
-		self BotRandomStance();
-		self SetScriptGoal( self.origin, 64 );
-		self bot_wait_stop_move();
-		
-		self SetPriorityObjective();
-
-		waitTime = ( site.usetime / 1000 ) + 2.5;
-		self thread BotPressUse( waitTime );
-		wait waitTime;
-		
-		self ClearScriptGoal();
-		self ClearPriorityObjective();
-		self.bot_lock_goal = false;
-		
-		self BotNotifyBotEvent( "sab", "stop", "plant" );
+		self bot_try_plant_bomb( "sab", site, origin, false, false );
+		return;
 	}
 	else if ( bombteam == otherTeam ) // the bomb is theirs, we are on the defense
 	{
@@ -9316,12 +9280,9 @@ bot_sab_loop()
 				
 				self SetScriptGoal( origin, 64 );
 				self thread bot_escort_obj( bomb, carrier );
-				
-				if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-				{
-					self ClearScriptGoal();
-				}
-				
+
+				self bot_wait_for_script_goal();
+
 				return;
 			}
 			
@@ -9332,21 +9293,7 @@ bot_sab_loop()
 			
 			if ( site isInUse() ) // somebody is planting
 			{
-				self BotNotifyBotEvent( "sab", "start", "planter" );
-				
-				self.bot_lock_goal = true;
-				self SetScriptGoal( origin, 64 );
-				
-				self thread bot_defend_site( site );
-				
-				if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-				{
-					self ClearScriptGoal();
-				}
-				
-				self.bot_lock_goal = false;
-				
-				self BotNotifyBotEvent( "sab", "stop", "planter" );
+				self bot_defend_mode_objective( "sab", "planter", site, origin, false );
 				return;
 			}
 			
@@ -9360,15 +9307,7 @@ bot_sab_loop()
 				return;
 			}
 			
-			self.bot_lock_goal = true;
-			self SetScriptGoal( origin, 256 );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			
-			self.bot_lock_goal = false;
+			self bot_run_locked_goal( origin, 256 );
 			return;
 		}
 		
@@ -9392,51 +9331,11 @@ bot_sab_loop()
 			return;
 		}
 		
-		// lets go defuse
-		self BotNotifyBotEvent( "sab", "go", "defuse" );
-
-		self SetPriorityObjective();
-		self.bot_lock_goal = true;
-		
-		self SetScriptGoal( origin, 1 );
-		self thread bot_inc_bots( site );
-		self thread bot_go_defuse( site );
-		
-		event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-		
-		if ( event != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		timeleft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
-
-		if ( event != "goal" || !level.bombplanted || site isInUse() || !self istouching( site.trigger ) || self inLastStand() || ( self hasThreat() && timeleft > 28 && !self bot_is_competitive() ) )
-		{
-			self ClearPriorityObjective();
-			self.bot_lock_goal = false;
-			return;
-		}
-		
-		self BotNotifyBotEvent( "sab", "start", "defuse" );
-		
-		self BotRandomStance();
-		self SetScriptGoal( self.origin, 64 );
-		self bot_wait_stop_move();
-		
-		waitTime = ( site.usetime / 1000 ) + 2.5;
-		self thread BotPressUse( waitTime );
-		wait waitTime;
-		
-		self ClearScriptGoal();
-		self ClearPriorityObjective();
-		self.bot_lock_goal = false;
-		
-		self BotNotifyBotEvent( "sab", "stop", "defuse" );
+		self bot_try_defuse_bomb( "sab", site, origin, false );
 	}
 	else // we need to go get the bomb!
 	{
-		self bot_sab_get_bomb( bomb );
+		self bot_get_mode_bomb( "sab", bomb );
 		return;
 	}
 }
@@ -9525,12 +9424,9 @@ bot_sd_defenders_loop( data )
 				self SetScriptGoal( origin, 256 );
 				
 				self thread bot_get_obj( bomb );
-				
-				if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-				{
-					self ClearScriptGoal();
-				}
-				
+
+				self bot_wait_for_script_goal();
+
 				return;
 			}
 		}
@@ -9541,19 +9437,20 @@ bot_sd_defenders_loop( data )
 			return;
 		}
 		
-		sites = [];
-		
-		for ( i = 0; i < level.bombzones.size; i++ )
-		{
-			sites[ sites.size ] = level.bombzones[ i ];
-		}
+		sites = level.bombzones;
 		
 		if ( !sites.size )
 		{
 			return;
 		}
 		
-		if ( self bot_is_competitive() )
+		tacticSite = self bot_get_tactic_bomb_site( sites, rank, true );
+
+		if ( isdefined( tacticSite ) )
+		{
+			site = tacticSite;
+		}
+		else if ( self bot_is_competitive() )
 		{
 			site = sites[ rank % sites.size ];
 		}
@@ -9575,21 +9472,7 @@ bot_sd_defenders_loop( data )
 		
 		if ( site isInUse() ) // somebody is planting
 		{
-			self BotNotifyBotEvent( "sd", "start", "planter", site );
-			
-			self.bot_lock_goal = true;
-			self SetScriptGoal( origin, 64 );
-			
-			self thread bot_defend_site( site );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			
-			self.bot_lock_goal = false;
-			
-			self BotNotifyBotEvent( "sd", "stop", "planter", site );
+			self bot_defend_mode_objective( "sd", "planter", site, origin, true );
 			return;
 		}
 		
@@ -9601,15 +9484,7 @@ bot_sd_defenders_loop( data )
 			return;
 		}
 		
-		self.bot_lock_goal = true;
-		self SetScriptGoal( origin, 256 );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		self.bot_lock_goal = false;
+		self bot_run_locked_goal( origin, 256 );
 		return;
 	}
 	
@@ -9642,46 +9517,7 @@ bot_sd_defenders_loop( data )
 		return;
 	}
 	
-	// lets defuse
-	self BotNotifyBotEvent( "sd", "go", "defuse" );
-
-	self SetPriorityObjective();
-	self.bot_lock_goal = true;
-	self SetScriptGoal( origin, 1 );
-	self thread bot_inc_bots( defuse );
-	self thread bot_go_defuse( defuse );
-	
-	event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-	
-	if ( event != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
-	
-	timeleft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
-
-	if ( event != "goal" || !level.bombplanted || defuse isInUse() || !self istouching( defuse.trigger ) || self inLastStand() || ( self hasThreat() && timeleft > 28 && !self bot_is_competitive() ) )
-	{
-		self ClearPriorityObjective();
-		self.bot_lock_goal = false;
-		return;
-	}
-	
-	self BotNotifyBotEvent( "sd", "start", "defuse" );
-	
-	self BotRandomStance();
-	self SetScriptGoal( self.origin, 64 );
-	self bot_wait_stop_move();
-	
-	waitTime = ( defuse.usetime / 1000 ) + 2.5;
-	self thread BotPressUse( waitTime );
-	wait waitTime;
-	
-	self ClearScriptGoal();
-	self ClearPriorityObjective();
-	self.bot_lock_goal = false;
-	
-	self BotNotifyBotEvent( "sd", "stop", "defuse" );
+	self bot_try_defuse_bomb( "sd", defuse, origin, false );
 }
 
 /*
@@ -9758,50 +9594,12 @@ bot_sd_attackers_loop( data )
 		site = level.defuseobject;
 		
 		origin = ( site.curorigin[ 0 ], site.curorigin[ 1 ], site.curorigin[ 2 ] + 5 );
-		
-		if ( site isInUse() && ( !self bot_is_competitive() || rank == 0 ) ) // somebody is defusing
-		{
-			self BotNotifyBotEvent( "sd", "start", "defuser" );
-			
-			self.bot_lock_goal = true;
-			
-			self SetScriptGoal( origin, 64 );
-			
-			self thread bot_defend_site( site );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			
-			self.bot_lock_goal = false;
-			
-			self BotNotifyBotEvent( "sd", "stop", "defuser" );
-			return;
-		}
-		
-		// Cover different approaches instead of stacking directly on the bomb.
-		origin = self bot_get_tactical_position( origin, 192, 640 );
-
-		if ( distancesquared( origin, self.origin ) <= 192 * 192 )
-		{
-			return;
-		}
-		
-		self.bot_lock_goal = true;
-		self SetScriptGoal( origin, 256 );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		self.bot_lock_goal = false;
+		self bot_cover_planted_bomb( "sd", site, origin, rank, false );
 		return;
 	}
-	
+
 	timeleft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
-	
+
 	// dont have a bomb
 	if ( !self isBombCarrier() && !level.multibomb )
 	{
@@ -9809,90 +9607,18 @@ bot_sd_attackers_loop( data )
 		{
 			return;
 		}
-		
+
 		bomb = level.sdbomb;
 		carrier = level.sdbomb.carrier;
-		
+
 		// bomb is picked up
 		if ( isdefined( carrier ) )
 		{
-			if ( self bot_is_competitive() && rank > 1 )
-			{
-				self bot_move_to_tactical_position( carrier.origin, 192, 576 );
-				return;
-			}
-
-			// escort the bomb carrier
-			if ( self HasScriptGoal() )
-			{
-				return;
-			}
-			
-			origin = carrier.origin;
-			
-			if ( distancesquared( origin, self.origin ) <= 512 * 512 )
-			{
-				return;
-			}
-			
-			self SetScriptGoal( origin, 256 );
-			self thread bot_escort_obj( bomb, carrier );
-			
-			if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			
+			self bot_escort_bomb_carrier( bomb, carrier, rank );
 			return;
 		}
-		
-		if ( !isdefined( bomb.bots ) )
-		{
-			bomb.bots = 0;
-		}
-		
-		origin = ( bomb.curorigin[ 0 ], bomb.curorigin[ 1 ], bomb.curorigin[ 2 ] + 5 );
-		
-		actorLimit = 2;
 
-		if ( self bot_is_competitive() )
-		{
-			actorLimit = 1;
-		}
-
-		if ( self bot_should_escalate_objective( 35 ) )
-		{
-			actorLimit++;
-		}
-
-		// Hang around separate pickup lanes when another bot has committed.
-		if ( bomb.bots >= actorLimit )
-		{
-			if ( self HasScriptGoal() )
-			{
-				return;
-			}
-			
-			self bot_move_to_tactical_position( origin, 192, 576 );
-			return;
-		}
-		
-		// go get the bomb
-		self BotNotifyBotEvent( "sd", "start", "bomb" );
-		
-		self.bot_lock_goal = true;
-		self SetScriptGoal( origin, 64 );
-		self thread bot_inc_bots( bomb );
-		self thread bot_get_obj( bomb );
-		
-		if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
-		
-		self.bot_lock_goal = false;
-		
-		self BotNotifyBotEvent( "sd", "stop", "bomb" );
+		self bot_get_mode_bomb( "sd", bomb );
 		return;
 	}
 	
@@ -9909,19 +9635,20 @@ bot_sd_attackers_loop( data )
 		return;
 	}
 	
-	sites = [];
-	
-	for ( i = 0; i < level.bombzones.size; i++ )
-	{
-		sites[ sites.size ] = level.bombzones[ i ];
-	}
+	sites = level.bombzones;
 	
 	if ( !sites.size )
 	{
 		return;
 	}
 	
-	if ( self bot_is_competitive() )
+	tacticPlant = self bot_get_tactic_bomb_site( sites, rank, false );
+
+	if ( isdefined( tacticPlant ) )
+	{
+		plant = tacticPlant;
+	}
+	else if ( self bot_is_competitive() )
 	{
 		plant = sites[ ( self.bot.route_seed + rank ) % sites.size ];
 	}
@@ -9940,45 +9667,7 @@ bot_sd_attackers_loop( data )
 	}
 	
 	origin = ( plant.curorigin[ 0 ] + 50, plant.curorigin[ 1 ] + 50, plant.curorigin[ 2 ] + 5 );
-	
-	self BotNotifyBotEvent( "sd", "go", "plant", plant );
-	
-	self.bot_lock_goal = true;
-	self SetScriptGoal( origin, 1 );
-	self thread bot_go_plant( plant );
-	
-	event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-	
-	if ( event != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
-	
-	timeleft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
-
-	if ( event != "goal" || level.bombplanted || plant.visibleteam == "none" || !self istouching( plant.trigger ) || self inLastStand() || self bot_bomb_plant_blocked_by_threat( timeleft ) || plant isInUse() )
-	{
-		self.bot_lock_goal = false;
-		return;
-	}
-	
-	self BotNotifyBotEvent( "sd", "start", "plant", plant );
-	
-	self BotRandomStance();
-	self SetScriptGoal( self.origin, 64 );
-	self bot_wait_stop_move();
-	
-	self SetPriorityObjective();
-
-	waitTime = ( plant.usetime / 1000 ) + 2.5;
-	self thread BotPressUse( waitTime );
-	wait waitTime;
-	
-	self ClearScriptGoal();
-	self ClearPriorityObjective();
-	self.bot_lock_goal = false;
-	
-	self BotNotifyBotEvent( "sd", "stop", "plant", plant );
+	self bot_try_plant_bomb( "sd", plant, origin, true, true );
 }
 
 /*
@@ -10029,10 +9718,56 @@ bot_follow_mode_carrier( objective, carrier, radius )
 	self SetScriptGoal( carrier.origin, radius );
 	self thread bot_escort_obj( objective, carrier );
 
-	if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
+	self bot_wait_for_script_goal();
+}
+
+bot_select_carrier_escort_role( mode, state, carrier, farRole )
+{
+	rank = self bot_get_team_role_rank_excluding( carrier );
+	closeLimit = self bot_close_escort_limit();
+	proposedRole = farRole;
+
+	if ( rank < closeLimit )
 	{
-		self ClearScriptGoal();
+		proposedRole = "close_escort";
 	}
+	else if ( rank < closeLimit + 2 )
+	{
+		proposedRole = "advance_screen";
+	}
+
+	return self bot_select_mode_role( mode, state, proposedRole, 5500 );
+}
+
+bot_select_flag_attack_role( mode, state, rank, attackLimit, firstSupport, secondSupport )
+{
+	proposedRole = "runner";
+
+	if ( rank >= attackLimit )
+	{
+		proposedRole = secondSupport;
+
+		if ( ( rank - attackLimit ) % 2 == 0 )
+		{
+			proposedRole = firstSupport;
+		}
+	}
+
+	return self bot_select_mode_role( mode, state, proposedRole, 6000 );
+}
+
+bot_move_to_route_screen( carrier, destination, offset, minDist, maxDist )
+{
+	direction = vectornormalize( destination - carrier.origin );
+	screenCenter = carrier.origin + direction * offset;
+	self bot_move_to_tactical_position( screenCenter, minDist, maxDist );
+}
+
+bot_take_mode_flag( mode, action, flag, includeTarget )
+{
+	self bot_mode_event( mode, "start", action, flag, includeTarget );
+	self bot_cap_get_flag( flag );
+	self bot_mode_event( mode, "stop", action, flag, includeTarget );
 }
 
 bot_cap_loop()
@@ -10040,7 +9775,6 @@ bot_cap_loop()
 	myTeam = self.pers[ "team" ];
 	otherTeam = getotherteam( myTeam );
 	rank = self bot_get_team_rank();
-	teamBots = self bot_get_alive_team_bot_count();
 
 	myflag = level.teamflags[ myTeam ];
 	myzone = level.capzones[ myTeam ];
@@ -10096,17 +9830,7 @@ bot_cap_loop()
 
 		if ( !isdefined( carrier ) ) // someone doesnt has our flag
 		{
-			returnLimit = 2;
-
-			if ( teamBots <= 3 )
-			{
-				returnLimit = 1;
-			}
-
-			if ( self bot_should_escalate_objective( 40 ) )
-			{
-				returnLimit++;
-			}
+			returnLimit = self bot_flag_return_limit();
 
 			state = "own_dropped_" + myflag getCarrierEntNum();
 
@@ -10125,15 +9849,11 @@ bot_cap_loop()
 
 			if ( role == "returner" )
 			{
-				self BotNotifyBotEvent( "cap", "start", "my_flag", myflag );
-				self bot_cap_get_flag( myflag );
-				self BotNotifyBotEvent( "cap", "stop", "my_flag", myflag );
+				self bot_take_mode_flag( "cap", "my_flag", myflag, true );
 			}
 			else if ( role == "counter_runner" )
 			{
-				self BotNotifyBotEvent( "cap", "start", "their_flag", theirflag );
-				self bot_cap_get_flag( theirflag );
-				self BotNotifyBotEvent( "cap", "stop", "their_flag", theirflag );
+				self bot_take_mode_flag( "cap", "their_flag", theirflag, true );
 			}
 			else
 			{
@@ -10143,21 +9863,7 @@ bot_cap_loop()
 			return;
 		}
 
-		hunterLimit = 2;
-
-		if ( teamBots <= 3 )
-		{
-			hunterLimit = 1;
-		}
-		else if ( teamBots >= 6 )
-		{
-			hunterLimit = 3;
-		}
-
-		if ( self bot_should_escalate_objective( 40 ) )
-		{
-			hunterLimit++;
-		}
+		hunterLimit = self bot_carrier_hunter_limit();
 
 		state = "own_carried_" + carrier getentitynumber();
 
@@ -10180,9 +9886,7 @@ bot_cap_loop()
 		}
 		else if ( role == "counter_runner" )
 		{
-			self BotNotifyBotEvent( "cap", "start", "their_flag", theirflag );
-			self bot_cap_get_flag( theirflag );
-			self BotNotifyBotEvent( "cap", "stop", "their_flag", theirflag );
+			self bot_take_mode_flag( "cap", "their_flag", theirflag, true );
 		}
 		else
 		{
@@ -10196,33 +9900,8 @@ bot_cap_loop()
 
 	if ( isdefined( carrier ) )
 	{
-		escortRank = self bot_get_team_role_rank_excluding( carrier );
-		closeLimit = 1;
-
-		if ( teamBots >= 5 )
-		{
-			closeLimit = 2;
-		}
-
-		if ( self bot_should_escalate_objective( 35 ) )
-		{
-			closeLimit++;
-		}
-
 		state = "enemy_carried_" + carrier getentitynumber();
-
-		if ( escortRank < closeLimit )
-		{
-			role = self bot_select_mode_role( "ctf", state, "close_escort", 5500 );
-		}
-		else if ( escortRank < closeLimit + 2 )
-		{
-			role = self bot_select_mode_role( "ctf", state, "advance_screen", 5500 );
-		}
-		else
-		{
-			role = self bot_select_mode_role( "ctf", state, "home_guard", 5500 );
-		}
+		role = self bot_select_carrier_escort_role( "ctf", state, carrier, "home_guard" );
 
 		if ( role == "close_escort" )
 		{
@@ -10230,9 +9909,7 @@ bot_cap_loop()
 		}
 		else if ( role == "advance_screen" )
 		{
-			direction = vectornormalize( myzone.curorigin - carrier.origin );
-			screenCenter = carrier.origin + direction * 256;
-			self bot_move_to_tactical_position( screenCenter, 96, 384 );
+			self bot_move_to_route_screen( carrier, myzone.curorigin, 256, 96, 384 );
 		}
 		else
 		{
@@ -10242,38 +9919,14 @@ bot_cap_loop()
 		return;
 	}
 
-	attackLimit = 1;
-
-	if ( !self bot_is_competitive() && teamBots >= 4 )
-	{
-		attackLimit = 2;
-	}
-
-	if ( self bot_should_escalate_objective( 45 ) )
-	{
-		attackLimit++;
-	}
+	attackLimit = self bot_flag_attack_limit();
 
 	state = "flags_home";
-
-	if ( rank < attackLimit )
-	{
-		role = self bot_select_mode_role( "ctf", state, "runner", 6000 );
-	}
-	else if ( ( rank - attackLimit ) % 2 == 0 )
-	{
-		role = self bot_select_mode_role( "ctf", state, "home_guard", 6000 );
-	}
-	else
-	{
-		role = self bot_select_mode_role( "ctf", state, "attack_screen", 6000 );
-	}
+	role = self bot_select_flag_attack_role( "ctf", state, rank, attackLimit, "home_guard", "attack_screen" );
 
 	if ( role == "runner" )
 	{
-		self BotNotifyBotEvent( "cap", "start", "their_flag", theirflag );
-		self bot_cap_get_flag( theirflag );
-		self BotNotifyBotEvent( "cap", "stop", "their_flag", theirflag );
+		self bot_take_mode_flag( "cap", "their_flag", theirflag, true );
 	}
 	else if ( role == "home_guard" )
 	{
@@ -10349,12 +10002,7 @@ bot_cap_get_flag( flag )
 		flag.bots = 0;
 	}
 
-	actorLimit = 2;
-
-	if ( self bot_is_competitive() )
-	{
-		actorLimit = 1;
-	}
+	actorLimit = self bot_objective_actor_limit( 2, 1, 0 );
 
 	if ( flag.bots >= actorLimit )
 	{
@@ -10370,12 +10018,7 @@ bot_cap_get_flag( flag )
 	self thread bot_inc_bots( flag );
 	self thread bot_get_obj( flag );
 	
-	evt = self waittill_any_return( "goal", "bad_path", "new_goal" );
-	
-	if ( evt != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
+	evt = self bot_wait_for_script_goal();
 	
 	if ( evt != "goal" )
 	{
@@ -10403,689 +10046,408 @@ bot_cap_get_flag( flag )
 }
 
 /*
-    DEMOLITION BOT LOGIC – objective-fokussiert
-    - Angreifer: aggressiv auf Sites, nahe Site IMMER planten, Gegner ignorieren
-    - Verteidiger: Bombe IMMER priorisiert defusen, auch wenn keine Gegner da sind
-    - Beide Seiten: roamen/campen etwas, selten Spawnpush
+	Demolition mode helpers. Site state, movement and use interactions live here
+	so attacker and defender decisions only describe strategy.
 */
-
-/*
-    Bots go plant the demo bomb
-    - bricht ab, wenn an der Site schon eine Bombe liegt
-*/
-bot_dem_go_plant( plant )
+bot_dem_site_is_planted( site )
 {
-    self endon( "death" );
-    self endon( "disconnect" );
-    level endon( "game_ended" );
-    self endon( "goal" );
-    self endon( "bad_path" );
-    self endon( "new_goal" );
+	if ( site.label == "_a" )
+	{
+		return level.bombaplanted;
+	}
 
-    for ( ;; )
-    {
-        wait 0.5;
+	if ( site.label == "_b" )
+	{
+		return level.bombbplanted;
+	}
 
-        // Site bereits planted? -> abbrechen
-        if ( ( plant.label == "_a" && level.bombaplanted )
-            || ( plant.label == "_b" && level.bombbplanted )
-            || ( plant.label == "_c" && isdefined( level.bombcplanted ) && level.bombcplanted ) )
-        {
-            break;
-        }
+	return site.label == "_c" && isdefined( level.bombcplanted ) && level.bombcplanted;
+}
 
-        // am Trigger angekommen
-        if ( self istouching( plant.trigger ) )
-        {
-            break;
-        }
-    }
+bot_dem_site_origin( site )
+{
+	return ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
+}
 
-    if ( ( plant.label == "_a" && level.bombaplanted )
-        || ( plant.label == "_b" && level.bombbplanted )
-        || ( plant.label == "_c" && isdefined( level.bombcplanted ) && level.bombcplanted ) )
-    {
-        self notify( "bad_path" );
-    }
-    else
-    {
-        self notify( "goal" );
-    }
+bot_dem_get_site_state()
+{
+	state = spawnstruct();
+	state.planted = [];
+	state.available = [];
+
+	for ( i = 0; i < level.bombzones.size; i++ )
+	{
+		site = level.bombzones[ i ];
+
+		if ( isdefined( site.bombexploded ) && site.bombexploded )
+		{
+			continue;
+		}
+
+		if ( site.label != "_a" && site.label != "_b" && site.label != "_c" )
+		{
+			continue;
+		}
+
+		if ( self bot_dem_site_is_planted( site ) )
+		{
+			state.planted[ state.planted.size ] = site;
+		}
+		else
+		{
+			state.available[ state.available.size ] = site;
+		}
+	}
+
+	return state;
 }
 
 /*
-    Bots go defuse the demo bomb
+	Wakes the navigation wait when the requested site state changes or the bot
+	reaches the interaction trigger.
 */
-bot_dem_go_defuse( defuse )
+bot_dem_watch_site_state( site, expectedPlanted )
 {
-    self endon( "death" );
-    self endon( "disconnect" );
-    level endon( "game_ended" );
-    self endon( "goal" );
-    self endon( "bad_path" );
-    self endon( "new_goal" );
+	self endon( "death" );
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	self endon( "goal" );
+	self endon( "bad_path" );
+	self endon( "new_goal" );
 
-    for ( ;; )
-    {
-        wait 0.5;
+	for ( ;; )
+	{
+		wait 0.5;
 
-        // Bombe weg? -> abbrechen
-        if ( ( defuse.label == "_a" && !level.bombaplanted )
-            || ( defuse.label == "_b" && !level.bombbplanted )
-            || ( defuse.label == "_c" && isdefined( level.bombcplanted ) && !level.bombcplanted ) )
-        {
-            break;
-        }
+		if ( self bot_dem_site_is_planted( site ) != expectedPlanted || self istouching( site.trigger ) )
+		{
+			break;
+		}
+	}
 
-        // am Trigger angekommen
-        if ( self istouching( defuse.trigger ) )
-        {
-            break;
-        }
-    }
-
-    if ( ( defuse.label == "_a" && !level.bombaplanted )
-        || ( defuse.label == "_b" && !level.bombbplanted )
-        || ( defuse.label == "_c" && isdefined( level.bombcplanted ) && !level.bombcplanted ) )
-    {
-        self notify( "bad_path" );
-    }
-    else
-    {
-        self notify( "goal" );
-    }
+	if ( self bot_dem_site_is_planted( site ) != expectedPlanted )
+	{
+		self notify( "bad_path" );
+	}
+	else
+	{
+		self notify( "goal" );
+	}
 }
 
 /*
-    Angreifer roamen / campen etwas auf der Map
+	Moves to a position, briefly holds it and always releases the mode goal.
 */
-bot_dem_roam_attacker()
+bot_dem_move_and_camp( origin, radius, minWait, maxWait )
 {
-    if ( !isdefined( level.bombzones ) || !level.bombzones.size )
-        return;
+	self.bot_lock_goal = true;
+	self SetScriptGoal( origin, radius );
+	event = self bot_wait_for_script_goal();
 
-    site = level.bombzones[ randomint( level.bombzones.size ) ];
-    origin = ( site.curorigin[ 0 ] + randomintrange( -256, 256 ),
-               site.curorigin[ 1 ] + randomintrange( -256, 256 ),
-               site.curorigin[ 2 ] + 5 );
+	if ( event == "goal" )
+	{
+		self BotRandomStance();
+		wait randomintrange( minWait, maxWait );
+	}
 
-    self.bot_lock_goal = true;
-    self SetScriptGoal( origin, 256 );
+	self.bot_lock_goal = false;
+	return event;
+}
 
-    event = self waittill_any_return( "goal", "bad_path", "new_goal" );
+bot_dem_roam( radius, minWait, maxWait )
+{
+	if ( !isdefined( level.bombzones ) || !level.bombzones.size )
+	{
+		return;
+	}
 
-    if ( event != "new_goal" )
-        self ClearScriptGoal();
+	site = random( level.bombzones );
+	origin = ( site.curorigin[ 0 ] + randomintrange( 0 - radius, radius ),
+		site.curorigin[ 1 ] + randomintrange( 0 - radius, radius ),
+		site.curorigin[ 2 ] + 5 );
 
-    if ( event != "goal" )
-    {
-        self.bot_lock_goal = false;
-        return;
-    }
+	self bot_dem_move_and_camp( origin, 256, minWait, maxWait );
+}
 
-    // ganz kurze Camp-Phase, damit sie nicht nur rennen
-    self BotRandomStance();
-    wait( randomintrange( 3, 8 ) );
-
-    self.bot_lock_goal = false;
+bot_dem_defend_planted_site( site, radius )
+{
+	self.bot_lock_goal = true;
+	self SetScriptGoal( self bot_dem_site_origin( site ), radius );
+	self thread bot_defend_site( site );
+	self bot_wait_for_script_goal();
+	self.bot_lock_goal = false;
 }
 
 /*
-    Defender roamen / campen etwas auf der Map
+	Performs the shared Demolition plant/defuse interaction. Defusers keep priority
+	during the approach; planters claim it after safely reaching the trigger.
 */
-bot_dem_roam_defender()
+bot_dem_use_site( site, action )
 {
-    if ( !isdefined( level.bombzones ) || !level.bombzones.size )
-        return;
+	isDefuse = action == "defuse";
+	expectedPlanted = isDefuse;
+	self BotNotifyBotEvent( "dem", "go", action, site );
 
-    site = level.bombzones[ randomint( level.bombzones.size ) ];
-    origin = ( site.curorigin[ 0 ] + randomintrange( -320, 320 ),
-               site.curorigin[ 1 ] + randomintrange( -320, 320 ),
-               site.curorigin[ 2 ] + 5 );
+	if ( isDefuse )
+	{
+		self SetPriorityObjective();
+	}
 
-    self.bot_lock_goal = true;
-    self SetScriptGoal( origin, 256 );
+	self.bot_lock_goal = true;
+	self SetScriptGoal( self bot_dem_site_origin( site ), 1 );
+	self thread bot_inc_bots( site );
+	self thread bot_dem_watch_site_state( site, expectedPlanted );
+	event = self bot_wait_for_script_goal();
+	invalidState = self bot_dem_site_is_planted( site ) != expectedPlanted;
 
-    event = self waittill_any_return( "goal", "bad_path", "new_goal" );
+	if ( event != "goal" || invalidState || site isInUse() || !self istouching( site.trigger ) || self inLastStand() )
+	{
+		if ( isDefuse )
+		{
+			self ClearPriorityObjective();
+		}
 
-    if ( event != "new_goal" )
-        self ClearScriptGoal();
+		self.bot_lock_goal = false;
+		return false;
+	}
 
-    if ( event != "goal" )
-    {
-        self.bot_lock_goal = false;
-        return;
-    }
+	self BotNotifyBotEvent( "dem", "start", action, site );
+	self BotRandomStance();
+	self SetScriptGoal( self.origin, 64 );
+	self bot_wait_stop_move();
 
-    self BotRandomStance();
-    wait( randomintrange( 4, 10 ) );
+	if ( !isDefuse )
+	{
+		self SetPriorityObjective();
+	}
 
-    self.bot_lock_goal = false;
+	waitTime = ( site.usetime / 1000 ) + 2.5;
+	self thread BotPressUse( waitTime );
+	wait waitTime;
+
+	self ClearScriptGoal();
+	self ClearPriorityObjective();
+	self.bot_lock_goal = false;
+	self BotNotifyBotEvent( "dem", "stop", action, site );
+	return true;
+}
+
+bot_dem_choose_plant_site( sites, forceNearest )
+{
+	if ( !sites.size )
+	{
+		return undefined;
+	}
+
+	if ( forceNearest )
+	{
+		return self bot_array_nearest_curorigin( sites );
+	}
+
+	tacticSite = self bot_get_tactic_bomb_site( sites, self bot_get_team_rank(), false );
+
+	if ( isdefined( tacticSite ) )
+	{
+		return tacticSite;
+	}
+
+	if ( randomint( 100 ) < 50 )
+	{
+		return self bot_array_nearest_curorigin( sites );
+	}
+
+	return random( sites );
+}
+
+bot_dem_spawn_camp( spawnClass, minWait, maxWait )
+{
+	spawnPoints = maps\mp\gametypes\_spawnlogic::getspawnpointarray( spawnClass );
+
+	if ( !spawnPoints.size )
+	{
+		return;
+	}
+
+	spawnpoint = maps\mp\gametypes\_spawnlogic::getspawnpoint_random( spawnPoints );
+
+	if ( distancesquared( spawnpoint.origin, self.origin ) <= 1024 * 1024 )
+	{
+		return;
+	}
+
+	self bot_dem_move_and_camp( spawnpoint.origin, 256, minWait, maxWait );
 }
 
 /*
-    Bots play demo attackers – aggressiv auf Sites, wenig Camping
+	Attackers favor active sites, protect planted bombs and only occasionally push
+	the defender spawn. The final minute remains fully objective committed.
 */
 bot_dem_attackers_loop()
 {
-    myTeam    = self.pers[ "team" ];
-    otherTeam = getotherteam( myTeam );
+	state = self bot_dem_get_site_state();
+	timeLeft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
 
-    bombs  = []; // Sites mit gelegter Bombe
-    sites  = []; // Sites zum Pflanzen
-    bombed = 0;  // explodierte Sites
+	if ( timeLeft <= 60 )
+	{
+		if ( state.planted.size )
+		{
+			self bot_dem_defend_planted_site( self bot_array_nearest_curorigin( state.planted ), 128 );
+		}
+		else
+		{
+			plant = self bot_dem_choose_plant_site( state.available, true );
 
-    for ( i = 0; i < level.bombzones.size; i++ )
-    {
-        bomb = level.bombzones[ i ];
+			if ( isdefined( plant ) )
+			{
+				self bot_dem_use_site( plant, "plant" );
+			}
+		}
 
-        if ( isdefined( bomb.bombexploded ) && bomb.bombexploded )
-        {
-            bombed++;
-            continue;
-        }
+		return;
+	}
 
-        // A
-        if ( bomb.label == "_a" )
-        {
-            if ( level.bombaplanted )
-                bombs[ bombs.size ] = bomb;
-            else
-                sites[ sites.size ] = bomb;
+	if ( state.planted.size )
+	{
+		if ( randomint( 100 ) < 80 )
+		{
+			self bot_dem_defend_planted_site( self bot_array_nearest_curorigin( state.planted ), 192 );
+		}
+		else
+		{
+			self bot_dem_roam( 256, 3, 8 );
+		}
 
-            continue;
-        }
+		return;
+	}
 
-        // B
-        if ( bomb.label == "_b" )
-        {
-            if ( level.bombbplanted )
-                bombs[ bombs.size ] = bomb;
-            else
-                sites[ sites.size ] = bomb;
+	if ( !state.available.size )
+	{
+		self bot_dem_roam( 256, 3, 8 );
+		return;
+	}
 
-            continue;
-        }
+	roll = randomint( 100 );
 
-        // C (optional)
-        if ( bomb.label == "_c" )
-        {
-            if ( isdefined( level.bombcplanted ) && level.bombcplanted )
-                bombs[ bombs.size ] = bomb;
-            else
-                sites[ sites.size ] = bomb;
+	if ( roll < 75 )
+	{
+		plant = self bot_dem_choose_plant_site( state.available, false );
 
-            continue;
-        }
-    }
+		if ( isdefined( plant ) )
+		{
+			self bot_dem_use_site( plant, "plant" );
+		}
 
-    timeleft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
+		return;
+	}
 
-    // In den letzten 60 Sekunden: Voll auf Objective
-    if ( timeleft <= 60 )
-    {
-        // Liegt schon eine Bombe? -> Verteidigen
-        if ( bombs.size )
-        {
-            site   = self bot_array_nearest_curorigin( bombs );
-            origin = ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
+	if ( roll < 90 )
+	{
+		self bot_dem_spawn_camp( "mp_dd_spawn_defender_start", 5, 15 );
+		return;
+	}
 
-            self.bot_lock_goal = true;
-            self SetScriptGoal( origin, 128 );
-            self thread bot_defend_site( site );
-
-            if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-                self ClearScriptGoal();
-
-            self.bot_lock_goal = false;
-            return;
-        }
-
-        // sonst: Pflanzen gehen
-        if ( !sites.size )
-            return;
-
-        plant = self bot_array_nearest_curorigin( sites );
-
-        if ( !isdefined( plant ) )
-            return;
-
-        origin = ( plant.curorigin[ 0 ] + 50, plant.curorigin[ 1 ] + 50, plant.curorigin[ 2 ] + 5 );
-
-        self BotNotifyBotEvent( "dem", "go", "plant", plant );
-
-        self.bot_lock_goal = true;
-
-        self SetScriptGoal( origin, 1 );
-        self thread bot_inc_bots( plant );
-        self thread bot_dem_go_plant( plant );
-
-        event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-
-        if ( event != "new_goal" )
-            self ClearScriptGoal();
-
-        // nah dran? -> immer planten, Gegner ignorieren
-        if ( event != "goal"
-            || ( plant.label == "_b" && level.bombbplanted )
-            || ( plant.label == "_a" && level.bombaplanted )
-            || ( plant.label == "_c" && isdefined( level.bombcplanted ) && level.bombcplanted )
-            || plant isInUse()
-            || !self istouching( plant.trigger )
-            || self inLastStand() )
-        {
-            self.bot_lock_goal = false;
-            return;
-        }
-
-        self BotNotifyBotEvent( "dem", "start", "plant", plant );
-
-        self BotRandomStance();
-        self SetScriptGoal( self.origin, 64 );
-        self bot_wait_stop_move();
-
-        self SetPriorityObjective();
-
-        waitTime = ( plant.usetime / 1000 ) + 2.5;
-        self thread BotPressUse( waitTime );
-        wait waitTime;
-
-        self ClearScriptGoal();
-        self ClearPriorityObjective();
-        self.bot_lock_goal = false;
-
-        self BotNotifyBotEvent( "dem", "stop", "plant", plant );
-        return;
-    }
-
-    // Normale Phase (zeitlich noch entspannt)
-
-    // 1) Wenn eine Bombe liegt: meist verteidigen, etwas roam
-    if ( bombs.size )
-    {
-        if ( randomint( 100 ) < 80 ) // 80% verteidigen
-        {
-            site   = self bot_array_nearest_curorigin( bombs );
-            origin = ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
-
-            self.bot_lock_goal = true;
-            self SetScriptGoal( origin, 192 );
-            self thread bot_defend_site( site );
-
-            if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-                self ClearScriptGoal();
-
-            self.bot_lock_goal = false;
-            return;
-        }
-        else // 20% etwas roam um die Map
-        {
-            self bot_dem_roam_attacker();
-            return;
-        }
-    }
-
-    // 2) Keine Bombe gelegt: aggressiv auf Sites, selten Spawncamping
-    if ( !sites.size )
-    {
-        // nichts zu planten -> roam
-        self bot_dem_roam_attacker();
-        return;
-    }
-
-    r = randomint( 100 );
-
-    // 0–74: zum Bombenplatz gehen
-    if ( r < 75 )
-    {
-        // manchmal nächstgelegene, manchmal zufällig
-        if ( randomint( 100 ) < 50 )
-            plant = self bot_array_nearest_curorigin( sites );
-        else
-            plant = sites[ randomint( sites.size ) ];
-
-        if ( !isdefined( plant ) )
-            return;
-
-        origin = ( plant.curorigin[ 0 ] + 50, plant.curorigin[ 1 ] + 50, plant.curorigin[ 2 ] + 5 );
-        dist2  = distancesquared( origin, self.origin );
-
-        self BotNotifyBotEvent( "dem", "go", "plant", plant );
-
-        self.bot_lock_goal = true;
-
-        self SetScriptGoal( origin, 1 );
-        self thread bot_inc_bots( plant );
-        self thread bot_dem_go_plant( plant );
-
-        event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-
-        if ( event != "new_goal" )
-            self ClearScriptGoal();
-
-        // Wenn wir nah dran waren, IMMER versuchen zu planten, auch mit Gegnern
-        if ( event != "goal"
-            || ( plant.label == "_b" && level.bombbplanted )
-            || ( plant.label == "_a" && level.bombaplanted )
-            || ( plant.label == "_c" && isdefined( level.bombcplanted ) && level.bombcplanted )
-            || plant isInUse()
-            || !self istouching( plant.trigger )
-            || self inLastStand() )
-        {
-            self.bot_lock_goal = false;
-            return;
-        }
-
-        self BotNotifyBotEvent( "dem", "start", "plant", plant );
-
-        self BotRandomStance();
-        self SetScriptGoal( self.origin, 64 );
-        self bot_wait_stop_move();
-
-        self SetPriorityObjective();
-
-        waitTime = ( plant.usetime / 1000 ) + 2.5;
-        self thread BotPressUse( waitTime );
-        wait waitTime;
-
-        self ClearScriptGoal();
-        self ClearPriorityObjective();
-        self.bot_lock_goal = false;
-
-        self BotNotifyBotEvent( "dem", "stop", "plant", plant );
-        return;
-    }
-
-    // 75–89: selten Spawncamping beim Defender-Spawn
-    if ( r < 90 )
-    {
-        spawnPoints = maps\mp\gametypes\_spawnlogic::getspawnpointarray( "mp_dd_spawn_defender_start" );
-
-        if ( !spawnPoints.size )
-            return;
-
-        spawnpoint = maps\mp\gametypes\_spawnlogic::getspawnpoint_random( spawnPoints );
-
-        if ( distancesquared( spawnpoint.origin, self.origin ) <= 1024 * 1024 )
-            return;
-
-        self.bot_lock_goal = true;
-        self SetScriptGoal( spawnpoint.origin, 256 );
-
-        event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-
-        if ( event != "new_goal" )
-            self ClearScriptGoal();
-
-        if ( event != "goal" )
-        {
-            self.bot_lock_goal = false;
-            return;
-        }
-
-        // kurz campen
-        self BotRandomStance();
-        wait( randomintrange( 5, 15 ) );
-
-        self.bot_lock_goal = false;
-        return;
-    }
-
-    // 90–99: roam / leichte Camp-Position in der Nähe einer Site
-    self bot_dem_roam_attacker();
+	self bot_dem_roam( 256, 3, 8 );
 }
 
-/*
-    Bots play demo attackers – Thread
-*/
 bot_dem_attackers()
 {
-    self endon( "death" );
-    self endon( "disconnect" );
-    level endon( "game_ended" );
+	self endon( "death" );
+	self endon( "disconnect" );
+	level endon( "game_ended" );
 
-    if ( level.gametype != "dd" )
-        return;
+	if ( level.gametype != "dd" || self.team != game[ "attackers" ] )
+	{
+		return;
+	}
 
-    if ( self.team != game[ "attackers" ] )
-        return;
+	for ( ;; )
+	{
+		wait randomintrange( 3, 5 );
 
-    for ( ;; )
-    {
-        wait( randomintrange( 3, 5 ) );
+		if ( self isusingremote() || self.bot_lock_goal || !isdefined( level.bombzones ) || !level.bombzones.size )
+		{
+			continue;
+		}
 
-        if ( self isusingremote() || self.bot_lock_goal )
-            continue;
-
-        if ( !isdefined( level.bombzones ) || !level.bombzones.size )
-            continue;
-
-        self bot_dem_attackers_loop();
-    }
+		self bot_dem_attackers_loop();
+	}
 }
 
 /*
-    Bots play demo defenders – Bombe immer priorisieren
+	Defenders always prioritize a planted bomb. Otherwise they hold intact sites,
+	occasionally push the attacker spawn, and roam for the remaining decisions.
 */
 bot_dem_defenders_loop()
 {
-    myTeam    = self.pers[ "team" ];
-    otherTeam = getotherteam( myTeam );
+	state = self bot_dem_get_site_state();
+	timeLeft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
 
-    bombs  = []; // Sites mit gelegter Bombe
-    sites  = []; // noch intakte Sites ohne Bombe
-    bombed = 0;  // explodierte Sites
+	if ( state.planted.size )
+	{
+		defuse = self bot_array_nearest_curorigin( state.planted );
 
-    for ( i = 0; i < level.bombzones.size; i++ )
-    {
-        bomb = level.bombzones[ i ];
+		if ( isdefined( defuse ) )
+		{
+			self bot_dem_use_site( defuse, "defuse" );
+		}
 
-        if ( isdefined( bomb.bombexploded ) && bomb.bombexploded )
-        {
-            bombed++;
-            continue;
-        }
+		return;
+	}
 
-        if ( bomb.label == "_a" )
-        {
-            if ( level.bombaplanted )
-                bombs[ bombs.size ] = bomb;
-            else
-                sites[ sites.size ] = bomb;
+	if ( !state.available.size )
+	{
+		self bot_dem_roam( 320, 4, 10 );
+		return;
+	}
 
-            continue;
-        }
+	roll = randomint( 100 );
 
-        if ( bomb.label == "_b" )
-        {
-            if ( level.bombbplanted )
-                bombs[ bombs.size ] = bomb;
-            else
-                sites[ sites.size ] = bomb;
+	if ( roll < 60 || timeLeft <= 60 )
+	{
+		site = self bot_array_nearest_curorigin( state.available );
+		origin = self bot_dem_site_origin( site );
 
-            continue;
-        }
+		if ( distancesquared( origin, self.origin ) <= 1024 * 1024 && timeLeft > 60 )
+		{
+			return;
+		}
 
-        if ( bomb.label == "_c" )
-        {
-            if ( isdefined( level.bombcplanted ) && level.bombcplanted )
-                bombs[ bombs.size ] = bomb;
-            else
-                sites[ sites.size ] = bomb;
+		self bot_dem_move_and_camp( origin, 256, 4, 10 );
+		return;
+	}
 
-            continue;
-        }
-    }
+	if ( roll < 80 )
+	{
+		self bot_dem_spawn_camp( "mp_dd_spawn_attacker_start", 6, 14 );
+		return;
+	}
 
-    timeleft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
-
-    // Wenn eine Bombe liegt: IMMER defusen priorisieren
-    if ( bombs.size )
-    {
-        defuse = self bot_array_nearest_curorigin( bombs );
-
-        if ( !isdefined( defuse ) )
-            return;
-
-        origin = ( defuse.curorigin[ 0 ] + 50, defuse.curorigin[ 1 ] + 50, defuse.curorigin[ 2 ] + 5 );
-
-        self BotNotifyBotEvent( "dem", "go", "defuse", defuse );
-
-		self SetPriorityObjective();
-        self.bot_lock_goal = true;
-
-        self SetScriptGoal( origin, 1 );
-        self thread bot_inc_bots( defuse );
-        self thread bot_dem_go_defuse( defuse );
-
-        event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-
-        if ( event != "new_goal" )
-            self ClearScriptGoal();
-
-        // Wenn wir da sind und die Bombe liegt noch: defusen, auch wenn keine Gegner da sind
-        if ( event != "goal"
-            || ( defuse.label == "_b" && !level.bombbplanted )
-            || ( defuse.label == "_a" && !level.bombaplanted )
-            || ( defuse.label == "_c" && isdefined( level.bombcplanted ) && !level.bombcplanted )
-            || defuse isInUse()
-            || !self istouching( defuse.trigger )
-            || self inLastStand() )
-        {
-			self ClearPriorityObjective();
-            self.bot_lock_goal = false;
-            return;
-        }
-
-        self BotNotifyBotEvent( "dem", "start", "defuse", defuse );
-
-        self BotRandomStance();
-        self SetScriptGoal( self.origin, 64 );
-        self bot_wait_stop_move();
-
-        waitTime = ( defuse.usetime / 1000 ) + 2.5;
-        self thread BotPressUse( waitTime );
-        wait waitTime;
-
-        self ClearScriptGoal();
-		self ClearPriorityObjective();
-        self.bot_lock_goal = false;
-
-        self BotNotifyBotEvent( "dem", "stop", "defuse", defuse );
-        return;
-    }
-
-    // Keine Bombe liegt → verteidigen / roamen / selten Spawnpush
-    if ( !sites.size )
-    {
-        self bot_dem_roam_defender();
-        return;
-    }
-
-    r = randomint( 100 );
-
-    // 0–59: Bombenplätze anlaufen / halten
-    if ( r < 60 || timeleft <= 60 )
-    {
-        site   = self bot_array_nearest_curorigin( sites );
-        origin = ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
-
-        if ( distancesquared( origin, self.origin ) <= 1024 * 1024 && timeleft > 60 )
-        {
-            // schon in der Nähe, nichts machen
-            return;
-        }
-
-        self.bot_lock_goal = true;
-        self SetScriptGoal( origin, 256 );
-
-        event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-
-        if ( event != "new_goal" )
-            self ClearScriptGoal();
-
-        if ( event != "goal" )
-        {
-            self.bot_lock_goal = false;
-            return;
-        }
-
-        // leichte Camp-Phase als "Site-Hold"
-        self BotRandomStance();
-        wait( randomintrange( 4, 10 ) );
-
-        self.bot_lock_goal = false;
-        return;
-    }
-
-    // 60–79: selten zum Attacker-Spawn pushen
-    if ( r < 80 )
-    {
-        spawnPoints = maps\mp\gametypes\_spawnlogic::getspawnpointarray( "mp_dd_spawn_attacker_start" );
-
-        if ( !spawnPoints.size )
-            return;
-
-        spawnpoint = maps\mp\gametypes\_spawnlogic::getspawnpoint_random( spawnPoints );
-
-        if ( distancesquared( spawnpoint.origin, self.origin ) <= 1024 * 1024 )
-            return;
-
-        self.bot_lock_goal = true;
-        self SetScriptGoal( spawnpoint.origin, 256 );
-
-        event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-
-        if ( event != "new_goal" )
-            self ClearScriptGoal();
-
-        if ( event != "goal" )
-        {
-            self.bot_lock_goal = false;
-            return;
-        }
-
-        // hier ruhig etwas länger bleiben, wenn sie schon mal da sind
-        self BotRandomStance();
-        wait( randomintrange( 6, 14 ) );
-
-        self.bot_lock_goal = false;
-        return;
-    }
-
-    // 80–99: allgemeines Roamen / kleine Campposition
-    self bot_dem_roam_defender();
+	self bot_dem_roam( 320, 4, 10 );
 }
 
-/*
-    Bots play demo defenders – Thread
-*/
 bot_dem_defenders()
 {
-    self endon( "death" );
-    self endon( "disconnect" );
-    level endon( "game_ended" );
+	self endon( "death" );
+	self endon( "disconnect" );
+	level endon( "game_ended" );
 
-    if ( level.gametype != "dd" )
-        return;
+	if ( level.gametype != "dd" || self.team == game[ "attackers" ] )
+	{
+		return;
+	}
 
-    if ( self.team == game[ "attackers" ] )
-        return;
+	for ( ;; )
+	{
+		wait randomintrange( 3, 5 );
 
-    for ( ;; )
-    {
-        wait( randomintrange( 3, 5 ) );
+		if ( self isusingremote() || self.bot_lock_goal || !isdefined( level.bombzones ) || !level.bombzones.size )
+		{
+			continue;
+		}
 
-        if ( self isusingremote() || self.bot_lock_goal )
-            continue;
-
-        if ( !isdefined( level.bombzones ) || !level.bombzones.size )
-            continue;
-
-        self bot_dem_defenders_loop();
-    }
+		self bot_dem_defenders_loop();
+	}
 }
-
 
 /*
 	Bots think to revive
@@ -11127,12 +10489,7 @@ bot_think_revive_loop()
 	self SetScriptGoal( revive.origin, 64 );
 	self thread stop_go_target_on_death( revive );
 	
-	ret = self waittill_any_return( "new_goal", "goal", "bad_path" );
-	
-	if ( ret != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
+	ret = self bot_wait_for_script_goal();
 	
 	self.bot_lock_goal = false;
 	
@@ -11231,7 +10588,7 @@ bot_gtnw_bot_touch_count( team, trigger )
 	return count;
 }
 
-bot_gtnw_touch_rank( trigger )
+bot_gtnw_role_rank( trigger, touching )
 {
 	rank = 0;
 	myNum = self getentitynumber();
@@ -11241,33 +10598,7 @@ bot_gtnw_touch_rank( trigger )
 	{
 		player = level.players[ i ];
 
-		if ( !isdefined( player ) || player == self || !isalive( player ) || !player is_bot() || player.team != self.team || !player istouching( trigger ) )
-		{
-			continue;
-		}
-
-		playerSkill = player.pers[ "bots" ][ "skill" ][ "base" ];
-
-		if ( playerSkill > mySkill || ( playerSkill == mySkill && player getentitynumber() < myNum ) )
-		{
-			rank++;
-		}
-	}
-
-	return rank;
-}
-
-bot_gtnw_approach_rank( trigger )
-{
-	rank = 0;
-	myNum = self getentitynumber();
-	mySkill = self.pers[ "bots" ][ "skill" ][ "base" ];
-
-	for ( i = 0; i < level.players.size; i++ )
-	{
-		player = level.players[ i ];
-
-		if ( !isdefined( player ) || player == self || !isalive( player ) || !player is_bot() || player.team != self.team || player istouching( trigger ) )
+		if ( !isdefined( player ) || player == self || !isalive( player ) || !player is_bot() || player.team != self.team || ( player istouching( trigger ) ) != touching )
 		{
 			continue;
 		}
@@ -11349,6 +10680,81 @@ bot_gtnw_required_occupants( ourTouch, theirTouch, teamPlayers, ourScore, theirS
 }
 
 /*
+	Builds the complete snapshot used by all GTNW decisions. Keeping the derived
+	counts together prevents capture, anti-air and role selection from drifting
+	into subtly different interpretations of the same permanent objective.
+*/
+bot_gtnw_state( trigger )
+{
+	state = spawnstruct();
+	state.myTeam = self.team;
+	state.theirTeam = getotherteam( state.myTeam );
+	state.ourScore = self bot_gtnw_score( state.myTeam );
+	state.theirScore = self bot_gtnw_score( state.theirTeam );
+	state.ourTouch = self bot_gtnw_touch_count( state.myTeam );
+	state.theirTouch = self bot_gtnw_touch_count( state.theirTeam );
+	state.botTouch = self bot_gtnw_bot_touch_count( state.myTeam, trigger );
+	state.humanTouch = state.ourTouch - state.botTouch;
+
+	if ( state.humanTouch < 0 )
+	{
+		state.humanTouch = 0;
+	}
+
+	state.required = self bot_gtnw_required_occupants( state.ourTouch, state.theirTouch, self bot_get_alive_team_count(), state.ourScore, state.theirScore );
+	state.neededBots = state.required - state.humanTouch;
+
+	if ( state.neededBots < 0 )
+	{
+		state.neededBots = 0;
+	}
+
+	return state;
+}
+
+bot_gtnw_majority_state( state )
+{
+	if ( !state.ourTouch && !state.theirTouch )
+	{
+		return "neutral";
+	}
+
+	if ( state.ourTouch > state.theirTouch )
+	{
+		return "ours";
+	}
+
+	if ( state.ourTouch < state.theirTouch )
+	{
+		return "theirs";
+	}
+
+	return "contested";
+}
+
+bot_gtnw_match_phase( state )
+{
+	if ( isdefined( level.inOvertime ) && level.inOvertime )
+	{
+		return "overtime";
+	}
+
+	if ( state.ourScore >= 85 || state.theirScore >= 85 )
+	{
+		return "finish";
+	}
+
+	timeLeft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
+
+	if ( timeLeft > 0 && timeLeft <= 60 && state.ourScore < state.theirScore )
+	{
+		return "comeback";
+	}
+
+	return "normal";
+}
+
+/*
 	Returns true only for the bots currently needed to establish or preserve the
 	GTNW majority. Those bots may ignore aircraft; surplus site and lane defenders
 	remain free to seek cover or take the anti-air role.
@@ -11361,39 +10767,19 @@ bot_gtnw_is_required_occupant()
 	}
 
 	trigger = level.nukesite.trigger;
-	myTeam = self.team;
-	theirTeam = getotherteam( myTeam );
-	ourTouch = self bot_gtnw_touch_count( myTeam );
-	theirTouch = self bot_gtnw_touch_count( theirTeam );
-	botTouch = self bot_gtnw_bot_touch_count( myTeam, trigger );
-	humanTouch = ourTouch - botTouch;
-
-	if ( humanTouch < 0 )
-	{
-		humanTouch = 0;
-	}
-
-	required = self bot_gtnw_required_occupants( ourTouch, theirTouch, self bot_get_alive_team_count(), self bot_gtnw_score( myTeam ), self bot_gtnw_score( theirTeam ) );
-	neededBots = required - humanTouch;
-
-	if ( neededBots < 0 )
-	{
-		neededBots = 0;
-	}
+	state = self bot_gtnw_state( trigger );
 
 	if ( self istouching( trigger ) )
 	{
-		return self bot_gtnw_touch_rank( trigger ) < neededBots;
+		return self bot_gtnw_role_rank( trigger, true ) < state.neededBots;
 	}
 
-	missingBots = neededBots - botTouch;
-	return missingBots > 0 && self bot_gtnw_approach_rank( trigger ) < missingBots;
+	missingBots = state.neededBots - state.botTouch;
+	return missingBots > 0 && self bot_gtnw_role_rank( trigger, false ) < missingBots;
 }
 
 bot_gtnw_capture( trigger, origin )
 {
-	myTeam = self.team;
-	theirTeam = getotherteam( myTeam );
 	self BotNotifyBotEvent( "gtnw", "go", "cap" );
 	self.bot_lock_goal = true;
 
@@ -11401,12 +10787,7 @@ bot_gtnw_capture( trigger, origin )
 	{
 		self SetScriptGoal( origin, 48 );
 		self thread bots_watch_touch_obj( trigger );
-		ret = self waittill_any_return( "goal", "bad_path", "new_goal" );
-
-		if ( ret != "new_goal" )
-		{
-			self ClearScriptGoal();
-		}
+		ret = self bot_wait_for_script_goal();
 
 		if ( ret != "goal" || !self istouching( trigger ) )
 		{
@@ -11423,32 +10804,14 @@ bot_gtnw_capture( trigger, origin )
 
 	while ( isdefined( level.nukesite ) && self istouching( trigger ) )
 	{
-		ourScore = self bot_gtnw_score( myTeam );
+		state = self bot_gtnw_state( trigger );
 
-		if ( ourScore >= 100 || ( isdefined( level.nukeIncoming ) && level.nukeIncoming ) || ( isdefined( level.nukeDetonated ) && level.nukeDetonated ) )
+		if ( state.ourScore >= 100 || ( isdefined( level.nukeIncoming ) && level.nukeIncoming ) || ( isdefined( level.nukeDetonated ) && level.nukeDetonated ) )
 		{
 			break;
 		}
 
-		ourTouch = self bot_gtnw_touch_count( myTeam );
-		theirTouch = self bot_gtnw_touch_count( theirTeam );
-		botTouch = self bot_gtnw_bot_touch_count( myTeam, trigger );
-		humanTouch = ourTouch - botTouch;
-
-		if ( humanTouch < 0 )
-		{
-			humanTouch = 0;
-		}
-
-		required = self bot_gtnw_required_occupants( ourTouch, theirTouch, self bot_get_alive_team_count(), ourScore, self bot_gtnw_score( theirTeam ) );
-		neededBots = required - humanTouch;
-
-		if ( neededBots < 0 )
-		{
-			neededBots = 0;
-		}
-
-		if ( gettime() >= hardUntil && self bot_gtnw_touch_rank( trigger ) >= neededBots )
+		if ( gettime() >= hardUntil && self bot_gtnw_role_rank( trigger, true ) >= state.neededBots )
 		{
 			self.bot.mode_role_until = 0;
 			break;
@@ -11476,74 +10839,21 @@ bot_gtnw_capture( trigger, origin )
 */
 bot_gtnw_loop()
 {
-	myTeam = self.team;
-	theirTeam = getotherteam( myTeam );
 	trigger = level.nukesite.trigger;
 	origin = trigger.origin;
-	ourScore = self bot_gtnw_score( myTeam );
-	theirScore = self bot_gtnw_score( theirTeam );
+	data = self bot_gtnw_state( trigger );
 
-	if ( ourScore >= 100 || theirScore >= 100 || ( isdefined( level.nukeIncoming ) && level.nukeIncoming ) )
+	if ( data.ourScore >= 100 || data.theirScore >= 100 || ( isdefined( level.nukeIncoming ) && level.nukeIncoming ) )
 	{
 		return;
 	}
 
-	ourTouch = self bot_gtnw_touch_count( myTeam );
-	theirTouch = self bot_gtnw_touch_count( theirTeam );
-	botTouch = self bot_gtnw_bot_touch_count( myTeam, trigger );
-	humanTouch = ourTouch - botTouch;
-
-	if ( humanTouch < 0 )
-	{
-		humanTouch = 0;
-	}
-
-	required = self bot_gtnw_required_occupants( ourTouch, theirTouch, self bot_get_alive_team_count(), ourScore, theirScore );
-	neededBots = required - humanTouch;
-
-	if ( neededBots < 0 )
-	{
-		neededBots = 0;
-	}
-
-	if ( !ourTouch && !theirTouch )
-	{
-		majorityState = "neutral";
-	}
-	else if ( ourTouch > theirTouch )
-	{
-		majorityState = "ours";
-	}
-	else if ( ourTouch < theirTouch )
-	{
-		majorityState = "theirs";
-	}
-	else
-	{
-		majorityState = "contested";
-	}
-
-	phase = "normal";
-
-	if ( isdefined( level.inOvertime ) && level.inOvertime )
-	{
-		phase = "overtime";
-	}
-	else if ( ourScore >= 85 || theirScore >= 85 )
-	{
-		phase = "finish";
-	}
-	else if ( maps\mp\gametypes\_gamelogic::gettimeremaining() > 0 && maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000 <= 60 && ourScore < theirScore )
-	{
-		phase = "comeback";
-	}
-
-	state = majorityState + "_" + phase + "_" + required;
+	state = self bot_gtnw_majority_state( data ) + "_" + self bot_gtnw_match_phase( data ) + "_" + data.required;
 	proposedRole = "outer";
 
 	if ( self istouching( trigger ) )
 	{
-		if ( self bot_gtnw_touch_rank( trigger ) < neededBots )
+		if ( self bot_gtnw_role_rank( trigger, true ) < data.neededBots )
 		{
 			proposedRole = "cap";
 		}
@@ -11554,13 +10864,13 @@ bot_gtnw_loop()
 	}
 	else
 	{
-		missingBots = neededBots - botTouch;
+		missingBots = data.neededBots - data.botTouch;
 
-		if ( missingBots > 0 && self bot_gtnw_approach_rank( trigger ) < missingBots )
+		if ( missingBots > 0 && self bot_gtnw_role_rank( trigger, false ) < missingBots )
 		{
 			proposedRole = "cap";
 		}
-		else if ( theirTouch > 0 || ( self.bot.route_seed + self bot_get_team_rank() ) % 4 != 0 )
+		else if ( data.theirTouch > 0 || ( self.bot.route_seed + self bot_get_team_rank() ) % 4 != 0 )
 		{
 			proposedRole = "inner";
 		}
@@ -11624,7 +10934,6 @@ bot_oneflag_loop()
 	myTeam = self.pers[ "team" ];
 	otherTeam = getotherteam( myTeam );
 	rank = self bot_get_team_rank();
-	teamBots = self bot_get_alive_team_bot_count();
 
 	if ( myTeam == game[ "attackers" ] )
 	{
@@ -11655,33 +10964,8 @@ bot_oneflag_loop()
 
 		if ( isdefined( carrier ) )
 		{
-			escortRank = self bot_get_team_role_rank_excluding( carrier );
-			closeLimit = 1;
-
-			if ( teamBots >= 5 )
-			{
-				closeLimit = 2;
-			}
-
-			if ( self bot_should_escalate_objective( 35 ) )
-			{
-				closeLimit++;
-			}
-
 			state = "attack_carried_" + carrier getentitynumber();
-
-			if ( escortRank < closeLimit )
-			{
-				role = self bot_select_mode_role( "oneflag", state, "close_escort", 5500 );
-			}
-			else if ( escortRank < closeLimit + 2 )
-			{
-				role = self bot_select_mode_role( "oneflag", state, "advance_screen", 5500 );
-			}
-			else
-			{
-				role = self bot_select_mode_role( "oneflag", state, "capture_guard", 5500 );
-			}
+			role = self bot_select_carrier_escort_role( "oneflag", state, carrier, "capture_guard" );
 
 			if ( role == "close_escort" )
 			{
@@ -11689,9 +10973,7 @@ bot_oneflag_loop()
 			}
 			else if ( role == "advance_screen" )
 			{
-				direction = vectornormalize( myzone.curorigin - carrier.origin );
-				screenCenter = carrier.origin + direction * 256;
-				self bot_move_to_tactical_position( screenCenter, 96, 384 );
+				self bot_move_to_route_screen( carrier, myzone.curorigin, 256, 96, 384 );
 			}
 			else
 			{
@@ -11701,38 +10983,14 @@ bot_oneflag_loop()
 			return;
 		}
 
-		attackLimit = 1;
-
-		if ( !self bot_is_competitive() && teamBots >= 4 )
-		{
-			attackLimit = 2;
-		}
-
-		if ( self bot_should_escalate_objective( 45 ) )
-		{
-			attackLimit++;
-		}
+		attackLimit = self bot_flag_attack_limit();
 
 		state = "attack_flag_" + theirflag getCarrierEntNum();
-
-		if ( rank < attackLimit )
-		{
-			role = self bot_select_mode_role( "oneflag", state, "runner", 6000 );
-		}
-		else if ( ( rank - attackLimit ) % 2 == 0 )
-		{
-			role = self bot_select_mode_role( "oneflag", state, "flag_screen", 6000 );
-		}
-		else
-		{
-			role = self bot_select_mode_role( "oneflag", state, "route_screen", 6000 );
-		}
+		role = self bot_select_flag_attack_role( "oneflag", state, rank, attackLimit, "flag_screen", "route_screen" );
 
 		if ( role == "runner" )
 		{
-			self BotNotifyBotEvent( "oneflag", "start", "their_flag" );
-			self bot_cap_get_flag( theirflag );
-			self BotNotifyBotEvent( "oneflag", "stop", "their_flag" );
+			self bot_take_mode_flag( "oneflag", "their_flag", theirflag, false );
 		}
 		else if ( role == "flag_screen" )
 		{
@@ -11755,17 +11013,7 @@ bot_oneflag_loop()
 
 			if ( !isdefined( carrier ) )
 			{
-				returnLimit = 2;
-
-				if ( teamBots <= 3 )
-				{
-					returnLimit = 1;
-				}
-
-				if ( self bot_should_escalate_objective( 40 ) )
-				{
-					returnLimit++;
-				}
+				returnLimit = self bot_flag_return_limit();
 
 				if ( rank < returnLimit )
 				{
@@ -11778,9 +11026,7 @@ bot_oneflag_loop()
 
 				if ( role == "returner" )
 				{
-					self BotNotifyBotEvent( "oneflag", "start", "my_flag" );
-					self bot_cap_get_flag( myflag );
-					self BotNotifyBotEvent( "oneflag", "stop", "my_flag" );
+					self bot_take_mode_flag( "oneflag", "my_flag", myflag, false );
 				}
 				else
 				{
@@ -11790,21 +11036,7 @@ bot_oneflag_loop()
 				return;
 			}
 
-			hunterLimit = 2;
-
-			if ( teamBots <= 3 )
-			{
-				hunterLimit = 1;
-			}
-			else if ( teamBots >= 6 )
-			{
-				hunterLimit = 3;
-			}
-
-			if ( self bot_should_escalate_objective( 40 ) )
-			{
-				hunterLimit++;
-			}
+			hunterLimit = self bot_carrier_hunter_limit();
 
 			state = "defend_carried_" + carrier getentitynumber();
 
@@ -11831,7 +11063,7 @@ bot_oneflag_loop()
 		{
 			innerLimit = 1;
 
-			if ( teamBots >= 5 )
+			if ( self bot_get_alive_team_bot_count() >= 5 )
 			{
 				innerLimit = 2;
 			}
@@ -11897,37 +11129,36 @@ bot_arena_loop()
 	flag = level.arenaflag;
 	myTeam = self.team;
 	rank = self bot_get_team_rank();
-	actorLimit = 2;
+	actorLimit = self bot_objective_actor_limit( 2, 1, 40 );
+	tactic = self BotGetTeamTactic();
+	supportMin = 256;
+	supportMax = 768;
 
-	if ( self bot_is_competitive() )
+	if ( tactic == "coordinated_rush" )
 	{
-		actorLimit = 1;
+		supportMin = 128;
+		supportMax = 512;
 	}
-
-	if ( self bot_should_escalate_objective( 40 ) )
+	else if ( tactic == "deep_flank" || tactic == "split_push" )
 	{
-		actorLimit++;
+		supportMin = 320;
+		supportMax = 1024;
 	}
 
 	// Once owned, or when enough teammates are committing, hold separate lanes.
 	if ( flag.ownerteam == myTeam || rank >= actorLimit )
 	{
-		self BotNotifyBotEvent( "arena", "go", "support" );
-		self bot_move_to_tactical_position( flag.trigger.origin, 256, 768 );
+		self BotNotifyBotEvent( "arena", "go", "support", "tactic=" + tactic );
+		self bot_move_to_tactical_position( flag.trigger.origin, supportMin, supportMax );
 		return;
 	}
 	
-	self BotNotifyBotEvent( "arena", "go", "cap" );
+	self BotNotifyBotEvent( "arena", "go", "cap", "tactic=" + tactic );
 	
 	self.bot_lock_goal = true;
 	self SetScriptGoal( flag.trigger.origin, 64 );
 	
-	event = self waittill_any_return( "goal", "bad_path", "new_goal" );
-	
-	if ( event != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
+	event = self bot_wait_for_script_goal();
 	
 	if ( event != "goal" || !isdefined( flag ) || !self istouching( flag.trigger ) )
 	{
@@ -12007,10 +11238,7 @@ bot_follow_mode_player( player, radius )
 	self SetScriptGoal( player.origin, radius );
 	self thread bot_follow_player( player );
 
-	if ( self waittill_any_return( "goal", "bad_path", "new_goal" ) != "new_goal" )
-	{
-		self ClearScriptGoal();
-	}
+	self bot_wait_for_script_goal();
 }
 
 /*
@@ -12026,7 +11254,6 @@ bot_vip_loop()
 {
 	vip = undefined;
 	rank = self bot_get_team_rank();
-	teamBots = self bot_get_alive_team_bot_count();
 
 	for ( i = 0; i < level.players.size; i++ )
 	{
@@ -12062,12 +11289,7 @@ bot_vip_loop()
 				self.bot_lock_goal = true;
 				self SetPriorityObjective();
 				self SetScriptGoal( level.extractionzone.trigger.origin, 24 );
-				evt = self waittill_any_return( "goal", "bad_path", "new_goal" );
-
-				if ( evt != "new_goal" )
-				{
-					self ClearScriptGoal();
-				}
+				evt = self bot_wait_for_script_goal();
 
 				if ( evt == "goal" && isdefined( level.extractionzone ) && self istouching( level.extractionzone.trigger ) )
 				{
@@ -12093,19 +11315,6 @@ bot_vip_loop()
 		}
 		else if ( isdefined( vip ) )
 		{
-			escortRank = self bot_get_team_role_rank_excluding( vip );
-			closeLimit = 1;
-
-			if ( teamBots >= 5 )
-			{
-				closeLimit = 2;
-			}
-
-			if ( self bot_should_escalate_objective( 35 ) )
-			{
-				closeLimit++;
-			}
-
 			state = "defend_vip_" + vip getentitynumber();
 
 			if ( isdefined( level.extractiontime ) )
@@ -12113,18 +11322,7 @@ bot_vip_loop()
 				state = state + "_extracting";
 			}
 
-			if ( escortRank < closeLimit )
-			{
-				role = self bot_select_mode_role( "vip", state, "close_escort", 5500 );
-			}
-			else if ( escortRank < closeLimit + 2 )
-			{
-				role = self bot_select_mode_role( "vip", state, "advance_screen", 5500 );
-			}
-			else
-			{
-				role = self bot_select_mode_role( "vip", state, "rear_guard", 5500 );
-			}
+			role = self bot_select_carrier_escort_role( "vip", state, vip, "rear_guard" );
 
 			if ( role == "close_escort" )
 			{
@@ -12132,15 +11330,11 @@ bot_vip_loop()
 			}
 			else if ( role == "advance_screen" && isdefined( level.extractionzone ) )
 			{
-				direction = vectornormalize( level.extractionzone.trigger.origin - vip.origin );
-				screenCenter = vip.origin + direction * 256;
-				self bot_move_to_tactical_position( screenCenter, 96, 384 );
+				self bot_move_to_route_screen( vip, level.extractionzone.trigger.origin, 256, 96, 384 );
 			}
 			else if ( isdefined( level.extractionzone ) )
 			{
-				direction = vectornormalize( level.extractionzone.trigger.origin - vip.origin );
-				screenCenter = vip.origin - direction * 192;
-				self bot_move_to_tactical_position( screenCenter, 96, 416 );
+				self bot_move_to_route_screen( vip, level.extractionzone.trigger.origin, -192, 96, 416 );
 			}
 			else
 			{
@@ -12150,21 +11344,7 @@ bot_vip_loop()
 	}
 	else
 	{
-		hunterLimit = 2;
-
-		if ( teamBots <= 3 )
-		{
-			hunterLimit = 1;
-		}
-		else if ( teamBots >= 6 )
-		{
-			hunterLimit = 3;
-		}
-
-		if ( self bot_should_escalate_objective( 40 ) )
-		{
-			hunterLimit++;
-		}
+		hunterLimit = self bot_carrier_hunter_limit();
 
 		state = "attack_vip_missing";
 

@@ -107,7 +107,7 @@ init()
 	
 	if ( getdvar( "bots_skill" ) == "" )
 	{
-		setdvar( "bots_skill", 0 ); // 0 is random, 1 is easy 7 is hard, 8 is custom, 9 is completely random
+		setdvar( "bots_skill", 0 ); // 0 is random, 1 is easy, 7 is hard, 8 is custom, 9 is the original weighted 17-profile mix
 	}
 	
 	if ( getdvar( "bots_skill_axis_hard" ) == "" )
@@ -230,6 +230,36 @@ init()
 		setdvar( "bots_debug_decisions", false );
 	}
 
+	if ( getdvar( "bots_test_mode" ) == "" ) // structured AI telemetry in scriptdata/bot_ai_test.log
+	{
+		setdvar( "bots_test_mode", false );
+	}
+
+	if ( getdvar( "bots_test_log_interval" ) == "" ) // seconds between per-bot state snapshots
+	{
+		setdvar( "bots_test_log_interval", 2.0 );
+	}
+
+	if ( getdvar( "bots_test_log_reset" ) == "" ) // one-shot reset on the next map initialization
+	{
+		setdvar( "bots_test_log_reset", false );
+	}
+
+	if ( getdvar( "bots_play_personalities" ) == "" ) // stable match archetypes, weapon styles and bounded situational states
+	{
+		setdvar( "bots_play_personalities", true );
+	}
+
+	if ( getdvar( "bots_play_combat_classes" ) == "" ) // stable loadout and combat-method classes
+	{
+		setdvar( "bots_play_combat_classes", true );
+	}
+
+	if ( getdvar( "bots_play_team_tactics" ) == "" ) // coordinated per-round rushes, splits, flanks and holds
+	{
+		setdvar( "bots_play_team_tactics", true );
+	}
+
 	if ( getdvar( "bots_play_jumpdrop" ) == "" ) // bots jump and dropshot
 	{
 		setdvar( "bots_play_jumpdrop", true );
@@ -292,6 +322,12 @@ init()
 	level.bots_team_tryhard = [];
 	level.bots_team_tryhard[ "allies" ] = randomint( 100 ) < 25;
 	level.bots_team_tryhard[ "axis" ] = randomint( 100 ) < 25;
+	level.bots_team_tactic = [];
+	level.bots_team_tactic_seed = [];
+	level.bots_team_tactic_started = [];
+	level.bots_team_tactic_epoch = 0;
+	level.bots_team_tactic_round = -1;
+	bot_select_round_tactics( "map_start" );
 	
 	level.bots_fullautoguns = [];
 	level.bots_fullautoguns[ "aa12" ] = true;
@@ -331,8 +367,163 @@ init()
 	
 	level thread handleBots();
 	level thread onPlayerChat();
-	
+	level thread bot_round_tactic_watch();
+	BotAiStartMapLog();
+
 	array_thread( getentarray( "misc_turret", "classname" ), ::turret_monitoruse_watcher );
+}
+
+/*
+	Picks a recognizable team plan. Round-based elimination/bomb modes get more
+	frequent executes; respawn modes retain more balanced rounds so tactics remain
+	surprising instead of becoming constant noise.
+*/
+bot_pick_round_tactic()
+{
+	if ( !getdvarint( "bots_play_team_tactics" ) )
+	{
+		return "balanced";
+	}
+
+	roll = randomint( 100 );
+	roundMode = level.gametype == "sd" || level.gametype == "arena" || level.gametype == "sab" || level.gametype == "dd";
+
+	if ( roundMode )
+	{
+		if ( roll < 18 )
+		{
+			return "coordinated_rush";
+		}
+
+		if ( roll < 34 )
+		{
+			return "split_push";
+		}
+
+		if ( roll < 48 )
+		{
+			return "deep_flank";
+		}
+
+		if ( roll < 60 )
+		{
+			return "slow_execute";
+		}
+
+		if ( roll < 70 )
+		{
+			return "defensive_trap";
+		}
+
+		return "balanced";
+	}
+
+	if ( roll < 10 )
+	{
+		return "coordinated_rush";
+	}
+
+	if ( roll < 24 )
+	{
+		return "split_push";
+	}
+
+	if ( roll < 35 )
+	{
+		return "deep_flank";
+	}
+
+	if ( roll < 43 )
+	{
+		return "slow_execute";
+	}
+
+	if ( roll < 51 )
+	{
+		return "defensive_trap";
+	}
+
+	return "balanced";
+}
+
+bot_select_round_tactics( reason )
+{
+	level.bots_team_tactic[ "allies" ] = bot_pick_round_tactic();
+	level.bots_team_tactic[ "axis" ] = bot_pick_round_tactic();
+	level.bots_team_tactic_seed[ "allies" ] = randomint( 10000 );
+	level.bots_team_tactic_seed[ "axis" ] = randomint( 10000 );
+	level.bots_team_tactic_started[ "allies" ] = gettime();
+	level.bots_team_tactic_started[ "axis" ] = gettime();
+
+	detail = "epoch=" + level.bots_team_tactic_epoch + ",reason=" + reason +
+		",allies=" + level.bots_team_tactic[ "allies" ] + ",axis=" + level.bots_team_tactic[ "axis" ] +
+		",allies_seed=" + level.bots_team_tactic_seed[ "allies" ] + ",axis_seed=" + level.bots_team_tactic_seed[ "axis" ];
+	BotAiWriteLevel( "strategy", "team_tactic", "selected", detail );
+}
+
+bot_get_round_tactic_key()
+{
+	if ( isdefined( game[ "roundsplayed" ] ) )
+	{
+		return game[ "roundsplayed" ];
+	}
+
+	return -1;
+}
+
+/*
+	Refreshes the plan on a real round transition. The prematch edge is a fallback
+	for custom modes that do not publish game["roundsplayed"].
+*/
+bot_round_tactic_watch()
+{
+	level endon( "game_ended" );
+	lastRound = bot_get_round_tactic_key();
+	wasPrematch = gameflag( "prematch_done" );
+	sawFirstPrematch = wasPrematch;
+
+	for ( ;; )
+	{
+		wait 0.25;
+		currentRound = bot_get_round_tactic_key();
+		prematch = gameflag( "prematch_done" );
+		newRound = false;
+
+		if ( currentRound >= 0 )
+		{
+			if ( lastRound < 0 )
+			{
+				lastRound = currentRound;
+			}
+			else if ( currentRound != lastRound )
+			{
+				lastRound = currentRound;
+				newRound = true;
+			}
+		}
+		else if ( !wasPrematch && prematch )
+		{
+			if ( sawFirstPrematch )
+			{
+				newRound = true;
+			}
+			else
+			{
+				sawFirstPrematch = true;
+				level.bots_team_tactic_started[ "allies" ] = gettime();
+				level.bots_team_tactic_started[ "axis" ] = gettime();
+			}
+		}
+
+		wasPrematch = prematch;
+
+		if ( newRound )
+		{
+			level.bots_team_tactic_epoch++;
+			level.bots_team_tactic_round = currentRound;
+			bot_select_round_tactics( "round_change" );
+		}
+	}
 }
 
 /*
@@ -390,6 +581,11 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 	{
 		if ( !level.teambased || !isdefined( self.team ) || !isdefined( eAttacker.team ) || self.team != eAttacker.team )
 		{
+			if ( eAttacker BotAiRateAllowed( "hit", 250 ) )
+			{
+				eAttacker BotAiWrite( "combat", "hit", sMeansOfDeath, "victim=" + self getentitynumber() + ",damage=" + iDamage + ",weapon=" + sWeapon );
+			}
+
 			eAttacker maps\mp\bots\_bot_internal::onHitTarget( self, iDamage );
 		}
 	}
@@ -400,7 +596,10 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 		self maps\mp\bots\_bot_script::onDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, timeOffset );
 	}
 	
-	self [[ level.prevcallbackplayerdamage ]]( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, timeOffset );
+	if ( isdefined( level.prevcallbackplayerdamage ) )
+	{
+		self [[ level.prevcallbackplayerdamage ]]( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, timeOffset );
+	}
 }
 
 /*
@@ -408,27 +607,90 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 */
 onPlayerKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc, timeOffset, deathAnimDuration )
 {
+	if ( isdefined( eAttacker ) && isplayer( eAttacker ) && eAttacker is_bot() )
+	{
+		eAttacker BotPersonalityRecordKill();
+		eAttacker BotAiWrite( "combat", "kill", sMeansOfDeath, "victim=" + self getentitynumber() + ",weapon=" + sWeapon + ",hitloc=" + sHitLoc );
+	}
+
 	if ( self is_bot() )
 	{
 		self maps\mp\bots\_bot_internal::onKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc, timeOffset, deathAnimDuration );
 		self maps\mp\bots\_bot_script::onKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc, timeOffset, deathAnimDuration );
 	}
 	
-	self [[ level.prevcallbackplayerkilled ]]( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc, timeOffset, deathAnimDuration );
+	if ( isdefined( level.prevcallbackplayerkilled ) )
+	{
+		self [[ level.prevcallbackplayerkilled ]]( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc, timeOffset, deathAnimDuration );
+	}
 }
 
 /*
-	Starts the callbacks.
+	Installs only the callback links that a round script replaced. Comparing the
+	current code pointer prevents our wrapper from ever saving itself as previous
+	and recursively calling itself.
+*/
+bot_install_callbacks( reason )
+{
+	damageInstalled = false;
+	killedInstalled = false;
+
+	if ( isdefined( level.callbackplayerdamage ) && level.callbackplayerdamage != ::onPlayerDamage )
+	{
+		level.prevcallbackplayerdamage = level.callbackplayerdamage;
+		level.callbackplayerdamage = ::onPlayerDamage;
+		damageInstalled = true;
+	}
+
+	if ( isdefined( level.callbackplayerkilled ) && level.callbackplayerkilled != ::onPlayerKilled )
+	{
+		level.prevcallbackplayerkilled = level.callbackplayerkilled;
+		level.callbackplayerkilled = ::onPlayerKilled;
+		killedInstalled = true;
+	}
+
+	if ( damageInstalled || killedInstalled )
+	{
+		if ( !isdefined( level.bot_callback_rehooks ) )
+		{
+			level.bot_callback_rehooks = 0;
+		}
+
+		level.bot_callback_rehooks++;
+		BotAiWriteLevel( "lifecycle", "callbacks", reason, "damage=" + damageInstalled + ",killed=" + killedInstalled + ",count=" + level.bot_callback_rehooks );
+	}
+}
+
+/*
+	Round-based gametypes may restore their own damage/death callbacks after the
+	first prematch. Reinstall one frame after every prematch event. Event-based
+	chaining also lets later third-party wrappers keep us in their own chain.
 */
 hook_callbacks()
 {
-	level waittill( "prematch_over" ); // iw4madmin waits this long for some reason...
-	wait 0.05; // so we need to be one frame after it sets up its callbacks.
-	level.prevcallbackplayerdamage = level.callbackplayerdamage;
-	level.callbackplayerdamage = ::onPlayerDamage;
-	
-	level.prevcallbackplayerkilled = level.callbackplayerkilled;
-	level.callbackplayerkilled = ::onPlayerKilled;
+	level endon( "game_ended" );
+
+	// On Alterware fast round restarts this script can initialize after the
+	// round's prematch_over notification already happened. A short bounded init
+	// window catches that case; equality checks make every retry idempotent.
+	for ( i = 0; i < 8; i++ )
+	{
+		wait 0.25;
+		bot_install_callbacks( "script_init" );
+
+		if ( isdefined( level.callbackplayerdamage ) && level.callbackplayerdamage == ::onPlayerDamage &&
+			isdefined( level.callbackplayerkilled ) && level.callbackplayerkilled == ::onPlayerKilled )
+		{
+			break;
+		}
+	}
+
+	for ( ;; )
+	{
+		level waittill( "prematch_over" ); // iw4madmin waits this long for some reason...
+		wait 0.05; // one frame after other scripts install their callbacks
+		bot_install_callbacks( "prematch" );
+	}
 }
 
 /*

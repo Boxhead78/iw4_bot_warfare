@@ -88,6 +88,721 @@ BotBuiltinFileExists( file )
 }
 
 /*
+	Structured AI telemetry for repeatable gameplay tests. IW4x prefixes all
+	file operations with scriptdata/, keeping the log inside the active mod.
+*/
+BotAiLogFile()
+{
+	return "bot_ai_test.log";
+}
+
+BotAiPrepareLogFile()
+{
+	file = BotAiLogFile();
+
+	if ( isdefined( level.bot_ai_log_prepared ) && level.bot_ai_log_prepared )
+	{
+		return file;
+	}
+
+	reset = getdvarint( "bots_test_log_reset" );
+
+	if ( reset || !BotBuiltinFileExists( file ) )
+	{
+		header = "# BOT_AI_TEST_LOG v1\n";
+		header += "# BOTAI|v|t|map|mode|id|name|team|kind|action|state|detail|pos\n";
+		BotBuiltinFileWrite( file, header, "write" );
+		setdvar( "bots_test_log_reset", false );
+	}
+
+	level.bot_ai_log_prepared = true;
+
+	return file;
+}
+
+BotAiSafeString( value )
+{
+	if ( !isdefined( value ) || !isstring( value ) )
+	{
+		return "-";
+	}
+
+	return value;
+}
+
+BotAiAppendDetail( detail, value )
+{
+	if ( !isdefined( value ) || !isstring( value ) )
+	{
+		return detail;
+	}
+
+	if ( detail == "-" )
+	{
+		return value;
+	}
+
+	return detail + "," + value;
+}
+
+BotAiWrite( kind, action, state, detail )
+{
+	if ( !getdvarint( "bots_test_mode" ) )
+	{
+		return;
+	}
+
+	kind = BotAiSafeString( kind );
+	action = BotAiSafeString( action );
+	state = BotAiSafeString( state );
+	detail = BotAiSafeString( detail );
+	team = "-";
+	name = "-";
+	botId = -1;
+	position = "-";
+
+	if ( isdefined( self ) && isplayer( self ) )
+	{
+		botId = self getentitynumber();
+		position = self.origin[ 0 ] + "," + self.origin[ 1 ] + "," + self.origin[ 2 ];
+
+		if ( isdefined( self.name ) )
+		{
+			name = self.name;
+		}
+
+		if ( isdefined( self.team ) )
+		{
+			team = self.team;
+		}
+	}
+
+	line = "BOTAI|v=1|t=" + gettime() + "|map=" + getdvar( "mapname" ) + "|mode=" + getdvar( "g_gametype" ) +
+		"|id=" + botId + "|name=" + name + "|team=" + team + "|kind=" + kind + "|action=" + action +
+		"|state=" + state + "|detail=" + detail + "|pos=" + position + "\n";
+	BotBuiltinFileWrite( BotAiPrepareLogFile(), line, "append" );
+}
+
+/*
+	Writes a level-owned state transition without pretending that it belongs to a
+	particular bot. This is used for round tactics and callback re-hook telemetry.
+*/
+BotAiWriteLevel( kind, action, state, detail )
+{
+	if ( !getdvarint( "bots_test_mode" ) )
+	{
+		return;
+	}
+
+	kind = BotAiSafeString( kind );
+	action = BotAiSafeString( action );
+	state = BotAiSafeString( state );
+	detail = BotAiSafeString( detail );
+	line = "BOTAI|v=1|t=" + gettime() + "|map=" + getdvar( "mapname" ) + "|mode=" + getdvar( "g_gametype" ) +
+		"|id=-1|name=level|team=-|kind=" + kind + "|action=" + action + "|state=" + state + "|detail=" + detail + "|pos=-\n";
+	BotBuiltinFileWrite( BotAiPrepareLogFile(), line, "append" );
+}
+
+BotAiStartMapLog()
+{
+	if ( !getdvarint( "bots_test_mode" ) )
+	{
+		return;
+	}
+
+	file = BotAiPrepareLogFile();
+
+	detail = "tryhard_allies=" + level.bots_team_tryhard[ "allies" ] + ",tryhard_axis=" + level.bots_team_tryhard[ "axis" ] +
+		",tactic_allies=" + level.bots_team_tactic[ "allies" ] + ",tactic_axis=" + level.bots_team_tactic[ "axis" ] +
+		",tactic_epoch=" + level.bots_team_tactic_epoch;
+	line = "BOTAI|v=1|t=" + gettime() + "|map=" + getdvar( "mapname" ) + "|mode=" + getdvar( "g_gametype" ) +
+		"|id=-1|name=level|team=-|kind=map|action=start|state=active|detail=" + detail + "|pos=-\n";
+	BotBuiltinFileWrite( file, line, "append" );
+}
+
+BotAiLogEvent( msg, a, b, c, d, e, f, g )
+{
+	if ( !getdvarint( "bots_test_mode" ) )
+	{
+		return;
+	}
+
+	// UAV tracking is a state, not a polling sample. Suppress duplicate starts and
+	// orphan stops while keeping the actual bot_event notification untouched.
+	if ( msg == "uav_target" )
+	{
+		if ( a == "start" )
+		{
+			if ( isdefined( self.bot.ai_uav_log_target ) && self.bot.ai_uav_log_target == b )
+			{
+				return;
+			}
+
+			self.bot.ai_uav_log_target = b;
+		}
+		else if ( a == "stop" )
+		{
+			if ( !isdefined( self.bot.ai_uav_log_target ) )
+			{
+				return;
+			}
+
+			self.bot.ai_uav_log_target = undefined;
+		}
+	}
+
+	state = BotAiSafeString( a );
+	detail = BotAiSafeString( b );
+	detail = BotAiAppendDetail( detail, c );
+	detail = BotAiAppendDetail( detail, d );
+	detail = BotAiAppendDetail( detail, e );
+	detail = BotAiAppendDetail( detail, f );
+	detail = BotAiAppendDetail( detail, g );
+
+	self BotAiWrite( "event", BotAiSafeString( msg ), state, detail );
+}
+
+BotAiRateAllowed( key, interval )
+{
+	if ( !getdvarint( "bots_test_mode" ) )
+	{
+		return false;
+	}
+
+	if ( !isdefined( self.bot.ai_log_times ) )
+	{
+		self.bot.ai_log_times = [];
+	}
+
+	now = gettime();
+
+	if ( isdefined( self.bot.ai_log_times[ key ] ) && self.bot.ai_log_times[ key ] > now )
+	{
+		return false;
+	}
+
+	self.bot.ai_log_times[ key ] = now + interval;
+	return true;
+}
+
+BotGetTeamTactic()
+{
+	if ( !level.teambased || !isdefined( self.team ) || !isdefined( level.bots_team_tactic ) || !isdefined( level.bots_team_tactic[ self.team ] ) )
+	{
+		return "solo";
+	}
+
+	return level.bots_team_tactic[ self.team ];
+}
+
+BotGetTeamTacticSeed()
+{
+	if ( !level.teambased || !isdefined( self.team ) || !isdefined( level.bots_team_tactic_seed ) || !isdefined( level.bots_team_tactic_seed[ self.team ] ) )
+	{
+		return self getentitynumber() * 97;
+	}
+
+	return level.bots_team_tactic_seed[ self.team ];
+}
+
+BotGetTeamTacticPhase()
+{
+	tactic = self BotGetTeamTactic();
+
+	if ( tactic != "slow_execute" )
+	{
+		return "active";
+	}
+
+	started = gettime();
+
+	if ( isdefined( self.team ) && isdefined( level.bots_team_tactic_started ) && isdefined( level.bots_team_tactic_started[ self.team ] ) )
+	{
+		started = level.bots_team_tactic_started[ self.team ];
+	}
+
+	if ( gettime() - started < 12000 )
+	{
+		return "setup";
+	}
+
+	return "execute";
+}
+
+/*
+	Converts a shared tactic into bounded personality pressure. Individual classes,
+	archetypes and skill remain intact, but the whole team now recognizes the same
+	round as a rush, split, flank, execute or trap.
+*/
+BotGetTeamTacticModifier( key )
+{
+	tactic = self BotGetTeamTactic();
+	phase = self BotGetTeamTacticPhase();
+	modifier = 0;
+
+	if ( tactic == "coordinated_rush" )
+	{
+		if ( key == "aggression" )
+		{
+			modifier = 28;
+		}
+		else if ( key == "risk" )
+		{
+			modifier = 22;
+		}
+		else if ( key == "mobility" )
+		{
+			modifier = 18;
+		}
+		else if ( key == "teamwork" )
+		{
+			modifier = 12;
+		}
+		else if ( key == "objective" )
+		{
+			modifier = 10;
+		}
+		else if ( key == "patience" )
+		{
+			modifier = -18;
+		}
+		else if ( key == "camp" )
+		{
+			modifier = -35;
+		}
+		else if ( key == "survival" )
+		{
+			modifier = -8;
+		}
+	}
+	else if ( tactic == "split_push" )
+	{
+		if ( key == "flank" )
+		{
+			modifier = 25;
+		}
+		else if ( key == "teamwork" )
+		{
+			modifier = 18;
+		}
+		else if ( key == "mobility" )
+		{
+			modifier = 12;
+		}
+		else if ( key == "aggression" )
+		{
+			modifier = 10;
+		}
+		else if ( key == "risk" )
+		{
+			modifier = 8;
+		}
+		else if ( key == "camp" )
+		{
+			modifier = -10;
+		}
+	}
+	else if ( tactic == "deep_flank" )
+	{
+		if ( key == "flank" )
+		{
+			modifier = 32;
+		}
+		else if ( key == "mobility" )
+		{
+			modifier = 18;
+		}
+		else if ( key == "risk" )
+		{
+			modifier = 12;
+		}
+		else if ( key == "aggression" || key == "teamwork" )
+		{
+			modifier = 10;
+		}
+		else if ( key == "patience" )
+		{
+			modifier = 6;
+		}
+		else if ( key == "camp" )
+		{
+			modifier = -10;
+		}
+	}
+	else if ( tactic == "slow_execute" )
+	{
+		if ( phase == "setup" )
+		{
+			if ( key == "patience" )
+			{
+				modifier = 28;
+			}
+			else if ( key == "teamwork" )
+			{
+				modifier = 22;
+			}
+			else if ( key == "utility" )
+			{
+				modifier = 15;
+			}
+			else if ( key == "information" )
+			{
+				modifier = 20;
+			}
+			else if ( key == "aggression" || key == "risk" )
+			{
+				modifier = -12;
+			}
+			else if ( key == "mobility" )
+			{
+				modifier = -5;
+			}
+		}
+		else
+		{
+			if ( key == "aggression" )
+			{
+				modifier = 20;
+			}
+			else if ( key == "teamwork" )
+			{
+				modifier = 18;
+			}
+			else if ( key == "risk" )
+			{
+				modifier = 15;
+			}
+			else if ( key == "objective" || key == "mobility" )
+			{
+				modifier = 12;
+			}
+			else if ( key == "camp" )
+			{
+				modifier = -25;
+			}
+		}
+	}
+	else if ( tactic == "defensive_trap" )
+	{
+		if ( key == "patience" || key == "camp" )
+		{
+			modifier = 25;
+		}
+		else if ( key == "survival" || key == "information" )
+		{
+			modifier = 20;
+		}
+		else if ( key == "teamwork" )
+		{
+			modifier = 12;
+		}
+		else if ( key == "aggression" )
+		{
+			modifier = -15;
+		}
+		else if ( key == "risk" )
+		{
+			modifier = -18;
+		}
+		else if ( key == "mobility" )
+		{
+			modifier = -12;
+		}
+	}
+
+	return modifier;
+}
+
+/*
+	Returns a stable per-life route job. Split teams share one of two corridor
+	seeds, while deep-flank rounds deliberately send most (not all) bots long.
+*/
+BotGetRouteStyle()
+{
+	tactic = self BotGetTeamTactic();
+	seed = self BotGetTeamTacticSeed();
+	routeSeed = self getentitynumber() * 31;
+
+	if ( isdefined( self.bot ) && isdefined( self.bot.route_seed ) )
+	{
+		routeSeed = self.bot.route_seed;
+	}
+
+	roll = int( abs( routeSeed * 19 + self getentitynumber() * 31 + seed ) ) % 100;
+
+	if ( tactic == "coordinated_rush" )
+	{
+		if ( roll < 72 )
+		{
+			return "direct";
+		}
+
+		return "lane_left";
+	}
+
+	if ( tactic == "split_push" )
+	{
+		if ( ( self getentitynumber() + seed ) % 2 )
+		{
+			return "lane_left";
+		}
+
+		return "lane_right";
+	}
+
+	if ( tactic == "deep_flank" )
+	{
+		if ( roll < 72 )
+		{
+			return "deep";
+		}
+
+		return "direct";
+	}
+
+	if ( tactic == "slow_execute" )
+	{
+		if ( self BotGetTeamTacticPhase() == "setup" )
+		{
+			return "hold";
+		}
+
+		if ( roll < 50 )
+		{
+			return "lane_left";
+		}
+
+		return "lane_right";
+	}
+
+	if ( tactic == "defensive_trap" )
+	{
+		return "hold";
+	}
+
+	// Even balanced rounds occasionally contain a genuine long-route player.
+	if ( roll < 18 )
+	{
+		return "deep";
+	}
+
+	if ( roll < 32 )
+	{
+		return "lane_left";
+	}
+
+	if ( roll < 46 )
+	{
+		return "lane_right";
+	}
+
+	return "varied";
+}
+
+/*
+	Chooses a shared roaming destination only while normal navigation has no combat
+	or objective goal. Rush teams cross the map together, split teams use two target
+	groups, and trap/setup teams occupy a medium ring instead of idling in spawn.
+*/
+BotGetTacticalRoamGoal()
+{
+	if ( !isdefined( level.waypoints ) || !level.waypoints.size )
+	{
+		return undefined;
+	}
+
+	tactic = self BotGetTeamTactic();
+	phase = self BotGetTeamTacticPhase();
+
+	if ( tactic == "solo" || tactic == "balanced" )
+	{
+		return undefined;
+	}
+
+	seed = self BotGetTeamTacticSeed();
+	group = 0;
+
+	if ( tactic == "split_push" )
+	{
+		group = ( self getentitynumber() + seed ) % 2;
+	}
+	else if ( tactic == "defensive_trap" )
+	{
+		group = ( self getentitynumber() + seed ) % 3;
+	}
+
+	seed += group * 809;
+	samples = 18;
+
+	if ( level.waypoints.size < samples )
+	{
+		samples = level.waypoints.size;
+	}
+
+	bestGoal = undefined;
+	bestScore = 2147483647;
+
+	for ( i = 0; i < samples; i++ )
+	{
+		index = int( abs( seed + i * 73 ) ) % level.waypoints.size;
+		wp = level.waypoints[ index ];
+
+		if ( !isdefined( wp.children ) || !wp.children.size || wp.type == "climb" || wp.type == "prone" )
+		{
+			continue;
+		}
+
+		dist = distance( self.origin, wp.origin );
+
+		if ( tactic == "coordinated_rush" || tactic == "deep_flank" || ( tactic == "slow_execute" && phase == "execute" ) )
+		{
+			score = 0 - dist;
+		}
+		else if ( tactic == "split_push" )
+		{
+			score = 0 - dist * 0.85;
+		}
+		else if ( tactic == "slow_execute" )
+		{
+			score = abs( dist - 640 );
+		}
+		else
+		{
+			score = abs( dist - 768 );
+		}
+
+		cellX = int( wp.origin[ 0 ] / 256 );
+		cellY = int( wp.origin[ 1 ] / 256 );
+		cellZ = int( wp.origin[ 2 ] / 192 );
+		score += int( abs( cellX * 17 + cellY * 31 + cellZ * 43 + seed ) ) % 37;
+
+		if ( score < bestScore )
+		{
+			bestScore = score;
+			bestGoal = wp.origin;
+		}
+	}
+
+	return bestGoal;
+}
+
+BotAiSnapshotLoop()
+{
+	self endon( "disconnect" );
+
+	for ( ;; )
+	{
+		interval = getdvarfloat( "bots_test_log_interval" );
+
+		if ( interval < 0.5 )
+		{
+			interval = 0.5;
+		}
+		else if ( interval > 10 )
+		{
+			interval = 10;
+		}
+
+		wait interval;
+
+		if ( !getdvarint( "bots_test_mode" ) || !isdefined( self.bot ) )
+		{
+			continue;
+		}
+
+		alive = isalive( self );
+		weapon = "-";
+		stance = "-";
+		ads = 0;
+		clip = -1;
+		stock = -1;
+
+		if ( alive )
+		{
+			weapon = self getcurrentweapon();
+			stance = self getstance();
+			ads = self playerads();
+
+			if ( weapon != "" && weapon != "none" )
+			{
+				clip = self getweaponammoclip( weapon );
+				stock = self getweaponammostock( weapon );
+			}
+		}
+
+		intent = "none";
+		role = "none";
+		targetId = -1;
+		traceTime = 0;
+		noTraceTime = 0;
+		visibleBone = "-";
+		targetBone = "-";
+		actualAimBone = "-";
+		acquisitionLeft = 0;
+		goal = "-";
+
+		if ( isdefined( self.bot.intent_name ) )
+		{
+			intent = self.bot.intent_name;
+		}
+
+		if ( isdefined( self.bot.mode_role_name ) )
+		{
+			role = self.bot.mode_role_name;
+		}
+
+		if ( isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) )
+		{
+			targetId = self.bot.target.entity getentitynumber();
+			traceTime = self.bot.target.trace_time;
+			noTraceTime = self.bot.target.no_trace_time;
+
+			if ( isdefined( self.bot.target.visible_bone ) )
+			{
+				visibleBone = self.bot.target.visible_bone;
+			}
+
+			if ( isdefined( self.bot.target.bone ) )
+			{
+				targetBone = self.bot.target.bone;
+			}
+
+			if ( isdefined( self.bot.target.actual_aim_bone ) )
+			{
+				actualAimBone = self.bot.target.actual_aim_bone;
+			}
+
+			if ( isdefined( self.bot.target.acquisition_error_until ) && self.bot.target.acquisition_error_until > traceTime )
+			{
+				acquisitionLeft = self.bot.target.acquisition_error_until - traceTime;
+			}
+		}
+
+		if ( isdefined( self.bot.script_goal ) )
+		{
+			goal = self.bot.script_goal[ 0 ] + "," + self.bot.script_goal[ 1 ] + "," + self.bot.script_goal[ 2 ];
+		}
+
+		tactic = self BotGetTeamTactic();
+		tacticPhase = self BotGetTeamTacticPhase();
+		detail = "alive=" + alive + ",weapon=" + weapon + ",clip=" + clip + ",stock=" + stock + ",stance=" + stance +
+			",ads=" + ads + ",target=" + targetId + ",trace=" + traceTime + ",lost=" + noTraceTime + ",goal=" + goal +
+			",next_wp=" + self.bot.next_wp + ",second_wp=" + self.bot.second_next_wp + ",route_seed=" + self.bot.route_seed +
+			",route_style=" + self.bot.route_style + ",team_tactic=" + tactic + ",tactic_phase=" + tacticPhase +
+			",reload=" + self.bot.isreloading + ",sprint=" + self.bot.issprinting + ",priority_obj=" + self.bot.prio_objective +
+			",fire_profile=" + self.pers[ "bots" ][ "behavior" ][ "fire_profile" ] + ",fire_mode=" + self.bot.fire_mode_active +
+			",fire_down=" + self.bot.fire_input_down + ",weapon_personality=" + self.bot.weapon_personality +
+			",archetype=" + self BotGetArchetype() + ",combat_class=" + self BotGetCombatClass() + ",situation=" + self.bot.personality_state +
+			",skill=" + self.pers[ "bots" ][ "skill" ][ "base" ] + ",skill9_roll=" + self BotGetSkill9Roll() +
+			",skill9_profile=" + self BotGetSkill9Profile() + ",aim_time=" + self.pers[ "bots" ][ "skill" ][ "aim_time" ] +
+			",reaction_time=" + self.pers[ "bots" ][ "skill" ][ "reaction_time" ] + ",aim_profile=" + self.pers[ "bots" ][ "human_aim" ].name +
+			",visible_bone=" + visibleBone + ",target_bone=" + targetBone + ",actual_aim_bone=" + actualAimBone + ",acquisition_left=" + acquisitionLeft +
+			",mantle_active=" + ( self.bot.mantle_active_until > gettime() ) + ",mantle_move=" + self.bot.mantle_move_scale;
+		self BotAiWrite( "snapshot", intent, role, detail );
+	}
+}
+
+/*
 	Bot action, does a bot action
 	<client> botaction(<action string (+ or - then action like frag or smoke)>)
 */
@@ -398,6 +1113,7 @@ BotNotifyBotEvent_( msg, a, b, c, d, e, f, g )
 */
 BotNotifyBotEvent( msg, a, b, c, d, e, f, g )
 {
+	self BotAiLogEvent( msg, a, b, c, d, e, f, g );
 	self thread BotNotifyBotEvent_( msg, a, b, c, d, e, f, g );
 }
 
@@ -420,8 +1136,27 @@ SetScriptGoal( goal, dist )
 		dist = 16;
 	}
 	
+	oldGoal = self.bot.script_goal;
+	oldDist = self.bot.script_goal_dist;
+	goalChanged = isdefined( goal ) != isdefined( oldGoal );
+
+	if ( isdefined( goal ) && isdefined( oldGoal ) && ( distancesquared( goal, oldGoal ) > 16 * 16 || abs( dist - oldDist ) > 1 ) )
+	{
+		goalChanged = true;
+	}
+
 	self.bot.script_goal = goal;
 	self.bot.script_goal_dist = dist;
+
+	if ( goalChanged && isdefined( goal ) )
+	{
+		detail = "goal=" + goal[ 0 ] + "," + goal[ 1 ] + "," + goal[ 2 ] + ",radius=" + dist;
+		self BotAiWrite( "goal", "set", "active", detail );
+	}
+	else if ( goalChanged )
+	{
+		self BotAiWrite( "goal", "clear", "inactive", "-" );
+	}
 
 	if ( isdefined( goal ) && isdefined( self.bot_lock_goal ) && self.bot_lock_goal )
 	{
@@ -486,6 +1221,1018 @@ BotGetDecisionFactor()
 	return skill / 7.0;
 }
 
+BotGetSkill9Roll()
+{
+	if ( isdefined( self.pers[ "bots" ][ "skill" ][ "skill9_roll" ] ) )
+	{
+		return self.pers[ "bots" ][ "skill" ][ "skill9_roll" ];
+	}
+
+	return -1;
+}
+
+BotGetSkill9Profile()
+{
+	if ( isdefined( self.pers[ "bots" ][ "skill" ][ "skill9_profile" ] ) )
+	{
+		return self.pers[ "bots" ][ "skill" ][ "skill9_profile" ];
+	}
+
+	return -1;
+}
+
+/*
+	Persistent match personality. The archetype never changes during a match; a
+	small secondary trait adds variation without turning decisions into noise.
+*/
+BotSetPersonalityAxes( aggression, patience, objective, teamwork, flank, utility, survival, mobility )
+{
+	p = self.pers[ "bots" ][ "personality" ];
+	p.aggression = aggression;
+	p.patience = patience;
+	p.objective = objective;
+	p.teamwork = teamwork;
+	p.flank = flank;
+	p.utility = utility;
+	p.survival = survival;
+	p.mobility = mobility;
+}
+
+/*
+	Combat classes are a stable layer between strategic archetypes and weapon
+	personalities. The ranges below are the documented 100 percent distribution.
+*/
+BotSelectCombatClass( roll )
+{
+	if ( roll < 8 )
+	{
+		return "flex_player";
+	}
+	else if ( roll < 13 )
+	{
+		return "shotgun_breacher";
+	}
+	else if ( roll < 17 )
+	{
+		return "quickscoper";
+	}
+	else if ( roll < 22 )
+	{
+		return "overwatch_sniper";
+	}
+	else if ( roll < 25 )
+	{
+		return "counter_sniper";
+	}
+	else if ( roll < 29 )
+	{
+		return "akimbo_rusher";
+	}
+	else if ( roll < 34 )
+	{
+		return "lmg_suppressor";
+	}
+	else if ( roll < 39 )
+	{
+		return "combat_engineer";
+	}
+	else if ( roll < 44 )
+	{
+		return "tactical_grenadier";
+	}
+	else if ( roll < 49 )
+	{
+		return "bomb_technician";
+	}
+	else if ( roll < 54 )
+	{
+		return "objective_bodyguard";
+	}
+	else if ( roll < 59 )
+	{
+		return "retake_specialist";
+	}
+	else if ( roll < 64 )
+	{
+		return "spawn_controller";
+	}
+	else if ( roll < 69 )
+	{
+		return "anti_camper_breacher";
+	}
+	else if ( roll < 74 )
+	{
+		return "stealth_infiltrator";
+	}
+	else if ( roll < 79 )
+	{
+		return "scavenger_gunner";
+	}
+	else if ( roll < 83 )
+	{
+		return "launcher_engineer";
+	}
+	else if ( roll < 87 )
+	{
+		return "bait_and_trade";
+	}
+	else if ( roll < 91 )
+	{
+		return "shield_breacher";
+	}
+	else if ( roll < 94 )
+	{
+		return "knife_runner";
+	}
+	else if ( roll < 97 )
+	{
+		return "noobtuber";
+	}
+
+	return "one_man_army_explosives";
+}
+
+BotCombatClassAllowedForMode( combatClass )
+{
+	if ( ( combatClass == "objective_bodyguard" || combatClass == "bait_and_trade" ) && !level.teambased )
+	{
+		return false;
+	}
+
+	if ( combatClass == "bomb_technician" )
+	{
+		return level.gametype == "sd" || level.gametype == "sab" || level.gametype == "dem";
+	}
+
+	if ( combatClass == "retake_specialist" )
+	{
+		return level.gametype == "dom" || level.gametype == "koth" || level.gametype == "hq" || level.gametype == "gtnw" ||
+			level.gametype == "sab" || level.gametype == "dem" || level.gametype == "ctf" || level.gametype == "oneflag";
+	}
+
+	return true;
+}
+
+BotCombatClassModeFallback( combatClass )
+{
+	if ( combatClass == "bomb_technician" )
+	{
+		return "tactical_grenadier";
+	}
+
+	if ( combatClass == "objective_bodyguard" )
+	{
+		return "flex_player";
+	}
+
+	if ( combatClass == "bait_and_trade" )
+	{
+		return "anti_camper_breacher";
+	}
+
+	return "flex_player";
+}
+
+BotCombatClassFallback()
+{
+	p = self.pers[ "bots" ][ "personality" ];
+	roll = p.class_fallback_roll % 5;
+
+	if ( roll == 0 )
+	{
+		return "flex_player";
+	}
+	else if ( roll == 1 )
+	{
+		return "tactical_grenadier";
+	}
+	else if ( roll == 2 )
+	{
+		return "anti_camper_breacher";
+	}
+	else if ( roll == 3 )
+	{
+		return "scavenger_gunner";
+	}
+
+	if ( self BotCombatClassAllowedForMode( "retake_specialist" ) )
+	{
+		return "retake_specialist";
+	}
+
+	return "flex_player";
+}
+
+BotCombatClassInGroup( combatClass, group )
+{
+	if ( group == "sniper" )
+	{
+		return combatClass == "quickscoper" || combatClass == "overwatch_sniper" || combatClass == "counter_sniper";
+	}
+
+	if ( group == "defensive" )
+	{
+		return combatClass == "overwatch_sniper" || combatClass == "lmg_suppressor" || combatClass == "spawn_controller";
+	}
+
+	return false;
+}
+
+BotCombatClassCount( combatClass, group, globalCount )
+{
+	count = 0;
+
+	for ( i = 0; i < level.players.size; i++ )
+	{
+		player = level.players[ i ];
+
+		if ( !isdefined( player ) || player == self || !player is_bot() || !isdefined( player.pers[ "bots" ] ) ||
+			!isdefined( player.pers[ "bots" ][ "personality" ] ) || !player.pers[ "bots" ][ "personality" ].class_finalized )
+		{
+			continue;
+		}
+
+		if ( !globalCount && level.teambased && ( !isdefined( player.team ) || player.team != self.team ) )
+		{
+			continue;
+		}
+
+		otherClass = player.pers[ "bots" ][ "personality" ].combat_class;
+
+		if ( group != "" )
+		{
+			if ( BotCombatClassInGroup( otherClass, group ) )
+			{
+				count++;
+			}
+		}
+		else if ( otherClass == combatClass )
+		{
+			count++;
+		}
+	}
+
+	return count;
+}
+
+BotCombatClassLimitExceeded( combatClass )
+{
+	teamLimit = 1;
+
+	if ( !level.teambased )
+	{
+		teamLimit = 2;
+	}
+
+	if ( combatClass == "one_man_army_explosives" )
+	{
+		return self BotCombatClassCount( combatClass, "", true ) >= 1;
+	}
+
+	if ( combatClass == "knife_runner" || combatClass == "shield_breacher" || combatClass == "noobtuber" || combatClass == "launcher_engineer" )
+	{
+		return self BotCombatClassCount( combatClass, "", false ) >= teamLimit;
+	}
+
+	if ( BotCombatClassInGroup( combatClass, "sniper" ) && self BotCombatClassCount( "", "sniper", false ) >= teamLimit + 1 )
+	{
+		return true;
+	}
+
+	if ( BotCombatClassInGroup( combatClass, "defensive" ) && self BotCombatClassCount( "", "defensive", false ) >= teamLimit + 1 )
+	{
+		return true;
+	}
+
+	return false;
+}
+
+BotFinalizeCombatClass()
+{
+	p = self.pers[ "bots" ][ "personality" ];
+
+	if ( p.class_finalized || !isdefined( self.team ) )
+	{
+		return false;
+	}
+
+	original = p.combat_class;
+	tryhard = false;
+
+	if ( level.teambased && isdefined( level.bots_team_tryhard ) && isdefined( level.bots_team_tryhard[ self.team ] ) )
+	{
+		tryhard = level.bots_team_tryhard[ self.team ];
+	}
+
+	if ( tryhard && p.combat_class == "one_man_army_explosives" )
+	{
+		p.combat_class = self BotCombatClassFallback();
+	}
+	else if ( tryhard && ( p.combat_class == "knife_runner" || p.combat_class == "noobtuber" ) && ( p.class_roll + p.class_fallback_roll ) % 3 == 0 )
+	{
+		p.combat_class = self BotCombatClassFallback();
+	}
+
+	if ( self BotCombatClassLimitExceeded( p.combat_class ) )
+	{
+		p.combat_class = self BotCombatClassFallback();
+	}
+
+	p.class_finalized = true;
+	p.class_team = self.team;
+	self BotAiWrite( "personality", "combat_class", "finalized", "type=" + p.combat_class + ",original=" + original + ",roll=" + p.class_roll + ",tryhard=" + tryhard );
+	return original != p.combat_class;
+}
+
+BotGetCombatClass()
+{
+	self BotInitPersonality();
+	return self.pers[ "bots" ][ "personality" ].combat_class;
+}
+
+BotCombatClassIs( combatClass )
+{
+	return self BotGetCombatClass() == combatClass;
+}
+
+BotCombatClassModifier( key )
+{
+	combatClass = self.pers[ "bots" ][ "personality" ].combat_class;
+	value = 0;
+
+	switch ( combatClass )
+	{
+		case "knife_runner":
+			if ( key == "aggression" || key == "mobility" )
+			{
+				value += 22;
+			}
+
+			if ( key == "flank" )
+			{
+				value += 15;
+			}
+
+			if ( key == "camp" )
+			{
+				value -= 40;
+			}
+
+			break;
+
+		case "noobtuber":
+		case "one_man_army_explosives":
+			if ( key == "utility" )
+			{
+				value += 28;
+			}
+
+			if ( key == "camp" )
+			{
+				value += 8;
+			}
+
+			break;
+
+		case "shield_breacher":
+			if ( key == "objective" || key == "teamwork" || key == "survival" )
+			{
+				value += 18;
+			}
+
+			if ( key == "mobility" )
+			{
+				value -= 8;
+			}
+
+			break;
+
+		case "shotgun_breacher":
+		case "akimbo_rusher":
+			if ( key == "aggression" || key == "mobility" )
+			{
+				value += 14;
+			}
+
+			if ( key == "camp" )
+			{
+				value -= 18;
+			}
+
+			break;
+
+		case "quickscoper":
+			if ( key == "aggression" || key == "mobility" )
+			{
+				value += 12;
+			}
+
+			if ( key == "camp" )
+			{
+				value -= 15;
+			}
+
+			break;
+
+		case "overwatch_sniper":
+		case "spawn_controller":
+			if ( key == "patience" || key == "camp" )
+			{
+				value += 20;
+			}
+
+			if ( key == "mobility" )
+			{
+				value -= 12;
+			}
+
+			break;
+
+		case "counter_sniper":
+			if ( key == "information" || key == "patience" )
+			{
+				value += 18;
+			}
+
+			break;
+
+		case "lmg_suppressor":
+			if ( key == "teamwork" || key == "camp" )
+			{
+				value += 15;
+			}
+
+			if ( key == "mobility" )
+			{
+				value -= 10;
+			}
+
+			break;
+
+		case "combat_engineer":
+			if ( key == "utility" || key == "information" )
+			{
+				value += 22;
+			}
+
+			break;
+
+		case "tactical_grenadier":
+			if ( key == "utility" )
+			{
+				value += 25;
+			}
+
+			break;
+
+		case "bomb_technician":
+			if ( key == "objective" )
+			{
+				value += 25;
+			}
+
+			if ( key == "utility" || key == "patience" )
+			{
+				value += 12;
+			}
+
+			break;
+
+		case "objective_bodyguard":
+		case "bait_and_trade":
+			if ( key == "teamwork" )
+			{
+				value += 28;
+			}
+
+			if ( key == "objective" )
+			{
+				value += 10;
+			}
+
+			break;
+
+		case "retake_specialist":
+			if ( key == "objective" )
+			{
+				value += 23;
+			}
+
+			if ( key == "mobility" )
+			{
+				value += 12;
+			}
+
+			break;
+
+		case "anti_camper_breacher":
+			if ( key == "utility" || key == "information" )
+			{
+				value += 20;
+			}
+
+			if ( key == "aggression" )
+			{
+				value += 10;
+			}
+
+			break;
+
+		case "stealth_infiltrator":
+			if ( key == "flank" || key == "patience" )
+			{
+				value += 20;
+			}
+
+			if ( key == "survival" )
+			{
+				value += 10;
+			}
+
+			break;
+
+		case "scavenger_gunner":
+			if ( key == "aggression" || key == "survival" )
+			{
+				value += 10;
+			}
+
+			break;
+
+		case "launcher_engineer":
+			if ( key == "anti_air" || key == "utility" || key == "teamwork" )
+			{
+				value += 28;
+			}
+
+			break;
+
+		case "flex_player":
+			if ( key == "objective" || key == "teamwork" || key == "utility" )
+			{
+				value += 5;
+			}
+
+			break;
+	}
+
+	return value;
+}
+
+BotInitPersonality()
+{
+	if ( isdefined( self.pers[ "bots" ][ "personality" ] ) )
+	{
+		return;
+	}
+
+	p = spawnstruct();
+	self.pers[ "bots" ][ "personality" ] = p;
+	p.roll = randomint( 100 );
+	p.weapon_roll = randomint( 100 );
+	p.trait_roll = randomint( 100 );
+	p.class_roll = randomint( 100 );
+	p.class_fallback_roll = randomint( 100 );
+	p.class_loadout_roll = randomint( 100 );
+	p.archetype = "balanced";
+	p.trait = "none";
+	p.combat_class = "flex_player";
+	p.class_finalized = false;
+	p.class_team = "none";
+	self BotSetPersonalityAxes( 50, 50, 50, 50, 50, 50, 50, 50 );
+
+	if ( getdvarint( "bots_play_combat_classes" ) )
+	{
+		p.combat_class = self BotSelectCombatClass( p.class_roll );
+
+		if ( !self BotCombatClassAllowedForMode( p.combat_class ) )
+		{
+			p.combat_class = self BotCombatClassModeFallback( p.combat_class );
+		}
+	}
+
+	if ( getdvarint( "bots_play_personalities" ) )
+	{
+		roll = p.roll;
+
+		if ( roll < 8 )
+		{
+			p.archetype = "entry_frg";
+			self BotSetPersonalityAxes( 90, 20, 55, 55, 35, 35, 25, 90 );
+		}
+		else if ( roll < 14 )
+		{
+			p.archetype = "trader";
+			self BotSetPersonalityAxes( 75, 45, 55, 95, 30, 45, 50, 75 );
+		}
+		else if ( roll < 22 )
+		{
+			p.archetype = "objective_rusher";
+			self BotSetPersonalityAxes( 80, 30, 100, 65, 35, 60, 30, 85 );
+		}
+		else if ( roll < 29 )
+		{
+			p.archetype = "objective_anchor";
+			self BotSetPersonalityAxes( 50, 90, 100, 75, 20, 70, 85, 30 );
+		}
+		else if ( roll < 36 )
+		{
+			p.archetype = "flanker";
+			self BotSetPersonalityAxes( 75, 55, 50, 35, 100, 50, 50, 85 );
+		}
+		else if ( roll < 41 )
+		{
+			p.archetype = "lurker";
+			self BotSetPersonalityAxes( 55, 95, 45, 20, 95, 45, 80, 40 );
+		}
+		else if ( roll < 47 )
+		{
+			p.archetype = "rotator";
+			self BotSetPersonalityAxes( 60, 65, 95, 80, 65, 55, 65, 85 );
+		}
+		else if ( roll < 53 )
+		{
+			p.archetype = "hunter";
+			self BotSetPersonalityAxes( 90, 35, 35, 35, 65, 35, 30, 90 );
+		}
+		else if ( roll < 58 )
+		{
+			p.archetype = "anti_camper";
+			self BotSetPersonalityAxes( 85, 45, 50, 55, 75, 95, 45, 80 );
+		}
+		else if ( roll < 63 )
+		{
+			p.archetype = "camper";
+			self BotSetPersonalityAxes( 40, 100, 35, 30, 10, 60, 95, 15 );
+		}
+		else if ( roll < 69 )
+		{
+			p.archetype = "mobile_defender";
+			self BotSetPersonalityAxes( 60, 80, 95, 75, 45, 65, 75, 70 );
+		}
+		else if ( roll < 75 )
+		{
+			p.archetype = "supporter";
+			self BotSetPersonalityAxes( 45, 75, 70, 100, 30, 100, 70, 50 );
+		}
+		else if ( roll < 80 )
+		{
+			p.archetype = "grenadier";
+			self BotSetPersonalityAxes( 65, 55, 60, 60, 45, 100, 45, 60 );
+		}
+		else if ( roll < 85 )
+		{
+			p.archetype = "stealth";
+			self BotSetPersonalityAxes( 60, 85, 55, 40, 95, 60, 80, 65 );
+		}
+		else if ( roll < 89 )
+		{
+			p.archetype = "anti_air";
+			self BotSetPersonalityAxes( 45, 70, 65, 90, 25, 70, 75, 50 );
+		}
+		else if ( roll < 93 )
+		{
+			p.archetype = "opportunist";
+			self BotSetPersonalityAxes( 60, 60, 75, 45, 60, 60, 65, 70 );
+		}
+		else if ( roll < 96 )
+		{
+			p.archetype = "survivor";
+			self BotSetPersonalityAxes( 45, 85, 50, 55, 45, 50, 100, 50 );
+		}
+		else if ( roll < 97 )
+		{
+			p.archetype = "avenger";
+			self BotSetPersonalityAxes( 90, 35, 35, 35, 65, 45, 30, 85 );
+		}
+		else if ( roll < 99 )
+		{
+			p.archetype = "clutch_player";
+			self BotSetPersonalityAxes( 65, 95, 90, 65, 55, 70, 100, 55 );
+		}
+		else
+		{
+			p.archetype = "chaos";
+			self BotSetPersonalityAxes( 90, 20, 50, 25, 70, 85, 20, 100 );
+		}
+
+		traitRoll = p.trait_roll;
+
+		if ( traitRoll < 14 )
+		{
+			p.trait = "aggressive";
+		}
+		else if ( traitRoll < 28 )
+		{
+			p.trait = "patient";
+		}
+		else if ( traitRoll < 42 )
+		{
+			p.trait = "team_player";
+		}
+		else if ( traitRoll < 56 )
+		{
+			p.trait = "risk_taker";
+		}
+		else if ( traitRoll < 70 )
+		{
+			p.trait = "utility_user";
+		}
+		else if ( traitRoll < 84 )
+		{
+			p.trait = "mobile";
+		}
+		else if ( traitRoll < 94 )
+		{
+			p.trait = "objective_minded";
+		}
+		else
+		{
+			p.trait = "survivalist";
+		}
+	}
+
+	p.panic_secondary = p.weapon_roll < 24 || p.archetype == "entry_frg" || p.archetype == "survivor" || p.archetype == "chaos";
+	self BotAiWrite( "personality", "archetype", "selected", "type=" + p.archetype + ",trait=" + p.trait + ",roll=" + p.roll +
+		",combat_class=" + p.combat_class + ",class_roll=" + p.class_roll );
+}
+
+BotGetArchetype()
+{
+	self BotInitPersonality();
+	return self.pers[ "bots" ][ "personality" ].archetype;
+}
+
+BotGetPersonalityValue( key )
+{
+	self BotInitPersonality();
+	p = self.pers[ "bots" ][ "personality" ];
+
+	switch ( key )
+	{
+		case "aggression":
+			value = p.aggression;
+			break;
+
+		case "patience":
+			value = p.patience;
+			break;
+
+		case "objective":
+			value = p.objective;
+			break;
+
+		case "teamwork":
+			value = p.teamwork;
+			break;
+
+		case "flank":
+			value = p.flank;
+			break;
+
+		case "utility":
+			value = p.utility;
+			break;
+
+		case "survival":
+			value = p.survival;
+			break;
+
+		case "mobility":
+			value = p.mobility;
+			break;
+
+		case "risk":
+			value = ( p.aggression + p.mobility + ( 100 - p.survival ) ) / 3;
+			break;
+
+		case "information":
+			value = ( p.patience + p.teamwork + p.utility ) / 3;
+
+			if ( p.archetype == "hunter" || p.archetype == "anti_camper" || p.archetype == "rotator" || p.archetype == "clutch_player" )
+			{
+				value += 20;
+			}
+			break;
+
+		case "camp":
+			value = ( p.patience + p.survival + ( 100 - p.mobility ) ) / 3;
+			break;
+
+		case "anti_air":
+			value = ( p.utility + p.teamwork ) / 2;
+
+			if ( p.archetype == "anti_air" )
+			{
+				value = 100;
+			}
+			break;
+
+		case "opportunism":
+			value = ( p.mobility + p.objective ) / 2;
+
+			if ( p.archetype == "opportunist" )
+			{
+				value = 100;
+			}
+			break;
+
+		default:
+			value = 50;
+			break;
+	}
+
+	if ( ( key == "aggression" || key == "risk" ) && p.trait == "aggressive" )
+	{
+		value += 12;
+	}
+	else if ( key == "patience" && p.trait == "patient" )
+	{
+		value += 12;
+	}
+	else if ( key == "teamwork" && p.trait == "team_player" )
+	{
+		value += 12;
+	}
+	else if ( key == "risk" && p.trait == "risk_taker" )
+	{
+		value += 15;
+	}
+	else if ( key == "utility" && p.trait == "utility_user" )
+	{
+		value += 15;
+	}
+	else if ( key == "mobility" && p.trait == "mobile" )
+	{
+		value += 15;
+	}
+	else if ( key == "objective" && p.trait == "objective_minded" )
+	{
+		value += 15;
+	}
+	else if ( key == "survival" && p.trait == "survivalist" )
+	{
+		value += 15;
+	}
+
+	value += self BotCombatClassModifier( key );
+	value += self BotGetTeamTacticModifier( key );
+
+	state = "calm";
+
+	if ( isdefined( self.bot ) && isdefined( self.bot.personality_state ) )
+	{
+		state = self.bot.personality_state;
+	}
+
+	if ( state == "objective_push" && key == "objective" )
+	{
+		value += 20;
+	}
+	else if ( state == "clutch" )
+	{
+		if ( key == "patience" || key == "survival" || key == "information" )
+		{
+			value += 15;
+		}
+		else if ( key == "risk" )
+		{
+			value -= 15;
+		}
+	}
+	else if ( state == "survival" )
+	{
+		if ( key == "survival" || key == "patience" )
+		{
+			value += 18;
+		}
+		else if ( key == "aggression" || key == "risk" )
+		{
+			value -= 15;
+		}
+	}
+	else if ( state == "confident" && ( key == "aggression" || key == "risk" ) )
+	{
+		value += 10;
+	}
+	else if ( state == "revenge" && ( key == "aggression" || key == "information" ) )
+	{
+		value += 12;
+	}
+
+	return int( clamp( value, 0, 100 ) );
+}
+
+BotPersonalityCriticalObjective()
+{
+	return self HasPriorityObjective() || self isPlanting() || self isDefusing() || self isBombCarrier() || self isFlagCarrier() || self BotActionIs( "critical_objective" );
+}
+
+BotPersonalityAliveTeamCount()
+{
+	count = 0;
+
+	for ( i = 0; i < level.players.size; i++ )
+	{
+		player = level.players[ i ];
+
+		if ( isdefined( player ) && isalive( player ) && isdefined( player.team ) && player.team == self.team )
+		{
+			count++;
+		}
+	}
+
+	return count;
+}
+
+BotSetPersonalityState( state, duration, reason, force )
+{
+	now = gettime();
+
+	if ( !force && self.bot.personality_state_until > now )
+	{
+		return false;
+	}
+
+	if ( self.bot.personality_state == state )
+	{
+		self.bot.personality_state_until = now + duration;
+		return true;
+	}
+
+	old = self.bot.personality_state;
+	self.bot.personality_state = state;
+	self.bot.personality_state_until = now + duration;
+	self BotAiWrite( "personality", "state", state, "old=" + old + ",reason=" + reason + ",duration=" + duration );
+	return true;
+}
+
+BotPersonalityStateLoop()
+{
+	self endon( "disconnect" );
+	self endon( "death" );
+
+	for ( ;; )
+	{
+		wait 1;
+
+		if ( !getdvarint( "bots_play_personalities" ) || !isalive( self ) )
+		{
+			continue;
+		}
+
+		now = gettime();
+
+		if ( self BotPersonalityCriticalObjective() )
+		{
+			self BotSetPersonalityState( "objective_push", 6000, "critical_objective", true );
+			continue;
+		}
+
+		if ( level.teambased && ( level.gametype == "sd" || level.gametype == "arena" ) && self BotPersonalityAliveTeamCount() <= 1 )
+		{
+			self BotSetPersonalityState( "clutch", 7000, "last_alive", true );
+			continue;
+		}
+
+		if ( self.health <= 25 )
+		{
+			self BotSetPersonalityState( "survival", 6000, "critical_health", true );
+			continue;
+		}
+
+		if ( self.bot.personality_state_until > now )
+		{
+			continue;
+		}
+
+		if ( self.health <= 35 )
+		{
+			self BotSetPersonalityState( "survival", 6000, "low_health", false );
+		}
+		else if ( ( self BotGetArchetype() == "avenger" || self BotGetArchetype() == "hunter" ) && isdefined( self.lastkiller ) && isalive( self.lastkiller ) )
+		{
+			self BotSetPersonalityState( "revenge", 6000, "last_killer_alive", false );
+		}
+		else if ( self.bot.personality_life_kills >= 3 )
+		{
+			self BotSetPersonalityState( "confident", 8000, "kill_streak", false );
+		}
+		else
+		{
+			self BotSetPersonalityState( "calm", 6000, "stable", false );
+		}
+	}
+}
+
+BotPersonalityRecordKill()
+{
+	if ( isdefined( self.bot ) )
+	{
+		self.bot.personality_life_kills++;
+	}
+}
+
 /*
 	Maps high-level actions to a common priority. Existing behavior threads keep
 	their implementation, while this lease prevents lower-value threads from
@@ -535,14 +2282,16 @@ BotGetActionPriority( action )
 */
 BotDecisionLog( action, state, reason )
 {
-	if ( !getdvarint( "bots_debug_decisions" ) )
-	{
-		return;
-	}
-
 	if ( !isdefined( reason ) )
 	{
 		reason = "";
+	}
+
+	self BotAiWrite( "intent", action, state, reason );
+
+	if ( !getdvarint( "bots_debug_decisions" ) )
+	{
+		return;
 	}
 
 	BotBuiltinPrintConsole( "[BOT AI] " + self.name + " " + action + " " + state + " " + reason );
@@ -3106,6 +4855,63 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 	searchTime = gettime();
 	openset = []; // set for quick lookup
 	closed = []; // set for quick lookup
+	riskFactor = self BotGetPersonalityValue( "risk" ) / 100.0;
+	flankFactor = self BotGetPersonalityValue( "flank" ) / 100.0;
+	mobilityFactor = self BotGetPersonalityValue( "mobility" ) / 100.0;
+	dangerScale = 1.35 - riskFactor * 0.90;
+	trafficScale = 0.30 + flankFactor * 0.45;
+	routeVariationScale = 0.55 + flankFactor * 0.90;
+	routeStyle = self BotGetRouteStyle();
+	routePreferenceSeed = route_seed;
+	explorationStrength = 0;
+	directDistance = distance( start, goal );
+	directVector = goal - start;
+	deviationScale = directDistance * 0.35;
+
+	if ( deviationScale < 384 )
+	{
+		deviationScale = 384;
+	}
+	else if ( deviationScale > 1200 )
+	{
+		deviationScale = 1200;
+	}
+
+	if ( routeStyle == "direct" )
+	{
+		routeVariationScale = 0.18;
+		trafficScale *= 0.75;
+		routePreferenceSeed = self BotGetTeamTacticSeed();
+	}
+	else if ( routeStyle == "lane_left" || routeStyle == "lane_right" )
+	{
+		routeVariationScale = 1.25;
+		trafficScale *= 1.15;
+		explorationStrength = 0.14;
+		routePreferenceSeed = self BotGetTeamTacticSeed();
+
+		if ( routeStyle == "lane_right" )
+		{
+			routePreferenceSeed += 809;
+		}
+		else
+		{
+			routePreferenceSeed += 101;
+		}
+	}
+	else if ( routeStyle == "deep" )
+	{
+		routeVariationScale = 1.80;
+		trafficScale *= 1.25;
+		explorationStrength = 0.48;
+		routePreferenceSeed = self BotGetTeamTacticSeed() + 1601;
+	}
+	else if ( routeStyle == "hold" )
+	{
+		routeVariationScale = 0.65;
+		trafficScale *= 0.65;
+		routePreferenceSeed = self BotGetTeamTacticSeed() + 401;
+	}
 	
 	
 	startWp = getNearestWaypoint( start );
@@ -3212,7 +5018,7 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 				{
 					// Penalize the second bot already, rather than waiting until a
 					// corridor has multiple bots committed to it.
-					penalty += level.waypointusage[ team ][ childStr ] * 0.45;
+					penalty += level.waypointusage[ team ][ childStr ] * trafficScale;
 				}
 			}
 			
@@ -3236,11 +5042,11 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 
 				if ( dangerLeft > 0 )
 				{
-					dangerPenalty = ( dangerLeft / 30000.0 ) * dangerEntry.weight * 1.8;
+					dangerPenalty = ( dangerLeft / 30000.0 ) * dangerEntry.weight * 1.8 * dangerScale;
 
 					// Some bots deliberately challenge a dangerous lane. The rest
 					// prefer a flank until the shared danger memory expires.
-					if ( isdefined( route_seed ) && route_seed % 5 == 0 )
+					if ( riskFactor >= 0.78 || ( isdefined( route_seed ) && route_seed % 7 == 0 ) )
 					{
 						dangerPenalty *= 0.25;
 					}
@@ -3251,22 +5057,59 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 
 			if ( !greedy_path && !self.bot.air_escape_active && isdefined( route_seed ) )
 			{
-				// A stable per-life preference makes equal routes differ between
-				// bots without causing route oscillation during a single push.
+				// Height is part of the corridor identity. Without it, stacked paths
+				// such as Highrise's underground route look identical in X/Y.
 				cellX = int( childWp.origin[ 0 ] / 256 );
 				cellY = int( childWp.origin[ 1 ] / 256 );
-				routeRoll = int( abs( cellX * 37 + cellY * 23 + route_seed * 17 ) ) % 31;
-				penalty += routeRoll / 100.0;
+				cellZ = int( childWp.origin[ 2 ] / 192 );
+				routeRoll = int( abs( cellX * 37 + cellY * 23 + cellZ * 41 + routePreferenceSeed * 17 ) ) % 41;
+				penalty += ( routeRoll - 20 ) / 100.0 * routeVariationScale;
+
+				// Split-push groups prefer opposite sides of the direct line while
+				// congestion still keeps individual bots from standing on each other.
+				if ( routeStyle == "lane_left" || routeStyle == "lane_right" )
+				{
+					offset = childWp.origin - start;
+					sideValue = directVector[ 0 ] * offset[ 1 ] - directVector[ 1 ] * offset[ 0 ];
+
+					if ( ( routeStyle == "lane_left" && sideValue >= 0 ) || ( routeStyle == "lane_right" && sideValue < 0 ) )
+					{
+						penalty -= 0.18;
+					}
+					else
+					{
+						penalty += 0.18;
+					}
+				}
+
+				// Explorers receive a bounded discount for real geometric detours.
+				// This lets valid long routes win occasionally without adding nodes.
+				if ( explorationStrength > 0 && directDistance > 256 )
+				{
+					deviation = sqrt( BotDistanceToSegmentSquared( childWp.origin, start, goal ) ) / deviationScale;
+
+					if ( deviation > 1 )
+					{
+						deviation = 1;
+					}
+
+					penalty -= deviation * explorationStrength;
+				}
 			}
 
 			// have certain types of nodes more expensive
 			if ( childWp.type == "climb" )
 			{
-				penalty += 1.5;
+				penalty += 1.8 - mobilityFactor * 0.9;
 			}
 			else if ( childWp.type == "prone" )
 			{
-				penalty += 0.75;
+				penalty += 0.35 + mobilityFactor * 0.65;
+			}
+
+			if ( penalty < 0.38 )
+			{
+				penalty = 0.38;
 			}
 			
 			// calc the total path we have took

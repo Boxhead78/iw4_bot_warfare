@@ -93,7 +93,7 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 | bots_team_amount                 | When `bots_team` is set to `custom`. The amount of bots to be placed on the axis team. The remainder will be placed on the allies team. | 0 |
 | bots_team_force                  | If the server should force bots' teams according to the `bots_team` value. When `bots_team` is `autoassign`, unbalanced teams will be balanced. This dvar is ignored when `bots_team` is `custom`. | 0 |
 | bots_team_mode                   | When `bots_team_force` is `1` and `bots_team` is `autoassign`, players/bots counting method. <ul><li>`0` - counts both players and bots.</li><li>`1` - only counts bots</li></ul> | 0 |
-| bots_skill                       | Bots' difficulty.<ul><li>`0` - Random difficulty for each bot.</li><li>`1` - Easiest difficulty for all bots.</li><li>`2` to `6` - Between easy and hard difficulty for all bots.</li><li>`7` - The hardest difficulty for all bots.</li><li>`8` - custom (look at the `bots_skill_<team>_<difficulty>` dvars)</li><li>`9` - Every difficulty parameter is randomized</li></ul> | 0 |
+| bots_skill                       | Bots' difficulty.<ul><li>`0` - Random difficulty for each bot.</li><li>`1` - Easiest difficulty for all bots.</li><li>`2` to `6` - Between easy and hard difficulty for all bots.</li><li>`7` - The hardest difficulty for all bots.</li><li>`8` - custom (look at the `bots_skill_<team>_<difficulty>` dvars)</li><li>`9` - Original 17-roll mixed-skill profile, including its two elite variants</li></ul> | 0 |
 | bots_skill_axis_hard             | When `bots_skill` is set to `8`, the amount of hard difficulty bots to set on the axis team. | 0            |
 | bots_skill_axis_med              | When `bots_skill` is set to `8`, the amount of medium difficulty bots to set on the axis team. The remaining bots on the team will be set to easy difficulty. | 0 |
 | bots_skill_allies_hard           | When `bots_skill` is set to `8`, the amount of hard difficulty bots to set on the allies team. | 0          |
@@ -117,12 +117,54 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 | bots_play_adaptive_loadouts      | If a limited number of bots can prepare an anti-air class for their next spawn.                 | 1          |
 | bots_play_search                 | If bots search likely exits around an enemy's last-known position.                             | 1          |
 | bots_play_turrets                | If bots can reserve and use stationary map-mounted miniguns.                                   | 1          |
+| bots_play_personalities          | Enables stable match archetypes, weapon-specific shooting styles and bounded situational states. | 1        |
+| bots_play_combat_classes         | Enables stable match-long combat classes with class-specific loadouts and tactics.             | 1          |
+| bots_play_team_tactics           | Enables coordinated per-round rush, split-push, deep-flank, slow-execute and defensive-trap plans. | 1       |
 | bots_play_jumpdrop               | If the bots can jump/drop shot.                                                                | 1          |
 | bots_play_target_other           | If the bots can target other entities other than players.                                      | 1          |
 | bots_play_killstreak             | If the bots can call in killstreaks.                                                           | 1          |
 | bots_play_ads                    | If the bots can aim down sights.                                                               | 1          |
 | bots_play_aim                    | If the bots can aim.                                                                           | 1          |
 | bots_debug_decisions             | Prints high-level bot action changes to the console for AI balancing.                          | 0          |
+| bots_test_mode                   | Writes structured bot events and periodic state snapshots to `scriptdata/bot_ai_test.log`.     | 0          |
+| bots_test_log_interval           | Seconds between state snapshots while `bots_test_mode` is enabled (clamped to 0.5-10).        | 2          |
+| bots_test_log_reset              | Clears the AI test log once on the next map start and then automatically returns to `0`.       | 0          |
+
+### AI test log
+
+Enable `bots_test_mode` to record bot lifecycle, combat, targets, movement routes, goals, objective roles, intent changes, reloads and periodic state snapshots. The IW4x adapter writes the file to `<active mod>/scriptdata/bot_ai_test.log`.
+
+Each record starts with `BOTAI|v=1` and uses named fields, so logs from real matches can be filtered or compared without relying on console text. Keep `bots_test_log_reset` at `0` in persistent configs; set it to `1` only when the next map should begin a fresh log.
+
+Automatic weapons retain a stable base firing profile per bot and match: `controlled_burst`, `sustained_aim`, `hip_spray`, or `adaptive`. The current weapon then selects a compatible shooting personality: `mag_dumper`, `recoil_reset`, `run_and_gun`, `anchor_gunner`, `precision_tapper`, `prefire_player`, `hitmarker_chaser`, `ammo_conserver`, `shotgun_peeker`, `hardscoper`, `drag_scoper`, `panic_secondary`, `wallbang_specialist`, or `stealth_shooter`. Shotguns, sniper rifles, launchers, pistols, burst rifles, semi-automatic rifles, SMGs, LMGs and assault rifles therefore do not share an artificial one-size-fits-all cadence. Fire log records contain the base profile, weapon personality, concrete mode, requested hold/pause duration, minimum trigger commitment and actual held duration. Route records include the team tactic, route style, path length and detour ratio; snapshots distinguish the configured, visible and actually aimed-at body part.
+
+### Bot personalities
+
+With `bots_play_personalities` enabled, every bot receives one persistent match archetype and one small secondary trait. Available archetypes are `entry_frg`, `trader`, `objective_rusher`, `objective_anchor`, `flanker`, `lurker`, `rotator`, `hunter`, `anti_camper`, `camper`, `mobile_defender`, `supporter`, `grenadier`, `stealth`, `anti_air`, `opportunist`, `survivor`, `avenger`, `clutch_player`, and the deliberately rare `chaos` type.
+
+Archetypes influence weighted decisions instead of replacing game-mode logic: objective commitment, team support, flanking route cost, camping, grenade use, survival/reload choices, care-package interest, anti-air duty and compatible weapon behavior. Temporary states such as `objective_push`, `clutch`, `survival`, `confident`, and `revenge` have six-to-eight-second leases. Critical objectives always override these leases, preventing rapid personality changes from making the bots erratic.
+
+With `bots_play_team_tactics` enabled, both teams independently select one stable plan per round. `coordinated_rush` crosses the map quickly as a group, `split_push` assigns two shared route lanes, `deep_flank` sends most of the team through genuine detours, `slow_execute` stages briefly before a coordinated push, and `defensive_trap` occupies a patient medium ring. Balanced rounds remain common. Search and Destroy and Demolition also use the plan for stable bomb-site assignments, while Arena changes its capture/support spacing. Critical plants, defuses and required objective occupants still force the direct safe route.
+
+### Combat classes
+
+With `bots_play_combat_classes` enabled, every bot also receives one stable combat class for the match. The class controls loadout and preferred combat method; the strategic archetype, secondary trait, weapon personality and difficulty remain independent layers. The unfiltered base distribution is:
+
+| Combat class | Chance | Combat class | Chance |
+|--------------|-------:|--------------|-------:|
+| `flex_player` | 8% | `shotgun_breacher` | 5% |
+| `quickscoper` | 4% | `overwatch_sniper` | 5% |
+| `counter_sniper` | 3% | `akimbo_rusher` | 4% |
+| `lmg_suppressor` | 5% | `combat_engineer` | 5% |
+| `tactical_grenadier` | 5% | `bomb_technician` | 5% |
+| `objective_bodyguard` | 5% | `retake_specialist` | 5% |
+| `spawn_controller` | 5% | `anti_camper_breacher` | 5% |
+| `stealth_infiltrator` | 5% | `scavenger_gunner` | 5% |
+| `launcher_engineer` | 4% | `bait_and_trade` | 4% |
+| `shield_breacher` | 4% | `knife_runner` | 3% |
+| `noobtuber` | 3% | `one_man_army_explosives` | 3% |
+
+Mode-incompatible roles are deterministically remapped: bomb technicians only appear in Search and Destroy, Sabotage and Demolition; retake specialists only appear in capture/objective modes; bodyguards and bait-and-trade players do not appear in free-for-all. Team composition is bounded to prevent gimmick stacking: at most one knife runner, shield breacher, noobtuber or launcher engineer per team, one One Man Army explosives class per lobby, two sniper roles per team, and two defensive roles per team. Free-for-all allows two of each limited specialist and three sniper or defensive roles. On a competitive team, One Man Army explosives is disabled and the effective knife-runner and noobtuber shares fall from 3% to approximately 2%; shield breachers are unchanged. Remapped slots go to reliable flex, retake, grenadier, anti-camper or scavenger roles.
 
 ## Changelog
 - v2.3.0
@@ -183,7 +225,6 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 
 - TODOs
 	- Recoil for bots (engine, maybe script)
-	- Use static turrets in maps
 
 ## Credits
 - IW4x Team - https://github.com/iw4x/iw4x-client
