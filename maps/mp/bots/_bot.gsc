@@ -296,6 +296,7 @@ init()
 	level.defuseobject = undefined;
 	level.bots_smokelist = List();
 	level.bots_fraglist = List();
+	BotInitStaticSmokeVolumes();
 	
 	level.bots_minsprintdistance = 315;
 	level.bots_minsprintdistance *= level.bots_minsprintdistance;
@@ -369,6 +370,11 @@ init()
 	level thread onPlayerChat();
 	level thread bot_round_tactic_watch();
 	BotAiStartMapLog();
+
+	if ( isdefined( level.bots_static_smoke ) && level.bots_static_smoke.size )
+	{
+		BotAiWriteLevel( "visibility", "static_smoke", "initialized", "volumes=" + level.bots_static_smoke.size );
+	}
 
 	array_thread( getentarray( "misc_turret", "classname" ), ::turret_monitoruse_watcher );
 }
@@ -611,6 +617,11 @@ onPlayerKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sH
 	{
 		eAttacker BotPersonalityRecordKill();
 		eAttacker BotAiWrite( "combat", "kill", sMeansOfDeath, "victim=" + self getentitynumber() + ",weapon=" + sWeapon + ",hitloc=" + sHitLoc );
+
+		if ( eAttacker != self )
+		{
+			eAttacker maps\mp\bots\_bot_internal::onKilledTarget( self, sWeapon );
+		}
 	}
 
 	if ( self is_bot() )

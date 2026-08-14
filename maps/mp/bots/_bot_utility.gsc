@@ -800,6 +800,14 @@ BotAiSnapshotLoop()
 
 		tactic = self BotGetTeamTactic();
 		tacticPhase = self BotGetTeamTacticPhase();
+		lifeActiveAge = -1;
+
+		if ( self.bot.life_active_time )
+		{
+			lifeActiveAge = gettime() - self.bot.life_active_time;
+		}
+
+		mountedTurret = isdefined( self.turret ) && isdefined( self.bot.stationary_turret ) && self.turret == self.bot.stationary_turret;
 		detail = "alive=" + alive + ",weapon=" + weapon + ",clip=" + clip + ",stock=" + stock + ",stance=" + stance +
 			",ads=" + ads + ",target=" + targetId + ",trace=" + traceTime + ",lost=" + noTraceTime + ",goal=" + goal +
 			",next_wp=" + self.bot.next_wp + ",second_wp=" + self.bot.second_next_wp + ",route_seed=" + self.bot.route_seed +
@@ -813,7 +821,10 @@ BotAiSnapshotLoop()
 			",aim_time=" + self.pers[ "bots" ][ "skill" ][ "aim_time" ] +
 			",reaction_time=" + self.pers[ "bots" ][ "skill" ][ "reaction_time" ] + ",aim_profile=" + self.pers[ "bots" ][ "human_aim" ].name +
 			",visible_bone=" + visibleBone + ",target_bone=" + targetBone + ",actual_aim_bone=" + actualAimBone + ",acquisition_left=" + acquisitionLeft +
-			",mantle_active=" + ( self.bot.mantle_active_until > gettime() ) + ",mantle_move=" + self.bot.mantle_move_scale;
+			",mantle_active=" + ( self.bot.mantle_active_until > gettime() ) + ",mantle_move=" + self.bot.mantle_move_scale +
+			",life_active_ms=" + lifeActiveAge + ",fast_travel=" + ( self.bot.fast_travel_until > gettime() ) +
+			",turret=" + mountedTurret + ",turret_fire=" + self.bot.turret_fire_down +
+			",nav_failed=" + ( self.bot.nav_failed_until > gettime() );
 		self BotAiWrite( "snapshot", intent, role, detail );
 	}
 }
@@ -3323,10 +3334,86 @@ RaySphereIntersect( start, end, spherePos, radius )
 	return true;
 }
 
+BotAddStaticSmokeVolume( origin, yaw )
+{
+	volume = spawnstruct();
+	volume.origin = origin;
+	volume.forward = anglestoforward( ( 0, yaw, 0 ) );
+	volume.half_length = 220;
+	volume.radius = 95;
+	level.bots_static_smoke[ level.bots_static_smoke.size ] = volume;
+}
+
 /*
-	Returns if a smoke grenade would intersect start to end line.
+	Registers permanent opaque FX that are not represented by collision or the
+	grenade smoke list. Positions and yaw come from mp_showdown's createFX data;
+	the capsule dimensions match the hallway_smoke_light particle spread.
 */
-SmokeTrace( start, end, rad )
+BotInitStaticSmokeVolumes()
+{
+	level.bots_static_smoke = [];
+
+	if ( getdvar( "mapname" ) != "mp_showdown" )
+	{
+		return;
+	}
+
+	BotAddStaticSmokeVolume( ( -3.67769, 1068.43, 50.125 ), 272 );
+	BotAddStaticSmokeVolume( ( -6.20258, 693.326, 47.125 ), 272 );
+	BotAddStaticSmokeVolume( ( 3.87154, -869.234, 49.125 ), 272 );
+	BotAddStaticSmokeVolume( ( 698.067, 48.5627, 48.125 ), 272 );
+	BotAddStaticSmokeVolume( ( -703.001, -92.0622, 64.125 ), 272 );
+	BotAddStaticSmokeVolume( ( -562.924, -436.897, 50.125 ), 0 );
+	BotAddStaticSmokeVolume( ( -37.0429, -443.918, 47.125 ), 0 );
+	BotAddStaticSmokeVolume( ( 402.347, -446.428, 58.125 ), 0 );
+	BotAddStaticSmokeVolume( ( 685.417, -194.254, 220.125 ), 88 );
+	BotAddStaticSmokeVolume( ( 690.581, 391.067, 213.125 ), 88 );
+	BotAddStaticSmokeVolume( ( -702.32, -215.862, 205.125 ), 88 );
+	BotAddStaticSmokeVolume( ( -690.674, 374.937, 226.125 ), 88 );
+	BotAddStaticSmokeVolume( ( -452.833, 582.863, 210.125 ), 180 );
+	BotAddStaticSmokeVolume( ( -60.4314, 579.063, 218.125 ), 180 );
+	BotAddStaticSmokeVolume( ( 339.57, 571.046, 208.125 ), 180 );
+	BotAddStaticSmokeVolume( ( 351.095, -437.19, 208.125 ), 180 );
+	BotAddStaticSmokeVolume( ( -375.021, -440.109, 217.125 ), 180 );
+}
+
+/*
+	Returns false when the sight segment crosses one of the permanent smoke
+	capsules. Five overlapping samples are enough for the short straight FX while
+	keeping the per-target trace inexpensive.
+*/
+BotStaticSmokeTrace( start, end )
+{
+	if ( !isdefined( level.bots_static_smoke ) || !level.bots_static_smoke.size )
+	{
+		return true;
+	}
+
+	for ( i = 0; i < level.bots_static_smoke.size; i++ )
+	{
+		volume = level.bots_static_smoke[ i ];
+		broadRadius = volume.half_length + volume.radius;
+
+		if ( BotDistanceToSegmentSquared( volume.origin, start, end ) > broadRadius * broadRadius )
+		{
+			continue;
+		}
+
+		for ( offset = 0 - volume.half_length; offset <= volume.half_length; offset += 110 )
+		{
+			point = volume.origin + volume.forward * offset;
+
+			if ( BotDistanceToSegmentSquared( point, start, end ) <= volume.radius * volume.radius )
+			{
+				return false;
+			}
+		}
+	}
+
+	return true;
+}
+
+BotDynamicSmokeTrace( start, end, rad )
 {
 	for ( i = level.bots_smokelist.count - 1; i >= 0; i-- )
 	{
@@ -3344,8 +3431,16 @@ SmokeTrace( start, end, rad )
 		
 		return false;
 	}
-	
+
 	return true;
+}
+
+/*
+	Returns if dynamic or map-authored smoke would intersect start to end line.
+*/
+SmokeTrace( start, end, rad )
+{
+	return BotStaticSmokeTrace( start, end ) && BotDynamicSmokeTrace( start, end, rad );
 }
 
 /*
@@ -5188,6 +5283,15 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 
 					penalty -= deviation * explorationStrength;
 				}
+			}
+
+			// A recent physical failure (usually a window mantle or blocked ledge)
+			// receives a strong but temporary local penalty. If it is the only route
+			// A* can still use it; otherwise the bot immediately tries another lane.
+			if ( isdefined( self.bot.nav_failed_pos ) && self.bot.nav_failed_until > searchTime &&
+				distancesquared( childWp.origin, self.bot.nav_failed_pos ) < 280 * 280 )
+			{
+				penalty += 3.5;
 			}
 
 			// have certain types of nodes more expensive

@@ -4500,7 +4500,35 @@ bot_air_streak_avoidance()
 */
 bot_think_camp_loop()
 {
-	campSpot = getWaypointForIndex( random( self waypointsNear( getWaypointsOfType( "camp" ), 1024 ) ) );
+	campIndices = self waypointsNear( getWaypointsOfType( "camp" ), 1024 );
+	validCamps = [];
+
+	// Do not turn a spawn-adjacent decorative camp node into a 30-second opening
+	// hold. Filter once so a valid alternative cannot be missed by repeated rolls.
+	for ( campIndex = 0; campIndex < campIndices.size; campIndex++ )
+	{
+		candidate = getWaypointForIndex( campIndices[ campIndex ] );
+
+		if ( !isdefined( candidate ) )
+		{
+			continue;
+		}
+
+		if ( self.bot.life_active_time && gettime() - self.bot.life_active_time < 25000 &&
+			isdefined( self.bot.life_spawn_origin ) && distancesquared( candidate.origin, self.bot.life_spawn_origin ) < 700 * 700 )
+		{
+			continue;
+		}
+
+		validCamps[ validCamps.size ] = campIndices[ campIndex ];
+	}
+
+	if ( !validCamps.size )
+	{
+		return;
+	}
+
+	campSpot = getWaypointForIndex( random( validCamps ) );
 	
 	if ( !isdefined( campSpot ) )
 	{
@@ -4547,7 +4575,14 @@ bot_think_camp()
 	for ( ;; )
 	{
 		wait randomintrange( 4, 7 );
-		
+
+		// Prematch time does not count. Every bot first gets a real opening route
+		// before ordinary personality camping may claim the utility action.
+		if ( !self.bot.life_active_time || gettime() - self.bot.life_active_time < 12000 )
+		{
+			continue;
+		}
+
 		if ( self HasScriptGoal() || self.bot_lock_goal || self HasScriptAimPos() || self BotPersonalityCriticalObjective() )
 		{
 			continue;
@@ -4768,7 +4803,12 @@ bot_think_follow()
 	for ( ;; )
 	{
 		wait randomintrange( 3, 5 );
-		
+
+		if ( !self.bot.life_active_time || gettime() - self.bot.life_active_time < 10000 )
+		{
+			continue;
+		}
+
 		if ( self HasScriptGoal() || self.bot_lock_goal || self HasScriptAimPos() || self BotPersonalityCriticalObjective() )
 		{
 			continue;
@@ -6621,7 +6661,16 @@ bot_stationary_turret_reservation_watch( turret )
 
 bot_release_stationary_turret( turret, reason )
 {
-	self BotAiWrite( "decision", "stationary_turret", "release", "reason=" + reason );
+	self maps\mp\bots\_bot_internal::botSetStationaryTurretFire( false, -1 );
+	used = 0;
+
+	if ( self.bot.turret_mount_started )
+	{
+		used = gettime() - self.bot.turret_mount_started;
+	}
+
+	self BotAiWrite( "decision", "stationary_turret", "release", "reason=" + reason + ",used_ms=" + used +
+		",planned_ms=" + self.bot.turret_planned_duration );
 
 	if ( isdefined( turret ) && isdefined( turret.bot_user ) && turret.bot_user == self )
 	{
@@ -6633,6 +6682,8 @@ bot_release_stationary_turret( turret, reason )
 	self.bot.stationary_turret_forward = undefined;
 	self.bot.turret_hold_until = 0;
 	self.bot.turret_leave_time = 0;
+	self.bot.turret_mount_started = 0;
+	self.bot.turret_planned_duration = 0;
 	self.bot.turret_last_threat_time = 0;
 	self.bot.turret_rear_threat_until = 0;
 	self.bot.turret_exit_requested = false;
@@ -6749,14 +6800,17 @@ bot_use_stationary_turret_loop()
 
 	self.bot.stationary_turret_action = "combat";
 
-	if ( !self BotTryClaimAction( self.bot.stationary_turret_action, 26000, 2500, "stationary_turret" ) )
+	plannedDuration = randomintrange( 15000, 120001 );
+	claimDuration = plannedDuration + 25000;
+
+	if ( !self BotTryClaimAction( self.bot.stationary_turret_action, claimDuration, 2500, "stationary_turret" ) )
 	{
 		return;
 	}
 
 	// Claim before changing the goal; other bots see this in the same frame.
 	turret.bot_user = self;
-	turret.bot_user_until = gettime() + 28000;
+	turret.bot_user_until = gettime() + claimDuration + 5000;
 	self thread bot_stationary_turret_reservation_watch( turret );
 
 	turretAngles = ( 0, 0, 0 );
@@ -6784,7 +6838,6 @@ bot_use_stationary_turret_loop()
 		return;
 	}
 
-	factor = self BotGetDecisionFactor();
 	self.bot.stationary_turret = turret;
 	self.bot.stationary_turret_forward = forward;
 	self.bot.turret_rear_threat_until = 0;
@@ -6793,8 +6846,9 @@ bot_use_stationary_turret_loop()
 	self.bot.turret_scan_phase = randomint( 4 );
 	self.bot.nav_look_pos = undefined;
 	self.bot.nav_look_until = 0;
-	self.bot.turret_hold_until = gettime() + 5000 + int( factor * 4000 );
-	self.bot.turret_leave_time = gettime() + 14000 + int( factor * 9000 );
+	self.bot.turret_planned_duration = plannedDuration;
+	self.bot.turret_hold_until = gettime() + 15000;
+	self.bot.turret_leave_time = gettime() + plannedDuration + 5000;
 	self.bot.turret_last_threat_time = gettime();
 	aimPoint = turret.origin + ( 0, 0, 8 );
 	self SetScriptAimPos( aimPoint );
@@ -6824,7 +6878,11 @@ bot_use_stationary_turret_loop()
 	}
 
 	self BotNotifyBotEvent( "stationary_turret", "start", turret );
-	self BotDecisionLog( "stationary_turret", "mounted", "hold" );
+	self.bot.turret_mount_started = gettime();
+	self.bot.turret_hold_until = self.bot.turret_mount_started + 15000;
+	self.bot.turret_leave_time = self.bot.turret_mount_started + plannedDuration;
+	self BotDecisionLog( "stationary_turret", "mounted", "duration_ms=" + plannedDuration );
+	self BotAiWrite( "decision", "stationary_turret", "mounted", "duration_ms=" + plannedDuration );
 
 	while ( isdefined( self.turret ) && self.turret == turret )
 	{
@@ -6835,12 +6893,14 @@ bot_use_stationary_turret_loop()
 			self.bot.turret_exit_requested = true;
 			self.bot.turret_exit_reason = "turret_rear_threat";
 			self BotAiWrite( "decision", "stationary_turret", "rear_exit", "arc=behind" );
+			self maps\mp\bots\_bot_internal::botSetStationaryTurretFire( false, -1 );
 			self thread BotPressUse( 0.5 );
 		}
 		else if ( ( self HasPriorityObjective() || self.bot.air_escape_active || self.bot.air_attack_active ) && !self.bot.turret_exit_requested )
 		{
 			self.bot.turret_exit_requested = true;
 			self.bot.turret_exit_reason = "turret_priority_exit";
+			self maps\mp\bots\_bot_internal::botSetStationaryTurretFire( false, -1 );
 			self thread BotPressUse( 0.5 );
 		}
 	}
