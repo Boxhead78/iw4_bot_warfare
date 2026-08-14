@@ -2229,7 +2229,25 @@ BotGetPersonalityValue( key )
 
 BotPersonalityCriticalObjective()
 {
-	return self HasPriorityObjective() || self isPlanting() || self isDefusing() || self isBombCarrier() || self isFlagCarrier() || self BotActionIs( "critical_objective" );
+	if ( self HasPriorityObjective() || self isPlanting() || self isDefusing() || self isBombCarrier() || self isFlagCarrier() || self BotActionIs( "critical_objective" ) )
+	{
+		return true;
+	}
+
+	if ( ( level.gametype == "sd" || level.gametype == "sab" ) && isdefined( level.bombplanted ) && level.bombplanted )
+	{
+		return true;
+	}
+
+	if ( level.gametype == "dd" &&
+		( ( isdefined( level.bombaplanted ) && level.bombaplanted ) ||
+		( isdefined( level.bombbplanted ) && level.bombbplanted ) ||
+		( isdefined( level.bombcplanted ) && level.bombcplanted ) ) )
+	{
+		return true;
+	}
+
+	return level.gametype == "arena" && isdefined( level.arenaflag ) && level.arenaflag.ownerteam != self.team;
 }
 
 BotPersonalityAliveTeamCount()

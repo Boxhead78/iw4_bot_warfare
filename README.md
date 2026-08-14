@@ -129,6 +129,8 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 | bots_test_mode                   | Writes structured bot events and periodic state snapshots to `scriptdata/bot_ai_test.log`.     | 0          |
 | bots_test_log_interval           | Seconds between state snapshots while `bots_test_mode` is enabled (clamped to 0.5-10).        | 2          |
 | bots_test_log_reset              | Clears the AI test log once on the next map start and then automatically returns to `0`.       | 0          |
+| scr_finalkillcam_addon           | Shows the latest valid kill after each round and delays outcome/halftime HUD until it finishes. | 1          |
+| scr_finalkillcam_time            | Minimum visible duration of the round-end killcam in seconds (clamped to 2-10).                 | 5          |
 
 ### AI test log
 
@@ -146,7 +148,7 @@ With `bots_play_personalities` enabled, every bot receives one persistent match 
 
 Archetypes influence weighted decisions instead of replacing game-mode logic: objective commitment, team support, flanking route cost, camping, grenade use, survival/reload choices, care-package interest, anti-air duty and compatible weapon behavior. Temporary states such as `objective_push`, `clutch`, `survival`, `confident`, and `revenge` have six-to-eight-second leases. Critical objectives always override these leases, preventing rapid personality changes from making the bots erratic.
 
-With `bots_play_team_tactics` enabled, both teams independently select one stable plan per round. `coordinated_rush` crosses the map quickly as a group, `split_push` assigns two shared route lanes, `deep_flank` sends most of the team through genuine detours, `slow_execute` stages briefly before a coordinated push, and `defensive_trap` occupies a patient medium ring. Balanced rounds remain common. Search and Destroy and Demolition also use the plan for stable bomb-site assignments, while Arena changes its capture/support spacing. Critical plants, defuses and required objective occupants still force the direct safe route.
+With `bots_play_team_tactics` enabled, both teams independently select one stable plan per round. `coordinated_rush` crosses the map quickly as a group, `split_push` assigns two shared route lanes, `deep_flank` sends most of the team through genuine detours, `slow_execute` stages briefly before a coordinated push, and `defensive_trap` occupies a patient medium ring. Balanced rounds remain common. Search and Destroy and Demolition also use the plan for stable bomb-site assignments. Arena reserves exactly one bot capture slot per team while every other bot secures a separated close perimeter; human players never occupy that bot slot, and a dead, disconnected or blocked capper is replaced automatically. After a bomb plant, Demolition, Search and Destroy and Sabotage attackers stop roaming and hold separated approach lanes; assigned close defenders immediately collapse on an active defuse. Domination limits spawn control to one bot, or two on a large competitive team, and cancels it as soon as an owned flag is threatened. During persistent hostile air support, Arena, Search and Destroy and One-Flag CTF check for shelter every 0.1 seconds; only their immediately required capper, plant/defuse ranks, carrier, escort or interceptor remains exposed. Critical plants, defuses and required objective occupants still force the direct safe route.
 
 ### Combat classes
 

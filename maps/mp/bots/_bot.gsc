@@ -24,6 +24,9 @@ init()
 	
 	if ( !getdvarint( "bots_main" ) )
 	{
+		// The server-side final-killcam add-on still needs the global death
+		// callback when bot gameplay itself is disabled.
+		thread hook_callbacks();
 		return;
 	}
 	
@@ -613,6 +616,8 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 */
 onPlayerKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc, timeOffset, deathAnimDuration )
 {
+	scripts\mp\final_killcam::record_kill( self, eInflictor, eAttacker, sMeansOfDeath, sWeapon, timeOffset );
+
 	if ( isdefined( eAttacker ) && isplayer( eAttacker ) && eAttacker is_bot() )
 	{
 		eAttacker BotPersonalityRecordKill();
