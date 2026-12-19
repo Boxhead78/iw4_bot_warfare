@@ -519,10 +519,47 @@ testDrop( item, p, dest )
 	}
 }
 
+// The stock pickup rate is zero while a defender is inside the trigger.
+// Some starts on small maps are already on the flag. Move those idle
+// defenders to a nearby waiting position using ordinary bot input.
+stageFlagDefenders( flag, defend )
+{
+	if ( level.gametype != "ctf" || !isdefined( flag ) || !isdefined( flag.trigger ) )
+		return;
+	center = flag.trigger.origin;
+	foreach ( player in level.players )
+	{
+		if ( player.team != defend || !isdefined( player.bot ) || !isalive( player ) ||
+			distancesquared2D( player.origin, center ) > 137 * 137 )
+			continue;
+		best = 625 * 625;
+		spot = undefined;
+		foreach ( point in level.waypoints )
+		{
+			if ( point.type != "stand" || distancesquared2D( point.origin, center ) < 210 * 210 ||
+				abs( point.origin[ 2 ] - center[ 2 ] ) > 85 )
+				continue;
+			score = distancesquared( player.origin, point.origin ) + randomint( 100000 );
+			if ( score < best )
+			{
+				best = score;
+				spot = point.origin;
+			}
+		}
+		if ( isdefined( spot ) )
+		{
+			record( "guard_exit", player getentitynumber() + "|" + player.origin + "|" + spot );
+			player.bw_staging = spot;
+			player send( spot, 42 );
+		}
+	}
+}
+
 flagTest( attack, defend )
 {
 	flag = level.teamflags[ defend ];
 	base = level.capzones[ attack ];
+	stageFlagDefenders( flag, defend );
 	p = take( flag, attack );
 	if ( !isdefined( p ) )
 		return;
@@ -565,6 +602,7 @@ flagTest( attack, defend )
 			if ( flag maps\mp\gametypes\_gameobjects::ishome() )
 			{
 				record( "returned", flag.trigger.origin );
+				stageFlagDefenders( flag, defend );
 				p = take( flag, attack );
 				break;
 			}
