@@ -1998,6 +1998,10 @@ botStepIsRisky( point )
 		// Broken decking above open water and the starboard turn.
 		if ( point[ 0 ] > 572 && point[ 0 ] < 686 && point[ 1 ] > 102 && point[ 1 ] < 182 && point[ 2 ] < 143 )
 			return true;
+		if ( point[ 0 ] > 1460 && point[ 1 ] > 170 && point[ 1 ] <= 448 )
+			return true;
+		if ( point[ 0 ] > 528 && point[ 0 ] < 650 && point[ 1 ] > -47 && point[ 1 ] < 75 && point[ 2 ] > 110 )
+			return true;
 		if ( point[ 0 ] > 1420 && point[ 1 ] > 448 )
 			return true;
 		if ( point[ 0 ] > 1336 && point[ 1 ] > 997 )
