@@ -56,6 +56,8 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 
 The dedicated server on this branch uses [Start-Server.ps1](server/Start-Server.ps1), a local `DedicatedServerBots.bat` for its existing settings and [a small configuration overlay](server/bw_settings.cfg). Run `.\Start-Server.ps1 -Preview` to see the next candidate rotation without writing files. Set `-FirstMap mp_shipment -FirstMode dm` to request an opening pair. Each launch builds a fresh list from the tested pairs available locally.
 
+The approved list includes all 11 modes. Use `-DisableGtnw` to omit Global Thermonuclear War for the current launch. This flag is independent of the Tactical Nuke killstreak. See [installation, recovery and local validation](tools/validation/README.md) for private deployments and [the German test report](docs/Pruefbericht.md) for results and limitations.
+
 The [build tool](tools/build.py) produces the mod from this checkout. The client and server both need the corresponding map files. [The catalogue](tools/ports.json) identifies the tested ports. Keep fastfiles, images, entity extracts and locally built packages private. Use [the deployment tool](tools/deploy.py) with a separate recovery directory on the installation volume.
 
 ### Upstream packaged release

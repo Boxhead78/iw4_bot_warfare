@@ -1,0 +1,201 @@
+# IW4x Bot Warfare – Prüfbericht vom 19. Dezember 2026
+
+**Installiert und für die Rotation freigegeben sind 85 Karten mit je elf Modi.** Zu den 61 bisherigen Karten kommen 24 Portierungen hinzu. Der normale Einstieg bleibt `Start-Server.ps1`. Das klassische Shipment ist wieder in der Auswahl. Global Thermonuclear War hat auf allen Karten die zusätzliche Funktionsprüfung bestanden.
+
+| Was geprüft wurde | Ergebnis | Daten |
+|---|---|---|
+| Erste vollständige Serie | 935 Kombinationen, 1.508 Runden, 935 Wechsel auf die Folgekarte | [Einzelpartien](validation/initial.csv) |
+| Kontrollierte Missionsaufgaben | 765 Prüfungen, 1.268 Runden, zusätzlich alle 507 HQ-Standorte | [Aufgaben](validation/drills.csv) und [Freigabematrix](validation/matches.csv) |
+| Zweite Serie | 100 Partien, 154 Runden, alle 85 Karten und alle elf Modi | [Stichprobe](validation/sample.csv) |
+| Neue Wegpunkte | 13.863 von 13.863 Zielen erreicht, davon 13.813 gleich beim ersten Anlauf | [Laufversuche](validation/waypoints.csv) |
+| Balance | 64 Paare mit je 18 Bots, 128 Partien auf acht Referenzkarten | [Vergleich](validation/balance.csv) |
+| Startskript | 1.400 Rotationsvorschauen, zwei PowerShell-Versionen und echter LAN-Start mit dem ausgelieferten Paket | [Vorschauen](validation/previews.csv) |
+| Stabilität | 45 min 54 s bei normaler Geschwindigkeit, 18 Bots, 20 Runden und zwölf Kartenwechsel | [Dauertest](validation/soak.csv) |
+
+**Wichtig für die Einordnung** ist der zeitliche Ablauf. Die erste Serie lief während der Entwicklung. Die Tabelle enthält pro Kombination einen abgeschlossenen Lauf nach eventuellen Reparaturen. Der zweite Durchgang umfasst wie vereinbart 100 Partien mit 98 verschiedenen Kombinationen. Zwei Kombinationen wurden nach Überarbeitungen erneut gespielt. Die letzten vier Wegpunktkorrekturen erhielten eigene Laufprüfungen. Die 935 Kombinationen wurden somit über mehrere Entwicklungsstände geprüft. Ein vollständiger zweiter Durchgang mit dem endgültigen Paket fand nicht statt.
+
+Die visuelle Prüfung der neuen Final Killcam bleibt offen. Serverseitig sind die Kamerazustände und das Entfernen verzögerter Ergebnisanzeigen geprüft. Die Gleichwertigkeit mit handgesetzten Routen lässt sich durch Laufversuche und Taktikdaten nur teilweise beurteilen.
+
+## Start und Installation
+
+In der PowerShell im Serverordner startet der erste Befehl eine normale Partie. Die weiteren Zeilen sind voneinander unabhängige Optionen.
+
+```powershell
+.\Start-Server.ps1
+.\Start-Server.ps1 -Preview
+.\Start-Server.ps1 -FirstMap mp_creek -FirstMode dom
+.\Start-Server.ps1 -FirstMap mp_shipment -FirstMode dm
+.\Start-Server.ps1 -DisableGtnw
+```
+
+- Der Starter liest [die Freigabeliste](https://github.com/Boxhead78/iw4_bot_warfare/blob/codex/human-like-ai-map-expansion/server/bw_maps.csv) lokal aus `userraw\bw_maps.csv` und berücksichtigt vorhandene Spieldateien und Wege. Er prüft die vollständige Kartenkennung. Die Varianten von Shipment sind getrennte Einträge.
+- Pro Start entsteht eine zufällige Auswahl aus dem gesamten Pool. Ganze Karten-Modus-Paare passen in das bisherige Limit von 800 Zeichen. Die 1.400 Vorschauen enthielten jeweils mindestens 25 Karten. [Alle 24 neuen Karten](validation/launch.csv) ließen sich nach der Installation in beiden PowerShell-Versionen einzeln als erste Karte vorgeben. Innerhalb einer Liste wiederholt sich keine Karte. Modi mit bisher wenigen Einsätzen werden bevorzugt, direkte Moduswiederholungen vermieden. `-Preview` erzeugt eine eigene Vorschau ohne Schreibvorgänge.
+- `-console` bleibt enthalten. Die beiden Modusvariablen werden vor dem ersten `map_rotate` gesetzt. Die lokale BAT-Datei liefert die Startwerte. Serverkonfiguration, private Einstellungen und Namenliste bleiben außerhalb von Git. Bei einem regulären Start wird weiterhin eine zufällige halbe Namensliste ohne Dubletten erstellt.
+- Die ergänzende [Konfiguration](https://github.com/Boxhead78/iw4_bot_warfare/blob/codex/human-like-ai-map-expansion/server/bw_settings.cfg) aktiviert die neue Final Killcam, die Chance für einen Serien-Spezialisten und den zusätzlichen FFA-Spawnschutz. `-DisableGtnw` entfernt nur den Zonenmodus. Die als Killstreak erspielte Nuke bleibt unabhängig davon verfügbar.
+- Nach der Installation stimmen alle 245 verwalteten Dateien mit dem Plan überein. Pro Installation sind 96 Kartendateien, 24 Routen und ein Modpaket enthalten. Der Server erhält drei weitere Dateien. Die 61 aktiven bisherigen Routen sind in beiden Installationen bytegenau erhalten. Für 16 neue Karten gab es pro Installation schon lose Wegpunktdateien. Sie liegen in der Sicherung.
+- Die 17 aktiven Skripte und die 24 lokal erzeugten Kartenanpassungen stimmen auf Client und Server überein. Das separate alte Skript im Serverpaket bleibt erhalten und ist nicht der aktive Einstieg. Die Produktionspakete enthalten keine Teststeuerung. Die Dateiprüfung bestätigte auch, dass mit den drei Messskripten wieder exakt der getestete Skriptbestand entsteht.
+- Der echte Probelauf in der isolierten Kopie nutzte das ausgelieferte Paket und den Starter mit privaten LAN-Einstellungen. Zwölf Bots spielten Creek in Herrschaft, 1.023 Wegpunkte wurden geladen, die Folgekarte war Seatown in Frei für alle. Die Wiederholung startete und endete genau einmal. Auf dem installierten Server wurde der Starter unter Windows PowerShell 5.1 und PowerShell 7 per Vorschau geprüft. Es wurde kein öffentlicher Server gestartet.
+
+## Welche Karten hinzugekommen sind
+
+| Ursprung | Karten und Kennungen |
+|---|---|
+| Call of Duty 2 | Toujane `mp_toujane_v2`, Matmata `mp_matmata_new` |
+| Call of Duty 4 | Creek `mp_creek`, Backlot Winter `mp_backlot_snow`, Shipment Winter `mp_shipment_snow`, Vacant Winter `mp_vac_2_snow` |
+| World at War | Castle `mp_waw_castle` |
+| Black Ops | Summit `mp_summit` |
+| Black Ops II | Carrier `mp_bo2carrier`, Rush `mp_bo2paintball`, Plaza `mp_bo2plaza`, Hijacked `mp_box_hjacked`, Yemen `mp_bo2yemen`, Frost `mp_ad_bo2frost` |
+| Modern Warfare 3 | Bakaara `mp_bakaara`, Bakaara Winter `mp_winter_bakaara`, Seatown Winter `mp_seatown_snow` |
+| Modern Warfare 3, Face Off | Aground `mp_aground_ss`, U-Turn `mp_burn_ss`, Erosion `mp_courtyard_ss`, Intersection `mp_crosswalk_ss`, Getaway `mp_hillside_ss`, Lookout `mp_restrepo_ss`, Vortex `mp_six_ss` |
+
+Alle neun Karten der ersten Priorität sind enthalten. Die geprüften Dateiversionen und Bezugsseiten stehen im [Katalog](https://github.com/Boxhead78/iw4_bot_warfare/blob/codex/human-like-ai-map-expansion/tools/ports.json). Quellen waren das [IW4x-Archiv](https://emosewaj.eu/downloads/usermaps/), [CoD Utility](http://codutility.france.free.fr/store/IW4x_custom_maps.html) und der [CoD-Store](https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps).
+
+Die erste Plaza-Version brachte den Server bei CTF zum Absturz. Installiert ist die separat geprüfte Alternative aus dem CoD-Store. Sie bestand 18 zusätzliche Belastungs- und Funktionsläufe, darunter neun CTF-Prüfungen. Bei Frost waren ungültige Verweise zu ersetzen. Matmata erhielt fehlende Modusdaten. Die Wintervariante von Bakaara wurde ohne den sachfremden Audiotitel installiert. Varianten mit bekannten Vorbehalten wurden nur mit der geprüften Dateiversion freigegeben.
+
+**Außerhalb der Rotation** blieben Aquarium, Splash, Micro, Nuk3town, The Pines, Greenband, Bio Lab, Overload und FallenX. Bei [DutyMapper](https://dutymapper.com/iw4x) erforderte der Download eine Anmeldung. Für Raid, Standoff und Slums fand sich bei der Recherche keine frei zugängliche, belastbar prüfbare IW4x-Version. Die Freigabe betrifft ausschließlich die Dateien im Katalog.
+
+## KI im Gefecht
+
+Die Analyse des vorhandenen KI-Protokolls umfasste einen Ausschnitt mit 432.846 Einträgen und 83 Rundenstarts auf 32 Karten in zehn Modi. Häufige kurze Rückwechsel, falsche Korrekturen bei Sichtverlust, Kletterabbrüche und sehr lange Deckungsaufenthalte wurden anhand von Spielereignissen untersucht. Die ursprüngliche Protokolldatei bleibt lokal erhalten.
+
+### Sehen, hören und schießen
+
+- Beim Anvisieren wird das Sichtfeld enger. Sichtprüfung, Deckung, Waffenoptik, Rauch und Blickrichtung beeinflussen die Erkennung. Die Wärmebildoptik benötigt einen passenden Blick durch das Visier und eine freie Sichtlinie zur Umgebung.
+- Nach Sichtverlust bleiben die letzte Beobachtung, geschätzte Bewegung und ein wachsender Fehler. Die Schusskorrektur hinter Deckung greift auf die eigene Schussrichtung und die geschätzte Entfernung zurück. Auch nach einem verdeckten Abschuss erfolgt kein neuer Blick auf die aktuelle Gegnerposition.
+- Ein Hitmarker darf ein kurzes Nachsetzen auslösen. Dafür muss ein gültiger Kugeltreffer vorliegen. Das Trefferfeedback liefert keine gegnerischen Knochenkoordinaten. Das Feuer nach Sichtverlust bleibt zeitlich begrenzt.
+- Schritte, Schussrichtungen, Einschläge, Herzschlagsensor, UAV und Hinweise von Mitspielern liefern unterschiedlich verlässliche Informationen. Es gibt eine Reaktionsverzögerung zwischen Wahrnehmung und Bewegung. Ein hörbarer Schuss kann auch ohne funktionierendes Radar einen Hinweis geben. Schalldämpfer, leise Schritte, Verstärker, Wände und Eigenlärm beeinflussen die jeweilige Wahrnehmung.
+- Die Bots können Geräusche am Bombenkoffer, den Beginn eines Entschärfungsversuchs sowie die abgeschlossene Platzierung wahrnehmen. Nachladegeräusche werden ebenfalls verarbeitet. Die Gegner erhalten dabei keinen laufenden Fortschrittswert. Ein kurzer Antäuschversuch kann daher eine Reaktion auslösen. Die Geräusche werden aus Spielereignissen modelliert. Es findet keine Analyse der Audioausgabe statt.
+- Bei plausiblen Hinweisen sind kurze, gestreute Salven auf eine vermutete Position hinter Deckung oder im Rauch möglich. Waffenart, Materialdurchgang, Munition und Mitspieler in der Schusslinie begrenzen das Risiko. Ein tatsächlicher Treffer kann die Vermutung bestätigen. Ein neues sichtbares Ziel, Nachladen oder eine Blendung kann die Salve beenden.
+- Zielwechsel berücksichtigen den bisherigen Fokus. Individuelle Schussprofile, Rückstoßkorrektur, Vorhalt und Nachziehen bleiben an Waffe und Persönlichkeit gekoppelt. Eine Blendung unterbricht das Feuer und die bisherige Verfolgung.
+
+**Messungen** aus den [Wahrnehmungstests](validation/perception.csv) zeigen das Verhalten auch in echten Kämpfen. In sechs Gefechten mit 16 Bots gab es 491 Entscheidungen zum Nachfeuern und 203 verdeckte Trefferbestätigungen. Unabhängig davon führten die Bots 16 Salven ausschließlich auf Verdacht aus, davon zwei im Rauch. Bei 120 Schüssen ergaben sich zwei Treffer. Keine gemessene Verlängerung durch einen Marker überschritt das Zeitbudget.
+
+In sechs kontrollierten Bombentests wurden 18 Interaktionen kurz angetäuscht und alle wieder losgelassen. In 15 Fällen registrierte der Server innerhalb von 500 ms ein passendes Geräusch. In 13 Fällen hörte es mindestens ein Gegner. Über alle Aktionen dieser Versuche, einschließlich der regulären Platzierungen, lagen die Hörverzögerungen zwischen 139 und 376 ms. In zehn freien Bombenpartien wurden nur zwei entsprechende Hörerereignisse protokolliert. Die Reaktion tritt also nicht automatisch über die ganze Karte auf.
+
+### Entscheidungen, Bewegung und Ausrüstung
+
+- Bestehende Klassen und Persönlichkeiten wirken sich auf Laufstil, Deckungswahl, Risikobereitschaft, Zielbindung, Rollen und die Entscheidung zum Nachsetzen aus. Wiederholte erfolglose Vorstöße ändern die Vorgehensweise innerhalb der Partie.
+- Bots mit wenig Gesundheit lösen sich eher aus ungünstigem Kontakt. Beim seitlichen Hervorschauen prüfen sie Platz, Boden und belegte Wege. Beim Nachladen und bei wechselnden Gefahren geben sie ungeeignete Positionen wieder frei.
+- Die Wegsuche berücksichtigt mehrere Einstiege in das Wegenetz, den bisherigen Weg, bekannte Gefahren und den Laufstil. Ein räumlicher Index beschleunigt die Suche auf großen Karten. Die KI prüft kurze Abkürzungen auf tatsächliche Begehbarkeit und bremst an gefährlichen Kanten.
+- Beim Feststecken folgen kurze Befreiungsversuche und eine Neubewertung des Weges. Fehlerhafte Richtungen werden zeitweise gemieden. Klettererfolg wird auch erkannt, wenn die Figur das Hindernis während einer Drehung bereits überwunden hat. Leiterabstiege, Einbahnabsprünge, enge Treppen und wiederholte Glasversuche erhielten eigene Korrekturen.
+- Träger können beim Laufen weiter feuern. Ein entfernter Gegner unterbricht die Route seltener. Bei unmittelbarer Gefahr, niedriger Gesundheit oder einem blockierten Weg kann der Bot weiterhin stoppen.
+- Deckung vor Luftangriffen ist zeitlich begrenzt. Luftabwehr und Missionsrollen bleiben verfügbar. Luftschläge und Versorgungsabwürfe verwenden bekannte Kontakte oder geeignete Geländestellen. Geschütze werden bei ausbleibendem Kontakt oder akutem Missionsbedarf verlassen. Solange ein Bot am Geschütz sitzt, plant er keinen Laufweg.
+- Bei C4 entscheiden beobachtete Kontakte und Sicherheitsabstände. Das Schildverhalten wertet Trefferfeedback aus. Eine fehlerhafte Granatendistanz wurde korrigiert. Die vorhandenen Spezialklassen, Nahkampf-, Messer-, Sprung- und Hinlegeaktionen bleiben Teil des Systems. Für einzelne Ausrüstungsarten liegt kein gesonderter Wirksamkeitsvergleich vor.
+
+### Serien und Tactical Nuke
+
+Die ursprüngliche gewichtete Auswahl mit 17 möglichen Würfelergebnissen unter `bots_skill 9` und beide Elitevarianten bleiben bestehen. Pro Partie kann höchstens **ein** geeigneter Elite-Bot den zusätzlichen Platz für eine lange Serie erhalten. Er braucht unter anderem den passenden Rang, eine geeignete Klasse, erlaubte Belohnungen und schwächere Mitspieler in der Lobby. Bei Profil 7 sind die Bedingungen strenger. Eine zufällige Lobby ohne geeigneten Kandidaten bleibt unverändert.
+
+`bots_streak_chance 36` ist die Obergrenze für die Auswahlentscheidung pro Partie. In den 64 Vergleichspartien mit der neuen KI wurde 13-mal ein Spezialist gewählt. Seine geplante Kette besteht aus Harrier, Chopper Gunner oder AC-130 und Tactical Nuke. Die KI wartet auf eine vertretbare Gelegenheit zum Einsatz. Die Regeln des Spiels entscheiden weiterhin über die Freischaltung. Andere Bots können regulär ebenfalls eine Nuke erreichen.
+
+In [48 längeren Versuchen](validation/rewards.csv) wurde die normale Einstellung in 24 Spielen und eine Testeinstellung von 100 in den übrigen 24 verwendet. Bei 36 gab es in fünf der 24 Partien einen Spezialisten. Auf Scrapyard erreichte ein solcher Bot 25 protokollierte Abschüsse in einem Leben und löste die Nuke aus. Bei 100 gab es in 14 Partien einen Spezialisten. Auf Bakaara erreichte ein anderer regulärer Elite-Bot eine Nuke. Auf Rust wurde die Nuke unmittelbar nach einem Versorgungspaket bei null Abschüssen in diesem Leben verfügbar. Dieser Fall zählt getrennt. Das vorhandene Serverprofil erlaubt diese Paketbelohnung. Die 85 kontrollierten GTNW-Zündungen sind ebenfalls kein Nachweis für eine Abschussserie.
+
+**Die Beispiele belegen, dass die Kette funktioniert.** Für eine verlässliche Steigerung der Nuke-Häufigkeit gegenüber dem früheren Stand reicht die Anzahl der seltenen Ereignisse nicht aus.
+
+## Missionsspiel und Platzierung
+
+Die [Freigabematrix](validation/matches.csv) trennt natürliche Kampfhandlungen von angeleiteten Missionsversuchen. Im kontrollierten Versuch laufen die Figuren über die echte Spiellogik und lösen die erforderlichen Interaktionen aus. Andere Kampf- und Strategiefäden sind dafür deaktiviert. Die normale Partie prüft unter anderem Rollen, Bewegung, Wertung, Rundenende und den Übergang zur nächsten Karte.
+
+| Modus | Geprüfte Abläufe und Änderungen |
+|---|---|
+| Team Deathmatch und Frei für alle | Spawns, erneuter Einstieg, Kampf, Bewegung und Punkte. Auf zwölf besonders dichten FFA-Karten prüft die Auswahl bei nahen Sichtlinien Alternativen für alle Teilnehmer. |
+| Herrschaft | Beide Teams können alle drei Flaggen einnehmen und zurückerobern. Der Bot erkennt schneller, wann er den Eroberungsbereich erreicht hat. |
+| Hauptquartier | Alle 507 Funkstandorte wurden aktiviert, eingenommen, vom Gegner zerstört und der Wechsel zum Folgepunkt geprüft. Bloßer Zeitablauf zählt nicht als Zerstörung. |
+| Suchen und Zerstören | Aufnahme, Verlust, Wiederaufnahme, beide Ziele, Platzierung, Entschärfung und Seitenwechsel. Verteidiger reagieren auf plausible Sicht- und Geräuschhinweise. |
+| Sabotage | Beide Teams dürfen die lose Bombe verfolgen. Die Reservierung gilt pro Team. Der Träger wird abgesichert, die Gegenseite teilt Entschärfung und Deckung auf. |
+| Sprengkommando | Beide Bombenplätze, Entschärfen, erneutes Platzieren und Zerstören. Die KI teilt Aufgaben zwischen A und B auf. Überzählige dritte Ziele der betroffenen Ports wurden entfernt. |
+| Arena | Erreichbare neutrale Zone, Rollen, Eroberung, Sieg und Seitenwechsel. Ungünstige automatische Ausweichpositionen wurden durch gemessene Plätze ersetzt. |
+| Capture the Flag und One-Flag CTF | Aufnahme, Verlust, Rückholung, Rückgabe und Wertung. Begleiter laufen seitlich versetzt. Bei fehlender eigener Flagge wartet der Träger in der Nähe der Basis in Deckung und reagiert auf die Rückgabe. |
+| Global Thermonuclear War | Kontrolle, Wechsel der Kontrolle und Auslösung auf 85 von 85 Karten. Die KI nutzt die sichtbare Besitz- und Gefahrenanzeige, Erreichbarkeit, Gesundheit und die Aufgaben der eigenen Teammitglieder. |
+
+**Was sich in freien Partien zeigte.** Im [Vergleich von Entwicklungsständen](validation/objectives.csv) stieg der Zeitanteil mit kontrollierter GTNW-Zone in je 24 Partien von 41,2 auf 43,9 Prozent. Die Zahl der begonnenen Eroberungsversuche stieg von 171 auf 234. In jeweils zehn kurzen Partien je Stand und Modus gab es nach der Überarbeitung bei CTF in zwei statt einer Partie eine erfolgreiche Lieferung, bei One-Flag in sechs statt fünf. Sabotage stieg von sechs auf sieben Platzierungen und Suchen und Zerstören von neun auf elf. Entschärfungen gingen von zwei auf eine beziehungsweise von fünf auf vier zurück. Gerade beim klassischen CTF bleiben abgeschlossene Läufe in kurzen Spielen selten.
+
+### Startpunkte und faire Wege
+
+- Die [Prüfung der Spawnpunkte](validation/spawns.csv) umfasste 17.301 unterschiedliche Positionen. 17.258 bestanden sofort. Neun vermeintliche Fehlstarts waren reguläre vertikale Abstiege. 34 blockierte oder gefährliche Positionen auf 16 Karten wurden korrigiert. Die 239 Nachprüfungen verliefen ohne verbleibenden Ausgangsfehler.
+- Bei 83.605 untersuchten gegnerischen Startpaaren gab es nach den Korrekturen keine direkte freie Sicht auf Kopf oder Körper im geprüften Startmoment. Der Wert sagt nichts über die Sichtlinie nach den ersten Schritten aus.
+- In den [48 FFA-Vergleichen](validation/ffa.csv) gingen nahe sichtbare Gegner bei Wiedereinstiegen von 485 aus 2.579 auf 79 aus 2.413 zurück, also von 18,8 auf 3,3 Prozent. Tode innerhalb von vier Sekunden nach dem Wiedereinstieg sanken von 22,9 auf 18,0 Prozent. In großen 18er-FFA-Lobbys bleibt die Gefahr früher Tode höher.
+- Bei [31 gezielt korrigierten Zonen](validation/approach.csv) in Arena und GTNW fiel der Median der absoluten Differenz beider Team-Laufzeiten von 9,7 auf 1,0 Sekunden. Die Messung betrachtet 547 Ankünfte vor und 722 nach der Anpassung. Auf Pipeline in Arena sank die Differenz von 26,7 auf 0,4 Sekunden. Die beiden Storm-Varianten und Bog erhielten zusätzlich erreichbare GTNW-Zonen.
+
+## Wegpunkte und Grenzen der Abdeckung
+
+Die [acht handgebauten Referenzen](validation/reference.csv) Highrise, Terminal, Rust, Dome, Broadcast, Derail, Hardhat und Invasion umfassen 2.955 Punkte und 462 Haltepositionen. Die ursprünglichen Netze der neun Karten erster Priorität hatten zusammen 2.655 Punkte, fast ausschließlich Lauf- und Kletterpunkte.
+
+Für die neuen Netze wurden Bodenhöhen, Durchgänge, Kopffreiheit, Absturzkanten, Sichtwinkel und Deckung überprüft. Die [24 Netze](validation/waypoints.csv) umfassen 37.956 gerichtete Verbindungen. Darin liegen unter anderem 2.279 Haltepositionen, 2.874 Duckpositionen, 88 Liegepositionen, 57 Kletterpunkte und zehn gezielte Sprunganweisungen. Dazu kommen 580 Claymore-, 257 Granaten-, 91 Granatwerfer- und 53 Javelin-Positionen. Haltepositionen können sich mit Haltungstypen überschneiden.
+
+Alle neuen Netze sind in beiden Richtungen zusammenhängend. Jeder Zielpunkt wurde einem Bot im Spiel zugewiesen. Die größte zulässige Ankunftsdistanz lag bei 52 Spieleinheiten. Die 50 zunächst verfehlten Ziele wurden je dreimal wiederholt. 147 der 150 Versuche gelangen und jeder Punkt wurde mindestens einmal erreicht. Es gab in den gewerteten Läufen einen Nahkampftod auf U-Turn, keinen Sturz- oder Gefahrenzonentod. Von den Verbindungen wurden 25.942 unterschiedliche Richtungen nach strenger Start- und Endpunktprüfung in diesen Läufen direkt gemessen. Weitere gezielte Passagen wurden separat geprüft. Es gibt keinen Einzelnachweis für jede Richtung oder jeden theoretisch erreichbaren Winkel.
+
+Besonders nachgearbeitet wurden der Bachhang auf Creek, der Hang auf Lookout, die Leitern und Stufen auf Yemen, die Klippe auf Summit, die Ränder auf Aground und die Wintervarianten von Shipment und Vacant. Für einzelne ältere Karten gelten eng begrenzte Korrekturen beim Laden. Dazu gehören die Sabotage-Zufahrt auf Sub Base, die Böschung auf Overgrown, der Zugang auf Estate und die Punkte hinter der Reling auf Wet Work. Die alten Dateien selbst bleiben unverändert.
+
+## Balance mit 18 Bots
+
+Der [Paarvergleich](validation/balance_matches.csv) umfasst je vier Wiederholungen von 16 Karten-Modus-Paaren mit identischen Spieleinstellungen. Darunter sind 32 Paare im Team Deathmatch sowie je 16 in Herrschaft und Frei für alle. Die Teams und Waffen wurden normal ausgelost. Dieselbe Konfiguration bedeutet daher keine identische Botbesetzung. Die Messung zwischen dem ursprünglichen Stand und einem späten Entwicklungsstand lief bei dreifacher Spielgeschwindigkeit. Spätere Änderungen betrafen insbesondere Geschütze, einzelne Routen und die Wiederholung von Explosionen nach dem Tod des Bombenlegers.
+
+| Kennzahl | Vorher | Nachher |
+|---|---:|---:|
+| Abschüsse pro Spielminute, alle Bots | 41,55 | 42,71 |
+| Tode pro Spielminute, alle Bots | 43,80 | 44,86 |
+| Trefferanteil der Schussereignisse | 17,49 % | 18,95 % |
+| Kopftrefferanteil an Abschüssen | 26,09 % | 25,93 % |
+| Median von Zielwechsel bis Schussentscheidung | 300 ms | 300 ms |
+| Unmittelbare Zielwechsel pro Minute | 80,64 | 68,31 |
+| Rückwechsel zum vorherigen Ziel in höchstens 250 ms | 15,47 % | 9,35 % |
+| Erfasste Klettererfolge pro begonnenem Versuch | 36,14 % | 51,74 % |
+| Zeitüberschreitungen beim Ausrichten vor einem Hindernis | 25,37 % | 17,67 % |
+| Gesamtweg pro Spielminute in Spieleinheiten | 102.425 | 102.109 |
+| Tode in den ersten vier Sekunden pro Spawn | 17,99 % | 16,57 % |
+| Eroberungen pro Minute in Herrschaft | 1,79 | 1,82 |
+| Längste gemeldete Flucht vor einem Luftangriff | 87,75 s | 9,75 s |
+
+Der Zähler für Abschüsse schließt Selbsttötungen aus. Der Trefferzähler erfasst pro Schussereignis höchstens einen zugeordneten Kugeltreffer innerhalb von 100 ms. Der Reaktionswert misst den ersten nicht blinden Schussentschluss zum ausgewählten Spieler innerhalb von drei Sekunden. Er bildet keine vollständige menschliche Reaktionsmessung ab. Der Anstieg der Klettererfolge umfasst auch die korrigierte Erkennung bereits gelungener Bewegungen.
+
+Die Bots gaben zusammen 125.972 statt 137.295 Schussereignisse ab. Die absolute Zahl der zugeordneten Treffer blieb mit 23.870 gegenüber 24.016 ähnlich. Die Gesamtspielzeit war kürzer, daher sind die Raten pro Spielminute aussagekräftiger. Die höchsten beiden Profile kamen vorher 203-mal und nachher 199-mal bei jeweils 1.152 Botbesetzungen vor.
+
+[10.000 paarweise Wiederholungsstichproben](validation/balance_intervals.csv) ergaben für den Unterschied der Abschüsse pro Minute einen 95-Prozent-Bereich von −0,19 bis +2,50 und für den Trefferanteil von +0,39 bis +2,47 Prozentpunkten. Die Schussauswahl hat sich messbar verändert. Die Abschussrate stieg im Team Deathmatch von 28,89 auf 31,46 und sank im FFA von 91,02 auf 88,45. Eine exakt gleiche Schwierigkeit für menschliche Gegner ist damit nicht bewiesen. Eine pauschale Änderung an Waffenwerten, Schwierigkeitsprofilen oder Teamgrößen wurde vermieden.
+
+## Final Killcam
+
+Die ursprüngliche IW4x-Funktion und das zusätzliche Skript konnten am selben Rundenende zwei Kameras starten. In zwölf Runden des früheren Stands kam das sechsmal vor. Außerdem konnte die Ergebnisanzeige ihre Listener erst nach dem ersten Ausblenden registrieren.
+
+Das neue [Final-Killcam-Skript](https://github.com/Boxhead78/iw4_bot_warfare/blob/codex/human-like-ai-map-expansion/scripts/mp/final_killcam.gsc) bündelt die Wiedergabe in einem Ablauf. Es speichert den letzten gültigen gegnerischen Abschuss, nutzt die archivierte Perspektive und räumt Kamera und Zuschauermodus beim Verlassen auf. Die normale Killcam nach einem Tod im laufenden Spiel bleibt separat. Spielerkarte, Modmenü, Countdown und Ergebnisanzeigen werden beim Eintritt geschlossen oder unterdrückt. Eine weitere Prüfung pro Bild entfernt verspätete Ergebnisanzeigen. Halbzeit und Verlängerung erhalten ausreichend Zeit für die Wiedergabe.
+
+- **Auswahl.** Eigen- und Teamabschüsse, reine Stürze und die nachträglichen Massenabschüsse einer Nuke ersetzen keinen gültigen gegnerischen Abschuss. Bei einer verspäteten Bombenexplosion nach dem Tod des Legers bleibt die Wertung beim Leger. Die Kamera kann dann die aufgezeichnete Sicht des Opfers verwenden.
+- **Puffer.** Angestrebt werden fünf Sekunden gemäß lokaler Einstellung. Eine kürzere Sequenz ist möglich, wenn der Client weniger Bildhistorie vorhält. Ohne gültigen Abschuss, bei fehlender Historie oder einem getrennten beteiligten Spieler kann die Wiederholung entfallen. Dadurch wird kein beliebiger anderer Abschuss vorgespielt.
+- **Stichprobe.** In den [154 Runden](validation/replays.csv) wurden 153 Wiedergaben gestartet. 151 liefen fünf Sekunden. Zwei waren auf 4,30 beziehungsweise 3,95 Sekunden begrenzt. Bei zwei Runden waren die Bombenleger zum Explosionszeitpunkt bereits tot. Auf Bailout (`mp_complex`) wurde die Kamera übersprungen, auf Strike war die Perspektive unpassend. Beide Situationen wurden korrigiert und gezielt nachgestellt. Beide Explosionen liefen daraufhin fünf Sekunden mit jeweils sechs Zuschauern. Ein Durchgang ohne gültigen Abschuss wurde korrekt ausgelassen.
+- **Oberfläche.** In den [gezielten HUD-Prüfungen](validation/perception.csv) waren vorher 24 von 24 verspäteten Ergebniselementen noch vorhanden, nach der Korrektur keines. Auch die 1.648 Prüfungen in der zweiten Serie meldeten kein verbliebenes Testelement. Die 1.658 gemeldeten Eintritte endeten mit 1.658 aufgeräumten Kamerazuständen. Im [Dauertest](validation/soak_replays.csv) folgte jede der 20 Runden genau dem gewerteten letzten Abschuss. Alle 360 serverseitig beobachteten Zuschauerabläufe dauerten fünf Sekunden und endeten sauber. Keine der 360 verzögerten Ergebnisanzeigen blieb stehen.
+- **Bildprüfung.** Ein echter Client spielte in einer früheren Entwicklungsfassung über die Kartenwechsel von Creek zu Hijacked und Matmata bis Plaza mit. Ein späterer Clientversuch endete vor der Wiedergabe. Die endgültige Bildausgabe, insbesondere mögliche weitere clientseitige Menüs und Einblendungen, wurde nicht visuell bestätigt. Die nachfolgenden Prüfungen erfolgten ohne Computer Use.
+
+## Last, Speicher und Stabilität
+
+Der [gezielte Leistungsvergleich](validation/timing.csv) betrachtet 15 vollständige Paare mit 18 Bots bei dreifacher Spielgeschwindigkeit. Er vergleicht den ursprünglichen Stand mit einem frühen Stand der optimierten Wegsuche. Ein Highrise-Paar wurde wegen eines unvollständigen Wegpunktstarts auf einer Seite beidseitig ausgeschlossen. Das Laden der Wege wurde anschließend überarbeitet und aktuelle Prüfungen erkennen unvollständige Starts.
+
+| Mittelwert | Ursprünglich | Optimierte Wegsuche |
+|---|---:|---:|
+| Wegsuche pro Aufruf | 5,66 ms | 3,76 ms |
+| Zielsuche pro Aufruf | 0,725 ms | 0,611 ms |
+| CPU-Sekunden pro Spielsekunde | 0,468 | 0,416 |
+| Mittlerer Spitzenwert des Arbeitsspeichers | 501,34 MiB | 501,29 MiB |
+
+Die Zahl der Wegsuchen ab 10 ms sank von 2.889 auf 1.177. Die entsprechende Zahl bei der Zielsuche stieg von 133 bei 892.132 Aufrufen auf 415 bei 941.808 Aufrufen. Die Skriptmessung verwendet die Millisekunden der Systemzeit und enthält Wartezeiten durch konkurrierende Prozesse. Einzelne lange Unterbrechungen lassen sich mit der millisekundenweisen Messung modulo 1.000 nur eingeschränkt einordnen.
+
+Der [Dauertest](validation/soak.csv) mit dem späten Messpaket lief 45 Minuten und 54 Sekunden ohne Prozessneustart. Zwölf Karten wurden abgeschlossen, die dreizehnte meldete sich spielbereit. In allen 20 Runden waren am Ende jeweils 18 Bots vorhanden. Alle elf Modi wurden gespielt, einschließlich Verlängerung und Seitenwechsel. Es gab keinen Absturz und keinen erkannten Skriptfehler. Der Server benötigte 1.073 CPU-Sekunden. Das entspricht im Mittel rund 39 Prozent eines einzelnen logischen Prozessors. Der maximale Arbeitssatz lag bei 556,44 MiB, der höchste private Speicherwert bei 615,05 MiB. Über 15.470 Wegsuchen lag der Mittelwert bei 4,49 ms und über 652.011 Zielprüfungen bei 0,597 ms.
+
+Auf der ersten Karte meldete der Server bei hoher paralleler Systemlast fünf Hänger. Der längste dauerte 14,78 Sekunden. Die Priorität und die verwendeten Prozessorkerne wurden nur für den isolierten Testprozess angepasst. Im weiteren Verlauf folgte keine weitere solche Warnung. Auf dem eigentlichen System wurden keine dauerhaften Änderungen an der Prozessplanung vorgenommen. Dieser Test gibt Auskunft über viele Kartenwechsel in einer Sitzung. Einen mehrtägigen Betrieb oder einen über alle Rechner hinweg identischen Zeitbedarf belegt er nicht.
+
+## Nachvollziehbarkeit und Rücksicherung
+
+Der Entwicklungszweig heißt [codex/human-like-ai-map-expansion](https://github.com/Boxhead78/iw4_bot_warfare/tree/codex/human-like-ai-map-expansion). Er baut auf dem ursprünglichen lokalen Stand `13ea2b9` einschließlich der sieben vorhandenen Commits auf. Die zuvor unversionierte Datei `maps/mp/bots/final_killcam.gsc` ist weiterhin lokal vorhanden. Der aktive Wiedergabepfad liegt in `scripts/mp/final_killcam.gsc`.
+
+| Entwicklungsschritt | Ausgewählte Commits |
+|---|---|
+| Wahrnehmung, Deckung, Trefferfeedback und Geräusche | `9d09fad`, `a903bdb`, `bbfdbf8`, `b0298c3` |
+| Teamaufgaben, Träger, GTNW und Geschütze | `451bcde`, `84b5221`, `3b46b9d`, `6305a76`, `f52df16` |
+| Wege, Sprünge, Leitern und Kanten | `4cabc7b`, `d95a248`, `4a9d0ab`, `b68bc80`, `d67da3d`, `d1d7191`, `09b5b77`, `4c0e4f2` |
+| Startpunkte, Ziele und FFA | `151884a`, `872ea37`, `eeafb67`, `db066ef`, `40111df` |
+| Killcam, Oberfläche, Bombenexplosionen | `64f4b63`, `69eb344`, `5af0512`, `6ec93fe` |
+| Installation, Serverstart und Freigabe | `dff1d31`, `4dcb88e`, `4573f74`, `197a956` |
+| Auswertung und Prüfdaten | `35cf02f`, `2fcdde7`, `d5fa29c`, `f945271`, `2182d62`, `57ba052`, `17734ba`, `a44cb69`, `ea85891` |
+
+Die [Werkzeuganleitung](https://github.com/Boxhead78/iw4_bot_warfare/blob/codex/human-like-ai-map-expansion/tools/validation/README.md) beschreibt Installation, Wiederherstellung und erneute Tests. Die lokalen Originale wurden vor dem Einspielen mit 966 SHA-256-Prüfsummen gesichert. Die getrennte Installationssicherung enthält zusätzlich den Änderungsplan, die ersetzten Originale und die geprüften Pakete. Beim Zurücksetzen prüft das Werkzeug spätere Änderungen, bevor es Dateien ersetzt. Neu hinzugefügte und unveränderte Dateien werden in der Sicherung abgelegt.
+
+Der lokale Parserlauf mit GSC Tool 1.4.0 erfasste alle 24 versionierten GSC-Dateien. Die tatsächliche Laufzeitprüfung erfolgte auf IW4x. 57 Offlineprüfungen kontrollierten unter anderem die Testabläufe, die Freigabedaten, den Schutz der Installationen und das mehrfache Anwenden und Rücksetzen auf getrennten Testdateien. Der veröffentlichte Stand enthält Quellcode, eigene Wege, Start- und Prüfwerkzeuge sowie anonymisierte Ergebnisse. Lokale Spielarchive, extrahierte Kartendaten, Zugangsdaten und persönliche Rohprotokolle verbleiben außerhalb des Repositorys.
