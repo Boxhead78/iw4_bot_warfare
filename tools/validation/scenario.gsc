@@ -8,6 +8,11 @@ init()
 	if ( !getdvarint( "bw_scenario" ) || !getdvarint( "sv_lanonly" ) || getdvar( "sv_hostname" ) != "Private test" )
 		return;
 
+	if ( getdvarint( "bw_race" ) )
+	{
+		level.bw_waiting = true;
+		level thread stageRunners();
+	}
 	level thread scenario();
 }
 
@@ -117,17 +122,37 @@ scenario()
 	}
 }
 
+// The bot's roaming thread can send it hundreds of units down a random
+// corridor while later bots are joining. Hold each runner at the assigned
+// spawn, then release both teams in one frame. Do not teleport a late joiner.
+stageRunners()
+{
+	level endon( "game_ended" );
+	while ( level.bw_waiting )
+	{
+		foreach ( p in level.players )
+		{
+			if ( !p is_bot() || !isalive( p ) || !isdefined( p.bot ) )
+				continue;
+			p.bot.stop_move = true;
+		}
+		wait 0.05;
+	}
+}
+
 // Timed approaches use natural start groups and the normal movement system.
 // The measured arrival radius is independent of capture and score evidence.
 approachTimes()
 {
 	goal = ( getdvarint( "bw_goal_x" ), getdvarint( "bw_goal_y" ), getdvarint( "bw_goal_z" ) );
 	level.bw_arrived = 0;
+	level.bw_waiting = false;
 	count = 0;
 	foreach ( player in level.players )
 	{
 		if ( !isalive( player ) || !isdefined( player.bot ) || player.team == "spectator" )
 			continue;
+		player.bot.stop_move = false;
 		player thread approachTime( goal );
 		count++;
 	}
@@ -145,6 +170,8 @@ approachTime( pos )
 	self endon( "disconnect" );
 	start = gettime();
 	from = self.origin;
+	if ( isdefined( self.bw_first_spawn ) )
+		record( "start_offset", self.team + "|" + self getentitynumber() + "|" + int( distance( from, self.bw_first_spawn ) ) );
 	best = distance( from, pos );
 	self send( pos, 20 );
 	while ( gettime() - start < 55000 )

@@ -4,7 +4,7 @@
 
 init()
 {
-	if ( !getdvarint( "bw_walk_test" ) || !getdvarint( "sv_lanonly" ) )
+	if ( !getdvarint( "bw_walk_test" ) || !getdvarint( "sv_lanonly" ) || getdvar( "sv_hostname" ) != "Private test" )
 		return;
 
 	level thread routeQueue();
@@ -14,7 +14,15 @@ routeQueue()
 {
 	level endon( "game_ended" );
 	wait 11;
-	input = fileread( "scriptdata/walk.txt" );
+	foreach ( player in level.players )
+	{
+		if ( !player is_bot() )
+			return;
+	}
+	path = "scriptdata/walk.txt";
+	if ( getdvarint( "bw_walk_queue" ) )
+		path = "scriptdata/bw_walk_queue.txt";
+	input = fileread( path );
 	level.bw_routes = strtok( input, ";" );
 	level.bw_next = 0;
 	level.bw_finished = 0;

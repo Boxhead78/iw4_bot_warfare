@@ -78,7 +78,9 @@ def tail(file: Path, size: int = 1024) -> str:
         return stream.read(size).decode("ascii", "ignore")
 
 
-def check_lab(root: Path, drill: bool = False) -> None:
+def check_lab(root: Path, drill: bool = False, walking: bool = False) -> None:
+    if drill and walking:
+        raise ValueError("Select exactly one non-combat probe")
     if (root / "Start-Server.ps1").exists() or not (root / "ready.txt").is_file():
         raise ValueError(f"Expected a marked private server copy: {root}")
     if not (root / "iw4x.exe").is_file():
@@ -87,8 +89,8 @@ def check_lab(root: Path, drill: bool = False) -> None:
     with zipfile.ZipFile(package) as archive:
         if "scripts/mp/bw_observer.gsc" not in archive.namelist():
             raise ValueError("Missing validation observer")
-        if "scripts/mp/bw_traverse.gsc" in archive.namelist():
-            raise ValueError("Cannot run combat trials with the walk-only package")
+        if ("scripts/mp/bw_traverse.gsc" in archive.namelist()) != walking:
+            raise ValueError("Walk-only and combat packages cannot be interchanged")
         if ("scripts/mp/bw_scenario.gsc" in archive.namelist()) != drill:
             raise ValueError("Scenario and combat packages cannot be interchanged")
 
@@ -111,7 +113,8 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
     if not 1 <= speed <= 6 or not 2 <= bots <= 18:
         raise ValueError("Invalid test speed or roster size")
     drill = bool(int((overrides or {}).get("bw_scenario", 0)))
-    check_lab(root, drill)
+    walking = bool(int((overrides or {}).get("bw_walk_test", 0)))
+    check_lab(root, drill, walking)
     dest.mkdir(parents=True, exist_ok=False)
     mod = root / "mods/mp_bots"
     for suffix in LOGS:
@@ -150,7 +153,7 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
     report = dict(map=name, mode=mode, bots=bots, speed=speed, sentinel=sentinel, drill=drill,
                   mod_sha256=sha256((mod / "z_svr_bots.iwd").read_bytes()).hexdigest(),
                   start=time.time(), port=port, cpu_s=0, peak_working_set=0, peak_private=0,
-                  status="time_limit", samples=0)
+                  status="time_limit", samples=0, walking=walking)
     wp = mod / f"scriptdata/waypoints/{name}_wp.csv"
     if wp.is_file():
         report["waypoint_sha256"] = sha256(wp.read_bytes()).hexdigest()
@@ -185,7 +188,11 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
                     size = audit.stat().st_size
                     changed = time.monotonic()
                 last = tail(audit, 4096)
-                if drill and int(values.get("bw_race", 0)) and "|scenario|race_end|" in last:
+                if walking and "|walk_done|" in last:
+                    report["status"] = "walked"
+                    break
+                if (drill and int(values.get("bw_race", 0))
+                        and ("|scenario|race_end|" in last or "|end|" in last)):
                     report["status"] = "approaches"
                     break
                 if mode == "koth" and drill and int(values.get("bw_all_hq", 0)):

@@ -63,6 +63,8 @@ spawns()
 		self waittill( "spawned_player" );
 		level.bw_audit_spawns++;
 		self.bw_audit_last = self.origin;
+		if ( !isdefined( self.bw_first_spawn ) )
+			self.bw_first_spawn = self.origin;
 		if ( getdvarint( "bw_spawn_check" ) && getdvarint( "sv_lanonly" ) )
 		{
 			self thread spawnExposure( gettime(), self.origin );
@@ -177,6 +179,13 @@ monitor()
 	sample( "ready" );
 	if ( getdvarint( "bw_spawn_check" ) && isdefined( level.waypoints ) )
 	{
+		if ( isdefined( level.bw_adjusted_spawns ) && isdefined( level.bw_added_spawns ) )
+		{
+			loaded = 0;
+			if ( isdefined( level.teamspawnpoints ) && isdefined( level.teamspawnpoints[ "allies" ] ) )
+				loaded = level.teamspawnpoints[ "allies" ].size;
+			emit( "spawn_layout", level.bw_adjusted_spawns + "|" + level.bw_added_spawns + "|" + loaded );
+		}
 		rockets = 0;
 		aimed = 0;
 		foreach ( point in level.waypoints )

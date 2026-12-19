@@ -13,9 +13,19 @@ import build
 import port_adapters
 import report
 import run_matrix
+import traversal
 
 
 class PrivateTest(unittest.TestCase):
+    def test_walk_orders_stay_in_bounds(self):
+        rows = [("wp" + str(i), 301.25, 1870, -89, 49) for i in range(561)]
+        groups = list(traversal.batches(rows))
+        self.assertEqual([r for group in groups for r in group], rows)
+        self.assertTrue(all(len(traversal.encode(group)) <= 5700 for group in groups))
+        for invalid in ("wp0;bad", "", "two words"):
+            with self.assertRaises(ValueError):
+                traversal.encode([(invalid, 0, 0, 0, 32)])
+
     def test_arrivals_are_per_round(self):
         raw = ["init|ready", "scenario|arrival|axis|0|900", "scenario|arrival|allies|1|2500",
                "end", "scenario|arrival|allies|3|4400", "init|ready",
