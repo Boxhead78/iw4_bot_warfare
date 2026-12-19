@@ -2765,21 +2765,18 @@ bot_get_obj( obj )
 	self endon( "bad_path" );
 	self endon( "new_goal" );
 	
+	initial = obj.curorigin;
 	for ( ;; )
 	{
-		wait 0.5;
-		
-		if ( !isdefined( obj ) )
-		{
+		wait 0.2;
+		if ( !isdefined( obj ) || isdefined( obj.carrier ) )
 			break;
-		}
-		
-		if ( isdefined( obj.carrier ) )
-		{
+		// An ally can return a loose flag without becoming its carrier.
+		// Release the other runners instead of chasing its former location.
+		if ( isdefined( initial ) && isdefined( obj.curorigin ) && distancesquared( initial, obj.curorigin ) > 60 * 60 )
 			break;
-		}
 	}
-	
+
 	self notify( "goal" );
 }
 
@@ -11498,6 +11495,117 @@ bot_take_mode_flag( mode, action, flag, includeTarget )
 	self bot_mode_event( mode, "stop", action, flag, includeTarget );
 }
 
+// Plan a waiting spot with a short, visible route to the scoring zone.
+// Use geometry and the known approach from the opposing base. No live
+// enemy positions are consulted when looking for cover.
+bot_flag_wait_position( home, away )
+{
+	if ( isdefined( self.bot.flag_refuge ) && self.bot.flag_refuge_time > gettime() &&
+		distancesquared( self.bot.flag_refuge, home ) < 400 * 400 )
+		return self.bot.flag_refuge;
+
+	toward = vectornormalize( away - home );
+	best = 2147483647;
+	point = home;
+	foreach ( wp in level.waypoints )
+	{
+		gap = distancesquared( home, wp.origin );
+		if ( gap > 365 * 365 || gap < 88 * 88 || abs( wp.origin[ 2 ] - home[ 2 ] ) > 62 )
+			continue;
+		if ( wp.type != "stand" && wp.type != "crouch" )
+			continue;
+		eye = wp.origin + ( 0, 0, 43 );
+		if ( !bullettracepassed( eye, home + ( 0, 0, 40 ), false, self ) )
+			continue;
+		score = abs( sqrt( gap ) - 186 ) + 0.13 * distance( self.origin, wp.origin );
+		if ( !bullettracepassed( eye, eye + toward * 395, false, self ) )
+			score -= 105;
+		if ( wp.type == "crouch" )
+			score -= 32;
+		if ( self.bot.nav_failed_until > gettime() && isdefined( self.bot.nav_failed_pos ) &&
+			distancesquared( self.bot.nav_failed_pos, wp.origin ) < 90 * 90 )
+			score += 350;
+		score += randomint( 45 );
+		if ( score < best )
+		{
+			best = score;
+			point = wp.origin;
+		}
+	}
+	self.bot.flag_refuge = point;
+	self.bot.flag_refuge_time = gettime() + randomintrange( 8200, 13400 );
+	return point;
+}
+
+bot_watch_flag_run( own, zone, waiting )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	self endon( "goal" );
+	self endon( "new_goal" );
+	self endon( "bad_path" );
+
+	for ( ;; )
+	{
+		wait randomfloatrange( 0.16, 0.31 );
+		if ( !self isFlagCarrier() )
+			break;
+		if ( !isdefined( own ) )
+			continue;
+		// If both flags leave home, the route back is still useful.
+		// Look for shelter on the last approach, then score when clear.
+		ready = own maps\mp\gametypes\_gameobjects::ishome();
+		if ( ( waiting && ready ) || ( !waiting && !ready && distancesquared( self.origin, zone ) < 635 * 635 ) )
+			break;
+	}
+	self.bot.order_changed_at = gettime();
+	self notify( "bw_order_changed" );
+}
+
+bot_flag_run( mode, zone, own, away )
+{
+	waiting = isdefined( own ) && ! ( own maps\mp\gametypes\_gameobjects::ishome() );
+	origin = zone;
+	radius = 24;
+	event = "cap";
+	if ( mode == "oneflag" )
+		event = "oneflag";
+
+	if ( waiting )
+	{
+		self bot_select_mode_role( mode, "both_out", "carrier_hold", 5200 );
+		origin = self bot_flag_wait_position( zone, away );
+		radius = 54;
+		if ( distancesquared( self.origin, origin ) < 82 * 82 )
+		{
+			// Pause in cover, keeping combat available. The outer loop checks
+			// the public flag state again in a fraction of a second.
+			self BotTryClaimAction( "support", 800, 250, "flag_refuge" );
+			if ( !self hasThreat() && self getstance() == "stand" && randomint( 100 ) < 53 )
+				self maps\mp\bots\_bot_internal::crouch();
+			return;
+		}
+	}
+	else
+	{
+		self.bot.flag_refuge = undefined;
+		self bot_select_mode_role( mode, "carrier_score", "runner", 8000 );
+	}
+
+	self BotNotifyBotEvent( event, "start", "cap" );
+	self.bot_lock_goal = true;
+	self SetPriorityObjective();
+	self SetScriptGoal( origin, radius, "deliver" );
+	self thread bot_watch_flag_run( own, zone, waiting );
+	result = self bot_wait_for_script_goal();
+	if ( result == "bad_path" )
+		self.bot.flag_refuge = undefined;
+	self ClearPriorityObjective();
+	self.bot_lock_goal = false;
+	self BotNotifyBotEvent( event, "stop", "cap" );
+}
+
 bot_cap_loop()
 {
 	myTeam = self.pers[ "team" ];
@@ -11510,39 +11618,9 @@ bot_cap_loop()
 	theirflag = level.teamflags[ otherTeam ];
 	theirzone = level.capzones[ otherTeam ];
 
-	/*
-		A carrier cannot score while their own flag is missing. Keep the carrier
-		alive near the capture zone instead of letting a generic recovery branch
-		pull them across the map.
-	*/
 	if ( self isFlagCarrier() )
 	{
-		if ( myflag maps\mp\gametypes\_gameobjects::ishome() )
-		{
-			self bot_select_mode_role( "ctf", "carrier_score", "runner", 8000 );
-			self BotNotifyBotEvent( "cap", "start", "cap" );
-			self.bot_lock_goal = true;
-			self SetPriorityObjective();
-			self SetScriptGoal( myzone.curorigin, 32, "deliver" );
-			self thread bot_get_obj( myflag );
-			evt = self waittill_any_return( "goal", "bad_path", "new_goal" );
-			wait 1;
-
-			if ( evt != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-
-			self ClearPriorityObjective();
-			self.bot_lock_goal = false;
-			self BotNotifyBotEvent( "cap", "stop", "cap" );
-		}
-		else
-		{
-			self bot_select_mode_role( "ctf", "carrier_wait_" + myflag getCarrierEntNum(), "carrier_hold", 6000 );
-			self bot_move_to_tactical_position( myzone.curorigin, 96, 384 );
-		}
-
+		self bot_flag_run( "ctf", myzone.curorigin, myflag, theirzone.curorigin );
 		return;
 	}
 
@@ -13043,21 +13121,7 @@ bot_oneflag_loop()
 
 		if ( self isFlagCarrier() )
 		{
-			self bot_select_mode_role( "oneflag", "attacker_carrier", "runner", 8000 );
-			self BotNotifyBotEvent( "oneflag", "start", "cap" );
-			self.bot_lock_goal = true;
-			self SetPriorityObjective();
-			self SetScriptGoal( myzone.curorigin, 32, "deliver" );
-			evt = self waittill_any_return( "goal", "bad_path", "new_goal" );
-			wait 1;
-
-			if ( evt != "new_goal" )
-			{
-				self ClearScriptGoal();
-			}
-			self ClearPriorityObjective();
-			self.bot_lock_goal = false;
-			self BotNotifyBotEvent( "oneflag", "stop", "cap" );
+			self bot_flag_run( "oneflag", myzone.curorigin, undefined, undefined );
 			return;
 		}
 
