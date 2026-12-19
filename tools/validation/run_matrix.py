@@ -280,6 +280,8 @@ def main() -> None:
     parser.add_argument("--approach", type=int, nargs=3, metavar=("X", "Y", "Z"),
                         help="Measure the travel time of both teams to a local objective")
     parser.add_argument("--spawn-check", action="store_true", help="Log spawn exposure and lifetimes on the LAN")
+    parser.add_argument("--late-hud", action="store_true", help="Test native cleanup of delayed result elements")
+    parser.add_argument("--bomb-feint", action="store_true", help="Hold use briefly and release before completing")
     parser.add_argument("--no-drop", action="store_true", help="Skip the scripted loss of the carrier")
     args = parser.parse_args()
     roots = [r.resolve() for r in args.root]
@@ -292,6 +294,12 @@ def main() -> None:
         if args.all_hq or len(args.maps) != 1 or len(args.modes) != 1 or args.modes[0] == "dm":
             parser.error("Provide one map and one team mode for an approach test")
         args.scenario = True
+    if args.bomb_feint:
+        if args.approach or not set(args.modes) <= {"sd", "dd", "sab"}:
+            parser.error("Use --bomb-feint with bomb modes only")
+        args.scenario = True
+    if args.late_hud and args.scenario:
+        parser.error("Use --late-hud in a combat game with killcams")
     tasks = [(m, g) for m in args.maps for g in args.modes if args.approach or not args.scenario or g not in ("war", "dm")]
     overrides = scenario_settings(not args.no_drop) if args.scenario else {}
     if args.all_hq:
@@ -300,6 +308,10 @@ def main() -> None:
                          koth_delaySpawn=1, koth_delayBeforeCapture=1)
     if args.spawn_check:
         overrides["bw_spawn_check"] = 1
+    if args.late_hud:
+        overrides["bw_hud_test"] = 1
+    if args.bomb_feint:
+        overrides["bw_case_test"] = 1
     if args.approach:
         overrides.update(bw_race=1, **dict(zip(("bw_goal_x", "bw_goal_y", "bw_goal_z"), args.approach)))
 

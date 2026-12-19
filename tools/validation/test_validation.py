@@ -51,6 +51,14 @@ class ReplayChecks(unittest.TestCase):
         self.rows[3] = "11800|replay_frame|0|playing|3|400|-1|0"
         self.assertTrue({"perspective", "outside_window"} <= set(self.faults()))
 
+    def test_outcome_hud_registered_after_replay_began(self):
+        self.rows.insert(5, "12300|late_outcome|0|500|0")
+        self.assertEqual(self.faults(), [])
+        self.rows[5] = "12300|late_outcome|0|500|1"
+        self.assertIn("late_overlay", self.faults())
+        self.rows[5] = "12300|late_outcome|2|500|0"
+        self.assertIn("overlay_viewer", self.faults())
+
     def test_round_without_kill_cannot_borrow_previous_kill(self):
         self.messages = [(12000, "skipped", "no_valid_kill")]
         self.rows = ["11000|end|2"]

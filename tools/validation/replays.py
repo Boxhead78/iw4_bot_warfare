@@ -27,6 +27,7 @@ def summarize(rows, messages, *, strict=True):
     end = index["replay_end"]
     exits = index["replay_exit"]
     frames = index["replay_frame"]
+    outcomes = index["late_outcome"]
     viewers = Counter(r[4] for r in begin)
     observed = Counter(r[4] for r in frames)
     durations = [int(r[5]) for r in end]
@@ -84,11 +85,17 @@ def summarize(rows, messages, *, strict=True):
         faults.add("cleanup_count")
     if any(r[5:9] != ["0", "-1", "0", "-1"] for r in exits):
         faults.add("cleanup_state")
+    if any(r[6] != "0" for r in outcomes):
+        faults.add("late_overlay")
+    if outcomes and (len(outcomes) != len({r[4] for r in outcomes}) or
+                     any(r[4] not in viewers for r in outcomes)):
+        faults.add("overlay_viewer")
     return dict(result=index["winner"][0][4] if index["winner"] else "", expected=expected,
                 kills=len(shots), starts=len(starts), viewers=len(viewers), frames=len(frames),
                 humans=sum(r[5] == "0" for r in begin), exits=len(exits),
                 duration_ms=min(durations, default=0), maximum_ms=max(durations, default=0),
                 native_requests=len(states["native"]), limited=len(states["buffer_limited"]),
+                hud_probes=len(outcomes), hud_remaining=sum(r[6] != "0" for r in outcomes),
                 skipped=reason, issues=" ".join(sorted(faults)))
 
 

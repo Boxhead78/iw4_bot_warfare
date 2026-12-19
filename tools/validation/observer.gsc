@@ -64,7 +64,31 @@ watchReplays()
 			continue;
 		emit( "replay_begin", self getentitynumber() + "|" + self maps\mp\bots\_bot_utility::is_bot() );
 		self thread watchReplayExit( gettime() );
+		if ( getdvarint( "bw_hud_test" ) && getdvarint( "sv_lanonly" ) && self maps\mp\bots\_bot_utility::is_bot() )
+			self thread lateOutcome();
 	}
+}
+
+// The stock result scripts can register after a camera has started, for
+// example while waiting for a challenge splash. Use an empty element and
+// the game's own HUD teardown. This measures lifetime, never rendered pixels.
+lateOutcome()
+{
+	self endon( "disconnect" );
+	self endon( "killcam_ended" );
+	delay = 150 + ( self getentitynumber() % 6 ) * 250;
+	wait ( delay / 1000.0 );
+	title = self maps\mp\gametypes\_hud_util::createFontString( "objective", 1 );
+	title.alpha = 0;
+	title.archived = false;
+	if ( level.teambased )
+		self thread maps\mp\gametypes\_hud_message::resetTeamOutcomeNotify( title );
+	else
+		self thread maps\mp\gametypes\_hud_message::resetOutcomeNotify( title );
+	wait 0.1;
+	emit( "late_outcome", self getentitynumber() + "|" + delay + "|" + isdefined( title ) );
+	if ( isdefined( title ) )
+		title maps\mp\gametypes\_hud_util::destroyElem();
 }
 
 watchReplayExit( started )

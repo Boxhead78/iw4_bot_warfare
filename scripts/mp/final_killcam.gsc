@@ -174,6 +174,7 @@ prepareViewer( shot, offset, duration )
 	// Use IW4's actual snapshot playback without the ordinary death menu,
 	// Copycat prompt, timer, button handlers or separate per-client waits.
 	self.bw_replay = true;
+	self thread clearLateOutcome();
 	self notify( "begin_killcam", gettime() );
 	self.sessionstate = "spectator";
 	self.forcespectatorclient = shot.shooter;
@@ -192,6 +193,23 @@ prepareViewer( shot, offset, duration )
 	self allowspectateteam( "none", true );
 	if ( shot.index >= 0 )
 		self thread maps\mp\gametypes\_killcam::setKillCamEntity( shot.index, offset / 1000.0, shot.birth );
+}
+
+// The normal result script waits half a second and may wait for a splash
+// before it installs its reset_outcome listener. A single early notification
+// misses that listener. Clear at the end of each replay frame so delayed
+// results cannot cover the shot. Leave scoring and the next summary alone.
+clearLateOutcome()
+{
+	self endon( "disconnect" );
+	self endon( "killcam_ended" );
+	while ( isdefined( self.bw_replay ) )
+	{
+		waittillframeend;
+		if ( isdefined( self.bw_replay ) )
+			self notify( "reset_outcome" );
+		wait 0.05;
+	}
 }
 
 finishViewer( special )
