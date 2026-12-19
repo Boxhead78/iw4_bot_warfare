@@ -1,0 +1,176 @@
+# Windows PowerShell 5.1 and PowerShell 7. Start in the dedicated server directory.
+[CmdletBinding()]
+param(
+    [switch]$Preview,
+    [switch]$PassThru,
+    [switch]$EnableGtnw,
+    [string]$FirstMap,
+    [string]$FirstMode
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$root = $PSScriptRoot
+
+function Read-LaunchSetting {
+    param([string]$Name, [string]$Pattern)
+    $found = @($batch | Where-Object { $_ -match "^\s*set\s+$Name\s*=" })
+    if ($found.Count -ne 1) { throw "Expected one setting for $Name in the local launcher." }
+    $value = ($found[0] -split '=', 2)[1].Trim().Trim('"')
+    if ($value -cnotmatch $Pattern) { throw "Invalid value for $Name in the local launcher." }
+    return $value
+}
+
+function Test-PlayableMap {
+    param($Entry)
+    $id = $Entry.Map
+    if (![IO.File]::Exists((Join-Path $mod "scriptdata\waypoints\$($id)_wp.csv"))) { return $false }
+    if ($Entry.Kind -eq 'stock') { return $localZones.ContainsKey($id) }
+    $path = Join-Path $root "usermaps\$id"
+    foreach ($suffix in '.ff', '_load.ff', '.iwd', '.arena') {
+        $file = [IO.FileInfo](Join-Path $path ($id + $suffix))
+        if (!$file.Exists -or !$file.Length) { return $false }
+    }
+    return $true
+}
+
+function New-MapRotation {
+    param([hashtable]$Eligible, [string]$Map, [string]$Mode)
+    $counts = @{}
+    $last = ''
+    $rotation = ''
+    $entries = [System.Collections.Generic.List[object]]::new()
+    $order = @($Eligible.Keys | Get-Random -Count $Eligible.Count)
+    if ($Map -or $Mode) {
+        $starter = @($order | Where-Object {
+            (!$Map -or $_ -eq $Map) -and (!$Mode -or $Eligible[$_] -contains $Mode)
+        })
+        if (!$starter.Count) { throw 'The requested opening map or mode is unavailable.' }
+        $order = @($starter[0]) + @($order | Where-Object { $_ -ne $starter[0] })
+    }
+
+    foreach ($id in $order) {
+        $choices = @($Eligible[$id])
+        if ($entries.Count -eq 0 -and $Mode) {
+            $choices = @($Mode.ToLowerInvariant())
+        }
+        elseif ($choices.Count -gt 1) {
+            $choices = @($choices | Where-Object { $_ -ne $last })
+        }
+        $minimum = [int]::MaxValue
+        $candidates = @()
+        foreach ($g in $choices) {
+            $count = [int]$counts[$g]
+            if ($count -lt $minimum) {
+                $candidates = @()
+                $minimum = $count
+            }
+            if ($count -eq $minimum) { $candidates += $g }
+        }
+        $selected = $candidates[(Get-Random -Minimum 0 -Maximum $candidates.Count)]
+        $token = "gametype $selected map $id"
+        if ($rotation) { $token = ' ' + $token }
+        # The local launcher uses an 800-character budget. Only append complete pairs.
+        if (($rotation.Length + $token.Length) -gt 800) { continue }
+        $rotation += $token
+        $counts[$selected] = $minimum + 1
+        $last = $selected
+        $entries.Add([pscustomobject]@{ Map = $id; Mode = $selected })
+    }
+    if (!$entries.Count) { throw 'No playable map and mode found.' }
+    return [pscustomobject]@{
+        Rotation = $rotation
+        Entries = $entries.ToArray()
+        EligibleMaps = $Eligible.Count
+        FirstMap = $entries[0].Map
+        FirstMode = $entries[0].Mode
+    }
+}
+
+function Write-LocalFile {
+    param([string]$Path, [string]$Value, [Text.Encoding]$Encoding)
+    $temp = $Path + '.' + [Guid]::NewGuid().ToString('N') + '.tmp'
+    try {
+        [IO.File]::WriteAllText($temp, $Value, $Encoding)
+        if ([IO.File]::Exists($Path)) {
+            if ((Get-Item -LiteralPath $Path -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw "Refusing to replace a link at $Path"
+            }
+            # Windows PowerShell otherwise coerces null into an invalid empty backup path.
+            [IO.File]::Replace($temp, $Path, [NullString]::Value)
+        }
+        else { [IO.File]::Move($temp, $Path) }
+    }
+    finally {
+        if ([IO.File]::Exists($temp)) { [IO.File]::Delete($temp) }
+    }
+}
+
+# Treat the original BAT as settings, never execute text parsed from it.
+$batch = Get-Content -LiteralPath (Join-Path $root 'DedicatedServerBots.bat')
+$gamePort = Read-LaunchSetting 'GamePort' '^[0-9]{1,5}$'
+if ([int]$gamePort -lt 1 -or [int]$gamePort -gt 65535) { throw 'Invalid server port.' }
+$lan = Read-LaunchSetting 'LANMode' '^[01]$'
+$modName = Read-LaunchSetting 'ModFolderName' '^mods[/\\][a-zA-Z0-9_-]+$'
+$config = Read-LaunchSetting 'ServerFilename' '^[a-zA-Z0-9_-]+\.cfg$'
+$mod = Join-Path $root $modName
+$iw4x = Join-Path $root 'iw4x.exe'
+$raw = Join-Path $root 'userraw'
+$rotationFile = Join-Path $raw 'bw_rotation.cfg'
+$sourceNames = Join-Path $mod 'bots_names_raw.txt'
+foreach ($file in $iw4x, (Join-Path $raw $config), (Join-Path $raw 'bw_settings.cfg'),
+    (Join-Path $mod 'z_svr_bots.iwd'), $sourceNames) {
+    if (![IO.File]::Exists($file)) { throw "Missing server file $file" }
+}
+
+$modes = @('war', 'dm', 'dom', 'koth', 'sab', 'sd', 'dd', 'arena', 'oneflag', 'ctf', 'gtnw')
+$eligible = @{}
+$seen = @{}
+$localZones = @{}
+Get-ChildItem -LiteralPath (Join-Path $root 'zone') -Recurse -File -Filter 'mp_*.ff' |
+    ForEach-Object { $localZones[$_.BaseName] = $true }
+foreach ($row in Import-Csv -LiteralPath (Join-Path $raw 'bw_maps.csv')) {
+    if ($row.Map -cnotmatch '^mp_[a-z0-9_]+$' -or $seen.ContainsKey($row.Map) -or
+        $row.Kind -cnotin @('stock', 'port')) {
+        throw 'Invalid or duplicate map identifier in bw_maps.csv.'
+    }
+    $seen[$row.Map] = $true
+    $allowed = @($row.Modes.Trim() -split '\s+' | Select-Object -Unique)
+    foreach ($g in $allowed) {
+        if ($g -cnotin $modes) { throw "Invalid mode for $($row.Map)." }
+    }
+    if (!$EnableGtnw) { $allowed = @($allowed | Where-Object { $_ -ne 'gtnw' }) }
+    if ($allowed.Count -and (Test-PlayableMap $row)) {
+        $eligible[$row.Map] = $allowed
+    }
+    else { Write-Warning "Skipping unavailable map $($row.Map)." }
+}
+$plan = New-MapRotation $eligible $FirstMap $FirstMode
+if ($Preview) { return $plan }
+foreach ($running in Get-Process -Name 'iw4x' -ErrorAction SilentlyContinue) {
+    if ($running.Path -eq $iw4x) { throw 'A server is already active in this installation.' }
+}
+
+# Keep the original random half-sized list and byte encoding, without duplicates.
+$encoding = [Text.Encoding]::GetEncoding(28591)
+$lines = @([IO.File]::ReadAllLines($sourceNames, $encoding) | Where-Object { $_.Trim() })
+$names = @($lines | Sort-Object -Unique)
+if (!$names.Count) { throw 'No bot names available.' }
+$size = [Math]::Min([int][Math]::Ceiling($lines.Count / 2.0), $names.Count)
+$picks = @($names | Get-Random -Count $size)
+$runtime = @(
+    '// Generated by Start-Server.ps1 for this session.'
+    'set sv_randomMapRotation "0"'
+    'set sv_mapRotationCurrent ""'
+    ('set sv_maprotation "' + $plan.Rotation + '"')
+)
+Write-LocalFile $rotationFile (($runtime -join [Environment]::NewLine) + [Environment]::NewLine) ([Text.Encoding]::ASCII)
+Write-LocalFile (Join-Path $mod 'bots.txt') (($picks -join [Environment]::NewLine) + [Environment]::NewLine) $encoding
+# Both variables must agree before the FIRST map_rotate. Later maps carry their own mode.
+$argsList = @('-dedicated', '-console', '+set', 'fs_game', $modName, '+set', 'sv_lanonly', $lan,
+    '+set', 'net_port', $gamePort, '+exec', $config, '+exec', 'bw_settings.cfg',
+    '+exec', 'bw_rotation.cfg', '+set', 'ui_gametype', $plan.FirstMode,
+    '+set', 'g_gametype', $plan.FirstMode, '+map_rotate')
+Write-Host "Starting $($plan.FirstMap) in $($plan.FirstMode), $($plan.Entries.Count) maps in this rotation."
+$instance = Start-Process -FilePath $iw4x -WorkingDirectory $root -ArgumentList $argsList -WindowStyle Hidden -PassThru
+if ($PassThru) { return $instance }
