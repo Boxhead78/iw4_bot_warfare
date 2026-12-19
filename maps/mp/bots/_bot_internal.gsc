@@ -534,6 +534,7 @@ resetBotVars()
 	self.bot.glass_failed_pos = undefined;
 	self.bot.glass_fail_count = 0;
 	self.bot.nav_failed_pos = undefined;
+	self.bot.failed_wp = undefined;
 	self.bot.nav_failed_until = 0;
 	self.bot.nav_look_pos = undefined;
 	self.bot.nav_look_until = 0;
@@ -1610,6 +1611,7 @@ botMarkNavigationFailure( pos, reason )
 	}
 
 	self.bot.nav_failed_pos = pos;
+	self.bot.failed_wp = self.bot.next_wp;
 	self.bot.nav_failed_until = gettime() + randomintrange( 9000, 13001 );
 	self.bot.route_seed += 97 + self getentitynumber() * 13;
 	self.bot.last_next_wp = -1;
@@ -1662,9 +1664,10 @@ botTryMantleNavigation( goal )
 
 	if ( isdefined( self.bot.mantle_failed_goal ) && distancesquared( goal, self.bot.mantle_failed_goal ) <= 20 * 20 && self.bot.mantle_failed_until > now )
 	{
-		self.bot.mantle_blocked_until = self.bot.mantle_failed_until;
-		self.bot.mantle_move_scale = 88;
-		return true;
+		// Suppress the repeated jump only. The stuck detector must still run.
+		self.bot.mantle_blocked_until = 0;
+		self.bot.mantle_move_scale = 98;
+		return false;
 	}
 
 	if ( !self isonground() )
@@ -7315,7 +7318,17 @@ movetowards( goal )
 	}
 	
 	self.bot.towards_goal = goal;
-	
+
+	// Use a tighter approach on short corners and ladder entries. At sprint
+	// speed the usual tolerance can skip almost an entire stair landing.
+	precision = false;
+	if ( self.bot.next_wp >= 0 && self.bot.second_next_wp >= 0 )
+	{
+		after = level.waypoints[ self.bot.second_next_wp ].origin;
+		precision = distancesquared( goal, after ) < 96 * 96 || abs( after[ 2 ] - goal[ 2 ] ) > 38 ||
+			level.waypoints[ self.bot.next_wp ].type == "climb";
+	}
+
 	lastOri = self.origin;
 	stucks = 0;
 	timeslow = 0;
@@ -7333,6 +7346,10 @@ movetowards( goal )
 	// A waypoint can be closer than the normal completion radius while a thin
 	// wall still separates it from the bot. Keep that segment active until the
 	// mantle detector confirms that the direct path is clear.
+	if ( precision )
+		tempGoalDist = 19 * 19;
+	progress = gettime();
+	closest = distance( self.origin, goal );
 	mantleBlocking = self botTryMantleNavigation( goal );
 
 	while ( distancesquared( self.origin, goal ) > tempGoalDist || mantleBlocking )
@@ -7412,6 +7429,21 @@ movetowards( goal )
 		else
 		{
 			tempGoalDist = level.bots_goaldistance;
+		}
+
+		if ( precision )
+			tempGoalDist = 19 * 19;
+
+		currentDistance = distance( self.origin, goal );
+		if ( currentDistance < closest - 17 || self ismantling() || self isonladder() )
+		{
+			progress = gettime();
+			closest = currentDistance;
+		}
+		else if ( gettime() - progress > 3950 && !self.bot.isfrozen && !self.bot.stop_move )
+		{
+			self botMarkNavigationFailure( goal, "no_progress" );
+			return;
 		}
 
 		mantleBlocking = self botTryMantleNavigation( goal );

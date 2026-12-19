@@ -3809,6 +3809,25 @@ load_waypoints()
 		
 		level.waypoints[ i ].childcount = undefined;
 	}
+
+	// Index immutable routes once. The waypoint editor always uses a full
+	// search so newly moved or deleted points are immediately reflected.
+	level.bw_cells = undefined;
+	if ( level.waypoints.size >= 160 && !getdvarint( "bots_main_debug" ) )
+	{
+		level.bw_cells = [];
+		for ( i = 0; i < level.waypoints.size; i++ )
+		{
+			pos = level.waypoints[ i ].origin;
+			x = int( ( pos[ 0 ] + 65536 ) / 320 );
+			y = int( ( pos[ 1 ] + 65536 ) / 320 );
+			cell = x + "_" + y;
+			if ( !isdefined( level.bw_cells[ cell ] ) )
+				level.bw_cells[ cell ] = [];
+			slot = level.bw_cells[ cell ].size;
+			level.bw_cells[ cell ][ slot ] = i;
+		}
+	}
 }
 
 /*
@@ -4941,14 +4960,10 @@ getNearestWaypointWithSight( pos )
 	
 	for ( i = level.waypoints.size - 1; i >= 0; i-- )
 	{
-		if ( !bullettracepassed( pos + ( 0, 0, 15 ), level.waypoints[ i ].origin + ( 0, 0, 15 ), false, undefined ) )
-		{
-			continue;
-		}
-		
 		curdis = distancesquared( level.waypoints[ i ].origin, pos );
-		
-		if ( curdis > dist )
+
+		// Avoid ray tests for hundreds of nodes already known to be farther away.
+		if ( curdis > dist || !bullettracepassed( pos + ( 0, 0, 15 ), level.waypoints[ i ].origin + ( 0, 0, 15 ), false, undefined ) )
 		{
 			continue;
 		}
@@ -4961,12 +4976,40 @@ getNearestWaypointWithSight( pos )
 }
 
 /*
-	Will linearly search for the nearest waypoint
+	Search the surrounding cells and use the exact full search for outliers.
 */
 getNearestWaypoint( pos )
 {
 	candidate = undefined;
 	dist = 2147483647;
+	if ( isdefined( level.bw_cells ) )
+	{
+		cx = int( ( pos[ 0 ] + 65536 ) / 320 );
+		cy = int( ( pos[ 1 ] + 65536 ) / 320 );
+		for ( x = cx - 1; x <= cx + 1; x++ )
+		{
+			for ( y = cy - 1; y <= cy + 1; y++ )
+			{
+				cell = x + "_" + y;
+				if ( !isdefined( level.bw_cells[ cell ] ) )
+					continue;
+
+				foreach ( i in level.bw_cells[ cell ] )
+				{
+					curdis = distancesquared( level.waypoints[ i ].origin, pos );
+					if ( curdis < dist || ( curdis == dist && i < candidate ) )
+					{
+						dist = curdis;
+						candidate = i;
+					}
+				}
+			}
+		}
+
+		// Anything outside the nine cells is at least one full cell away.
+		if ( dist < 320 * 320 )
+			return candidate;
+	}
 	
 	for ( i = level.waypoints.size - 1; i >= 0; i-- )
 	{
@@ -5129,6 +5172,35 @@ MarkWaypointDanger( team, pos, duration, sourcePos )
 	}
 }
 
+BotRecoveryEntry( start, fallback )
+{
+	// A Euclidean nearest node can be above the player's head or just
+	// behind a failed ledge. Find an alternative exit at foot level.
+	best = fallback;
+	score = 260 * 260;
+	from = start + ( 0, 0, 16 );
+	for ( i = 0; i < level.waypoints.size; i++ )
+	{
+		wp = level.waypoints[ i ];
+		if ( wp.children.size < 2 || ( isdefined( self.bot.failed_wp ) && i == self.bot.failed_wp ) )
+			continue;
+		sq = distancesquared( wp.origin, start );
+		if ( sq > score || sq < 36 * 36 || abs( wp.origin[ 2 ] - start[ 2 ] ) > 45 )
+			continue;
+
+		to = wp.origin + ( 0, 0, 16 );
+		if ( !bullettracepassed( from, to, false, self ) || distancesquared( playerphysicstrace( from, to, false, self ), to ) > 12 * 12 )
+			continue;
+		edge = distancesquared( wp.origin, self.bot.nav_failed_pos );
+		if ( edge < 82 * 82 )
+			continue;
+
+		best = i;
+		score = sq;
+	}
+	return best;
+}
+
 /*
 	Modified Pezbot astar search.
 	This makes use of sets for quick look up and a heap for a priority queue instead of simple lists which require to linearly search for elements everytime.
@@ -5219,6 +5291,10 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 	}
 	
 	
+	if ( isdefined( self.bot.nav_failed_pos ) && self.bot.nav_failed_until > searchTime &&
+		distancesquared( start, self.bot.nav_failed_pos ) < 230 * 230 )
+		startWp = self BotRecoveryEntry( start, startWp );
+
 	goalWp = getNearestWaypoint( goal );
 	
 	if ( !isdefined( goalWp ) )
@@ -5292,7 +5368,17 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 		for ( i = wp.children.size - 1; i >= 0; i-- )
 		{
 			child = wp.children[ i ];
+			if ( isdefined( bestNode.parent ) && bestNode.parent.index == child )
+				continue;
+
 			childStr = child + "";
+			// All traversal costs are non-negative. Discard provably worse
+			// paths before computing lane, congestion and danger penalties.
+			if ( isdefined( closed[ childStr ] ) && closed[ childStr ].g <= bestNode.g )
+				continue;
+			if ( isdefined( openset[ childStr ] ) && openset[ childStr ].g <= bestNode.g )
+				continue;
+
 			childWp = level.waypoints[ child ];
 			
 			penalty = 1.0;
@@ -5389,6 +5475,8 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 				distancesquared( childWp.origin, self.bot.nav_failed_pos ) < 280 * 280 )
 			{
 				penalty += 3.5;
+				if ( isdefined( self.bot.failed_wp ) && child == self.bot.failed_wp )
+					penalty += 8.0;
 			}
 
 			// have certain types of nodes more expensive
