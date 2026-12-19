@@ -548,7 +548,7 @@ resetBotVars()
 	self.bot.stop_move = false;
 	map = getdvar( "mapname" );
 	self.bot.edge_map = "";
-	if ( map == "mp_aground_ss" || map == "mp_restrepo_ss" || map == "mp_box_hjacked" || map == "mp_bo2carrier" || map == "mp_bo2yemen" || map == "mp_summit" )
+	if ( map == "mp_aground_ss" || map == "mp_restrepo_ss" || map == "mp_box_hjacked" || map == "mp_bo2carrier" || map == "mp_bo2yemen" || map == "mp_summit" || map == "mp_creek" )
 		self.bot.edge_map = map;
 	self.bot.greedy_path = false;
 	if ( !isdefined( self.pers[ "bots" ][ "route_epoch" ] ) )
@@ -1633,6 +1633,9 @@ botTryMantleNavigation( goal )
 		return false;
 	}
 
+	if ( self.bot.edge_map == "mp_bo2yemen" && onNarrowWalk( self.origin ) )
+		return false;
+
 	now = gettime();
 
 	if ( self.bot.mantle_active_until <= now && !self ismantling() )
@@ -1843,12 +1846,22 @@ botGetSpawnEgressMove( goal )
 		return goal;
 	}
 
+	// Do not squeeze a teammate into a recess while leaving a crowded pad.
+	// Keep the route when a separation step would run into a wall or a drop.
+	leave = vectornormalize( direction );
+	end = self.origin + ( 0, 0, 16 ) + leave * 84;
+	hull = playerphysicstrace( self.origin + ( 0, 0, 16 ), end, false, self );
+	if ( distancesquared( hull, end ) > 17 * 17 || bullettracepassed( end, end - ( 0, 0, 80 ), false, self ) )
+		return goal;
+	if ( self.bot.edge_map != "" && self botStepIsRisky( end ) )
+		return goal;
+
 	if ( self BotAiRateAllowed( "spawn_egress", 1000 ) )
 	{
 		self BotAiWrite( "movement", "spawn_egress", "separate", "nearby=" + closeCount );
 	}
 
-	return self.origin + vectornormalize( direction ) * 160;
+	return self.origin + leave * 84;
 }
 
 /*
@@ -1930,6 +1943,9 @@ botUpdateFastTravel()
 // respect the minefield and water boundaries measured on the small ports.
 botStepIsRisky( point )
 {
+	if ( self.bot.edge_map == "mp_creek" )
+		return abs( point[ 0 ] + 4116 ) < 46 && abs( point[ 1 ] - 6465 ) < 52 && abs( point[ 2 ] - 153 ) < 48;
+
 	if ( self.bot.edge_map == "mp_restrepo_ss" )
 	{
 		if ( point[ 0 ] < -1090 && point[ 1 ] < -460 )
@@ -1956,6 +1972,8 @@ botStepIsRisky( point )
 	{
 		// The east building has a low sill next to an open drop. The
 		// opposite roof bends sharply around a hole in the floor.
+		if ( point[ 0 ] > 2193 && point[ 1 ] < -298 && point[ 1 ] > -610 && point[ 2 ] > 172 )
+			return true;
 		if ( point[ 0 ] > 2050 && point[ 1 ] < -615 && point[ 1 ] > -800 && point[ 2 ] > 105 )
 			return true;
 		if ( point[ 2 ] > 78 && point[ 2 ] < 215 )
@@ -1990,8 +2008,19 @@ botStepIsRisky( point )
 	return foot[ 2 ] < self.origin[ 2 ] - 134;
 }
 
+// The continuous strip on Yemen turns twice around an open shaft. A
+// normal sprint look-ahead crosses the next corner while the bot is
+// still trying to line up with the current one.
+onNarrowWalk( point )
+{
+	return point[ 2 ] > 133 && point[ 2 ] < 215 && point[ 0 ] > 105 && point[ 0 ] < 616 &&
+		point[ 1 ] > 185 && point[ 1 ] < 456;
+}
+
 botStepAroundEdge( data, goal )
 {
+	if ( self.bot.edge_map == "mp_creek" && distancesquared2D( self.origin, ( -4116, 6465, 153 ) ) > 208 * 208 )
+		return goal;
 	now = gettime();
 	if ( self.bot.climbing || self.bot.prone_route || self isonladder() || self ismantling() || !self isonground() )
 		return goal;
@@ -2009,6 +2038,13 @@ botStepAroundEdge( data, goal )
 	reach = 50;
 	if ( self.bot.issprinting )
 		reach = 78;
+	if ( data.careful )
+	{
+		data.check_edge = now + 50;
+		reach = 31;
+		if ( lengthsquared( delta ) < reach * reach )
+			reach = length( delta );
+	}
 	step = self.origin + dir * reach;
 	if ( !self botStepIsRisky( step ) )
 	{
@@ -2028,6 +2064,19 @@ botStepAroundEdge( data, goal )
 	}
 
 	// Do not steer away from a closed door or an ordinary mantle surface.
+	if ( data.careful )
+	{
+		// If we are pushed toward the lip, steer back toward the
+		// measured strip before resuming the route.
+		p = self.origin;
+		if ( p[ 0 ] < 345 && p[ 0 ] > 172 )
+			return ( p[ 0 ], 418, p[ 2 ] );
+		if ( p[ 1 ] < 243 && p[ 0 ] >= 345 )
+			return ( p[ 0 ], 262, p[ 2 ] );
+		if ( p[ 0 ] >= 345 && p[ 0 ] < 400 && p[ 1 ] < 394 )
+			return ( 378, p[ 1 ], p[ 2 ] );
+	}
+
 	if ( !bullettracepassed( self.origin + ( 0, 0, 24 ), step + ( 0, 0, 24 ), false, self ) )
 		return goal;
 
@@ -2064,10 +2113,14 @@ doBotMovement_loop( data )
 	move_To = routeMoveTo;
 	glassBlocking = false;
 	self botUpdateFastTravel();
-	move_To = self botGetSpawnEgressMove( move_To );
+	data.careful = self.bot.edge_map == "mp_bo2yemen" && onNarrowWalk( self.origin );
+	if ( data.careful )
+		self.bot.wantsprint = false;
+	else
+		move_To = self botGetSpawnEgressMove( move_To );
 	if ( self.bot.edge_map != "" )
 		move_To = self botStepAroundEdge( data, move_To );
-	avoidingEdge = data.edge_until > gettime();
+	avoidingEdge = data.careful || data.edge_until > gettime();
 	ladderDelta = move_To[ 2 ] - self.origin[ 2 ];
 	// Keep input engaged through the precision waypoint tolerance. A
 	// larger dead band can strand the player on the bottom rungs.
@@ -2204,7 +2257,9 @@ doBotMovement_loop( data )
 	}
 
 	// move!
-	if ( avoidingEdge && lengthsquared( dir ) > 1 )
+	if ( data.careful && lengthsquared( dir ) > 1 )
+		dir = vectornormalize( dir ) * 72;
+	else if ( avoidingEdge && lengthsquared( dir ) > 1 )
 		dir = vectornormalize( dir ) * 82;
 	else if ( ( ( self.bot.wantsprint && self.bot.issprinting && dir[ 0 ] > 76 ) || isdefined( self.bot.knifing_target ) ) && !mantleBlocking && !avoidingEdge )
 	{
@@ -7592,8 +7647,14 @@ movetowards( goal )
 	// A waypoint can be closer than the normal completion radius while a thin
 	// wall still separates it from the bot. Keep that segment active until the
 	// mantle detector confirms that the direct path is clear.
+	precisionDist = 19 * 19;
+	if ( self.bot.edge_map == "mp_bo2yemen" && onNarrowWalk( goal ) )
+	{
+		precision = true;
+		precisionDist = 10 * 10;
+	}
 	if ( precision )
-		tempGoalDist = 19 * 19;
+		tempGoalDist = precisionDist;
 	progress = gettime();
 	closest = distance( self.origin, goal );
 	// Give a planned takeoff a chance before a low step triggers the
@@ -7705,7 +7766,7 @@ movetowards( goal )
 		}
 
 		if ( precision )
-			tempGoalDist = 19 * 19;
+			tempGoalDist = precisionDist;
 
 		currentDistance = distance( self.origin, goal );
 		if ( currentDistance < closest - 17 || self ismantling() || self isonladder() )
@@ -7741,6 +7802,8 @@ doMantle( goal )
 	self endon( "death" );
 	self endon( "kill_goal" );
 
+	if ( self.bot.edge_map == "mp_bo2yemen" && onNarrowWalk( self.origin ) )
+		return;
 	if ( isdefined( goal ) && self botTryMantleNavigation( goal ) )
 	{
 		return;
@@ -7796,6 +7859,11 @@ botRecoverFooting()
 // those and crowded landings before choosing a short step or backing up.
 botFindUnblockStep( goal, attempt )
 {
+	// On Creek a player can be wedged between two props with the feet
+	// slightly off the floor. A measured diagonal is the only free exit.
+	if ( self.bot.edge_map == "mp_creek" && distancesquared( self.origin, ( -4116, 6465, 153 ) ) < 32 * 32 &&
+		!self isonladder() && !self ismantling() && lengthsquared( self getvelocity() ) < 55 * 55 )
+		return ( -4040, 6395, 163 );
 	if ( !self isonground() || self isonladder() || self ismantling() )
 		return undefined;
 
