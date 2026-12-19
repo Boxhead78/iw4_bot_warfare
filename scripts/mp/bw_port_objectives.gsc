@@ -115,6 +115,124 @@ placeNeutralGoals( map, mode )
 {
 	switch ( map )
 	{
+		case "mp_abandon":
+			if ( mode == "arena" )
+				placeArenaZone( ( 1844, -56, -68 ), ( 1844, -56, -68 ) );
+			break;
+		case "mp_afghan":
+			if ( mode == "arena" )
+				placeArenaZone( ( 1935, 1138, 99 ), ( 2735, 75, 134 ) );
+			break;
+		case "mp_alpha":
+			if ( mode == "gtnw" )
+				moveNukeZone( ( -236, 1240, -8 ), ( -2299, 1224, 0 ) );
+			break;
+		case "mp_boneyard":
+			if ( mode == "arena" )
+				placeArenaZone( ( 712, -105, -140 ), ( -189, -127, -140 ) );
+			if ( mode == "gtnw" )
+				moveNukeZone( ( 684, 394, -124 ), ( -189, -127, -140 ) );
+			break;
+		case "mp_bravo":
+			if ( mode == "arena" )
+				placeArenaZone( ( 10, -151, 1222 ), ( -41, -157, 1221 ) );
+			if ( mode == "gtnw" )
+				moveNukeZone( ( 10, -151, 1222 ), ( -307, 152, 1212 ) );
+			break;
+		case "mp_broadcast":
+			if ( mode == "arena" )
+				placeArenaZone( ( 44, 1329, -32 ), ( 44, 1329, -32 ) );
+			break;
+		case "mp_carentan":
+			if ( mode == "arena" )
+				placeArenaZone( ( 288, 1584, 0 ), ( 288, 1584, 0 ) );
+			break;
+		case "mp_compact":
+			if ( mode == "arena" )
+				placeArenaZone( ( 1688, 669, 0 ), ( 567, 855, 16 ) );
+			break;
+		case "mp_complex":
+			if ( mode == "arena" )
+				placeArenaZone( ( 228, -2954, 648 ), ( 228, -2954, 648 ) );
+			break;
+		case "mp_dome":
+			if ( mode == "arena" )
+				placeArenaZone( ( 520, 1061, -313 ), ( 1190, 1418, -255 ) );
+			break;
+		case "mp_fav_tropical":
+			if ( mode == "gtnw" )
+				moveNukeZone( ( 64, -32, -6 ), ( -32, 880, 144 ) );
+			break;
+		case "mp_favela":
+			if ( mode == "gtnw" )
+				moveNukeZone( ( 64, -32, -6 ), ( -30, 880, 144 ) );
+			break;
+		case "mp_fuel2":
+			if ( mode == "arena" )
+				placeArenaZone( ( 772, -172, 2 ), ( 772, -172, 2 ) );
+			break;
+		case "mp_hardhat":
+			if ( mode == "arena" )
+				placeArenaZone( ( 1256, -328, 154 ), ( 1256, -328, 154 ) );
+			break;
+		case "mp_invasion":
+			if ( mode == "arena" )
+				placeArenaZone( ( -1184, -2302, 264 ), ( -2138, -542, 272 ) );
+			break;
+		case "mp_nightshift":
+			if ( mode == "arena" )
+				placeArenaZone( ( -454, -642, -4 ), ( 389, -1887, 0 ) );
+			if ( mode == "gtnw" )
+				moveNukeZone( ( -591, -306, 136 ), ( -1415, -1928, -8 ) );
+			break;
+		case "mp_overgrown":
+			if ( mode == "arena" )
+				placeArenaZone( ( 301, -2428, -324 ), ( 1569, -3916, -126 ) );
+			break;
+		case "mp_paris":
+			if ( mode == "arena" )
+				placeArenaZone( ( -142, -32, 3 ), ( 310, 1649, -31 ) );
+			if ( mode == "gtnw" )
+				moveNukeZone( ( -142, -32, 3 ), ( 963, 2177, -18 ) );
+			break;
+		case "mp_pipeline":
+			if ( mode == "arena" )
+				placeArenaZone( ( 229, 1620, -6 ), ( -1522, 1210, 6 ) );
+			break;
+		case "mp_rust":
+			if ( mode == "arena" )
+				placeArenaZone( ( 882, 778, 10 ), ( 954, 550, -243 ) );
+			break;
+		case "mp_storm":
+		case "mp_storm_spring":
+			if ( mode == "arena" )
+				placeArenaZone( ( -20, -52, 1 ), ( -439, -268, 0 ) );
+			if ( mode == "gtnw" )
+			{
+				if ( map == "mp_storm" )
+					moveNukeZone( ( -2, -48, -7 ), ( -439, -268, 0 ) );
+				else
+					moveNukeZone( ( 6, -48, -7 ), ( -439, -268, 0 ) );
+			}
+			break;
+		case "mp_strike":
+			if ( mode == "arena" )
+				placeArenaZone( ( -244, -118, 8 ), ( -215, 1117, 16 ) );
+			if ( mode == "gtnw" )
+				moveNukeZone( ( -640, 480, 24 ), ( 392, 704, 16 ) );
+			break;
+		case "mp_terminal":
+			if ( mode == "arena" )
+				placeArenaZone( ( 1128, 4923, 192 ), ( 2604, 5888, 192 ) );
+			break;
+		case "mp_underpass":
+			if ( mode == "arena" )
+				placeArenaZone( ( 1235, 1078, 384 ), ( 719, 602, 230 ) );
+			break;
+		case "mp_village":
+			if ( mode == "arena" )
+				placeArenaZone( ( 799, -708, 238 ), ( -1888, 1104, 278 ) );
+			break;
 		case "mp_bog_sh":
 			if ( mode == "gtnw" )
 				moveNukeZone( ( 3944, 1400, -11 ), ( 4214, 1400, -9 ) );
@@ -159,6 +277,16 @@ placeNeutralGoals( map, mode )
 				moveFlag( "_b", ( -788, 1000, 1673 ), ( -40, 120, 1667 ) );
 			break;
 	}
+}
+
+// Arena can fall back to Domination B, even when that flag is almost in
+// one team's spawn. Match the measured layout and leave authored Arena
+// triggers and the Domination flags themselves alone.
+placeArenaZone( anchor, to )
+{
+	bomb = getent( "sab_bomb", "targetname" );
+	if ( isdefined( bomb ) && distancesquared( bomb.origin, anchor ) <= 16 )
+		makeZone( "flag_arena", to, 144 );
 }
 
 // Only replace a measured radius. A brush has its own baked collision.
