@@ -2671,7 +2671,7 @@ bot_carrier_report( obj, carrier )
 /*
 	Watches while the obj is being carried, calls 'goal' when complete
 */
-bot_escort_obj( obj, carrier )
+bot_escort_obj( obj, carrier, side )
 {
 	self endon( "death" );
 	self endon( "disconnect" );
@@ -2679,6 +2679,7 @@ bot_escort_obj( obj, carrier )
 	self endon( "bad_path" );
 	self endon( "new_goal" );
 	
+	last = undefined;
 	for ( ;; )
 	{
 		wait 0.5;
@@ -2699,7 +2700,21 @@ bot_escort_obj( obj, carrier )
 		if ( !isdefined( estimate ) )
 			break;
 
-		if ( isdefined( self.bot.script_goal ) && distancesquared( self.bot.script_goal, estimate ) > 384 * 384 )
+		if ( isdefined( side ) && carrier.team == self.team )
+		{
+			if ( isdefined( last ) && distancesquared( last, carrier.origin ) < 220 * 220 )
+				continue;
+			last = carrier.origin;
+			wing = bot_escort_point( carrier, side );
+			if ( isdefined( wing ) )
+			{
+				estimate = wing;
+				self.bot.script_goal_dist = 85;
+			}
+			else
+				self.bot.script_goal_dist = 225;
+		}
+		if ( isdefined( self.bot.script_goal ) && distancesquared( self.bot.script_goal, estimate ) > 286 * 286 )
 		{
 			self.bot.script_goal = estimate;
 			self notify( "new_goal_internal" );
@@ -3375,7 +3390,7 @@ bot_flag_attack_limit()
 {
 	limit = 1;
 	available = self bot_get_alive_team_bot_count();
-	if ( available >= 6 || ( available >= 4 && !self bot_is_competitive() ) )
+	if ( available >= 5 || ( available >= 4 && !self bot_is_competitive() ) )
 	{
 		limit = 2;
 	}
@@ -3433,7 +3448,7 @@ bot_carrier_hunter_limit()
 */
 bot_wait_for_script_goal()
 {
-	result = self waittill_any_return( "goal", "bad_path", "new_goal" );
+	result = self waittill_any_return( "goal", "bad_path", "new_goal", "bw_order_changed" );
 
 	if ( result != "new_goal" )
 	{
@@ -3583,9 +3598,7 @@ bot_complete_bomb_use( mode, action, site, includeTarget )
 	self bot_wait_stop_move();
 	self SetPriorityObjective();
 
-	waitTime = ( site.usetime / 1000 ) + 2.5;
-	self thread BotPressUse( waitTime );
-	wait waitTime;
+	self bot_hold_bomb_key( site, action );
 
 	self ClearScriptGoal();
 	self ClearPriorityObjective();
@@ -3651,6 +3664,245 @@ bot_try_defuse_bomb( mode, site, includeTarget )
 	return true;
 }
 
+// Approach time matters more than a global skill ranking when the clock
+// is running. Count only live volunteers on this bot's team.
+bot_response_cost( point )
+{
+	cost = distance( self.origin, point ) + abs( self.origin[ 2 ] - point[ 2 ] ) * 1.25;
+	cost -= self BotGetPersonalityValue( "objective" ) * 3;
+	cost -= self BotGetPersonalityValue( "teamwork" ) * 1.5;
+	if ( self BotCombatClassIs( "bomb_technician" ) )
+		cost -= 130;
+	if ( self.health < 40 )
+		cost += 168;
+	return cost;
+}
+
+bot_response_rank( point )
+{
+	score = self bot_response_cost( point );
+	rank = 0;
+	foreach ( other in level.players )
+	{
+		if ( !isdefined( other ) || other == self || other.team != self.team || !other is_bot() ||
+			!isreallyalive( other ) || !isdefined( other.bot ) || other isusingremote() || other inLastStand() )
+			continue;
+		theirs = other bot_response_cost( point );
+		if ( theirs < score || ( theirs == score && other getentitynumber() < self getentitynumber() ) )
+			rank++;
+	}
+	return rank;
+}
+
+bot_cover_user( site, action )
+{
+	if ( !isdefined( site ) || !isdefined( site.trigger ) || self.bot_lock_goal )
+		return;
+	if ( self BotAiRateAllowed( "assist_use", 1800 ) )
+		self BotAiWrite( "support", level.gametype, action, "role=watch_approach" );
+	self bot_move_to_tactical_position( site.trigger.origin, 138, 456, site );
+}
+
+// If a human or bot is already working on the device, cover the approaches.
+// Keep a backup in range, and free it as soon as the device is unattended.
+bot_answer_plant( mode, site )
+{
+	if ( !isdefined( site ) || !isdefined( site.trigger ) )
+		return;
+	rank = self bot_response_rank( site.trigger.origin );
+	if ( site isInUse() )
+	{
+		self bot_cover_user( site, "cover_defuse" );
+		return;
+	}
+
+	limit = 1;
+	if ( self bot_get_alive_team_bot_count() >= 4 )
+		limit = 2;
+	if ( ( isdefined( site.waitTime ) && site.waitTime <= 12 ) ||
+		( mode != "dd" && maps\mp\gametypes\_gamelogic::gettimeremaining() < 13000 ) )
+		limit++;
+
+	if ( rank >= limit && !self istouching( site.trigger ) )
+	{
+		self bot_cover_user( site, "guard_defuser" );
+		return;
+	}
+	if ( mode == "dd" )
+		self bot_dem_use_site( site, "defuse" );
+	else
+		self bot_try_defuse_bomb( mode, site, false );
+}
+
+// The normal use logic determines progress. The extra timeout accommodates
+// weapon changes and interrupted starts. Once the actual objective changes
+// state the actor can release the key and help defend the result.
+bot_hold_bomb_key( site, action )
+{
+	if ( !isdefined( site ) || !isdefined( site.trigger ) || !self istouching( site.trigger ) )
+		return;
+	start = gettime();
+	limit = int( site.usetime ) + 2500;
+	hold = spawnstruct();
+	hold.active = true;
+	self thread BotPressUse( limit * 0.001, hold );
+	while ( isdefined( site ) && gettime() - start < limit )
+	{
+		wait 0.1;
+		if ( !isdefined( site ) || !isdefined( site.trigger ) )
+			break;
+		if ( level.gametype == "dd" )
+			armed = self bot_dem_site_is_planted( site );
+		else
+			armed = level.bombplanted;
+		if ( armed != ( action == "defuse" ) )
+			break;
+		if ( gettime() - start > 750 && !self istouching( site.trigger ) && !self isPlanting() && !self isDefusing() )
+			break;
+	}
+	hold.active = false;
+	if ( self BotAiRateAllowed( "objective_use", 700 ) )
+		self BotAiWrite( "support", level.gametype, "release", "action=" + action + ",held_ms=" + ( gettime() - start ) );
+	wait 0.1;
+}
+
+// Compare public game state, not the current positions of opponents. A
+// teammate picking up a flag or a radio opening can invalidate a long run.
+bot_item_phase( item )
+{
+	if ( !isdefined( item ) || !isdefined( item.trigger ) )
+		return "off";
+	if ( isdefined( item.carrier ) )
+		return "held" + item.carrier getentitynumber();
+	if ( item maps\mp\gametypes\_gameobjects::ishome() )
+		return "base";
+	return "loose";
+}
+
+bot_support_phase()
+{
+	if ( level.gametype == "ctf" || level.gametype == "oneflag" )
+	{
+		if ( !isdefined( level.teamflags ) )
+			return "off";
+		return bot_item_phase( level.teamflags[ "allies" ] ) + "_" + bot_item_phase( level.teamflags[ "axis" ] );
+	}
+	if ( level.gametype == "sab" || level.gametype == "sd" )
+	{
+		if ( isdefined( level.bombplanted ) && level.bombplanted )
+			return "planted";
+		if ( level.gametype == "sab" )
+			return bot_item_phase( level.sabbomb );
+		if ( self.team == game[ "attackers" ] )
+			return bot_item_phase( level.sdbomb );
+		return "defend";
+	}
+	if ( level.gametype == "dd" )
+	{
+		key = "dd";
+		if ( isdefined( level.aplanted ) && level.aplanted )
+			key += "a";
+		if ( isdefined( level.bplanted ) && level.bplanted )
+			key += "b";
+		return key;
+	}
+	if ( level.gametype == "koth" )
+	{
+		if ( !isdefined( level.radio ) || !isdefined( level.radio.gameobject ) )
+			return "offline";
+		obj = level.radio.gameobject;
+		if ( !isdefined( obj.ownerteam ) || !isdefined( obj.interactteam ) )
+			return "inactive";
+		return "hq_" + level.radio.origin + "_" + obj.ownerteam + "_" + obj.interactteam;
+	}
+	if ( level.gametype == "dom" && isdefined( level.flags ) )
+	{
+		owners = "";
+		foreach ( flag in level.flags )
+			owners += "_" + flag maps\mp\gametypes\dom::getflagteam();
+		return owners;
+	}
+	return "";
+}
+
+// A support assignment can outlive the collector it was made for. Wait
+// for a believable reaction, then let an available teammate fill the gap.
+bot_watch_support_order( guard )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	self endon( "new_goal" );
+	self endon( "goal" );
+	self endon( "bad_path" );
+
+	phase = self bot_support_phase();
+	if ( phase == "" )
+		return;
+	start = gettime();
+	limit = start + randomintrange( 7400, 11500 );
+	nextCheck = start + 1400;
+	if ( isdefined( self.bot.mode_role_name ) && self.bot.mode_role_name == "advance_screen" )
+		limit = start + randomintrange( 3500, 5200 );
+
+	for ( ;; )
+	{
+		wait randomfloatrange( 0.32, 0.51 );
+		now = gettime();
+		reason = "";
+		if ( self bot_support_phase() != phase )
+			reason = "phase";
+		else if ( now >= limit )
+			reason = "refresh";
+		else if ( now > nextCheck )
+		{
+			nextCheck = now + 1150;
+			if ( isdefined( guard ) && isdefined( guard.trigger ) && !guard isInUse() &&
+				self bot_response_rank( guard.trigger.origin ) < 2 )
+				reason = "backup";
+			if ( level.gametype == "sd" && self.team == game[ "attackers" ] && isdefined( level.sdbomb ) &&
+				!level.bombplanted && !isdefined( level.sdbomb.carrier ) &&
+				( !isdefined( level.sdbomb.bot_pickup_owner ) || !isalive( level.sdbomb.bot_pickup_owner ) ) )
+				reason = "collector";
+			if ( level.gametype == "ctf" || level.gametype == "oneflag" )
+			{
+				item = level.teamflags[ getotherteam( self.team ) ];
+				if ( isdefined( item ) && !isdefined( item.carrier ) && !self bot_pickup_runners( item ) &&
+					( level.gametype == "ctf" || self.team == game[ "attackers" ] ) &&
+					!self bot_flag_runner_rank( item, undefined ) )
+					reason = "runner";
+			}
+			if ( level.gametype == "koth" && isdefined( level.radio ) && isdefined( level.radio.gameobject ) )
+			{
+				obj = level.radio.gameobject;
+				if ( isdefined( obj.trigger ) && obj.ownerteam != self.team && obj.interactteam != "none" &&
+					self istouching( obj.trigger ) )
+					reason = "radio";
+			}
+		}
+
+		if ( reason == "" )
+			continue;
+		if ( reason != "refresh" )
+		{
+			wait randomfloatrange( 0.10, 0.30 );
+			self.bot.mode_role_until = 0;
+			self.bot.order_changed_at = gettime();
+		}
+		self BotAiWrite( "support", level.gametype, reason, "age_ms=" + ( gettime() - start ) );
+		self notify( "bw_order_changed" );
+		return;
+	}
+}
+
+bot_order_delay( normalMin, normalMax )
+{
+	if ( ( isdefined( self.bot.order_changed_at ) && gettime() - self.bot.order_changed_at < 950 ) ||
+		self isFlagCarrier() || self isBombCarrier() )
+		return randomfloatrange( 0.24, 0.50 );
+	return randomfloatrange( normalMin, normalMax );
+}
+
 bot_run_locked_goal( origin, radius, reservation )
 {
 	self.bot_lock_goal = true;
@@ -3658,6 +3910,7 @@ bot_run_locked_goal( origin, radius, reservation )
 	// SetScriptGoal announces new_goal at frame end. Register after it.
 	if ( isdefined( reservation ) )
 		self thread bot_inc_bots( reservation );
+	self thread bot_watch_support_order();
 	result = self bot_wait_for_script_goal();
 	self.bot_lock_goal = false;
 	return result;
@@ -3731,6 +3984,7 @@ bot_cover_planted_bomb( mode, site, origin, rank, includeTarget )
 	if ( distancesquared( cover, self.origin ) > 144 * 144 )
 	{
 		self SetScriptGoal( cover, 96 );
+		self thread bot_watch_support_order();
 		result = self bot_wait_for_script_goal();
 	}
 
@@ -3944,6 +4198,7 @@ bot_sd_stage_for_bomb_pickup( bomb, rank )
 	self BotNotifyBotEvent( "sd", "start", "bomb_stage" );
 	self.bot_lock_goal = true;
 	self SetScriptGoal( origin, 128 );
+	self thread bot_watch_support_order();
 	result = self bot_wait_for_script_goal();
 	self.bot_lock_goal = false;
 	self BotNotifyBotEvent( "sd", "stop", "bomb_stage" );
@@ -4017,6 +4272,10 @@ bot_run_to_pickup( item, origin, radius )
 		return "bad_path";
 	}
 
+	// SetScriptGoal fires new_goal. Starting the timeout before that signal
+	// cancels the backup request on the same frame.
+	if ( level.gametype == "sd" && isdefined( item.bot_pickup_owner ) && item.bot_pickup_owner == self )
+		self thread bot_sd_bomb_picker_timeout( item );
 	self thread bot_reserve_pickup( item );
 	self thread bot_get_obj( item );
 	self thread bot_finish_pickup( origin, decision );
@@ -4044,29 +4303,122 @@ bot_get_mode_bomb( mode, bomb )
 	return result;
 }
 
+// Prefer a nearby teammate who can actually get into position. This is
+// independent of combat skill and does not order human players around.
+bot_escort_rank( carrier )
+{
+	point = carrier.origin;
+	cost = distance( self.origin, point ) - self BotGetPersonalityValue( "teamwork" ) * 5;
+	rank = 0;
+	foreach ( other in level.players )
+	{
+		if ( !isdefined( other ) || other == self || other == carrier || other.team != self.team ||
+			!other is_bot() || !isreallyalive( other ) || !isdefined( other.bot ) || other isusingremote() )
+			continue;
+		value = distance( other.origin, point ) - other BotGetPersonalityValue( "teamwork" ) * 5;
+		if ( value < cost || ( value == cost && other getentitynumber() < self getentitynumber() ) )
+			rank++;
+	}
+	return rank;
+}
+
+// Walk on the shoulder of a friendly runner. Follow the runner's movement
+// instead of cutting through the carrier on a corner or a bomb trigger.
+bot_escort_point( carrier, side )
+{
+	velocity = carrier getvelocity();
+	heading = ( velocity[ 0 ], velocity[ 1 ], 0 );
+	if ( lengthsquared( heading ) < 54 * 54 )
+		heading = anglestoforward( ( 0, carrier.angles[ 1 ], 0 ) );
+	else
+		heading = vectornormalize( heading );
+	shoulder = ( 0 - heading[ 1 ], heading[ 0 ], 0 ) * side;
+	best = undefined;
+	cost = 2147483647;
+	origin = carrier.origin;
+	desired = origin + shoulder * 185 - heading * 85;
+	eye = origin + ( 0, 0, 44 );
+	foreach ( wp in level.waypoints )
+	{
+		gap = distancesquared( wp.origin, desired );
+		if ( gap > 345 * 345 || gap >= cost || abs( wp.origin[ 2 ] - origin[ 2 ] ) > 80 )
+			continue;
+		if ( wp.type == "climb" || wp.type == "prone" || wp.children.size < 2 )
+			continue;
+		delta = wp.origin - origin;
+		if ( lengthsquared( delta ) < 125 * 125 || vectordot( delta, heading ) > 110 )
+			continue;
+		if ( !bullettracepassed( eye, wp.origin + ( 0, 0, 44 ), false, carrier ) )
+			continue;
+		best = wp.origin;
+		cost = gap;
+	}
+	return best;
+}
+
+bot_cover_carrier( item, carrier )
+{
+	if ( !isdefined( carrier ) || carrier.team != self.team || carrier == self || self.bot_lock_goal )
+		return;
+
+	side = 1;
+	if ( self bot_escort_rank( carrier ) % 2 )
+		side = -1;
+	point = bot_escort_point( carrier, side );
+	radius = 85;
+	if ( !isdefined( point ) )
+	{
+		point = carrier.origin;
+		radius = 225;
+	}
+	if ( distancesquared( self.origin, point ) <= radius * radius )
+		return;
+
+	self.bot_lock_goal = true;
+	self SetScriptGoal( point, radius );
+	if ( isdefined( item ) && isdefined( carrier ) && isdefined( item.carrier ) && item.carrier == carrier )
+	{
+		self thread bot_escort_obj( item, carrier, side );
+		if ( self BotAiRateAllowed( "escort", 2500 ) )
+			self BotAiWrite( "support", level.gametype, "escort", "side=" + side + ",radius=" + radius );
+		self bot_wait_for_script_goal();
+	}
+	else
+		self ClearScriptGoal();
+	self.bot_lock_goal = false;
+}
+
 bot_escort_bomb_carrier( bomb, carrier, rank )
 {
-	if ( self bot_is_competitive() && rank > 1 )
+	if ( !isdefined( carrier ) || carrier == self || carrier.team != self.team )
+		return;
+
+	near = self bot_escort_rank( carrier );
+	if ( near == 0 || ( near == 1 && self bot_get_alive_team_bot_count() >= 5 ) )
 	{
-		self bot_move_to_tactical_position( carrier.origin, 192, 576 );
+		self bot_cover_carrier( bomb, carrier );
 		return;
 	}
 
-	if ( self HasScriptGoal() || distancesquared( carrier.origin, self.origin ) <= 512 * 512 )
-	{
-		return;
-	}
+	// Select the agreed approach to the site, even when the carrier
+	// is still at the pickup. Spread the rest across the route.
+	site = undefined;
+	if ( level.gametype == "sab" )
+		site = level.bombzones[ getotherteam( self.team ) ];
+	else if ( isdefined( level.bombzones ) && level.bombzones.size )
+		site = self bot_get_tactic_bomb_site( level.bombzones, rank, false );
 
-	self SetScriptGoal( carrier.origin, 256 );
-	self thread bot_escort_obj( bomb, carrier );
-	self bot_wait_for_script_goal();
+	if ( isdefined( site ) && isdefined( site.curorigin ) )
+		self bot_move_to_route_screen( carrier, site.curorigin, 385, 135, 410 );
+	else
+		self bot_move_to_tactical_position( carrier.origin, 208, 565 );
 }
 
 /*
 	Finds a real waypoint around an objective for an escort/defender role.
 	This deliberately consumes the waypoint graph without changing waypoint data.
 */
-bot_get_tactical_position( center, minDist, maxDist )
+bot_get_tactical_position( center, minDist, maxDist, guard )
 {
 	minDistSq = minDist * minDist;
 	maxDistSq = maxDist * maxDist;
@@ -4101,6 +4453,12 @@ bot_get_tactical_position( center, minDist, maxDist )
 		yawError = abs( angleclamp180( candidateYaw - desiredYaw ) );
 		dist = sqrt( distSq );
 		score = yawError * 7 + abs( dist - middleDist );
+		if ( isdefined( guard ) )
+		{
+			if ( abs( wp.origin[ 2 ] - center[ 2 ] ) > 95 )
+				continue;
+			score += distance( self.origin, wp.origin ) * 0.19;
+		}
 
 		// Visibility can improve this score by at most 140. Skip the trace
 		// and the entire occupancy loop when the point cannot win.
@@ -4114,6 +4472,8 @@ bot_get_tactical_position( center, minDist, maxDist )
 		else
 		{
 			score += 60;
+			if ( isdefined( guard ) )
+				score += 780;
 		}
 
 		if ( level.teambased )
@@ -4159,12 +4519,17 @@ bot_get_tactical_position( center, minDist, maxDist )
 	Moves support players to a separated perimeter point instead of stacking the
 	whole team on the objective trigger and taking the same approach route.
 */
-bot_move_to_tactical_position( center, minDist, maxDist )
+bot_move_to_tactical_position( center, minDist, maxDist, guard )
 {
 	if ( !self BotTryClaimAction( "support", 12000, 2500, "tactical_position" ) )
 		return;
 
-	origin = self bot_get_tactical_position( center, minDist, maxDist );
+	origin = self bot_get_tactical_position( center, minDist, maxDist, guard );
+	if ( isdefined( guard ) && distancesquared( origin, center ) < 98 * 98 )
+	{
+		self BotReleaseAction( "support", "no_cover" );
+		return;
+	}
 	// Release the old roaming destination even if we already cover the point.
 	if ( self HasScriptGoal() && !self.bot_lock_goal )
 	{
@@ -4178,6 +4543,7 @@ bot_move_to_tactical_position( center, minDist, maxDist )
 
 	self.bot_lock_goal = true;
 	self SetScriptGoal( origin, 96 );
+	self thread bot_watch_support_order( guard );
 
 	result = self bot_wait_for_script_goal();
 
@@ -10060,8 +10426,11 @@ bot_dom_go_cap_flag( flag, myTeam )
 	
 	for ( ;; )
 	{
-		wait randomintrange( 2, 4 );
-		
+		if ( isdefined( flag ) && distancesquared( self.origin, flag.origin ) < 270 * 270 )
+			wait 0.12;
+		else
+			wait 0.55;
+
 		if ( !isdefined( flag ) )
 		{
 			break;
@@ -10632,26 +11001,8 @@ bot_sab_loop()
 		}
 		
 		// bomb is planted we need to defuse
-		origin = ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
-
-		if ( !isdefined( site.bots ) )
-		{
-			site.bots = 0;
-		}
-
-		// Someone else is defusing; clear separate nearby routes.
-		if ( site isInUse() || site.bots >= 2 )
-		{
-			if ( self HasScriptGoal() )
-			{
-				return;
-			}
-			
-			self bot_move_to_tactical_position( origin, 192, 640 );
-			return;
-		}
-		
-		self bot_try_defuse_bomb( "sab", site, false );
+		// Once armed, use the actual interaction volume.
+		self bot_answer_plant( "sab", site );
 	}
 	else // we need to go get the bomb!
 	{
@@ -10676,8 +11027,8 @@ bot_sab()
 	
 	for ( ;; )
 	{
-		wait randomfloatrange( 0.8, 1.25 );
-		
+		wait ( self bot_order_delay( 0.8, 1.25 ) );
+
 		if ( self isusingremote() || self.bot_lock_goal )
 		{
 			continue;
@@ -10725,29 +11076,22 @@ bot_sd_defenders_loop( data )
 				bomb.bot_was_carried = true;
 			}
 
-			// Do not magically know the untouched attacker's spawn bomb.
-			if ( !isdefined( carrier ) && isdefined( bomb.bot_was_carried ) && bomb.bot_was_carried )
+			// A defender can cover a dropped case after seeing it. The
+			// attacking team's pickup marker is not a defender's tracker.
+			if ( !isdefined( carrier ) && isdefined( bomb.bot_was_carried ) && bomb.bot_was_carried &&
+				!isdefined( self.bot.blinded ) && !self HasScriptGoal() && isdefined( bomb.curorigin ) )
 			{
-				origin = ( bomb.curorigin[ 0 ], bomb.curorigin[ 1 ], bomb.curorigin[ 2 ] + 5 );
-				
-				// hang around the bomb
-				if ( self HasScriptGoal() )
+				origin = bomb.curorigin + ( 0, 0, 12 );
+				eye = self geteye();
+				cone = 0.66;
+				if ( self playerads() > 0.5 )
+					cone = 0.91;
+				if ( distancesquared( self.origin, origin ) < 890 * 890 && getConeDot( origin, eye, self getplayerangles() ) > cone &&
+					SmokeTrace( eye, origin, level.smokeradius ) && bullettracepassed( eye, origin, false, self ) )
 				{
+					self bot_move_to_tactical_position( origin, 160, 425 );
 					return;
 				}
-				
-				if ( distancesquared( origin, self.origin ) <= 1024 * 1024 )
-				{
-					return;
-				}
-				
-				self SetScriptGoal( origin, 256 );
-				
-				self thread bot_get_obj( bomb );
-
-				self bot_wait_for_script_goal();
-
-				return;
 			}
 		}
 		
@@ -10814,30 +11158,7 @@ bot_sd_defenders_loop( data )
 		return;
 	}
 	
-	defuse = level.defuseobject;
-	
-	if ( !isdefined( defuse.bots ) )
-	{
-		defuse.bots = 0;
-	}
-	
-	origin = ( defuse.curorigin[ 0 ], defuse.curorigin[ 1 ], defuse.curorigin[ 2 ] + 5 );
-	
-	actorLimit = 2;
-
-	// One committed defuser is enough; the others clear nearby lanes.
-	if ( defuse isInUse() || defuse.bots >= actorLimit )
-	{
-		if ( self HasScriptGoal() )
-		{
-			return;
-		}
-		
-		self bot_move_to_tactical_position( origin, 192, 640 );
-		return;
-	}
-	
-	self bot_try_defuse_bomb( "sd", defuse, false );
+	self bot_answer_plant( "sd", level.defuseobject );
 }
 
 /*
@@ -10967,7 +11288,6 @@ bot_sd_attackers_loop( data )
 			return;
 		}
 
-		self thread bot_sd_bomb_picker_timeout( bomb );
 		pickupResult = self bot_get_mode_bomb( "sd", bomb );
 
 		// A normal pickup sets carrier before bot_get_obj() reports completion. If
@@ -11094,7 +11414,7 @@ bot_follow_mode_carrier( objective, carrier, radius )
 
 bot_select_carrier_escort_role( mode, state, carrier, farRole )
 {
-	rank = self bot_get_team_role_rank_excluding( carrier );
+	rank = self bot_escort_rank( carrier );
 	closeLimit = self bot_close_escort_limit();
 	proposedRole = farRole;
 
@@ -11124,12 +11444,24 @@ bot_select_flag_attack_role( mode, state, rank, attackLimit, firstSupport, secon
 		}
 	}
 
+	// Let the nearest available replacement take over before an old
+	// perimeter assignment expires. Preserve other roles for several seconds.
+	if ( !rank && self.bot.mode_role_name != "runner" )
+	{
+		flag = level.teamflags[ getotherteam( self.team ) ];
+		if ( isdefined( flag ) && !isdefined( flag.carrier ) && !self bot_pickup_runners( flag ) )
+			self.bot.mode_role_until = 0;
+	}
 	return self bot_select_mode_role( mode, state, proposedRole, 6000 );
 }
 
 bot_move_to_route_screen( carrier, destination, offset, minDist, maxDist )
 {
 	direction = vectornormalize( destination - carrier.origin );
+	velocity = carrier getvelocity();
+	actual = ( velocity[ 0 ], velocity[ 1 ], 0 );
+	if ( lengthsquared( actual ) > 82 * 82 && vectordot( direction, actual ) > 0 )
+		direction = vectornormalize( direction + vectornormalize( actual ) );
 	screenCenter = carrier.origin + direction * offset;
 	self bot_move_to_tactical_position( screenCenter, minDist, maxDist );
 }
@@ -11277,7 +11609,7 @@ bot_cap_loop()
 
 		if ( role == "close_escort" )
 		{
-			self bot_follow_mode_carrier( theirflag, carrier, 256 );
+			self bot_cover_carrier( theirflag, carrier );
 		}
 		else if ( role == "advance_screen" )
 		{
@@ -11295,6 +11627,8 @@ bot_cap_loop()
 
 	rank = self bot_flag_runner_rank( theirflag, undefined );
 	state = "flags_home";
+	if ( !theirflag maps\mp\gametypes\_gameobjects::ishome() )
+		state = "enemy_flag_dropped";
 	role = self bot_select_flag_attack_role( "ctf", state, rank, attackLimit, "home_guard", "attack_screen" );
 
 	if ( role == "runner" )
@@ -11327,8 +11661,8 @@ bot_cap()
 	
 	for ( ;; )
 	{
-		wait randomfloatrange( 1.0, 1.6 );
-		
+		wait ( self bot_order_delay( 1.0, 1.6 ) );
+
 		if ( self isusingremote() || self.bot_lock_goal )
 		{
 			continue;
@@ -11371,7 +11705,7 @@ bot_cap_get_flag( flag )
 	origin = flag.curorigin;
 	
 	actorLimit = self bot_objective_actor_limit( 2, 1, 0 );
-	if ( actorLimit == 1 && ( self bot_get_alive_team_bot_count() >= 6 || distancesquared( self.origin, origin ) < 448 * 448 ) )
+	if ( actorLimit == 1 && ( self bot_get_alive_team_bot_count() >= 5 || distancesquared( self.origin, origin ) < 448 * 448 ) )
 		actorLimit = 2;
 
 	if ( self bot_pickup_runners( flag ) >= actorLimit )
@@ -11513,14 +11847,17 @@ bot_dem_move_and_camp( origin, radius, minWait, maxWait )
 {
 	self.bot_lock_goal = true;
 	self SetScriptGoal( origin, radius );
+	self thread bot_watch_support_order();
 	event = self bot_wait_for_script_goal();
-
-	if ( event == "goal" )
+	if ( event == "goal" && !self bot_dem_any_site_planted() )
 	{
 		self BotRandomStance();
-		wait randomintrange( minWait, maxWait );
+		until = gettime() + randomintrange( minWait, maxWait ) * 1000;
+		self SetScriptGoal( self.origin, 72 );
+		while ( gettime() < until && !self bot_dem_any_site_planted() && !self hasThreat() )
+			wait 0.3;
+		self ClearScriptGoal();
 	}
-
 	self.bot_lock_goal = false;
 	return event;
 }
@@ -11634,6 +11971,7 @@ bot_dem_protect_planted_site( site, rank )
 	self BotNotifyBotEvent( "dem", "start", "post_plant_cover", site );
 	self.bot_lock_goal = true;
 	self SetScriptGoal( cover, 96 );
+	self thread bot_watch_support_order();
 	result = self bot_wait_for_script_goal();
 
 	if ( result == "goal" && self bot_dem_site_is_planted( site ) )
@@ -11702,9 +12040,7 @@ bot_dem_use_site( site, action )
 		self SetPriorityObjective();
 	}
 
-	waitTime = ( site.usetime / 1000 ) + 2.5;
-	self thread BotPressUse( waitTime );
-	wait waitTime;
+	self bot_hold_bomb_key( site, action );
 
 	self ClearScriptGoal();
 	self ClearPriorityObjective();
@@ -11815,6 +12151,26 @@ bot_dem_attackers_loop()
 	// while its independent bomb timers keep running.
 	if ( state.planted.size )
 	{
+		// If there are enough players to guard the first plant, send a
+		// separate pair to the second device. Do not recall the entire
+		// attacking team from a site it has already reached.
+		if ( state.available.size && self bot_get_alive_team_bot_count() >= 4 )
+		{
+			second = self bot_array_nearest_curorigin( state.available );
+			guard = self bot_response_rank( state.planted[ 0 ].trigger.origin );
+			if ( isdefined( second ) && guard >= 2 && self bot_response_rank( second.trigger.origin ) < 2 )
+			{
+				if ( second isInUse() )
+					self bot_cover_user( second, "cover_plant" );
+				else
+				{
+					self BotAiWrite( "support", "dd", "split", "role=second_site" );
+					self bot_dem_use_site( second, "plant" );
+				}
+				return;
+			}
+		}
+
 		plant = self bot_dem_choose_planted_site( state.planted, rank );
 		self bot_dem_protect_planted_site( plant, rank );
 		return;
@@ -11908,11 +12264,18 @@ bot_dem_defenders_loop()
 	if ( state.planted.size )
 	{
 		defuse = self bot_array_nearest_curorigin( state.planted );
-
-		if ( isdefined( defuse ) )
+		if ( state.planted.size > 1 )
 		{
-			self bot_dem_use_site( defuse, "defuse" );
+			// Cover simultaneous timers. A free agent should help the other
+			// site when its closer teammate is already disarming this one.
+			other = state.planted[ 0 ];
+			if ( other == defuse )
+				other = state.planted[ 1 ];
+			if ( !other isInUse() && ( defuse isInUse() ||
+				( self bot_response_rank( defuse.trigger.origin ) >= 2 && self bot_response_rank( other.trigger.origin ) < 2 ) ) )
+				defuse = other;
 		}
+		self bot_answer_plant( "dd", defuse );
 
 		return;
 	}
@@ -11927,7 +12290,9 @@ bot_dem_defenders_loop()
 
 	if ( roll < 60 || timeLeft <= 60 )
 	{
-		site = self bot_array_nearest_curorigin( state.available );
+		site = self bot_get_tactic_bomb_site( state.available, self bot_get_team_rank(), true );
+		if ( !isdefined( site ) )
+			site = self bot_array_nearest_curorigin( state.available );
 		origin = self bot_dem_site_origin( site );
 
 		if ( distancesquared( origin, self.origin ) <= 1024 * 1024 && timeLeft > 60 )
@@ -11935,7 +12300,8 @@ bot_dem_defenders_loop()
 			return;
 		}
 
-		self bot_dem_move_and_camp( origin, 256, 4, 10 );
+		cover = self bot_get_tactical_position( origin, 126, 520, site );
+		self bot_dem_move_and_camp( cover, 105, 3, 7 );
 		return;
 	}
 
@@ -11961,7 +12327,10 @@ bot_dem_defenders()
 
 	for ( ;; )
 	{
-		wait randomintrange( 3, 5 );
+		if ( self bot_dem_any_site_planted() )
+			wait randomfloatrange( 0.45, 0.9 );
+		else
+			wait randomfloatrange( 1.45, 2.45 );
 
 		if ( self isusingremote() || self.bot_lock_goal || !isdefined( level.bombzones ) || !level.bombzones.size )
 		{
@@ -12492,7 +12861,7 @@ bot_oneflag_loop()
 
 			if ( role == "close_escort" )
 			{
-				self bot_follow_mode_carrier( theirflag, carrier, 256 );
+				self bot_cover_carrier( theirflag, carrier );
 			}
 			else if ( role == "advance_screen" )
 			{
@@ -12630,8 +12999,8 @@ bot_oneflag()
 	
 	for ( ;; )
 	{
-		wait randomfloatrange( 1.0, 1.6 );
-		
+		wait ( self bot_order_delay( 1.0, 1.6 ) );
+
 		if ( self isusingremote() || self.bot_lock_goal )
 		{
 			continue;

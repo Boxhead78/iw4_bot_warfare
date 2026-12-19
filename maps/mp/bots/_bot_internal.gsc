@@ -479,6 +479,7 @@ resetBotVars()
 	self.bot.mode_role_state = "";
 	self.bot.mode_role_name = "none";
 	self.bot.mode_role_until = 0;
+	self.bot.order_changed_at = undefined;
 	self.bot.personality_state = "calm";
 	self.bot.personality_state_until = 0;
 	self.bot.personality_life_kills = 0;
@@ -1929,6 +1930,10 @@ botStepIsRisky( point )
 		if ( point[ 0 ] > 710 && point[ 1 ] > 1260 )
 			return true;
 	}
+
+	if ( self.bot.edge_map == "mp_bo2carrier" && point[ 0 ] > -4180 && point[ 0 ] < -3830 &&
+		point[ 1 ] > 834 && point[ 1 ] < 1180 && point[ 2 ] > -55 )
+		return true;
 
 	if ( self.bot.edge_map == "mp_aground_ss" )
 	{
@@ -7826,7 +7831,7 @@ smoke( time )
 /*
 	Bot will press use for a time.
 */
-use( time )
+use( time, hold )
 {
 	self endon( "death" );
 	self endon( "disconnect" );
@@ -7840,11 +7845,15 @@ use( time )
 	
 	self BotBuiltinBotAction( "+activate" );
 	
-	if ( time )
+	if ( isdefined( hold ) )
 	{
-		wait time;
+		until = gettime() + int( time * 1000 );
+		while ( hold.active && gettime() < until )
+			wait 0.05;
 	}
-	
+	else if ( time )
+		wait time;
+
 	self BotBuiltinBotAction( "-activate" );
 }
 

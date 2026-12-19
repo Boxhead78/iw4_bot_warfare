@@ -1027,9 +1027,9 @@ BotpressADS( time )
 /*
 	Bot presses the use button for time.
 */
-BotPressUse( time )
+BotPressUse( time, hold )
 {
-	self maps\mp\bots\_bot_internal::use( time );
+	self maps\mp\bots\_bot_internal::use( time, hold );
 }
 
 /*
@@ -1198,6 +1198,12 @@ SetScriptGoal( goal, dist )
 	if ( isdefined( goal ) && isdefined( self.bot_lock_goal ) && self.bot_lock_goal )
 	{
 		self BotTryClaimAction( "objective", 12000, 1250, "script_goal" );
+	}
+	else if ( !isdefined( goal ) && isdefined( self.bot.intent_reason ) && self.bot.intent_reason == "script_goal" )
+	{
+		// A finished route must not reserve the objective action while a
+		// teammate is waiting for support. Leave higher priority actions intact.
+		self BotReleaseAction( "objective", "route_ended" );
 	}
 
 	waittillframeend;
