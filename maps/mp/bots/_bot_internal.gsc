@@ -1946,7 +1946,12 @@ botUpdateFastTravel()
 botStepIsRisky( point )
 {
 	if ( self.bot.edge_map == "mp_creek" )
+	{
+		// The shelf is only one player wide. The ravine beneath it is playable.
+		if ( point[ 2 ] > 90 && point[ 0 ] < -1623 && point[ 0 ] > -1875 && point[ 1 ] > 5887 && point[ 1 ] < 5980 )
+			return true;
 		return abs( point[ 0 ] + 4116 ) < 46 && abs( point[ 1 ] - 6465 ) < 52 && abs( point[ 2 ] - 153 ) < 48;
+	}
 
 	if ( self.bot.edge_map == "mp_restrepo_ss" )
 	{
@@ -1993,7 +1998,7 @@ botStepIsRisky( point )
 
 	if ( self.bot.edge_map == "mp_aground_ss" )
 	{
-		if ( point[ 0 ] > 910 && point[ 0 ] < 1310 && point[ 1 ] < -848 && point[ 2 ] < 145 )
+		if ( point[ 0 ] > 890 && point[ 0 ] < 1310 && point[ 1 ] < -824 && point[ 2 ] < 149 )
 			return true;
 		// Broken decking above open water and the starboard turn.
 		if ( point[ 0 ] > 572 && point[ 0 ] < 686 && point[ 1 ] > 102 && point[ 1 ] < 182 && point[ 2 ] < 143 )
@@ -2003,6 +2008,8 @@ botStepIsRisky( point )
 		if ( point[ 0 ] > 528 && point[ 0 ] < 650 && point[ 1 ] > -47 && point[ 1 ] < 75 && point[ 2 ] > 110 )
 			return true;
 		if ( point[ 0 ] > 1420 && point[ 1 ] > 448 )
+			return true;
+		if ( point[ 0 ] > 1280 && point[ 1 ] > 895 && point[ 1 ] < 1185 && point[ 2 ] > 225 )
 			return true;
 		if ( point[ 0 ] > 1336 && point[ 1 ] > 997 )
 			return true;
@@ -2025,7 +2032,7 @@ onNarrowWalk( point )
 
 botStepAroundEdge( data, goal )
 {
-	if ( self.bot.edge_map == "mp_creek" && distancesquared2D( self.origin, ( -4116, 6465, 153 ) ) > 208 * 208 )
+	if ( self.bot.edge_map == "mp_creek" && !data.careful && distancesquared2D( self.origin, ( -4116, 6465, 153 ) ) > 208 * 208 )
 		return goal;
 	now = gettime();
 	if ( self.bot.climbing || self.bot.prone_route || self isonladder() || self ismantling() || !self isonground() )
@@ -2070,7 +2077,7 @@ botStepAroundEdge( data, goal )
 	}
 
 	// Do not steer away from a closed door or an ordinary mantle surface.
-	if ( data.careful )
+	if ( data.careful && self.bot.edge_map == "mp_bo2yemen" )
 	{
 		// If we are pushed toward the lip, steer back toward the
 		// measured strip before resuming the route.
@@ -2120,6 +2127,12 @@ doBotMovement_loop( data )
 	glassBlocking = false;
 	self botUpdateFastTravel();
 	data.careful = self.bot.edge_map == "mp_bo2yemen" && onNarrowWalk( self.origin );
+	if ( self.bot.edge_map == "mp_creek" )
+		data.careful = self.origin[ 2 ] > 90 && self.origin[ 0 ] > -1900 && self.origin[ 0 ] < -1520 &&
+			self.origin[ 1 ] > 5800 && self.origin[ 1 ] < 5985;
+	else if ( self.bot.edge_map == "mp_aground_ss" )
+		data.careful = ( self.origin[ 0 ] > 778 && self.origin[ 0 ] < 990 && self.origin[ 1 ] < -770 ) ||
+			( self.origin[ 0 ] > 1110 && self.origin[ 1 ] > 895 && self.origin[ 1 ] < 1250 && self.origin[ 2 ] > 225 );
 	if ( data.careful )
 		self.bot.wantsprint = false;
 	else
