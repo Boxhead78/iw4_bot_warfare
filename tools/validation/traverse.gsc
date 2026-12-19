@@ -31,6 +31,8 @@ endStep( result )
 	if ( !isdefined( self.bw_link_time ) || !self.bw_walking )
 		return;
 
+	if ( isdefined( self.bw_pair ) && isdefined( self.bw_pair.start ) && result != "ok" )
+		self.bw_pair.failed = result;
 	row = self getentitynumber() + "|" + self.bw_link_from + "|" + self.bw_link_to + "|" + result;
 	row += "|" + ( gettime() - self.bw_link_time ) + "|" + self.bw_link_origin + "|" + self.origin;
 	scripts\mp\bw_observer::emit( "link", row );
@@ -136,6 +138,106 @@ exitTest( label, pad, radius )
 	level.bw_finished++;
 }
 
+// Measure a single existing connection independently of alternative paths.
+// Only the test archive calls pin(). Walking, turning, climbing, collision
+// avoidance, jump metadata and failure detection all use the real bot code.
+pin( goal, team )
+{
+	pair = self.bw_pair;
+	if ( isdefined( pair.start ) || goal != level.waypoints[ pair.b ].origin ||
+		distancesquared( self.origin, level.waypoints[ pair.a ].origin ) > 44 * 44 )
+		return false;
+
+	linked = false;
+	foreach ( other in level.waypoints[ pair.a ].children )
+	{
+		if ( other == pair.b )
+			linked = true;
+	}
+	if ( !linked )
+		return false;
+	pair.start = self.origin;
+	pair.at = gettime();
+	self.bot.last_next_wp = pair.a;
+	self.bot.last_second_next_wp = pair.b;
+	self.bot.astar = [];
+	self.bot.astar[ 0 ] = pair.b;
+	if ( level.teambased && isdefined( team ) && isdefined( level.waypointusage ) )
+	{
+		key = pair.b + "";
+		if ( !isdefined( level.waypointusage[ team ][ key ] ) )
+			level.waypointusage[ team ][ key ] = 0;
+		level.waypointusage[ team ][ key ]++;
+	}
+	return true;
+}
+
+edgeTest( label, reached )
+{
+	tokens = strtok( label, "_" );
+	pair = spawnstruct();
+	pair.a = int( tokens[ 1 ] );
+	pair.b = int( tokens[ 2 ] );
+	reason = "entry";
+	start = self.origin;
+	duration = 0;
+	goal = level.waypoints[ pair.b ].origin;
+	gap = distance( level.waypoints[ pair.a ].origin, goal );
+	radius = int( gap * 0.41 );
+	if ( radius > 37 )
+		radius = 37;
+	if ( radius < 10 )
+		radius = 10;
+	if ( reached && isalive( self ) )
+	{
+		self.bw_pair = pair;
+		self.bw_walking = true;
+		self.bot_lock_goal = true;
+		self SetPriorityObjective();
+		self SetScriptGoal( goal, 8 );
+		deadline = gettime() + 4300 + int( gap * 15 );
+		reason = "entry_drift";
+		while ( gettime() < deadline && isalive( self ) )
+		{
+			if ( isdefined( pair.start ) )
+			{
+				start = pair.start;
+				duration = gettime() - pair.at;
+				reason = "timeout";
+				if ( isdefined( pair.failed ) )
+				{
+					reason = pair.failed;
+					break;
+				}
+				if ( distancesquared( self.origin, goal ) <= radius * radius )
+				{
+					if ( distance( start, goal ) > radius )
+						reason = "crossed";
+					else
+						reason = "overlap";
+					break;
+				}
+			}
+			if ( !self HasScriptGoal() )
+				break;
+			wait 0.05;
+		}
+		if ( !isalive( self ) )
+			reason = "died";
+		self.bw_pair = undefined;
+		self.bw_walking = false;
+		self.bw_link_time = undefined;
+		if ( isalive( self ) )
+		{
+			self ClearScriptGoal();
+			self ClearPriorityObjective();
+		}
+		self.bot_lock_goal = false;
+	}
+	row = label + "|" + reason + "|" + self getentitynumber() + "|" + duration;
+	scripts\mp\bw_observer::emit( "segment", row + "|" + start + "|" + self.origin + "|" + radius );
+}
+
 visit()
 {
 	self endon( "disconnect" );
@@ -219,12 +321,17 @@ visit()
 		row = fields[ 0 ] + "|" + status + "|" + self getentitynumber() + "|" + int( best ) + "|" + int( distance( from, dest ) );
 		row += "|" + travel + "|" + ( gettime() - start ) + "|" + from + "|" + self.origin + "|" + dest + "|" + extra;
 		scripts\mp\bw_observer::emit( "walk", row );
-		level.bw_finished++;
 		self.bw_walking = false;
 		self.bw_link_time = undefined;
 		self ClearScriptGoal();
 		self ClearPriorityObjective();
 		self.bot_lock_goal = false;
+		if ( getdvarint( "bw_edge_test" ) )
+		{
+			wait 0.05;
+			self edgeTest( fields[ 0 ], reached );
+		}
+		level.bw_finished++;
 		wait 0.2;
 	}
 }

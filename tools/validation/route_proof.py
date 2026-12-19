@@ -47,12 +47,19 @@ def edge_rows(rows, points):
         a, b = map(int, r[5:7])
         if not (0 <= a < len(points) and 0 <= b < len(points) and b in points[a].links):
             continue
-        if math.dist(position(r[9]), points[a].pos) > 45:
+        start = position(r[9])
+        if math.dist(start, points[a].pos) > 45:
             continue
         if r[7] != "ok":
             yield (a, b), False
-        elif math.dist(position(r[10]), points[b].pos) <= 39:
-            yield (a, b), True
+        else:
+            # On short edges the two endpoint tolerances can overlap. A
+            # zero-time completion at the first point is not a crossing.
+            end = position(r[10])
+            if (int(r[8]) > 0 and math.dist(end, points[b].pos) <= 39
+                    and math.dist(start, points[a].pos) < math.dist(start, points[b].pos)
+                    and math.dist(end, points[b].pos) < math.dist(end, points[a].pos)):
+                yield (a, b), True
 
 
 def orders(text):

@@ -9,6 +9,7 @@ from steps import segments, read_steps
 from hazards import anchored_component, read_contacts, scan_points
 from refine import collect, suggest, write_candidate
 from route_proof import check_target, orders, edge_rows
+from traversal import edge_orders
 
 
 class PlacementTest(unittest.TestCase):
@@ -43,6 +44,18 @@ class PlacementTest(unittest.TestCase):
         missed = row[:7] + ["timeout"] + row[8:]
         tests = [row, row[:9] + ["(71,0,0)", row[10]], row[:-1] + ["(70,0,0)"], missed]
         self.assertEqual(list(edge_rows(tests, net.nodes)), [((0, 1), True), ((0, 1), False)])
+
+    def test_short_edges_require_progress_in_the_correct_direction(self):
+        path = self.root / "example.csv"
+        path.write_text("3\n0 0 0,1,stand,,,\n30 0 0,2,stand,,,\n60 0 0,0,stand,,,\n", encoding="ascii")
+        net = Network(path)
+        row = "mp_lab|war|15000|link|3|0|1|ok|400|(4,0,0)|(25,0,0)".split("|")
+        tests = [row, row[:8] + ["0"] + row[9:], row[:9] + ["(18,0,0)", row[10]],
+                 row[:-1] + ["(12,0,0)"]]
+        self.assertEqual(list(edge_rows(tests, net.nodes)), [((0, 1), True)])
+        self.assertEqual(list(edge_orders(net, [(0, 1)])), [("edge_0_1", 0, 0, 0, 32)])
+        with self.assertRaises(ValueError):
+            list(edge_orders(net, [(1, 0)]))
 
     def test_graph_is_directed_and_targets_survive_legacy_rows(self):
         path = self.root / "example.csv"

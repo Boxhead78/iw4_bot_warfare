@@ -50,6 +50,12 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
         replace_once(data, INTERNAL, b"self thread target();", b"wait 0.05;")
         replace_once(data, SCRIPT, b"self thread start_bot_threads();", b"wait 0.05;")
     if "traverse" in probes:
+        # A focused edge exercise walks to the source normally. Only its
+        # explicitly selected second leg bypasses A* route selection.
+        marker = b"self.bot.astar = AStarSearch( self.origin, goal, team, pathGreedy, self.bot.route_seed );"
+        replace_once(data, INTERNAL, marker,
+                     rb"if ( isdefined( self.bw_pair ) && self scripts\mp\bw_traverse::pin( goal, team ) )" +
+                     b"\n\t\treturn 0;\n\t" + marker)
         # Record actual directed transitions on both successful walks and
         # failures. Adjacent vertices in a CSV do not establish accessibility.
         for marker, callback in (
