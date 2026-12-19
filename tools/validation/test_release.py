@@ -166,6 +166,23 @@ class ReleaseTest(unittest.TestCase):
                   and int(r["nuke_life_kills"]) >= 25 and int(r["nuke_incoming"])]
         self.assertTrue(earned)
 
+    def test_blind_fire_feints_and_delayed_hud_trials(self):
+        source = rows("perception")
+        smoke = [r for r in source if r["stage"] == "smoke64"]
+        feints = [r for r in source if r["stage"] == "taps70"]
+        self.assertGreater(sum(int(r["area_in_smoke"]) for r in smoke), 0)
+        self.assertGreater(sum(int(r["blind_feedback"]) for r in smoke), 0)
+        self.assertGreater(sum(int(r["feint_heard"]) for r in feints), 0)
+        for r in source:
+            self.assertEqual(int(r["over_budget"]), 0)
+            self.assertEqual(r["feints"], r["released"])
+            self.assertLessEqual(int(r["feint_heard"]), int(r["feint_noise"]))
+            self.assertLessEqual(int(r["feint_noise"]), int(r["feints"]))
+        for stage, failing in (("combat89old", True), ("combat89new", False)):
+            group = [r for r in source if r["stage"] == stage]
+            self.assertGreater(sum(int(r["hud_probes"]) for r in group), 0)
+            self.assertEqual(any(int(r["hud_remaining"]) for r in group), failing)
+
 
 if __name__ == "__main__":
     unittest.main()
