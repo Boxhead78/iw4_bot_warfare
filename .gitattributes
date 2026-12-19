@@ -1,0 +1,31 @@
+# Retain the supplied GSC byte streams, including legacy mixed endings.
+maps/mp/bots/**/*.gsc -text
+scripts/mp/*.gsc -text
+tools/validation/*.gsc text eol=lf
+
+# Hash checks for these tested port networks also run on Windows.
+# Leave line endings in all existing hand-edited routes alone.
+scriptdata/waypoints/mp_ad_bo2frost_wp.csv text eol=lf
+scriptdata/waypoints/mp_aground_ss_wp.csv text eol=lf
+scriptdata/waypoints/mp_backlot_snow_wp.csv text eol=lf
+scriptdata/waypoints/mp_bakaara_wp.csv text eol=lf
+scriptdata/waypoints/mp_bo2carrier_wp.csv text eol=lf
+scriptdata/waypoints/mp_bo2paintball_wp.csv text eol=lf
+scriptdata/waypoints/mp_bo2plaza_wp.csv text eol=lf
+scriptdata/waypoints/mp_bo2yemen_wp.csv text eol=lf
+scriptdata/waypoints/mp_box_hjacked_wp.csv text eol=lf
+scriptdata/waypoints/mp_burn_ss_wp.csv text eol=lf
+scriptdata/waypoints/mp_courtyard_ss_wp.csv text eol=lf
+scriptdata/waypoints/mp_creek_wp.csv text eol=lf
+scriptdata/waypoints/mp_crosswalk_ss_wp.csv text eol=lf
+scriptdata/waypoints/mp_hillside_ss_wp.csv text eol=lf
+scriptdata/waypoints/mp_matmata_new_wp.csv text eol=lf
+scriptdata/waypoints/mp_restrepo_ss_wp.csv text eol=lf
+scriptdata/waypoints/mp_seatown_snow_wp.csv text eol=lf
+scriptdata/waypoints/mp_shipment_snow_wp.csv text eol=lf
+scriptdata/waypoints/mp_six_ss_wp.csv text eol=lf
+scriptdata/waypoints/mp_summit_wp.csv text eol=lf
+scriptdata/waypoints/mp_toujane_v2_wp.csv text eol=lf
+scriptdata/waypoints/mp_vac_2_snow_wp.csv text eol=lf
+scriptdata/waypoints/mp_waw_castle_wp.csv text eol=lf
+scriptdata/waypoints/mp_winter_bakaara_wp.csv text eol=lf

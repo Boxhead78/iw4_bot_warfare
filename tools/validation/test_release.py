@@ -1,0 +1,117 @@
+"""Cross-check the published evidence without requiring private game files or logs."""
+from __future__ import annotations
+
+from collections import Counter
+import csv
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from proof import required
+from routes import Network
+from run_matrix import VALID
+from stage_ports import ROOT, digest, read_catalog, rotation
+
+
+def rows(name):
+    with (ROOT / "docs" / "validation" / (name + ".csv")).open(encoding="utf-8-sig", newline="") as src:
+        return list(csv.DictReader(src))
+
+
+def key(row):
+    return row["map"], row["mode"]
+
+
+class ReleaseTest(unittest.TestCase):
+    def test_allowed_pairs_have_gameplay_and_mode_evidence(self):
+        plan = rotation()
+        requested = Counter((name, mode) for name, (_, modes) in plan.items() for mode in modes)
+        results = rows("matches")
+        self.assertEqual(Counter(map(key, results)), requested)
+        self.assertTrue(all(v == 1 for v in requested.values()))
+        for row in results:
+            with self.subTest(pair=key(row)):
+                mode = row["mode"]
+                self.assertEqual(row["first_mode"], mode)
+                self.assertEqual(row["review"], "")
+                self.assertEqual(int(row["errors"]), 0)
+                for field in ("ready", "rounds", "players", "waypoints", "release_waypoints",
+                              "steps", "shots", "kills", "rotation", "first_pass_rotation", "camera_done"):
+                    self.assertGreater(int(row[field]), 0, field)
+                self.assertLessEqual(required(mode), set(row["confirmed"].split()))
+                if mode not in ("war", "dm"):
+                    self.assertGreater(int(row["drill_rounds"]), 0)
+                    self.assertGreater(int(row["orders"]), 0)
+                    self.assertLessEqual(required(mode), set(row["drill_events"].split()))
+                if mode == "koth":
+                    self.assertGreater(int(row["hq_cleared"]), 0)
+                if mode == "gtnw":
+                    self.assertGreater(int(row["nuke_zone_test"]), 0)
+
+    def test_port_files_match_physical_walk_results(self):
+        catalog = read_catalog()
+        selected = {name for name, (kind, _) in rotation().items() if kind == "port"}
+        walked = rows("waypoints")
+        self.assertEqual(set(catalog), selected)
+        self.assertEqual(Counter(row["map"] for row in walked), Counter(sorted(selected)))
+        sizes = {}
+        for row in walked:
+            name = row["map"]
+            with self.subTest(map=name):
+                path = ROOT / "scriptdata" / "waypoints" / (name + "_wp.csv")
+                self.assertEqual(digest(path), row["waypoint_sha256"])
+                summary = Network(path).summary()
+                count = sizes[name] = summary["points"]
+                for field in ("points", "links", "forward", "reverse", "issues", "camps",
+                              "climb", "jumps", "grenade", "tube", "claymore", "javelin"):
+                    self.assertEqual(summary.get(field, 0), int(row[field]), field)
+                for field in ("issues", "unreachable", "falls", "hazards"):
+                    self.assertEqual(int(row[field]), 0, field)
+                for field in ("forward", "reverse", "distinct_reached"):
+                    self.assertEqual(int(row[field]), count, field)
+                self.assertEqual(int(row["first_reached"]) + int(row["first_missed"]), count)
+                self.assertLessEqual(int(row["directed_links_seen"]), summary["links"])
+        for row in rows("matches"):
+            if row["map"] in sizes:
+                self.assertEqual(int(row["release_waypoints"]), sizes[row["map"]])
+
+    def test_sample_and_replay_coverage(self):
+        sample = rows("sample")
+        self.assertEqual(set(row["map"] for row in sample), set(rotation()))
+        self.assertEqual(set(row["mode"] for row in sample), set(VALID))
+        self.assertEqual(Counter(map(key, sample)), Counter({
+            key(r): int(r["sample_matches"]) for r in rows("matches") if int(r["sample_matches"])
+        }))
+        expected = Counter()
+        for row in sample:
+            self.assertEqual((row["errors"], row["rotation"]), ("0", "1"))
+            expected[key(row)] += int(row["rounds"])
+        rounds = rows("replays")
+        self.assertEqual(Counter(key(r) for r in rounds if r["series"] == "sample"), expected)
+        repaired = set()
+        for r in rounds:
+            self.assertEqual(int(r["hud_remaining"]), 0)
+            if r["series"] == "blast_retest":
+                self.assertFalse(r["issues"])
+                if r["starts"] == "1" and r["viewers"] == r["expected"] == r["exits"]:
+                    repaired.add(key(r))
+        self.assertEqual(repaired, {key(r) for r in sample if r["replay_review"] == "retested_blast"})
+        for r in rounds:
+            if r["issues"] or r["skipped"] == "outside_buffer":
+                self.assertIn(key(r), repaired)
+
+    def test_spawn_surveys_have_no_unresolved_exits(self):
+        survey = rows("spawns")
+        self.assertEqual(Counter(r["map"] for r in survey), Counter(sorted(rotation())))
+        for row in survey:
+            with self.subTest(map=row["map"]):
+                self.assertGreater(int(row["opening_pairs"]), 0)
+                self.assertEqual(int(row["exposed_pairs"]), 0)
+                self.assertEqual(int(row["repeat_failures"]), 0)
+                self.assertEqual(int(row["unique_positions"]), int(row["first_exits"])
+                                 + int(row["corrected_positions"]) + int(row["rechecked_vertical_drops"]))
+
+
+if __name__ == "__main__":
+    unittest.main()
