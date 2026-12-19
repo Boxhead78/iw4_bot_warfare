@@ -72,6 +72,42 @@ class ReplayChecks(unittest.TestCase):
         self.rows[5] = "12300|late_outcome|2|500|0"
         self.assertIn("overlay_viewer", self.faults())
 
+    def stage_hud(self, title="1", result=11650):
+        self.rows += ["500|hud_test|1", "10450|prior_hud|0", f"{result}|result_finished|{title}",
+                      "16800|timer_after|0"]
+        self.rows += [f"{i}|presentation|{title}|1|0|{int(i < 15450)}|0|0"
+                      for i in range(11800, 16700, 250)]
+        self.messages.append((11750, "presentation",
+                              f"result={title},card_slot=7,impact_ms=3700,native_fx=1"))
+
+    def test_native_title_clock_and_outcome_separation(self):
+        self.stage_hud()
+        self.assertEqual(self.faults(), [])
+        self.rows[-1] = "16550|presentation|2|0|1|0|1|1"
+        self.assertTrue({"wrong_title", "stale_hud", "timer_lifetime"} <= set(self.faults()))
+        self.rows = [r.replace("11650|result_finished", "11900|result_finished") for r in self.rows]
+        self.assertIn("result_overlap", self.faults())
+
+    def test_fresh_card_and_slow_motion_evidence(self):
+        self.stage_hud()
+        self.messages[-1] = (11750, "presentation", "result=1,card_slot=4,impact_ms=5050,native_fx=0")
+        self.assertTrue({"impact_time", "missing_slow_motion", "wrong_card_or_title"}
+                        <= set(self.faults()))
+        self.rows = [row for row in self.rows if "|presentation|" not in row]
+        self.assertIn("incomplete_hud_probe", self.faults())
+
+    def test_switch_needs_a_full_window_before_restart(self):
+        self.stage_hud("2", 17500)
+        self.rows = [row.replace("10000|opponent_kill", "9000|opponent_kill") for row in self.rows]
+        self.messages = [(9000 if t == 10000 else t, key,
+                          data.replace("shot_ms=10000", "shot_ms=9000").replace("age_ms=1700", "age_ms=2700"))
+                         for t, key, data in self.messages]
+        self.rows[1] = "9500|end|1"
+        self.rows.append("9500|winner|halftime")
+        self.assertEqual(self.faults(), [])
+        self.rows = [r.replace("17500|result_finished", "16300|result_finished") for r in self.rows]
+        self.assertIn("switch_overlap", self.faults())
+
     def test_round_without_kill_cannot_borrow_previous_kill(self):
         self.messages = [(12000, "skipped", "no_valid_kill")]
         self.rows = ["11000|end|2"]

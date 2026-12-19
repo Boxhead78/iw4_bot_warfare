@@ -11,7 +11,64 @@ init()
 	emit( "init", "ready" );
 	level thread monitor();
 	level thread ended();
+	if ( getdvarint( "bw_hud_test" ) && getdvarint( "sv_lanonly" ) )
+	{
+		emit( "hud_test", 1 );
+		level thread signalResultComplete();
+		level thread stageOldHud();
+	}
+	if ( getdvarint( "bw_rotation_test" ) && getdvarint( "sv_lanonly" ) )
+		level thread keepOtherClient();
 	level thread connected();
+}
+
+// Exempt one synthetic connection at the scoreboard. It is still an engine
+// test client, but no longer belongs to Bot Warfare when exitLevel runs.
+keepOtherClient()
+{
+	level waittill( "spawning_intermission" );
+	foreach ( player in level.players )
+	{
+		if ( player istestclient() && isdefined( player.pers[ "isBotWarfare" ] ) && player.pers[ "isBotWarfare" ] )
+		{
+			player.pers[ "isBotWarfare" ] = false;
+			emit( "exempt_slot", player getentitynumber() + "|" + level.players.size );
+			break;
+		}
+	}
+}
+
+signalResultComplete()
+{
+	level waittill( "round_end_finished" );
+	emit( "result_finished", getdvarint( "scr_gameended" ) );
+}
+
+// Stage a previous death camera, an award and a nested Bot Warfare menu.
+// Only touch a test client. Neither the dummy fields nor this file ship in play.
+stageOldHud()
+{
+	level waittill( "game_ended" );
+	wait 0.4;
+	foreach ( player in level.players )
+	{
+		if ( !player istestclient() || !player maps\mp\bots\_bot_utility::is_bot() )
+			continue;
+		player maps\mp\gametypes\_killcam::initKCElements();
+		if ( !isdefined( player.notifyText2 ) )
+			player.notifyText2 = player maps\mp\gametypes\_hud_util::createFontString( "objective", 1 );
+		player.kc_timer setTenthsTimer( 30 );
+		player.kc_timer.alpha = 1;
+		player.kc_skiptext.alpha = 1;
+		player.notifyText2.alpha = 1;
+		player.menuopen = true;
+		player.submenu = "Test";
+		player.menutexty[ 0 ] = player maps\mp\gametypes\_hud_util::createFontString( "default", 1 );
+		player.menutexty[ 0 ].alpha = 1;
+		player.bw_old_hud = true;
+		emit( "prior_hud", player getentitynumber() );
+		break;
+	}
 }
 
 emit( event, data )
@@ -98,6 +155,8 @@ watchReplayExit( started )
 	self waittill( "killcam_ended" );
 	emit( "replay_end", self getentitynumber() + "|" + ( gettime() - started ) + "|" + self.sessionstate );
 	wait 0.1;
+	if ( isdefined( self.bw_old_hud ) )
+		emit( "timer_after", isdefined( self.kc_timer ) && self.kc_timer.alpha > 0 );
 	emit( "replay_exit", self getentitynumber() + "|" + isdefined( self.killcam ) + "|" +
 		self.forcespectatorclient + "|" + int( self.archivetime * 1000 ) + "|" + self.killcamentity );
 }
@@ -110,6 +169,15 @@ watchReplayFrames()
 	frames = 0;
 	while ( frames < 46 )
 	{
+		if ( isdefined( self.bw_old_hud ) )
+		{
+			timer = isdefined( self.kc_timer ) && self.kc_timer.alpha > 0;
+			splash = isdefined( self.notifyText2 ) && self.notifyText2.alpha > 0;
+			skip = isdefined( self.kc_skiptext ) && self.kc_skiptext.alpha > 0;
+			menu = self.menuopen || isdefined( self.menutexty[ 0 ] );
+			emit( "presentation", getdvarint( "scr_gameended" ) + "|" + timer + "|" + splash +
+				"|" + isdefined( level.doingFinalKillcamFx ) + "|" + skip + "|" + menu );
+		}
 		emit( "replay_frame", self getentitynumber() + "|" + self.sessionstate + "|" + self.forcespectatorclient +
 			"|" + int( self.archivetime * 1000 ) + "|" + self.killcamentity + "|" + isdefined( self.killcam ) );
 		frames++;

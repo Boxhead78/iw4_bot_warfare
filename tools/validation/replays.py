@@ -10,6 +10,47 @@ import json
 from report import audit, details, events, write_csv
 
 
+def presentation_faults(index, states, target):
+    """Check independent LAN probes. Old recordings do not include these signals."""
+    problems = set()
+    samples = index["presentation"]
+    begin = index["replay_begin"]
+    done = index["result_finished"]
+    winner = index["winner"][0][4] if index["winner"] else ""
+    switch = winner in ("halftime", "overtime")
+    if not begin or len(done) != 1 or len(index["prior_hud"]) != 1:
+        return {"missing_hud_probe"}
+    start = int(begin[0][2])
+    result = int(done[0][2])
+    # Halftime and overtime call map_restart immediately upon completion.
+    # Their replays occupy the reserved tail of the result phase.
+    if switch:
+        if result < start + target or start < int(index["end"][0][2]) + 2000:
+            problems.add("switch_overlap")
+    elif result >= start:
+        problems.add("result_overlap")
+    if not samples or len(samples) * 250 + 150 < target or any(len(r) < 10 for r in samples):
+        return problems | {"incomplete_hud_probe"}
+    title = done[0][4]
+    if title not in ("1", "2") or (switch and title != "2") or any(r[4] != title for r in samples):
+        problems.add("wrong_title")
+    if any(r[6] != "0" or r[8:10] != ["0", "0"] for r in samples):
+        problems.add("stale_hud")
+    if any(r[5] != "1" for r in samples) or [r[4] for r in index["timer_after"]] != ["0"]:
+        problems.add("timer_lifetime")
+    if len(states["presentation"]) != 1:
+        return problems | {"missing_presentation"}
+    time, effect, _ = states["presentation"][0]
+    impact = int(effect.get("impact_ms", "-1"))
+    if effect.get("result") != title or effect.get("card_slot") != "7":
+        problems.add("wrong_card_or_title")
+    if not 0 < impact < target or not start <= time <= start + 100:
+        problems.add("impact_time")
+    if effect.get("native_fx") != "1" or not any(r[7] == "1" for r in samples):
+        problems.add("missing_slow_motion")
+    return problems
+
+
 def summarize(rows, messages, *, strict=True):
     """Report server-side viewer state. No client image is inferred from this evidence."""
     index = defaultdict(list)
@@ -71,6 +112,8 @@ def summarize(rows, messages, *, strict=True):
         if len(viewers) != expected or observed.keys() != viewers.keys():
             faults.add("audience")
         target = int(shown.get("duration_ms", "0"))
+        if index["hud_test"] and expected:
+            faults.update(presentation_faults(index, states, target))
         if not durations or target <= 0 or any(abs(v - target) > 50 for v in durations):
             faults.add("duration")
         if any(n * 250 + 150 < target for n in observed.values()):

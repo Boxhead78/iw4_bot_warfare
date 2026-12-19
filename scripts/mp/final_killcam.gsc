@@ -117,18 +117,26 @@ nativeRequest( delay, victim, attacker, shooter, index, birth, weapon, deathOffs
 	replayLog( "native", "attacker=" + shooter );
 }
 
+// Wait for the game's own score and award phase. Starting during that
+// phase lets later server notifications draw on top of the playback.
 roundReplay()
 {
 	level waittill( "game_ended", result );
 	duration = durationMs();
+	switchDelay = 2;
 	special = isdefined( result ) && isstring( result ) && ( result == "halftime" || result == "overtime" );
 
-	// These two branches skip the final-camera wait in _gamelogic. Reserve
-	// time before their first script frame, including the post-hit footage.
+	// The two switch paths restart as soon as roundEndWait returns.
+	// Keep their normal result display, then reserve space for one replay.
 	if ( special && isdefined( level.bw_last_shot ) )
-		level.roundEndDelay = 2.0 + duration / 1000.0;
+	{
+		switchDelay = level.roundEndDelay;
+		if ( switchDelay < 2 )
+			switchDelay = 2;
+		level.roundEndDelay = switchDelay + duration / 1000.0 + 0.5;
+		setdvar( "scr_gameended", 2 );
+	}
 
-	// Let scoring, the normal camera cleanup and the outcome HUD run once.
 	wait 0.1;
 	level.bw_replay_open = false;
 	shot = level.bw_last_shot;
@@ -145,25 +153,57 @@ roundReplay()
 
 	level.showingFinalKillcam = true;
 	replayLog( "pending", "age_ms=" + ( gettime() - shot.at ) );
-	// The engine stops following the shooter when it catches up to live
-	// time. Build enough history for the entire tail before starting.
+	if ( special )
+	{
+		wait switchDelay;
+		level notify( "game_cleanup" );
+	}
+	else
+	{
+		level waittill( "round_end_finished" );
+		// Let _gamelogic issue game_cleanup and block the intermission first.
+		wait 0.05;
+	}
+
 	tail = int( duration / 4 );
 	if ( tail > 1450 )
 		tail = 1450;
-	// An older kill already has a tail. Start it earlier to save archive
-	// space, especially on objective wins after a lull in combat.
-	leadIn = 1550;
-	age = gettime() - shot.at;
-	if ( age > 2500 )
-		leadIn = 900;
-	if ( age > 7000 )
-		leadIn = 150;
-	wait ( leadIn / 1000.0 );
+	while ( gettime() - shot.at < tail + 150 )
+		wait 0.05;
+
 	if ( isdefined( shot.attacker ) && ( !shot.posthumous || isdefined( shot.victim ) ) )
 		play( shot, duration, tail, special );
 	else
 		replayLog( "skipped", "shooter_left" );
 	level.showingFinalKillcam = false;
+}
+
+// These are leftovers from the *ordinary* death camera or an award splash.
+// Let IW4 render its own localized round heading and the shooter's card.
+clearPreviousHud()
+{
+	if ( isdefined( self.lowerMessage ) )
+		self.lowerMessage.alpha = 0;
+	if ( isdefined( self.lowerTimer ) )
+		self.lowerTimer.alpha = 0;
+	if ( isdefined( self.kc_skiptext ) )
+		self.kc_skiptext.alpha = 0;
+	if ( isdefined( self.kc_othertext ) )
+		self.kc_othertext.alpha = 0;
+	if ( isdefined( self.kc_icon ) )
+		self.kc_icon.alpha = 0;
+	if ( isdefined( self.notifyTitle ) )
+		self.notifyTitle.alpha = 0;
+	if ( isdefined( self.notifyText ) )
+		self.notifyText.alpha = 0;
+	if ( isdefined( self.notifyText2 ) )
+		self.notifyText2.alpha = 0;
+	if ( isdefined( self.notifyIcon ) )
+		self.notifyIcon.alpha = 0;
+	if ( isdefined( self.notifyOverlay ) )
+		self.notifyOverlay.alpha = 0;
+	if ( isdefined( self.hintMessage ) )
+		self.hintMessage.alpha = 0;
 }
 
 prepareViewer( shot, offset, duration )
@@ -173,13 +213,19 @@ prepareViewer( shot, offset, duration )
 		self maps\mp\bots\_menu::ExitMenu();
 	self closepopupmenu();
 	self closeingamemenu();
-	self closemenu( "killedby_card_display" );
-	self setclientdvars( "ui_opensummary", 0, "cg_drawSpectatorMessages", 0, "cg_draw2D", 0 );
+	self maps\mp\gametypes\_killcam::initKCElements();
+	if ( isdefined( self.kc_timer ) )
+		self.kc_timer.alpha = 0;
+	self clearPreviousHud();
+	// The stock menu closes itself after setting a client-local timestamp.
+	// Reset that state using the matching menu, then set the real attacker.
+	self openmenu( "killedby_card_hide" );
+	self setclientdvars( "ui_opensummary", 0, "cg_drawSpectatorMessages", 0 );
 	self visionsetnakedforplayer( getdvar( "mapname" ), 0 );
 	self setdepthoffield( 0, 0, 512, 512, 4, 0 );
 
 	// Use IW4's actual snapshot playback without the ordinary death menu,
-	// Copycat prompt, timer, button handlers or separate per-client waits.
+	// Copycat prompt, button handlers or separate per-client waits.
 	self.bw_replay = true;
 	self thread clearLateOutcome();
 	self notify( "begin_killcam", gettime() );
@@ -194,6 +240,8 @@ prepareViewer( shot, offset, duration )
 	self.killcamlength = duration / 1000.0;
 	self.psoffsettime = shot.offset;
 	self.killcam = true;
+	self setcarddisplayslot( shot.attacker, 7 );
+	self openmenu( "killedby_card_display" );
 	self allowspectateteam( "allies", true );
 	self allowspectateteam( "axis", true );
 	self allowspectateteam( "freelook", true );
@@ -214,7 +262,10 @@ clearLateOutcome()
 	{
 		waittillframeend;
 		if ( isdefined( self.bw_replay ) )
+		{
 			self notify( "reset_outcome" );
+			self clearPreviousHud();
+		}
 		wait 0.05;
 	}
 }
@@ -222,14 +273,24 @@ clearLateOutcome()
 finishViewer( special )
 {
 	self.bw_replay = undefined;
+	if ( isdefined( self.kc_timer ) )
+		self.kc_timer.alpha = 0;
 	self.killcam = undefined;
 	self maps\mp\_utility::ClearKillcamState();
 	self.killcamentitylookat = -1;
 	self notify( "killcam_ended" );
-	self setclientdvar( "cg_draw2D", 1 );
+	self openmenu( "killedby_card_hide" );
 	if ( !special )
 		self setclientdvar( "ui_opensummary", 1 );
 	self thread maps\mp\gametypes\_playerlogic::spawnEndOfGame();
+}
+
+// IW4's own effect eases to 30% at impact and returns to real time.
+// All viewers share one clock. End it early if a participant leaves.
+stockImpact( seconds )
+{
+	level endon( "bw_stop_final_fx" );
+	maps\mp\gametypes\_killcam::doFinalKillCamFX( seconds );
 }
 
 play( shot, duration, tail, special )
@@ -237,7 +298,7 @@ play( shot, duration, tail, special )
 	start = gettime();
 	age = start - shot.at;
 	offset = age + duration - tail;
-	level notify( "game_cleanup" );
+	level notify( "cancel_notify" );
 	foreach ( player in level.players )
 		player prepareViewer( shot, offset, duration );
 
@@ -284,17 +345,36 @@ play( shot, duration, tail, special )
 		",duration_ms=" + length + ",weapon=" + shot.weapon + ",entity=" + shot.index + ",shot_ms=" + shot.at +
 		",view=" + shot.view + ",posthumous=" + shot.posthumous );
 	replayLog( "client_started", "watching=" + watching + ",client_duration_ms=" + length );
+	impactMs = available - age - ( gettime() - start );
 	foreach ( player in level.players )
 	{
 		if ( !isdefined( player.bw_replay ) )
 			continue;
 		player.killcamlength = length / 1000.0;
+		// Reset the built-in tenths counter to this shot, after the engine
+		// has trimmed the archive. It must not count down to the map change.
+		if ( isdefined( player.kc_timer ) && impactMs > 0 )
+		{
+			player.kc_timer setTenthsTimer( impactMs / 1000.0 );
+			player.kc_timer.alpha = 1;
+		}
 		player notify( "showing_final_killcam" );
 	}
+
+	useFx = impactMs >= 150 && impactMs < length && !isdefined( level.doingFinalKillcamFx );
+	if ( useFx )
+		level thread stockImpact( impactMs / 1000.0 );
+	replayLog( "presentation", "result=" + getdvarint( "scr_gameended" ) + ",card_slot=7,impact_ms=" + impactMs + ",native_fx=" + useFx );
 
 	while ( gettime() < start + length && isdefined( shot.attacker ) && ( !shot.posthumous || isdefined( shot.victim ) ) )
 		wait 0.05;
 
+	if ( useFx )
+	{
+		level notify( "bw_stop_final_fx" );
+		level.doingFinalKillcamFx = undefined;
+		setslowmotion( 1.0, 1.0, 0.05 );
+	}
 	foreach ( player in level.players )
 	{
 		if ( isdefined( player.bw_replay ) )

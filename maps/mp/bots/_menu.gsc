@@ -612,7 +612,7 @@ AddBack( menu, back )
 	self.menu[ "Back" ][ menu ] = back;
 }
 
-ExitSub()
+clearSubmenuText()
 {
 	if ( isdefined( self.menutexty ) )
 	{
@@ -625,6 +625,11 @@ ExitSub()
 		}
 	}
 	
+}
+
+ExitSub()
+{
+	self clearSubmenuText();
 	self.submenu = self.menu[ "Back" ][ self.submenu ];
 	
 	if ( self.submenu == "Main" )
@@ -639,6 +644,9 @@ ExitSub()
 
 ExitMenu()
 {
+	// A forced round-end close can occur while a nested menu is open.
+	self clearSubmenuText();
+	self.submenu = "Main";
 	if ( isdefined( self.menutext ) )
 	{
 		for ( i = 0; i < self.menutext.size; i++ )

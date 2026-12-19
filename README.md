@@ -56,6 +56,8 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 
 The dedicated server on this branch uses [Start-Server.ps1](server/Start-Server.ps1), a local `DedicatedServerBots.bat` for its existing settings and [a small configuration overlay](server/bw_settings.cfg). Run `.\Start-Server.ps1 -Preview` to see the next candidate rotation without writing files. Set `-FirstMap mp_shipment -FirstMode dm` to request an opening pair. Each launch builds a fresh list from the tested pairs available locally.
 
+The launcher reports `BeforeUsermap` in the preview and writes it as `bots_before_usermap` for the session. These are the maps immediately before a port, including the wrap to the first map. At match exit the server releases its own simulated clients after the scoreboard. This avoids reading the destination files again for each bot. Adaptive fill selects the roster for the new map. A manual roster retains its size.
+
 The approved list includes all 11 modes. Use `-DisableGtnw` to omit Global Thermonuclear War for the current launch. This flag is independent of the Tactical Nuke killstreak. See [installation, recovery and local validation](tools/validation/README.md) for private deployments and [the German test report](docs/Pruefbericht.md) for results and limitations.
 
 The [build tool](tools/build.py) produces the mod from this checkout. The client and server both need the corresponding map files. [The catalogue](tools/ports.json) identifies the tested ports. Keep fastfiles, images, entity extracts and locally built packages private. Use [the deployment tool](tools/deploy.py) with a separate recovery directory on the installation volume.
@@ -151,7 +153,9 @@ An automatic weapon may fire a short speculative burst. Bullet damage confirms a
 
 With `bots_skill 9`, a single match-wide roll may reserve one eligible elite's loadout for Harrier, Chopper Gunner or AC130, and Nuke. The roll only applies with weaker players in the bot roster and the usual rank, class and reward restrictions. It neither creates an extra player nor changes the weighted profiles. Ordinary bots can still earn the same rewards. Set `bots_streak_chance 0` to disable the reservation.
 
-The round replay follows the last eligible opposing kill and leaves regular death cameras in place. It skips suicides, team kills, environmental deaths and the mass kills from a Nuke. A round with no eligible kill, a disconnected shooter or insufficient game history can finish without a replay. The native game controls how much footage is available. To leave round replays to the original game, set `scr_finalkillcam_addon 0` before loading the map.
+The round replay follows the last eligible opposing kill and leaves regular death cameras in place. It runs after the score presentation, with time reserved before a halftime or overtime restart. IW4 supplies its localized round or final heading, the attacker's card, a countdown to impact and the slow motion. Old death prompts, bot submenus and late awards are cleared while the replay runs. Client HUD preferences remain in effect.
+
+The replay uses the engine's recorded history. It skips suicides, team kills, environmental deaths and the mass kills from a Nuke. A round with no eligible kill, a disconnected shooter or insufficient game history can finish without a replay. The native game controls how much footage is available. To leave round replays to the original game, set `scr_finalkillcam_addon 0` before loading the map.
 
 ### AI test log
 
