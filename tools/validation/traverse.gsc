@@ -61,6 +61,11 @@ routeQueue()
 	level.bw_routes = strtok( input, ";" );
 	level.bw_next = 0;
 	level.bw_finished = 0;
+	if ( getdvarint( "bw_exit_test" ) )
+	{
+		level.bw_original_spawn = level.getSpawnPoint;
+		level.getSpawnPoint = ::spawnOrder;
+	}
 	scripts\mp\bw_observer::emit( "walk_count", level.bw_routes.size );
 	foreach ( player in level.players )
 	{
@@ -72,6 +77,59 @@ routeQueue()
 	while ( level.bw_finished < level.bw_routes.size )
 		wait 0.5;
 	scripts\mp\bw_observer::emit( "walk_done", level.bw_finished );
+}
+
+// Dedicated spawn fixture. Supply a start *before* an ordinary respawn.
+// The engine spawns the player, applies collision and drops them to the
+// floor. No position change is available to the walker after that.
+spawnOrder()
+{
+	if ( isdefined( self.bw_pad ) )
+		return self.bw_pad;
+	return self [[ level.bw_original_spawn ]]();
+}
+
+exitTest( label, pad, radius )
+{
+	fields = strtok( label, "_" );
+	goal = level.waypoints[ int( fields[ 1 ] ) ].origin;
+	self.bw_pad = spawnstruct();
+	self.bw_pad.origin = pad;
+	self.bw_pad.angles = vectortoangles( goal - pad );
+	self suicide();
+	self waittill( "spawned_player" );
+	self.bw_pad = undefined;
+	wait 0.3;
+	at = self.origin;
+	start = gettime();
+	result = "wrong_start";
+	if ( isalive( self ) && distancesquared2D( at, pad ) < 32 * 32 && abs( at[ 2 ] - pad[ 2 ] ) < 128 )
+	{
+		result = "blocked";
+		self.bot_lock_goal = true;
+		self SetPriorityObjective();
+		self SetScriptGoal( goal, 28 );
+		while ( gettime() < start + 8500 && isalive( self ) )
+		{
+			if ( distancesquared2D( self.origin, at ) >= radius * radius && self isonground() )
+			{
+				result = "exited";
+				break;
+			}
+			wait 0.1;
+		}
+		if ( !isalive( self ) )
+			result = "death";
+		else
+		{
+			self ClearScriptGoal();
+			self ClearPriorityObjective();
+			self.bot_lock_goal = false;
+		}
+	}
+	scripts\mp\bw_observer::emit( "walk", label + "|" + result + "|" + self getentitynumber() + "|" +
+		( gettime() - start ) + "|" + pad + "|" + at + "|" + self.origin + "|" + goal );
+	level.bw_finished++;
 }
 
 visit()
@@ -91,6 +149,11 @@ visit()
 		fields = strtok( level.bw_routes[ i ], " " );
 		dest = ( int( fields[ 1 ] ), int( fields[ 2 ] ), int( fields[ 3 ] ) );
 		radius = int( fields[ 4 ] );
+		if ( getdvarint( "bw_exit_test" ) )
+		{
+			self exitTest( fields[ 0 ], dest, radius );
+			continue;
+		}
 		self.bw_first_route = undefined;
 		self.bw_walking = true;
 		self.bot_lock_goal = true;

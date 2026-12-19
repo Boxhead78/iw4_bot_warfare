@@ -48,7 +48,7 @@ def batches(rows, length=175):
         yield batch
 
 
-def walk(root, port, name, dest, rows, *, bots=14, speed=4, config=None):
+def walk(root, port, name, dest, rows, *, bots=14, speed=4, config=None, exits=False):
     if not 2 <= bots <= 18 or not 1 <= speed <= 6:
         raise ValueError("Use 2 to 18 bots and speed 1 to 6")
     if dest.exists():
@@ -62,6 +62,13 @@ def walk(root, port, name, dest, rows, *, bots=14, speed=4, config=None):
         "bots_play_take_carepackages", "bots_play_airstreak_avoidance", "bots_play_jumpdrop",
         "scr_war_scorelimit", "scr_war_timelimit")}
     params.update(bw_walk_queue=1, bw_walk_test=1, bw_spawn_check=1)
+    if exits:
+        if not all(re.fullmatch(r"pad_[0-9]+_[0-9]+", row[0]) for row in rows):
+            raise ValueError("Spawn orders need pad_<exit waypoint>_<trial> labels")
+        n = run_matrix.waypoint_count(root / f"mods/mp_bots/scriptdata/waypoints/{name}_wp.csv")
+        if any(int(row[0].split("_")[1]) >= n for row in rows):
+            raise ValueError("Invalid exit waypoint")
+        params.update(bw_exit_test=1, scr_war_playerrespawndelay=0, scr_war_waverespawndelay=0)
     with queue.open("x", encoding="ascii") as output:
         output.write(orders)
     try:
