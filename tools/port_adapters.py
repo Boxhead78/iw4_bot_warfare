@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from hashlib import sha256
 from pathlib import Path
 import re
 import subprocess
@@ -17,13 +18,69 @@ import subprocess
 PORTS = frozenset({
     "mp_bakaara", "mp_summit", "mp_bo2carrier", "mp_bo2paintball",
     "mp_bo2plaza", "mp_box_hjacked", "mp_bo2yemen", "mp_vac_2_snow",
-    "mp_winter_bakaara", "mp_seatown_snow",
+    "mp_winter_bakaara", "mp_seatown_snow", "mp_matmata_new",
 })
 ENTITY = re.compile(rb"\{[^{}]*\}")
 CLASS = re.compile(rb'(?m)^\s*"?classname"?\s+"([^"]+)"')
 
 
-def supplement(original: bytes) -> bytes | None:
+def matmata_layout(source: bytes, entities: list[tuple[bytes, bytes]]) -> bytes:
+    """Local supplemental layout for the TDM/FFA-only Matmata port."""
+    if sha256(source).hexdigest() != "ec491c7ac253dd7b85a8df2e2ef2267d5dea81d7055c69c66b6f763de5276287":
+        raise ValueError("Check the geometry of this Matmata revision before adding objectives")
+    additions = []
+
+    def clone(donor: str, *targets: str):
+        found = [data for key, data in entities if key == donor.encode("ascii")]
+        if not found:
+            raise ValueError(f"No {donor} found in local map")
+        for data in found:
+            for target in targets:
+                additions.append(data.replace(donor.encode("ascii"), target.encode("ascii"), 1))
+
+    def add(name: str, pos: str, kind: str, **fields: str):
+        obj = dict(classname=kind, targetname=name, origin=pos, **fields)
+        additions.append(("{\n" + "".join(f'"{k}" "{v}"\n' for k, v in obj.items()) + "}").encode("ascii"))
+
+    def model(name: str, pos: str, model_name: str, group: str, **kwargs: str):
+        add(name, pos, "script_model", model=model_name, script_gameobjectname=group,
+            spawnflags="4", angles="0 90 0", **kwargs)
+
+    clone("mp_tdm_spawn", "mp_dom_spawn")
+    for team, duty in (("allies", "attacker"), ("axis", "defender")):
+        clone(f"mp_tdm_spawn_{team}_start", f"mp_sab_spawn_{team}_start",
+              f"mp_dom_spawn_{team}_start", f"mp_sd_spawn_{duty}")
+
+    # Spread respawns along the protected third of each team's side.
+    for key, obj in entities:
+        if key != b"mp_tdm_spawn":
+            continue
+        x, y, _ = map(float, re.search(rb'"origin"\s+"([^"]+)"', obj)[1].split())
+        if 9350 < x + y < 11550:
+            continue
+        side = b"allies" if x + y < 9350 else b"axis"
+        additions.append(obj.replace(key, b"mp_sab_spawn_" + side, 1))
+
+    # Chosen from the in-engine floor and player-hull survey. The middle point
+    # is within about 40 travel units of equal cost from the two starting areas.
+    for i, pos in enumerate(("3160 5800 65", "4200 6640 56", "4560 7760 74"), 1):
+        add("flag_descriptor", pos, "script_origin", script_linkname=f"flag{i}",
+            script_linkto="flag1 flag3" if i == 2 else "flag2")
+    model("sd_bomb", "2840 5360 -4", "mil_tntbomb_mp", "sd")
+    model("sab_bomb", "4200 6640 -17", "mil_tntbomb_mp", "sab")
+    for i, pos in enumerate(("4160 7080 -20", "5720 6120 -62")):
+        model(f"bw_site{i}_auto1", pos, "com_bomb_objective", "bombzone", target=f"bw_site{i}_defuse")
+    for i, pos in enumerate(("3240 5320 -6", "5320 7160 -24")):
+        model(f"bw_base{i}_auto1", pos, "com_bomb_objective", "sab")
+    for i, pos in enumerate(("3640 6040 -2", "3200 7440 15", "4960 5240 7", "4280 7520 -11",
+                             "4640 5440 1", "4280 6320 2", "5320 7160 -25", "3800 4880 3")):
+        x, y, z = map(int, pos.split())
+        model("hq_hardpoint", f"{x} {y} {z + 30}", "com_laptop_2_open", "hq", target=f"bw_hq{i}_base")
+        model(f"bw_hq{i}_base", pos, "com_plasticcase_beige_big", "hq")
+    return source + b"\n" + b"\n".join(additions)
+
+
+def supplement(original: bytes, name: str = "") -> bytes | None:
     """Copy missing spawn families, preserving every authored spawn and angle."""
     source = original.rstrip(b"\0\r\n")
     entities = []
@@ -33,6 +90,8 @@ def supplement(original: bytes) -> bytes | None:
             entities.append((field[1], obj))
     if not entities or entities[0][0] != b"worldspawn":
         raise ValueError("Invalid map metadata")
+    if name == "mp_matmata_new":
+        return supplement(matmata_layout(source, entities))
     classes = Counter(key for key, _ in entities)
     additions = []
     for team in (b"allies", b"axis"):
@@ -70,7 +129,7 @@ def make_local_adapter(fastfile: Path, unlinker: Path, work: Path) -> bytes | No
         name + ".d3dbsp.ents", name + ".d3dbsp.d3dbsp.ents"
     }:
         raise ValueError(f"Expected a single entity list for {name}")
-    return supplement(candidates[0].read_bytes())
+    return supplement(candidates[0].read_bytes(), name)
 
 
 def main() -> None:

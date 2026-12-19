@@ -26,6 +26,7 @@ init()
 		case "mp_bo2yemen":
 		case "mp_waw_castle":
 		case "mp_toujane_v2":
+		case "mp_matmata_new":
 		case "mp_backlot_snow":
 		case "mp_ad_bo2frost":
 		case "mp_shipment_snow":
