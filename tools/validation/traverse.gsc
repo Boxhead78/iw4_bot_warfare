@@ -2,6 +2,25 @@
 // game's spawn points without teleportation, damage or competing objectives.
 #include maps\mp\bots\_bot_utility;
 
+beginStep()
+{
+	self.bw_link_from = self.bot.last_next_wp;
+	self.bw_link_to = self.bot.next_wp;
+	self.bw_link_origin = self.origin;
+	self.bw_link_time = gettime();
+}
+
+endStep( result )
+{
+	if ( !isdefined( self.bw_link_time ) || !getdvarint( "bw_walk_test" ) )
+		return;
+
+	row = self getentitynumber() + "|" + self.bw_link_from + "|" + self.bw_link_to + "|" + result;
+	row += "|" + ( gettime() - self.bw_link_time ) + "|" + self.bw_link_origin + "|" + self.origin;
+	scripts\mp\bw_observer::emit( "link", row );
+	self.bw_link_time = undefined;
+}
+
 init()
 {
 	if ( !getdvarint( "bw_walk_test" ) || !getdvarint( "sv_lanonly" ) || getdvar( "sv_hostname" ) != "Private test" )

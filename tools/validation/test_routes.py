@@ -5,6 +5,8 @@ import unittest
 
 from placement import Survey, layout, parse_entities, project, read_sight, starts
 from routes import Network
+from steps import segments, read_steps
+from hazards import anchored_component, read_contacts, scan_points
 
 
 class PlacementTest(unittest.TestCase):
@@ -29,6 +31,44 @@ class PlacementTest(unittest.TestCase):
             path.write_text(text, encoding="ascii")
             with self.assertRaises(ValueError):
                 Network(path)
+
+    def test_slope_and_player_step_are_independent(self):
+        source = self.root / "sample.csv"
+        source.write_text("2\n0 0 0,1,stand,,,\n30 0 10,0,stand,,,\n", encoding="ascii")
+        survey = self.root / "steps.txt"
+        survey.write_text("mp_test steps\n0 2 0 0 100 19 2 56 0 0 99\ndone\n", encoding="ascii")
+        edges = segments(Network(source))
+        self.assertEqual(len(edges), 1)
+        edge = read_steps(survey, "mp_test", edges)[0, 1]
+        self.assertEqual(edge.max_rise(), 24)
+        self.assertEqual(edge.max_rise(True), 14)
+        self.assertAlmostEqual(edge.slide_distance(30), 10)
+        with self.assertRaises(ValueError):
+            read_steps(survey, "mp_other", edges)
+
+    def test_hurt_volumes_are_checked_along_the_path(self):
+        source = self.root / "sample.csv"
+        source.write_text("4\n0 0 0,1 2,stand,,,\n128 0 0,0 2,stand,,,\n"
+                          "64 120 0,0 1 3,stand,,,\n64 240 0,2,stand,,,\n", encoding="ascii")
+        dest = self.root / "safe.csv"
+        probes = scan_points(Network(source))
+        self.assertIn((0, 0, 65), probes)
+        self.assertIn((51, 0, 4), probes)
+        contacts = self.root / "triggers.txt"
+        contacts.write_text("mp_test hazard\n0 8 0\n1 8 1\ndone\n", encoding="ascii")
+        self.assertEqual(read_contacts(contacts, "mp_test", probes[:2]), [probes[1]])
+        with self.assertRaises(ValueError):
+            read_contacts(contacts, "mp_test", probes)
+        def hazard(p):
+            return (p[1] == 0 and 30 < p[0] < 94) or p[1] >= 175
+
+        anchors = [(0, 0, 0), (128, 0, 0)]
+        mapping = anchored_component(source, dest, hazard, anchors)
+        self.assertEqual(len(mapping), 3)
+        self.assertEqual(Network(dest).nodes[0].links, (2,))
+        self.assertEqual(len(Network(source).nodes), 4)
+        with self.assertRaises(ValueError):
+            anchored_component(source, source, hazard, anchors)
 
     def test_side_and_mode_selection(self):
         groups = {"mp_sd_spawn_attacker": [(1, 2, 3)], "mp_dd_spawn_attacker_start": [(0, 0, 0)],

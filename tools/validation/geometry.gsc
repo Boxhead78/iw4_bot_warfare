@@ -2,7 +2,7 @@
 // Check both the projectile collision and the player hull. The two often differ.
 init()
 {
-	if ( getdvar( "bw_survey" ) != "" )
+	if ( getdvar( "bw_survey" ) != "" && getdvarint( "sv_lanonly" ) && getdvar( "sv_hostname" ) == "Private test" )
 		level thread survey();
 }
 
@@ -82,6 +82,8 @@ scanGround()
 scanInputs()
 {
 	mode = getdvar( "bw_survey" );
+	if ( mode == "hazard" || mode == "radio" )
+		prepareHazards();
 	for ( j = 0; j < getdvarint( "bw_chunks" ); j++ )
 	{
 		body = fileread( "scriptdata/probe" + j + ".txt" );
@@ -92,6 +94,13 @@ scanInputs()
 			p = ( int( values[ 1 ] ), int( values[ 2 ] ), int( values[ 3 ] ) );
 			if ( mode == "view" )
 				checkView( values[ 0 ], p );
+			else if ( mode == "steps" )
+			{
+				q = ( int( values[ 4 ] ), int( values[ 5 ] ), int( values[ 6 ] ) );
+				checkSteps( values[ 0 ], p, q );
+			}
+			else if ( mode == "hazard" || mode == "radio" )
+				checkHazard( values[ 0 ], p );
 			else if ( mode == "aim" )
 			{
 				q = ( int( values[ 4 ] ), int( values[ 5 ] ), int( values[ 6 ] ) );
@@ -126,6 +135,40 @@ scanInputs()
 				wait 0.05;
 		}
 	}
+	if ( mode == "hazard" || mode == "radio" )
+		level.bw_probe delete();
+}
+
+// Harm volumes are independent of floor collision. Test the actual brushes
+// without moving a player or changing any of the map's lethal triggers.
+prepareHazards()
+{
+	level.bw_probe = spawn( "script_model", ( 0, 0, 0 ) );
+	if ( getdvar( "bw_survey" ) == "radio" )
+	{
+		level.bw_hazards = getentarray( "radiotrigger", "targetname" );
+		return;
+	}
+	level.bw_hazards = getentarray( "trigger_hurt", "classname" );
+	foreach ( trigger in getentarray( "trigger_multiple", "classname" ) )
+	{
+		if ( isdefined( trigger.targetname ) && issubstr( trigger.targetname, "minefield" ) )
+			level.bw_hazards[ level.bw_hazards.size ] = trigger;
+	}
+}
+
+checkHazard( id, p )
+{
+	level.bw_probe.origin = p;
+	hit = 0;
+	foreach ( trigger in level.bw_hazards )
+	{
+		if ( !isdefined( trigger ) || !( level.bw_probe istouching( trigger ) ) )
+			continue;
+		hit = trigger getentitynumber() + 1;
+		break;
+	}
+	storeLine( id + " " + level.bw_hazards.size + " " + hit );
 }
 
 // Measure an actual impact surface along the proposed bearing. The stock
@@ -184,6 +227,27 @@ checkPlacement( id, p )
 	}
 
 	storeLine( id + " " + int( 10 * foot[ 2 ] ) + " " + headroom + " " + exits + " " + cover + " " + lanes + " " + exitMask );
+}
+
+// A sweep above the endpoints may pass over a tall lip, or cut through a steep
+// slope a player would slide down. Record the floor under a full player hull and
+// the surface normal separately. Keep the samples compact for the script logger.
+checkSteps( id, p, q )
+{
+	steps = 1 + int( distance( p, q ) / 12 );
+	if ( steps > 38 )
+		steps = 38;
+	line = id + " " + steps;
+	for ( i = 0; i <= steps; i++ )
+	{
+		probe = p + ( q - p ) * ( i * 1.0 / steps );
+		top = probe + ( 0, 0, 36 );
+		bottom = probe - ( 0, 0, 106 );
+		hull = playerphysicstrace( top, bottom, false, undefined );
+		hit = bullettrace( top, bottom, false, undefined );
+		line += " " + int( hull[ 2 ] - probe[ 2 ] ) + " " + int( hit[ "position" ][ 2 ] - probe[ 2 ] ) + " " + int( hit[ "normal" ][ 2 ] * 100 );
+	}
+	storeLine( line );
 }
 
 checkEdge( id, p, q )

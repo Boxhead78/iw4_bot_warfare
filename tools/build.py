@@ -47,6 +47,15 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
         # threads exclusively in the deliberately non-combat walk test.
         replace_once(data, INTERNAL, b"self thread target();", b"wait 0.05;")
         replace_once(data, SCRIPT, b"self thread start_bot_threads();", b"wait 0.05;")
+    if "traverse" in probes:
+        # Record actual directed transitions on both successful walks and
+        # failures. Adjacent vertices in a CSV do not establish accessibility.
+        for marker, callback in (
+            (b"self.bot.towards_goal = goal;", rb"self scripts\mp\bw_traverse::beginStep();"),
+            (b"self.bot.nav_failed_pos = pos;", rb"self scripts\mp\bw_traverse::endStep( reason );"),
+            (b'self notify( "completed_move_to" );', rb'self scripts\mp\bw_traverse::endStep( "ok" );'),
+        ):
+            replace_once(data, INTERNAL, marker, callback + b"\n\t" + marker)
     if "profile" in probes:
         marker = b"self.bot.astar = AStarSearch( self.origin, goal, team, pathGreedy, self.bot.route_seed );"
         replace_once(data, INTERNAL, marker, b"bwBegin = getsystemmilliseconds();\n\t" + marker +
