@@ -16,6 +16,20 @@
 
 Die visuelle Prüfung der neuen Final Killcam bleibt offen. Serverseitig sind die Kamerazustände und das Entfernen verzögerter Ergebnisanzeigen geprüft. Die Gleichwertigkeit mit handgesetzten Routen lässt sich durch Laufversuche und Taktikdaten nur teilweise beurteilen.
 
+## Nachtrag zum Wechsel von Underground auf U-Turn
+
+Beim Wechsel von Sprengkommando zu One-Flag CTF liefen beide Prozesse weiter. Zwischen dem Ladebildschirm und der eigentlichen Kartendatei von U-Turn vergingen auf dem Server 32,345 Sekunden. Der Client wechselte nach 19,817 Sekunden ins Menü. Beim erneuten Beitritt lud er dieselbe Karte erfolgreich. Das spricht für eine Zeitüberschreitung während des Wechsels. Der Wortlaut der Fehlermeldung wurde nicht protokolliert.
+
+IW4x berechnet beim Erstellen der Kartenwechsel-Nachricht eine [Prüfsumme der lokalen Kartendateien](https://github.com/iw4x/iw4x-client/blob/main/src/Components/Modules/Maps.cpp#L617-L644). Der [LAN-Vergleich](validation/port_rotation.csv) zeigt, wie stark die gelesene Datenmenge mit den belegten Plätzen ansteigt. Mit zwölf Bots las der Server beim Wechsel auf die 392,67 MB große Karte 5.198,12 MB. Nach der Korrektur waren es 481,25 MB. Die Zeit vom Beginn der Rotation bis zum Einlesen der Wegpunkte sank von 30,075 auf 4,933 Sekunden. Die Messung erfasst Leseanforderungen des Prozesses einschließlich zwischengespeicherter Daten. Sie misst weder die Auslastung des Laufwerks noch die Ladezeit auf einem entfernten Client.
+
+Die neue `Start-Server.ps1` markiert Übergänge zu Portierungen einschließlich des Rücksprungs zur ersten Karte. Die Bots bleiben bis zum Ende der Ergebnisliste erhalten. Erst am tatsächlichen Kartenwechsel gibt Bot Warfare seine eigenen simulierten Verbindungen frei. Bei fester Belegung kamen alle zwölf Bots wieder. Bei automatischer Belegung wechselte der Server von 16 Bots auf Underground zu acht auf U-Turn. In einem Kontrolllauf blieb von zwölf synthetischen Verbindungen eine von der Freigabe ausgenommen. Der Wechsel dauerte 6,972 Sekunden. Ein echter Netzwerkclient war in diesem Kontrolllauf nicht verbunden.
+
+Der Start über die neue `Start-Server.ps1` auf einer privaten Kopie benutzte die reguläre Moddatei ohne die zusätzlichen Testskripte. Die Rotation war auf das betroffene Kartenpaar begrenzt. Der Server startete eine gemeinsame Wiederholung für die 16 Bots auf Underground. Der anschließende Wechsel auf U-Turn dauerte 4,835 Sekunden. Acht Bots traten dort bei.
+
+Nach dem Einspielen stimmten alle 245 Dateien mit dem aktualisierten Installationsplan überein. Das Serverpaket und die Startdatei waren bytegleich mit den getesteten Dateien. Die installierte Fassung bestand 400 zusätzliche Rotationsvorschauen in Windows PowerShell 5.1 und PowerShell 7 mit und ohne GTNW. Alle vier Gruppen erfassten sämtliche 85 Karten. Auf einer getrennten Kopie ließen sich die drei geänderten Dateien erfolgreich zurücksetzen und erneut einspielen.
+
+Die Änderung greift beim nächsten Start über das Startskript. Sie gilt für die dort erzeugte Rotation. Ein manueller Kartenwechsel außerhalb der Rotation kann weiterhin länger dauern.
+
 ## Start und Installation
 
 In der PowerShell im Serverordner startet der erste Befehl eine normale Partie. Die weiteren Zeilen sind voneinander unabhängige Optionen.
@@ -157,7 +171,11 @@ Die Bots gaben zusammen 125.972 statt 137.295 Schussereignisse ab. Die absolute 
 
 Die ursprüngliche IW4x-Funktion und das zusätzliche Skript konnten am selben Rundenende zwei Kameras starten. In zwölf Runden des früheren Stands kam das sechsmal vor. Außerdem konnte die Ergebnisanzeige ihre Listener erst nach dem ersten Ausblenden registrieren.
 
-Das neue [Final-Killcam-Skript](https://github.com/Boxhead78/iw4_bot_warfare/blob/codex/human-like-ai-map-expansion/scripts/mp/final_killcam.gsc) bündelt die Wiedergabe in einem Ablauf. Es speichert den letzten gültigen gegnerischen Abschuss, nutzt die archivierte Perspektive und räumt Kamera und Zuschauermodus beim Verlassen auf. Die normale Killcam nach einem Tod im laufenden Spiel bleibt separat. Spielerkarte, Modmenü, Countdown und Ergebnisanzeigen werden beim Eintritt geschlossen oder unterdrückt. Eine weitere Prüfung pro Bild entfernt verspätete Ergebnisanzeigen. Halbzeit und Verlängerung erhalten ausreichend Zeit für die Wiedergabe.
+Das [Final-Killcam-Skript](https://github.com/Boxhead78/iw4_bot_warfare/blob/codex/human-like-ai-map-expansion/scripts/mp/final_killcam.gsc) speichert den letzten gültigen gegnerischen Abschuss, nutzt die archivierte Perspektive und räumt Kamera und Zuschauermodus beim Verlassen auf. Die normale Killcam nach einem Tod im laufenden Spiel bleibt separat.
+
+Die Fassung vom Abend wartet die reguläre Ergebnisanzeige ab. Für Halbzeit und Verlängerung reserviert sie ein eigenes Zeitfenster vor dem Seitenwechsel. IW4 zeigt die lokalisierte Überschrift, die Spielerkarte des Schützen und den Zehntelsekundenzähler. Die Zeitlupe und der Zähler richten sich nach dem Treffer im tatsächlich verfügbaren Ausschnitt. Die 2D-Anzeige bleibt unter Kontrolle des Clients. Das Skript schließt alte Menüs und entfernt verspätete Ergebnisse sowie Hinweise aus der vorherigen Todesansicht.
+
+Die bisherigen Stichproben und der Dauertest unten gehören zum Stand vor der Abendkorrektur.
 
 - **Auswahl.** Eigen- und Teamabschüsse, reine Stürze und die nachträglichen Massenabschüsse einer Nuke ersetzen keinen gültigen gegnerischen Abschuss. Bei einer verspäteten Bombenexplosion nach dem Tod des Legers bleibt die Wertung beim Leger. Die Kamera kann dann die aufgezeichnete Sicht des Opfers verwenden.
 - **Puffer.** Angestrebt werden fünf Sekunden gemäß lokaler Einstellung. Eine kürzere Sequenz ist möglich, wenn der Client weniger Bildhistorie vorhält. Ohne gültigen Abschuss, bei fehlender Historie oder einem getrennten beteiligten Spieler kann die Wiederholung entfallen. Dadurch wird kein beliebiger anderer Abschuss vorgespielt.
@@ -193,9 +211,10 @@ Der Entwicklungszweig heißt [codex/human-like-ai-map-expansion](https://github.
 | Wege, Sprünge, Leitern und Kanten | `4cabc7b`, `d95a248`, `4a9d0ab`, `b68bc80`, `d67da3d`, `d1d7191`, `09b5b77`, `4c0e4f2` |
 | Startpunkte, Ziele und FFA | `151884a`, `872ea37`, `eeafb67`, `db066ef`, `40111df` |
 | Killcam, Oberfläche, Bombenexplosionen | `64f4b63`, `69eb344`, `5af0512`, `6ec93fe` |
+| Übergang zu Portierungen und native Killcam vom Abend | `be6c484`, `60fcbd2` |
 | Installation, Serverstart und Freigabe | `dff1d31`, `4dcb88e`, `4573f74`, `197a956` |
 | Auswertung und Prüfdaten | `35cf02f`, `2fcdde7`, `d5fa29c`, `f945271`, `2182d62`, `57ba052`, `17734ba`, `a44cb69`, `ea85891` |
 
 Die [Werkzeuganleitung](https://github.com/Boxhead78/iw4_bot_warfare/blob/codex/human-like-ai-map-expansion/tools/validation/README.md) beschreibt Installation, Wiederherstellung und erneute Tests. Die lokalen Originale wurden vor dem Einspielen mit 966 SHA-256-Prüfsummen gesichert. Die getrennte Installationssicherung enthält zusätzlich den Änderungsplan, die ersetzten Originale und die geprüften Pakete. Beim Zurücksetzen prüft das Werkzeug spätere Änderungen, bevor es Dateien ersetzt. Neu hinzugefügte und unveränderte Dateien werden in der Sicherung abgelegt.
 
-Der lokale Parserlauf mit GSC Tool 1.4.0 erfasste alle 24 versionierten GSC-Dateien. Die tatsächliche Laufzeitprüfung erfolgte auf IW4x. 57 Offlineprüfungen kontrollierten unter anderem die Testabläufe, die Freigabedaten, den Schutz der Installationen und das mehrfache Anwenden und Rücksetzen auf getrennten Testdateien. Der veröffentlichte Stand enthält Quellcode, eigene Wege, Start- und Prüfwerkzeuge sowie anonymisierte Ergebnisse. Lokale Spielarchive, extrahierte Kartendaten, Zugangsdaten und persönliche Rohprotokolle verbleiben außerhalb des Repositorys.
+Vor der Abendkorrektur erfasste der lokale Parserlauf mit GSC Tool 1.4.0 alle 24 versionierten GSC-Dateien. Die tatsächliche Laufzeitprüfung erfolgte auf IW4x. Die damals 57 Offlineprüfungen kontrollierten unter anderem die Testabläufe, die Freigabedaten, den Schutz der Installationen und das mehrfache Anwenden und Rücksetzen auf getrennten Testdateien. Der veröffentlichte Stand enthält Quellcode, eigene Wege, Start- und Prüfwerkzeuge sowie anonymisierte Ergebnisse. Lokale Spielarchive, extrahierte Kartendaten, Zugangsdaten und persönliche Rohprotokolle verbleiben außerhalb des Repositorys.
