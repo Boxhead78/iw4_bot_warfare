@@ -10,6 +10,20 @@ beginStep()
 	self.bw_link_to = self.bot.next_wp;
 	self.bw_link_origin = self.origin;
 	self.bw_link_time = gettime();
+	if ( !isdefined( self.bw_first_route ) && isdefined( self.bot.astar ) && self.bot.astar.size > 1 )
+	{
+		// Record only the initial route. Replanning a failed segment cannot
+		// buy another time extension by walking around in circles.
+		route = 0;
+		prev = self.origin;
+		for ( i = self.bot.astar.size - 1; i >= 0; i-- )
+		{
+			point = level.waypoints[ self.bot.astar[ i ] ].origin;
+			route += distance( prev, point );
+			prev = point;
+		}
+		self.bw_first_route = route;
+	}
 }
 
 endStep( result )
@@ -77,6 +91,7 @@ visit()
 		fields = strtok( level.bw_routes[ i ], " " );
 		dest = ( int( fields[ 1 ] ), int( fields[ 2 ] ), int( fields[ 3 ] ) );
 		radius = int( fields[ 4 ] );
+		self.bw_first_route = undefined;
 		self.bw_walking = true;
 		self.bot_lock_goal = true;
 		self SetPriorityObjective();
@@ -93,12 +108,21 @@ visit()
 			return;
 		}
 		deadline = start + 22000 + int( best * 13 );
+		extra = 0;
+		straight = best;
 		previous = from;
 		travel = 0;
 		lastMove = start;
 		reached = false;
 		while ( gettime() < deadline && isalive( self ) )
 		{
+			if ( !extra && isdefined( self.bw_first_route ) && self.bw_first_route > straight + 1500 )
+			{
+				extra = int( ( self.bw_first_route - straight ) * 8 );
+				if ( extra > 75000 )
+					extra = 75000;
+				deadline += extra;
+			}
 			gap = distance( self.origin, dest );
 			if ( gap < best )
 				best = gap;
@@ -126,7 +150,7 @@ visit()
 		if ( reached )
 			status = "reached";
 		row = fields[ 0 ] + "|" + status + "|" + self getentitynumber() + "|" + int( best ) + "|" + int( distance( from, dest ) );
-		row += "|" + travel + "|" + ( gettime() - start ) + "|" + from + "|" + self.origin + "|" + dest;
+		row += "|" + travel + "|" + ( gettime() - start ) + "|" + from + "|" + self.origin + "|" + dest + "|" + extra;
 		scripts\mp\bw_observer::emit( "walk", row );
 		level.bw_finished++;
 		self.bw_walking = false;
