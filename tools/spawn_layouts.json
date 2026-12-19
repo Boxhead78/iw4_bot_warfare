@@ -1765,6 +1765,7 @@
       }
     ],
     "revision": "e93e2ebf6c595ba22a52b9eeda688e7247b7210890d600ca5581edec0dbc5f7a",
+    "swap_sab_sites": true,
     "skip": {
       "mp_ctf_spawn_allies": [
         3

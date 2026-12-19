@@ -95,9 +95,15 @@ placeNeutralGoals( map, mode )
 			break;
 		case "mp_courtyard_ss":
 			if ( mode == "arena" )
-				makeZone( "flag_arena", ( 720, -1120, 130 ), 144 );
+				makeZone( "flag_arena", ( -40, -640, 130 ), 144 );
 			if ( mode == "dom" )
-				moveFlag( "_b", ( -54, -1978, 126 ), ( -160, -400, 139 ) );
+				moveFlag( "_b", ( -54, -1978, 126 ), ( -320, -880, 5 ) );
+			break;
+		case "mp_aground_ss":
+			if ( mode == "arena" )
+				makeZone( "flag_arena", ( 200, 40, 184 ), 144 );
+			if ( mode == "dom" )
+				moveFlag( "_b", ( 1199, 66, 28 ), ( 200, 40, 184 ) );
 			break;
 		case "mp_hillside_ss":
 			if ( mode == "arena" )

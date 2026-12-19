@@ -19,6 +19,19 @@ import traversal
 
 
 class PrivateTest(unittest.TestCase):
+    def test_sabotage_bases_keep_paired_defuse_sites(self):
+        source = b"".join(
+            ('{\n"classname" "trigger_use_touch"\n"targetname" "sab_bomb_%s%s"\n"origin" "%d 0 0"\n}\n'
+             % (key, side, i)).encode()
+            for i, side in enumerate(("allies", "axis")) for key in ("", "defuse_"))
+        changes = dict(groups=[], swap_sab_sites=True)
+        out = port_adapters.apply_layout(source, changes)
+        for key in (b"sab_bomb_", b"sab_bomb_defuse_"):
+            self.assertIn(key + b'axis"\n"origin" "0 0 0"', out)
+            self.assertIn(key + b'allies"\n"origin" "1 0 0"', out)
+        with self.assertRaises(ValueError):
+            port_adapters.apply_layout(source.replace(b"defuse_axis", b"missing"), changes)
+
     def test_completion_remains_visible_after_heavy_logging(self):
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
             path = Path(temp) / "audit.log"

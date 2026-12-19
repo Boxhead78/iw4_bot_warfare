@@ -126,7 +126,25 @@ def apply_layout(source: bytes, plan: dict) -> bytes:
                     raise ValueError("Invalid measured spawn position")
                 extra.append(('{\n"classname" "%s"\n"origin" "%d %d %d"\n"angles" "0 %d 0"\n}'
                               % (family, x, y, z, yaw)).encode("ascii"))
-    return data.rstrip() + b"\n" + b"\n".join(extra) + b"\n"
+    data = data.rstrip() + b"\n" + b"\n".join(extra) + b"\n"
+    if plan.get("swap_sab_sites"):
+        # The winter Shipment port labels both bomb sites for the team
+        # starting at the opposite end. Keep the matching defuse brush with
+        # each plant brush. No geometry, flag or spawn is moved.
+        pair = {b"allies": b"axis", b"axis": b"allies"}
+        sites = Counter()
+
+        def reverse_owner(match):
+            key, team = match[1], match[2]
+            sites[key.split(b'"')[-1], team] += 1
+            return key + pair[team] + b'"'
+
+        data = re.sub(rb'(?m)^(\s*"?targetname"?\s+"sab_bomb_(?:defuse_)?)(axis|allies)"',
+                      reverse_owner, data)
+        if sites != Counter((prefix, team) for prefix in (b"sab_bomb_", b"sab_bomb_defuse_")
+                            for team in pair):
+            raise ValueError("Both paired Sabotage sites are required")
+    return data
 
 
 def supplement(original: bytes, name: str = "") -> bytes | None:
