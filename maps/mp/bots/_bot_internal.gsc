@@ -1943,8 +1943,23 @@ botStepIsRisky( point )
 			return true;
 	}
 	if ( self.bot.edge_map == "mp_box_hjacked" && point[ 1 ] > 915 && point[ 0 ] > 1350 &&
-		point[ 0 ] < 2000 && point[ 2 ] > 413 )
+		point[ 0 ] < 2215 && point[ 2 ] > 413 )
 		return true;
+
+	if ( self.bot.edge_map == "mp_bo2yemen" )
+	{
+		// The east building has a low sill next to an open drop. The
+		// opposite roof bends sharply around a hole in the floor.
+		if ( point[ 0 ] > 2050 && point[ 1 ] < -615 && point[ 1 ] > -800 && point[ 2 ] > 105 )
+			return true;
+		if ( point[ 2 ] > 78 && point[ 2 ] < 215 )
+		{
+			if ( point[ 0 ] > 182 && point[ 0 ] < 612 && point[ 1 ] > 64 && point[ 1 ] < 228 )
+				return true;
+			if ( point[ 0 ] > 184 && point[ 0 ] < 344 && point[ 1 ] >= 228 && point[ 1 ] < 382 )
+				return true;
+		}
+	}
 
 	if ( self.bot.edge_map == "mp_bo2carrier" && point[ 0 ] > -4180 && point[ 0 ] < -3830 &&
 		point[ 1 ] > 834 && point[ 1 ] < 1180 && point[ 2 ] > -55 )
@@ -2048,7 +2063,9 @@ doBotMovement_loop( data )
 		move_To = self botStepAroundEdge( data, move_To );
 	avoidingEdge = data.edge_until > gettime();
 	ladderDelta = move_To[ 2 ] - self.origin[ 2 ];
-	ladderControl = self isonladder() && abs( ladderDelta ) > 32;
+	// Keep input engaged through the precision waypoint tolerance. A
+	// larger dead band can strand the player on the bottom rungs.
+	ladderControl = self isonladder() && abs( ladderDelta ) > 12;
 
 	// On a ladder the engine interprets ordinary view-relative strafing poorly.
 	// Hold a clean forward/back input until the vertical route segment is done;
@@ -2080,14 +2097,13 @@ doBotMovement_loop( data )
 
 		self.bot.ladder_nav_goal = move_To;
 
-		if ( ladderDelta > 0 )
-		{
+		// Forward follows a steep downward look on the ladder. Applying
+		// backwards input while aiming at the bottom sends the player up.
+		look = self getplayerangles();
+		if ( ladderDelta > 0 || angleclamp180( look[ 0 ] ) > 32 )
 			self BotBuiltinBotMovement( 127, 0 );
-		}
 		else
-		{
 			self BotBuiltinBotMovement( -127, 0 );
-		}
 
 		return;
 	}
@@ -7537,17 +7553,25 @@ movetowards( goal )
 			
 			if ( distancesquared( self.origin, lastOri ) < 32 * 32 && !mantleBlocking )
 			{
-				self thread knife();
-				wait 0.5;
-				
+				// Breakable glass already has an aligned interaction. A
+				// teammate in a doorway is not a reason to swing a knife.
 				stucks++;
-				
-				randomDir = self getRandomLargestStafe( stucks );
-				
+				sideStep = self botFindUnblockStep( goal, stucks );
 				self BotNotifyBotEvent( "stuck" );
-				
-				self botSetMoveTo( randomDir );
-				wait stucks;
+				if ( !isdefined( sideStep ) )
+				{
+					self botMarkNavigationFailure( goal, "no_footing" );
+					return;
+				}
+
+				self.bot.wantsprint = false;
+				until = gettime() + randomintrange( 355, 635 );
+				while ( gettime() < until && distancesquared2D( self.origin, sideStep ) > 20 * 20 )
+				{
+					self botSetMoveTo( sideStep );
+					wait 0.05;
+				}
+
 				if ( !self.bot.prone_route )
 				{
 					self stand();
@@ -7659,43 +7683,56 @@ doMantle( goal )
 	}
 
 	self jump();
-	
 	wait 0.35;
-	
-	self jump();
+	if ( self isonground() && !self ismantling() && !self isonladder() && lengthsquared( self getvelocity() ) < 75 * 75 )
+		self jump();
 }
 
-/*
-	Will return the pos of the largest trace from the bot.
-*/
-getRandomLargestStafe( dist )
+// Try the side of the blocked route with room for the player's hull.
+// The farthest clear ray can point through a gap or off a roof. Reject
+// those and crowded landings before choosing a short step or backing up.
+botFindUnblockStep( goal, attempt )
 {
-	// find a better algo?
-	traces = NewHeap( ::HeapTraceFraction );
-	myOrg = self.origin + ( 0, 0, 16 );
-	
-	traces HeapInsert( bullettrace( myOrg, myOrg + ( -100 * dist, 0, 0 ), false, self ) );
-	traces HeapInsert( bullettrace( myOrg, myOrg + ( 100 * dist, 0, 0 ), false, self ) );
-	traces HeapInsert( bullettrace( myOrg, myOrg + ( 0, 100 * dist, 0 ), false, self ) );
-	traces HeapInsert( bullettrace( myOrg, myOrg + ( 0, -100 * dist, 0 ), false, self ) );
-	traces HeapInsert( bullettrace( myOrg, myOrg + ( -100 * dist, -100 * dist, 0 ), false, self ) );
-	traces HeapInsert( bullettrace( myOrg, myOrg + ( -100 * dist, 100 * dist, 0 ), false, self ) );
-	traces HeapInsert( bullettrace( myOrg, myOrg + ( 100 * dist, -100 * dist, 0 ), false, self ) );
-	traces HeapInsert( bullettrace( myOrg, myOrg + ( 100 * dist, 100 * dist, 0 ), false, self ) );
-	
-	toptraces = [];
-	
-	top = traces.data[ 0 ];
-	toptraces[ toptraces.size ] = top;
-	traces HeapRemove();
-	
-	while ( traces.data.size && top[ "fraction" ] - traces.data[ 0 ][ "fraction" ] < 0.1 )
+	if ( !self isonground() || self isonladder() || self ismantling() )
+		return undefined;
+
+	from = self.origin + ( 0, 0, 16 );
+	heading = vectortoangles( goal - self.origin );
+	best = undefined;
+	bestScore = -999;
+	stride = 75 + attempt * 19;
+	bias = randomintrange( -9, 10 );
+	for ( i = 0; i < 7; i++ )
 	{
-		toptraces[ toptraces.size ] = traces.data[ 0 ];
-		traces HeapRemove();
+		angle = ( i + 1 ) * 45 + bias;
+		dir = anglestoforward( ( 0, heading[ 1 ] + angle, 0 ) );
+		dest = playerphysicstrace( from, from + dir * stride, false, self );
+		length = distance( from, dest );
+		if ( length < 35 )
+			continue;
+
+		mid = from + ( dest - from ) * 0.5;
+		floor = bullettrace( dest, dest - ( 0, 0, 68 ), false, self );
+		bottom = floor[ "position" ];
+		if ( floor[ "fraction" ] >= 1 || floor[ "normal" ][ 2 ] < 0.69 || bottom[ 2 ] < self.origin[ 2 ] - 30 )
+			continue;
+		if ( bullettracepassed( mid, mid - ( 0, 0, 52 ), false, self ) || self botStrafePositionOccupied( bottom ) )
+			continue;
+		if ( self.bot.edge_map != "" && self botStepIsRisky( bottom ) )
+			continue;
+
+		score = length + randomint( 18 );
+		if ( i == 1 || i == 5 )
+			score += 17;
+		if ( bullettracepassed( bottom + ( 0, 0, 27 ), goal + ( 0, 0, 27 ), false, self ) )
+			score += 23;
+		if ( score > bestScore )
+		{
+			best = bottom;
+			bestScore = score;
+		}
 	}
-	
-	return toptraces[ randomint( toptraces.size ) ][ "position" ];
+	return best;
 }
 
 /*
