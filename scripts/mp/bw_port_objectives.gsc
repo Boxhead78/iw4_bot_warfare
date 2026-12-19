@@ -12,10 +12,38 @@ init()
 
 	if ( mode == "dd" )
 	{
-		if ( map == "mp_bloc_sh" )
-			limitDemolitionSites( ( 1176, -5820, -16 ) );
-		else if ( map == "mp_estate_tropical" )
-			limitDemolitionSites( ( -323, 2526, -36 ) );
+		// MW3's third site was for its tie-breaker. IW4 ends the round after
+		// two destructions. Keep the intended A and B on each known layout.
+		switch ( map )
+		{
+			case "mp_bloc_sh":
+				limitDemolitionSites( ( 1176, -5820, -16 ) );
+				break;
+			case "mp_estate_tropical":
+				limitDemolitionSites( ( -323, 2526, -36 ) );
+				break;
+			case "mp_aground_ss":
+				limitDemolitionSites( ( 346, -84, 177 ) );
+				break;
+			case "mp_burn_ss":
+				limitDemolitionSites( ( -775, -17, -37 ) );
+				break;
+			case "mp_courtyard_ss":
+				limitDemolitionSites( ( -60, -1080, 134 ) );
+				break;
+			case "mp_crosswalk_ss":
+				limitDemolitionSites( ( -1144, -400, 828 ) );
+				break;
+			case "mp_hillside_ss":
+				limitDemolitionSites( ( 583, -758, 2163 ) );
+				break;
+			case "mp_restrepo_ss":
+				limitDemolitionSites( ( -357, 340, 1603 ) );
+				break;
+			case "mp_six_ss":
+				limitDemolitionSites( ( -11, -158, 302 ) );
+				break;
+		}
 	}
 
 	if ( map == "mp_summit" )
