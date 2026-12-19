@@ -1,0 +1,291 @@
+{
+  "mp_creek": {
+    "name": "Creek",
+    "game": "Call of Duty 4",
+    "index": "https://emosewaj.eu/downloads/usermaps/",
+    "sha256": {
+      "mp_creek.arena": "950a12118e880bca216958d55017c1b3d32423985a0e437bdbb1585e00e2776a",
+      "mp_creek.ff": "efcca7c6a330a105cb3930881a53d36442726e1bb37d08f4c7881ad3230e95de",
+      "mp_creek.iwd": "2d52327e616c632bf573410c6357ec6f6b54f92ff2f779b7c2df9385f2474de3",
+      "mp_creek_load.ff": "814e5bab3ba1e9e0e7f9eb20d56967f7f52eca2d6cf4456ffd580c0031596c9f"
+    },
+    "metadata_sha256": "d73ced576282c6d3bc69d9894ca85706e19df2c8ea9c2b7caad1cb688c987cd4"
+  },
+  "mp_bakaara": {
+    "name": "Bakaara",
+    "game": "Modern Warfare 3",
+    "index": "https://emosewaj.eu/downloads/usermaps/",
+    "sha256": {
+      "mp_bakaara.arena": "39e9cf7eb73cf4233348ad7f3a11678db883a300aa4bdf3df12d3200bbf11429",
+      "mp_bakaara.ff": "46d29dbeefb98ca93e46f209889729270af9ee00c6df7535467edecf4b0367bf",
+      "mp_bakaara.iwd": "baeebfb5e2d0780147f4f298fba727e6b92ac1c1b77952d17303ead2008d9a68",
+      "mp_bakaara_load.ff": "eaa34c3c000e26e92d2523d3a1e5e754b97061a27ff13a0a832c013ccdfaa74f"
+    },
+    "metadata_sha256": "4d497efba2c7d6563020e1cf67c43f61f7e0d60c8e61bb5b3a404e2f352baa6b"
+  },
+  "mp_summit": {
+    "name": "Summit",
+    "game": "Black Ops",
+    "index": "https://emosewaj.eu/downloads/usermaps/",
+    "sha256": {
+      "mp_summit.arena": "bb14d221d9caec8b07699906d1903eaf86d9c1ebe3eee811d8c450b08f0685e8",
+      "mp_summit.ff": "7a4b3777d718bde18172b8aa0a15987c7f2090f7d5ce3b1f1735a5468d1343d1",
+      "mp_summit.iwd": "0a38800ff3445ec4f4d284a449441a7afe713042f79af75ab9bb1e667fe343ef",
+      "mp_summit_load.ff": "a55d3790b26d1f6dc8032253e1f5046a88ac31f86e817a249c7b7eef6ef25b16"
+    },
+    "metadata_sha256": "c6a3dea54723647a09b2b907c926bbbad40a48aec51d17b8ba52b3f2674c2c62"
+  },
+  "mp_bo2carrier": {
+    "name": "Carrier",
+    "game": "Black Ops II",
+    "index": "https://emosewaj.eu/downloads/usermaps/",
+    "sha256": {
+      "mp_bo2carrier.arena": "405ca61c8bfa8049656ffb458cc276dad0adc0f4dcd46d41714b040203e8f4f4",
+      "mp_bo2carrier.ff": "bb1075e4e46e3d090895345235e1afbd346bda4362b1c430f702c4a0fdeed39c",
+      "mp_bo2carrier.iwd": "aae142ee638031199decc2af3e657636dc9c88775785d8c4cdbadbf54a54f119",
+      "mp_bo2carrier_load.ff": "c5807d930f85dca024626615b18fb70339cd239312d5bb3bd1f61949e412f816"
+    },
+    "metadata_sha256": "2969f841ee62cf4a72707783aff7b033fa8ad571b33f3bc361d4fc536f8e0156"
+  },
+  "mp_bo2paintball": {
+    "name": "Rush",
+    "game": "Black Ops II",
+    "index": "https://emosewaj.eu/downloads/usermaps/",
+    "sha256": {
+      "mp_bo2paintball.arena": "b1fbaf0bec7bdb3a2cb0c525fe9cee80383d4043045ff404904876377b612f85",
+      "mp_bo2paintball.ff": "7d97b926016398248b5abf4aea569b6014f4da23e6415b6adfef82d20d8207fa",
+      "mp_bo2paintball.iwd": "394ed9b259cf32d7da9c57b7b2babadb942d94f577e1a40e629ab0a0ca132fec",
+      "mp_bo2paintball_load.ff": "57a2e55a0d1a59000f9fa6109171313dc5e79cf989f1eb040249c569d0dd4663"
+    },
+    "metadata_sha256": "e297f57b730f5c40191f34ed78d26282871bbc8e4d375bacd45d1eff7eb34096"
+  },
+  "mp_bo2plaza": {
+    "name": "Plaza",
+    "game": "Black Ops II",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_bo2plaza.arena": "2c5513d93b054e33b671df4f16c98da484be4f86974ef905d5ef1e4105f79fba",
+      "mp_bo2plaza.ff": "1001a45c44a1923dc2e045a44c1bc7b51ae39b60806a9e42eb191acee37f322d",
+      "mp_bo2plaza.iwd": "101ecd640489c47605f617956c7859114639d41b20388b1b9b9eab18470c3ac6",
+      "mp_bo2plaza_load.ff": "aab40e6cb99b5637a86bcf1761c6d049f64e668d9a176d6e7385122ed2a7b87c"
+    },
+    "metadata_sha256": "10bfd0c91dae1a62a7dc36f4776959c651bbf864fd519ffc8e6fca5948b1535c"
+  },
+  "mp_waw_castle": {
+    "name": "Castle",
+    "game": "World at War",
+    "index": "https://emosewaj.eu/downloads/usermaps/",
+    "sha256": {
+      "mp_waw_castle.arena": "ecd1efcd85bd9e06283cbfcf13e170cbaf13c3f61bcce0d314c76d45e6a6fc27",
+      "mp_waw_castle.ff": "b8f5445e6b9a0b4e41d8a1c1e11c3d4ee48ef65a47baa76155261333961c63a8",
+      "mp_waw_castle.iwd": "f721f97d5b506660ced111a31d23e718f5645ddb416b2e85054de9ffe0c31a3f",
+      "mp_waw_castle_load.ff": "6daf97e38d48fac06e073879ae5c1afcee240ed06abb1b8eb7ddeaba31ee8bf9"
+    },
+    "metadata_sha256": "c768e54bdf92d5ac33262749d7d62069b36c3f34a0488cf69c421489475aba21"
+  },
+  "mp_box_hjacked": {
+    "name": "Hijacked",
+    "game": "Black Ops II",
+    "index": "http://codutility.france.free.fr/store/IW4x_custom_maps.html",
+    "sha256": {
+      "mp_box_hjacked.arena": "48fdcbb6950600cc2a919b4af65e37b25c190c0dc7541406b22b22b4e65680b2",
+      "mp_box_hjacked.ff": "11eaa318afc1a5fd8ee097d84f55ded9ba6e048855830ffc93a7f53671a3fccb",
+      "mp_box_hjacked.iwd": "fc5ffeb2b7d27ef9aac5e8c80cdd31e6e8c9f6b9faf25bd1db03046c3ddad4c3",
+      "mp_box_hjacked_load.ff": "c1d48b747c36b25ea2aa27665e05cd6d5e18f295dd9b8625ba8c97e55f0116cc"
+    },
+    "metadata_sha256": "a9559ee0769a780a2cd665ee9575de2fb03e4bb5007f0b538a42b74ca34b5b16"
+  },
+  "mp_bo2yemen": {
+    "name": "Yemen",
+    "game": "Black Ops II",
+    "index": "http://codutility.france.free.fr/store/IW4x_custom_maps.html",
+    "sha256": {
+      "mp_bo2yemen.arena": "a17d8a1299effd2492e3ff1f909bec7285b8a83728847060662525b0fdeb0b52",
+      "mp_bo2yemen.ff": "dfbac0be2e701b63cfd4f9f3f3b71ff3eeab92ea9f793d9b1a31deb781142fea",
+      "mp_bo2yemen.iwd": "039e8902fd665fac9a5dbb04ebfa5083217dfba6721572b6d87f7d533ed05562",
+      "mp_bo2yemen_load.ff": "a18671b6bfea627fd9972732ac71c93c3a6074f2279c50f94098e46748238037"
+    },
+    "metadata_sha256": "6eebac2d928c91fed19bf176aee475eac7526aa51ea18044bf13234bc969a5b5"
+  },
+  "mp_aground_ss": {
+    "name": "Aground",
+    "game": "Modern Warfare 3",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_aground_ss.arena": "c82d5cffe36f8330234c841aeb5b92e622adab8cbad5b19e056a49622fb860ea",
+      "mp_aground_ss.ff": "b37ad4a61d2d8bf1e65367409995396888f07362067ee296d47baacd9227e6c9",
+      "mp_aground_ss.iwd": "c795900303982c9bb62dd643b0f6df4a6bc2728d4346487a1378ee4b2aab0877",
+      "mp_aground_ss_load.ff": "3b78e10a4780b827fd1c186d6ad62b87c9a777d3fa338405a65797c643fa5f16"
+    },
+    "metadata_sha256": "1661d0e04dfe5390aa1ee99d82fa11f8d61c74a32c2d3db3a6271156e4604ead"
+  },
+  "mp_burn_ss": {
+    "name": "U-Turn",
+    "game": "Modern Warfare 3",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_burn_ss.arena": "0e334dfe24355cc585ae0e27394c65a3d3c0a542386f6d8c19d0abeec21a4370",
+      "mp_burn_ss.ff": "74dcdb1dd142e5fb727e2ad67775866a4e1720a83f0df2f8ffad82f9ec683166",
+      "mp_burn_ss.iwd": "bb762c436f1b2ec8d95c1ecc92d76a351d48aa489f6cc3de777f570ab6dce753",
+      "mp_burn_ss_load.ff": "a2e61245f717c7c46e6d628a8a51eab0cb6cd4ac9c9c0642f24ffe158d2827af"
+    },
+    "metadata_sha256": "70917c4561f9806cb348663ad2c28f591ddd614466b604868d99460ebb7bef79"
+  },
+  "mp_courtyard_ss": {
+    "name": "Erosion",
+    "game": "Modern Warfare 3",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_courtyard_ss.arena": "52b45ed8464b13f15797910baf3fd7bffea2dce28456bd1b16e1b60fd166dac7",
+      "mp_courtyard_ss.ff": "c67e390a9a5c27d7392271f22d31bd080d6a6315ea6e77b5c5970f257d3037d8",
+      "mp_courtyard_ss.iwd": "895ed28a7c8a9d378bed288ca8a49ff775e3ce810d7c59ef97318d0fd6a53ed2",
+      "mp_courtyard_ss_load.ff": "385f14b46a3721b0df75ef7b09884ff43b70ac80841bdd2e91c1ff55f88de7a1"
+    },
+    "metadata_sha256": "30c3708dc86fe40bd2d74778b4f37437f6930054c98450e8002b59443824c299"
+  },
+  "mp_crosswalk_ss": {
+    "name": "Intersection",
+    "game": "Modern Warfare 3",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_crosswalk_ss.arena": "e10de969795bb1afbe160531e24fcd4b1a2e2b457c0f666a595bbb9dff4e0bd4",
+      "mp_crosswalk_ss.ff": "491dd51ff970c58e4dba22b5f36fc8a862c915dbb8717c7999184be378cb6236",
+      "mp_crosswalk_ss.iwd": "750f6594a0d1f3de53261212a48593ff7ed88f087df2004ec05c507130548f0d",
+      "mp_crosswalk_ss_load.ff": "b5bfc16fde952311a5bfbae884d18b9052d66968f7fdc32806b9ef9c9c79c52a"
+    },
+    "metadata_sha256": "b492079597b0dcb44cfc7bedc8d35bd7c8a3f3cd53b9398fde3e3dbfeb44a989"
+  },
+  "mp_hillside_ss": {
+    "name": "Getaway",
+    "game": "Modern Warfare 3",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_hillside_ss.arena": "f73dbe62ef1cde027713d6f1c1f8bbaeda9d587e8da39e1f815b1662ab1aaf8d",
+      "mp_hillside_ss.ff": "23976ccd07a83b6acf871294cfaab78d67fbe8878a0d363a18779b31a6146e55",
+      "mp_hillside_ss.iwd": "1973263f11745eaa70791c757080ffa72aaed373d0bf0eee40c6aefeacdceedc",
+      "mp_hillside_ss_load.ff": "80ccd9de41f07824da4e1ed6a1fcfc1979e0cbb9c42c930b76d5b20c6e2c5439"
+    },
+    "metadata_sha256": "ba6bb65619d93f9afd58823a0765be94bd0fa411672cd0da12ff64e0315b7251"
+  },
+  "mp_restrepo_ss": {
+    "name": "Lookout",
+    "game": "Modern Warfare 3",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_restrepo_ss.arena": "f567cc4b6db668704fed1a9fba0f96b24ffff2fb48ae02a3f4b697526dc57da9",
+      "mp_restrepo_ss.ff": "83678505fdece2d3031a715990801a244ff638a80b6fd84e62ebe690c5419b83",
+      "mp_restrepo_ss.iwd": "b6f8ce6999ba1358edd467db8e3e21d14dabb0cac4585f16c32c1cb13473d241",
+      "mp_restrepo_ss_load.ff": "b3bb5e35d3ff9ea3158341ba9920ad13dd81e0213576f829cce2f45a44bac9f5"
+    },
+    "metadata_sha256": "8c0e9a528c8742b61335115468f7653a631ea3d5ec522638421276a77d0aba2e"
+  },
+  "mp_six_ss": {
+    "name": "Vortex",
+    "game": "Modern Warfare 3",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_six_ss.arena": "326c0c3243b2bc13e9db946e7cc411cffc7ad7623e0505b74b074cc9ff538de7",
+      "mp_six_ss.ff": "2d895a1531124409bf92629c08730693451a8fa31de11600cc8f6ac9052b7fad",
+      "mp_six_ss.iwd": "8e45735872fc4914db72ab9c6e55d28cb823dacfde60de6dcf6b76cab2e67eb4",
+      "mp_six_ss_load.ff": "0b4be743bcd115eac751300555fc33b010aece2c9e1e2a4b8709342fd2ac45c5"
+    },
+    "metadata_sha256": "deedd10952131a30bf3252357f370ee4f89016c4983019db306c49b5a74a75f4"
+  },
+  "mp_toujane_v2": {
+    "name": "Toujane",
+    "game": "Call of Duty 2",
+    "index": "https://emosewaj.eu/downloads/usermaps/",
+    "sha256": {
+      "mp_toujane_v2.arena": "b5324bf880465da3ad55e085f6dcc5cd90952be714228e01d017d996cded90cc",
+      "mp_toujane_v2.ff": "9ab9c575601ec655fdaff70dea4828922a453f47e004e919ed3cff1907d4d273",
+      "mp_toujane_v2.iwd": "2263513da13a4b04aae1f18d19e265e5bcfe709817344913b1fa6ad0564386ce",
+      "mp_toujane_v2_load.ff": "ea5deda9a8a0995aa973de089e3126e13249beb9b10138ca32b78d40f4372ea0"
+    },
+    "metadata_sha256": "886d505b457f324f1811d0110a36aab47bfc20d8b4b49b608782d36124e72d4b"
+  },
+  "mp_backlot_snow": {
+    "name": "Backlot Winter",
+    "game": "Call of Duty 4",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_backlot_snow.arena": "769c4f8cfb5db0fb41594752812e748b15147059f7ae8b49874c5e5fb0d56173",
+      "mp_backlot_snow.ff": "5e25d9d18ce284df8577bf3fa6a5761a19dd783bc20164ee9e463b374a8a3c6e",
+      "mp_backlot_snow.iwd": "8bbfe6a8fb9f201369e1d3f9982e3d148871ede7b567788575a9c97ef67576f1",
+      "mp_backlot_snow_load.ff": "bcbeb82f6cfe9b31b25f3d1d5e9b5bd10bee3fe91bef35c775edabb2c5dacf8d"
+    },
+    "metadata_sha256": "8ca85ed6d2a28558b051efed33d0907d55bd58853a73dc53727c048841c3d9a1"
+  },
+  "mp_matmata_new": {
+    "name": "Matmata",
+    "game": "Call of Duty 2",
+    "index": "https://emosewaj.eu/downloads/usermaps/",
+    "sha256": {
+      "mp_matmata_new.arena": "742b7a5b6dd27153459f0a2d9bb4be73d771d86371abdc783cc3659c5a4f5cbd",
+      "mp_matmata_new.ff": "2ae368317b5d8397b4d360ecc94d836cf183c77344b35be238103770f77d1213",
+      "mp_matmata_new.iwd": "80fcd318d9093a3c1bd21ad3bb27bf05a5176f6205ce8e1dccd1e61319266fe3",
+      "mp_matmata_new_load.ff": "cb463e5cfb3ce6c84437fdde7ccbee3959fc6836c8a3a1ce6ce658bda3dfea67"
+    },
+    "metadata_sha256": "e4a76624eca4e2a49d2662bf0a1f6b67610670be9f4ad5c4627423fe51071cd8"
+  },
+  "mp_ad_bo2frost": {
+    "name": "Frost",
+    "game": "Black Ops II",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_ad_bo2frost.arena": "fa23c4de37e17be1a0a34076c28fe0342acc457615e909402c130d3ee79a996e",
+      "mp_ad_bo2frost.ff": "edec02444a5651ea23af293f94dd58502c9d207ffcb33c6e2ffed709cbeb1528",
+      "mp_ad_bo2frost.iwd": "3d934b65da1e2465736107cd2e56da059c33558525bd8a7d9c41d4fb57f4737e",
+      "mp_ad_bo2frost_load.ff": "008d81fbb80e3f3116d90799fb61a225b8771ac30188c7717fa3d0a4acf57624"
+    },
+    "metadata_sha256": "e10c9bc551e51027a2960c4bcfc83ca53e05c7e432fd0a6194471618f7a3e637"
+  },
+  "mp_shipment_snow": {
+    "name": "Shipment Winter",
+    "game": "Call of Duty 4",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_shipment_snow.arena": "87070d248ae3f2713adb2ca87b5576156463fbd3a66e5a7e912004736e41e8e0",
+      "mp_shipment_snow.ff": "c2bf019c21262dcf4a7e8a33bfaf8c78258ec1c0d89e8f5ae38b255c568f29ea",
+      "mp_shipment_snow.iwd": "1b4d74d6442a4d2165da70b8cdcfc1411aad2b6fdf599e0326307081a50f24e8",
+      "mp_shipment_snow_load.ff": "c8c3e9ceeaf2ec809454bcee87c33e5c84d9973ba1e13e786108b34ad9b9954d"
+    },
+    "metadata_sha256": "8f8c1f8c681e5173727dd304e70915e0335a1356fabbe075c02febfc64f6ddbd"
+  },
+  "mp_vac_2_snow": {
+    "name": "Vacant Winter",
+    "game": "Call of Duty 4",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_vac_2_snow.arena": "931c8c5365b35134788c476d0f2e02536fceaacc7150485a0acf6593d8709403",
+      "mp_vac_2_snow.ff": "9406db1d0b91234a7a0c5259e0fd1046426a7a175545a4185c03c663b6232250",
+      "mp_vac_2_snow.iwd": "3c674a2b81a13b231e070773e61279010def1da9a6654800c60a2efe7aecfa07",
+      "mp_vac_2_snow_load.ff": "fe3bcf340d4989a8b25c6ba22a2e0ebbf42cce0ee1f7ecb1da5ca71f3554a7ce"
+    },
+    "metadata_sha256": "44ae9c720e666c9a17933dd45115b4ffc6ddaf1341c1a6547e908cfe4538193f"
+  },
+  "mp_winter_bakaara": {
+    "name": "Bakaara Winter",
+    "game": "Modern Warfare 3",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_winter_bakaara.arena": "228c074cb350b8921d57fd92796ed2b2048e91202af0db181920ba6bdfd270e9",
+      "mp_winter_bakaara.ff": "b4b6881442b4f64808224fcf9234dd1fe5914905a4d35128cbfb544d6bec1a63",
+      "mp_winter_bakaara.iwd": "047589507d59a7c5ca55409bc1d46a414d9530f497c0fb458862e97aed926fbf",
+      "mp_winter_bakaara_load.ff": "141d9a7e1d58525b6314886995dd0625a999e5696b6c0d6a80253b11e557bb21"
+    },
+    "metadata_sha256": "9dba9fd62d153f2791cfacc7d866cb90bf8d6a9ea0ca50db933c539cb2eb7ae7",
+    "clean_archive_sha256": "8a998a3f3e33d2e16b5522dbc2ff8105f6940b01d4a5832283e4a3e83045fb29"
+  },
+  "mp_seatown_snow": {
+    "name": "Seatown Winter",
+    "game": "Modern Warfare 3",
+    "index": "https://sites.google.com/view/cod-store/dlc/iw4x/custom-maps",
+    "sha256": {
+      "mp_seatown_snow.arena": "c40ebcc554fb9c66c658c0228d3a7863d52672408c008b439ede5c4099db4feb",
+      "mp_seatown_snow.ff": "b5e406e8e83615869b942dfe97ac852903f9e48072cdf76ec2c975a9eab7d0cf",
+      "mp_seatown_snow.iwd": "fd7e35769d6869896fba39d03f7351e5500280f1a7d9d875a13f2f0453bd3496",
+      "mp_seatown_snow_load.ff": "92c9741b69edee8850e23d7f3fb2b20ff8f04d0946ddabedb08146d58fbf2065"
+    },
+    "metadata_sha256": "fea126dce1cad0d7b1ed29c1e95598ea4ef62ffdff2b094a203976a3cd4e62f1"
+  }
+}

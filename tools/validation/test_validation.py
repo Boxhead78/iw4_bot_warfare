@@ -11,12 +11,58 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import build
 import port_adapters
+import proof
+import stage_ports
 import report
 import run_matrix
 import traversal
 
 
 class PrivateTest(unittest.TestCase):
+    def test_ctf_overtime_pickup_is_not_a_delivery(self):
+        def score(event, n):
+            return event + "|" + "|".join(["0"] * 11 + [str(n), "0", "0"])
+        half = ["init|ready", score("ready", 0), "state|flag_allies|carried|0", score("end", 1)]
+        overtime = ["init|ready", "winner|overtime"]
+        def evidence(rows):
+            data = [("mp_x|ctf|500|" + r).split("|") for r in rows]
+            return proof.confirmed(data, "ctf")[0]
+        self.assertIn("delivery", evidence(half))
+        self.assertNotIn("delivery", evidence(overtime + half))
+        self.assertNotIn("delivery", evidence([half[0], score("ready", 1), *half[2:]]))
+
+    def test_unique_physical_sites_and_real_actions(self):
+        data = ["init|ready", "site|site_0|(1, 0, 0)", "site|site_1|(2, 0, 0)",
+                "scenario|use_order|1|0|(1, 0, 0)", "bomb_planted|1|axis",
+                "scenario|use_order|2|0|(2, 0, 0)"]
+        def observed():
+            return proof.confirmed([("mp_x|dd|700|" + r).split("|") for r in data], "dd")[0]
+        self.assertNotIn("both_sites", observed())
+        data += ["bomb_planted|2|axis", "state|site_0_destroyed|yes", "state|site_1_destroyed|yes"]
+        self.assertTrue({"both_sites", "both_destroyed", "objects"} <= observed())
+        data.append("site|site_2|(2, 0, 0)")
+        self.assertNotIn("objects", observed())
+
+    def test_radio_timeout_does_not_count_as_destruction(self):
+        events = ["radio_count|1", "radio_open|p", "radio_captured|p|axis",
+                  "radio_stopped|p|timer", "radio_cycle_end|p"]
+        def complete():
+            return proof.radio_trial([("mp_x|koth|50|scenario|" + r).split("|")
+                                       for r in events])["hq_complete"]
+        self.assertFalse(complete())
+        events[3] = "radio_stopped|p|team"
+        self.assertTrue(complete())
+
+    def test_arena_preserves_teams_and_rejects_mismatched_map(self):
+        body = '{\n map "mp_example"\n longname "OLD"\n gametype ""\n axischar "local"\n}\n'
+        edited = stage_ports.arena(body, "mp_example", "Example", ["dm", "war"])
+        self.assertIn('axischar "local"', edited)
+        self.assertIn('"dm war"', edited)
+        self.assertIn('"Example"', edited)
+        self.assertEqual(edited.count("useteamzones"), 1)
+        with self.assertRaises(ValueError):
+            stage_ports.arena(body, "mp_x", "Example", ["dm"])
+
     def test_walk_orders_stay_in_bounds(self):
         rows = [("wp" + str(i), 301.25, 1870, -89, 49) for i in range(561)]
         groups = list(traversal.batches(rows))
