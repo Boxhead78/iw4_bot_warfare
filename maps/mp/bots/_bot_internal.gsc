@@ -536,6 +536,10 @@ resetBotVars()
 	self.bot.glass_break_attempt_id = 0;
 	self.bot.glass_failed_pos = undefined;
 	self.bot.glass_fail_count = 0;
+	self.bot.glass_attempt_at = 0;
+	self.bot.glass_avoid_until = 0;
+	self.bot.glass_avoid_pos = undefined;
+	self.bot.repeat_failures = 0;
 	self.bot.nav_failed_pos = undefined;
 	self.bot.failed_wp = undefined;
 	self.bot.failed_from = -1;
@@ -1601,12 +1605,21 @@ botMarkNavigationFailure( pos, reason )
 
 	// Keep the failed foot position separately from the unreachable goal.
 	// A replan can otherwise select the same nearest node indefinitely.
-	if ( reason == "no_progress" || reason == "no_footing" || reason == "movement_stuck" || reason == "mantle_failed" )
+	if ( reason == "no_progress" || reason == "no_footing" || reason == "movement_stuck" || reason == "mantle_failed" || reason == "glass_blocked" )
 		self.bot.recovery_origin = self.origin;
+	// Remember consecutive failures of a particular approach, even if a
+	// short sidestep cleared last_next_wp. Keep the opposite descent usable.
+	if ( self.bot.nav_failed_until > gettime() && isdefined( self.bot.nav_failed_pos ) &&
+		distancesquared( self.bot.nav_failed_pos, pos ) < 28 * 28 )
+		self.bot.repeat_failures++;
+	else
+		self.bot.repeat_failures = 0;
 	self.bot.nav_failed_pos = pos;
 	self.bot.failed_wp = self.bot.next_wp;
 	self.bot.failed_from = self.bot.last_next_wp;
 	self.bot.nav_failed_until = gettime() + randomintrange( 9000, 13001 );
+	if ( self.bot.repeat_failures )
+		self.bot.nav_failed_until += 10000;
 	self.bot.route_seed += 97 + self getentitynumber() * 13;
 	self.bot.last_next_wp = -1;
 	self.bot.last_second_next_wp = -1;
@@ -1724,7 +1737,8 @@ botBreakNavigationGlass( hitPos, attemptId )
 		wait 0.05;
 	}
 
-	if ( aligned && self.bot.glass_break_attempt_id == attemptId )
+	if ( aligned && self.bot.glass_break_attempt_id == attemptId && !self.bot.stop_move &&
+		!self isPlanting() && !self isDefusing() && isdefined( self.bot.moveto ) && distancesquared2D( self.bot.moveto, self.origin ) > 9 * 9 )
 	{
 		self thread knife();
 		self BotAiWrite( "movement", "glass_break", "melee", "attempt=" + self.bot.glass_fail_count );
@@ -1752,28 +1766,32 @@ botTryBreakNavigationGlass( goal, hitPos )
 		return true;
 	}
 
-	if ( self.bot.glass_break_cooldown > now )
+	if ( self.bot.glass_break_cooldown > now || self isPlanting() || self isDefusing() )
+		return false;
+
+	// A solid pane can keep reporting glass on every 50 ms trace. Do not
+	// cancel the replacement route or keep knifing it while standing guard.
+	if ( self.bot.glass_avoid_until > now && isdefined( self.bot.glass_avoid_pos ) &&
+		distancesquared( hitPos, self.bot.glass_avoid_pos ) < 64 * 64 )
+		return false;
+	if ( !isdefined( self.bot.glass_failed_pos ) || now - self.bot.glass_attempt_at > 4000 ||
+		distancesquared( hitPos, self.bot.glass_failed_pos ) >= 48 * 48 )
 	{
+		self.bot.glass_failed_pos = hitPos;
+		self.bot.glass_fail_count = 0;
+	}
+
+	if ( self.bot.glass_fail_count >= 2 )
+	{
+		self.bot.glass_avoid_pos = hitPos;
+		self.bot.glass_avoid_until = now + 9000;
+		self BotAiWrite( "movement", "glass_break", "failed", "attempts=" + self.bot.glass_fail_count );
+		self botMarkNavigationFailure( goal, "glass_blocked" );
 		return false;
 	}
 
-	if ( isdefined( self.bot.glass_failed_pos ) && distancesquared( hitPos, self.bot.glass_failed_pos ) < 48 * 48 )
-	{
-		self.bot.glass_fail_count++;
-	}
-	else
-	{
-		self.bot.glass_failed_pos = hitPos;
-		self.bot.glass_fail_count = 1;
-	}
-
-	if ( self.bot.glass_fail_count >= 3 )
-	{
-		self BotAiWrite( "movement", "glass_break", "failed", "attempts=" + self.bot.glass_fail_count );
-		self botMarkNavigationFailure( goal, "glass_blocked" );
-		return true;
-	}
-
+	self.bot.glass_fail_count++;
+	self.bot.glass_attempt_at = now;
 	self.bot.glass_break_attempt_id++;
 	self.bot.glass_aim_pos = hitPos;
 	self.bot.glass_break_until = now + 800;
@@ -2243,7 +2261,9 @@ doBotMovement_loop( data )
 	if ( !avoidingEdge && !recovering )
 		mantleBlocking = self botTryMantleNavigation( routeMoveTo );
 
-	if ( !mantleBlocking && !avoidingEdge && !recovering )
+	// Looking around with a completed move has no obstacle to clear.
+	if ( !mantleBlocking && !avoidingEdge && !recovering && !self.bot.stop_move &&
+		distancesquared2D( routeMoveTo, self.origin ) > 9 * 9 && lengthsquared( dir ) > 1 )
 	{
 		startPos = self.origin + ( 0, 0, 50 );
 		startPosForward = startPos + worldMoveDir * 25;

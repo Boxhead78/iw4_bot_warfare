@@ -3865,6 +3865,35 @@ readWpsFromFile( mapname )
 	return waypoints;
 }
 
+// The stream bank is too steep from below. Keep the downhill links, and
+// approach the yard by the crossing farther upstream. Editor data stays intact.
+routeOvergrownBank( wps )
+{
+	if ( wps.size != 558 || getdvarint( "bots_main_debug" ) )
+		return;
+	if ( distance( wps[ 104 ].origin, ( -432, -3540, -162 ) ) > 3 || distance( wps[ 105 ].origin, ( -266, -3278, -315 ) ) > 3 ||
+		distance( wps[ 87 ].origin, ( -304, -5102, -239 ) ) > 3 || distance( wps[ 361 ].origin, ( -414, -4968, -167 ) ) > 3 )
+		return;
+	for ( side = 0; side < 2; side++ )
+	{
+		index = 105;
+		steep = 104;
+		if ( side )
+		{
+			index = 87;
+			steep = 361;
+		}
+		children = [];
+		foreach ( j in wps[ index ].children )
+		{
+			if ( j != steep )
+				children[ children.size ] = j;
+		}
+		if ( children.size )
+			wps[ index ].children = children;
+	}
+}
+
 // The two routes from the hill go through the wall above the HQ room.
 // All indoor points stay connected through both doorways. Apply this only
 // to the tested layout and never alter the editor's original connections.
@@ -3963,6 +3992,8 @@ load_waypoints()
 		wps = playableDeck( wps );
 	if ( mapname == "mp_estate" || mapname == "mp_estate_tropical" )
 		routeEstateDoorways( wps );
+	if ( mapname == "mp_overgrown" )
+		routeOvergrownBank( wps );
 	
 	if ( wps.size )
 	{
@@ -5734,6 +5765,10 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 				if ( isdefined( self.bot.failed_wp ) && child == self.bot.failed_wp )
 				{
 					penalty += 8.0;
+					// Prefer a real detour after two failures, including short links
+					// where a multiplier alone buys only a few steps.
+					if ( self.bot.repeat_failures && ( self.bot.failed_from < 0 || bestNode.index == self.bot.failed_from ) )
+						penalty += 12000.0 / ( 1 + distance( wp.origin, childWp.origin ) );
 					if ( isdefined( self.bot.failed_from ) && bestNode.index == self.bot.failed_from )
 						penalty += 24.0;
 				}
