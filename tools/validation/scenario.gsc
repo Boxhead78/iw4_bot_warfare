@@ -751,12 +751,15 @@ bombTest( mode, attack, defend )
 
 	if ( !attempt( mode, zone, p, false ) )
 		return;
-	// Private replay fixture. Allow a real SD blast to credit a planter
+	// Private replay fixture. Allow a real blast to credit a planter
 	// who is already spectating. Never use this as a combat result.
-	if ( mode == "sd" && getdvarint( "bw_blast_test" ) )
+	if ( getdvarint( "bw_blast_test" ) )
 	{
-		q SetScriptGoal( zone.trigger.origin, 60 );
-		wait 1;
+		q SetScriptGoal( zone.trigger.origin, 32 );
+		if ( mode == "sab" && getdvarint( "scr_sab_bombtimer" ) > 5 )
+			wait ( getdvarint( "scr_sab_bombtimer" ) - 4.25 );
+		else
+			wait 1;
 		if ( isalive( p ) )
 		{
 			record( "blast_setup", p getentitynumber() + "|" + q getentitynumber() );
