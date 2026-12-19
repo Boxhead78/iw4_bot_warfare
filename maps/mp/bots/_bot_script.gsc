@@ -2797,7 +2797,7 @@ bot_defend_site( site )
 	{
 		wait 0.5;
 		
-		if ( !site isInUse() )
+		if ( !self bot_suspects_use( site ) )
 		{
 			break;
 		}
@@ -3871,6 +3871,8 @@ bot_watch_support_order( guard )
 		reason = "";
 		if ( self bot_support_phase() != phase )
 			reason = "phase";
+		else if ( self bot_heard_case() && !self HasPriorityObjective() && !self hasThreat() && !isdefined( guard ) )
+			reason = "case_sound";
 		else if ( now >= limit )
 			reason = "refresh";
 		else if ( now > nextCheck )
@@ -3964,7 +3966,7 @@ bot_cover_planted_bomb( mode, site, origin, rank, includeTarget )
 
 	// Only the closest assigned players collapse onto an active defuse. The rest
 	// keep crossfire angles instead of gifting the defender one multikill.
-	if ( site isInUse() && rank < directLimit )
+	if ( self bot_suspects_use( site ) && rank < directLimit )
 	{
 		self bot_defend_mode_objective( mode, "defuser", site, origin, includeTarget );
 		return;
@@ -3986,7 +3988,7 @@ bot_cover_planted_bomb( mode, site, origin, rank, includeTarget )
 		maxDist = 640;
 	}
 
-	if ( site isInUse() )
+	if ( self bot_suspects_use( site ) )
 	{
 		minDist = 96;
 		maxDist = 384;
@@ -4016,7 +4018,7 @@ bot_cover_planted_bomb( mode, site, origin, rank, includeTarget )
 
 		while ( gettime() < holdUntil && isdefined( site ) && level.bombplanted )
 		{
-			if ( site isInUse() && rank < directLimit )
+			if ( self bot_suspects_use( site ) && rank < directLimit )
 			{
 				break;
 			}
@@ -4036,7 +4038,7 @@ bot_cover_planted_bomb( mode, site, origin, rank, includeTarget )
 	}
 
 	// React in this same think pass when a defuse began during the hold.
-	if ( isdefined( site ) && level.bombplanted && site isInUse() && rank < directLimit )
+	if ( isdefined( site ) && level.bombplanted && self bot_suspects_use( site ) && rank < directLimit )
 	{
 		self bot_defend_mode_objective( mode, "defuser", site, origin, includeTarget );
 	}
@@ -7223,11 +7225,170 @@ bot_equipment_attack( equ )
 	}
 }
 
-/*
-	Bots will listen to foot steps and target nearby targets
-*/
+// Listen for the action itself on every player, including the human host.
+// The case has shared weapon handling sounds. Keep private button presses,
+// progress and cancellation private. A tap can therefore draw a response.
+bot_case_sounds( event )
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	for ( ;; )
+	{
+		self waittill( event );
+		if ( !isreallyalive( self ) || !isdefined( self.team ) )
+			continue;
+		if ( event == "reload_start" )
+		{
+			if ( !self isPlanting() && !self isDefusing() && isWeaponPrimary( self getcurrentweapon() ) )
+				self bot_emit_noise( "reload", 166, 2 );
+			continue;
+		}
+		if ( event == "bomb_planted" )
+		{
+			self bot_emit_noise( "plant_complete", 444, 3 );
+			continue;
+		}
+		if ( !( self isPlanting() || self isDefusing() ) )
+			continue;
+		if ( isdefined( self.bw_case_sound_at ) && gettime() < self.bw_case_sound_at + 650 )
+			continue;
+		self.bw_case_sound_at = gettime();
+		// SD and DD also play the world defuse sound at the initial tap.
+		// Sabotage only has the much quieter case movement at this point.
+		if ( self isDefusing() && level.gametype != "sab" )
+			self bot_emit_noise( "defuse_tap", 388, 4 );
+		else
+			self bot_emit_noise( "case_open", 208, 3 );
+	}
+}
+
+bot_emit_noise( source, radius, confidence )
+{
+	// Freeze the sound at the source once. Listeners receive a noisy
+	// estimate with their own delay and never receive a player reference.
+	if ( !getdvarint( "bots_play_hearing" ) )
+		return;
+	pos = self.origin;
+	heard = 0;
+	foreach ( listener in level.players )
+	{
+		if ( self == listener || !isdefined( listener.bot ) || !isdefined( listener.pers[ "bots" ] ) ||
+			!isdefined( listener.pers[ "bots" ][ "skill" ] ) || !isreallyalive( listener ) ||
+			( level.teambased && listener.team == self.team ) || distancesquared( pos, listener.origin ) > radius * radius * 2 )
+			continue;
+		if ( listener bot_hear_noise( pos, source, radius, confidence ) )
+			heard++;
+	}
+	if ( source != "reload" )
+		BotAiWriteLevel( "perception", "case_noise", source, "heard=" + heard );
+}
+
+bot_hear_noise( pos, source, radius, confidence )
+{
+	if ( isdefined( self.bot.blinded ) || self isusingremote() || self inLastStand() || self BotIsFrozen() ||
+		self maps\mp\_flashgrenades::isflashbanged() || self isStunned() || self isArtShocked() )
+		return false;
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	amplified = self _hasperk( "specialty_selectivehearing" );
+	if ( amplified )
+		radius *= 1.35;
+	if ( self.bot.issprinting || ( isdefined( self.bots_firing ) && self.bots_firing ) )
+		radius *= 0.67;
+	if ( abs( pos[ 2 ] - self.origin[ 2 ] ) > 104 )
+		radius *= 0.65;
+	if ( distancesquared( self.origin, pos ) > radius * radius )
+		return false;
+
+	eye = self geteye();
+	blocked = !bullettracepassed( eye, pos + ( 0, 0, 34 ), false, self );
+	if ( blocked )
+		radius *= 0.55;
+	if ( distancesquared( self.origin, pos ) > radius * radius )
+		return false;
+
+	attention = 52 + skill * 5;
+	if ( amplified || source == "defuse_tap" )
+		attention += 12;
+	if ( self hasThreat() )
+		attention -= 23;
+	if ( randomint( 100 ) >= attention )
+		return false;
+
+	error = 65 - skill * 3;
+	if ( amplified )
+		error *= 0.70;
+	if ( blocked )
+	{
+		error *= 1.6;
+		pos = ( pos[ 0 ], pos[ 1 ], self.origin[ 2 ] );
+	}
+	estimate = BotUncertainPoint( pos, error );
+	if ( !self BotRememberCue( estimate, source, confidence ) )
+		return false;
+	if ( source == "reload" )
+		return true;
+
+	self BotAiWrite( "perception", "bomb_sound", source, "blocked=" + blocked + ",delay_ms=" +
+		( self.bot.cue_ready - gettime() ) + ",range=" + int( radius ) );
+	if ( source == "plant_complete" )
+		return true;
+
+	notice = spawnstruct();
+	notice.ready = self.bot.cue_ready;
+	notice.pos = estimate;
+	notice.until = notice.ready + randomintrange( 1850, 3170 );
+	self.bot.case_notice = notice;
+	self thread bot_check_case_sound( notice );
+	return true;
+}
+
+bot_check_case_sound( notice )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	while ( gettime() < notice.ready )
+		wait 0.05;
+
+	if ( !isdefined( self.bot.case_notice ) || notice != self.bot.case_notice ||
+		!self bot_heard_case() || self isusingremote() || self isPlanting() || self isDefusing() ||
+		self HasPriorityObjective() || self hasThreat() || self BotIsFrozen() || self isBombCarrier() )
+		return;
+	// Release a support route, but do not override a live gunfight or a
+	// player's assigned objective. An audible feint survives a quick release.
+	if ( self.bot_lock_goal && self HasScriptGoal() && self BotActionIs( "objective" ) )
+		self notify( "bw_order_changed" );
+	self BotAiWrite( "perception", "case_check", "listen", "distance=" + int( distance( self.origin, notice.pos ) ) );
+}
+
+bot_heard_case()
+{
+	notice = self.bot.case_notice;
+	return isdefined( notice ) && !isdefined( self.bot.blinded ) && gettime() >= notice.ready && gettime() < notice.until;
+}
+
+bot_suspects_use( site )
+{
+	if ( !isdefined( site ) || !isdefined( site.trigger ) )
+		return false;
+
+	if ( self bot_heard_case() && distancesquared( site.trigger.origin, self.bot.case_notice.pos ) < 236 * 236 )
+		return true;
+
+	target = self.bot.target;
+	if ( !isdefined( target ) || !target.trace_time || target.no_trace_time ||
+		!isdefined( target.entity ) || !isplayer( target.entity ) || !isdefined( target.last_seen_pos ) )
+		return false;
+	if ( distancesquared( site.trigger.origin, target.last_seen_pos ) > 220 * 220 )
+		return false;
+	return target.entity isPlanting() || target.entity isDefusing();
+}
+
+// Hear nearby movement or read an equipped heartbeat sensor.
 bot_listen_to_steps_loop()
 {
+	if ( !getdvarint( "bots_play_hearing" ) )
+		return;
 	if ( self isusingremote() || isdefined( self.bot.blinded ) || self HasPriorityObjective() )
 		return;
 
@@ -11021,7 +11182,7 @@ bot_sab_loop()
 			// protect bomb site
 			origin = ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
 
-			if ( site isInUse() ) // somebody is planting
+			if ( self bot_suspects_use( site ) )
 			{
 				self bot_defend_mode_objective( "sab", "planter", site, origin, false );
 				return;
@@ -11149,6 +11310,14 @@ bot_sd_defenders_loop( data )
 		}
 		
 		tacticSite = self bot_get_tactic_bomb_site( sites, rank, true );
+		foreach ( point in sites )
+		{
+			if ( self bot_suspects_use( point ) )
+			{
+				tacticSite = point;
+				break;
+			}
+		}
 
 		if ( isdefined( tacticSite ) )
 		{
@@ -11174,7 +11343,7 @@ bot_sd_defenders_loop( data )
 		
 		origin = ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
 		
-		if ( site isInUse() ) // somebody is planting
+		if ( self bot_suspects_use( site ) )
 		{
 			self bot_defend_mode_objective( "sd", "planter", site, origin, true );
 			return;
@@ -11991,7 +12160,7 @@ bot_dem_move_and_camp( origin, radius, minWait, maxWait )
 		self BotRandomStance();
 		until = gettime() + randomintrange( minWait, maxWait ) * 1000;
 		self SetScriptGoal( self.origin, 72 );
-		while ( gettime() < until && !self bot_dem_any_site_planted() && !self hasThreat() )
+		while ( gettime() < until && !self bot_dem_any_site_planted() && !self hasThreat() && !self bot_heard_case() )
 			wait 0.3;
 		self ClearScriptGoal();
 	}
@@ -12024,9 +12193,8 @@ bot_dem_defend_planted_site( site, radius )
 }
 
 /*
-	Chooses a planted Demolition site for this bot. An active defuse always wins;
-	otherwise stable team ranks split attackers across simultaneous plants instead
-	of sending everybody to whichever site happens to be closest.
+	React to a known attempt to disarm a planted charge. Otherwise split
+	attackers across active sites using stable team ranks.
 */
 bot_dem_choose_planted_site( sites, rank )
 {
@@ -12034,7 +12202,7 @@ bot_dem_choose_planted_site( sites, rank )
 
 	for ( i = 0; i < sites.size; i++ )
 	{
-		if ( sites[ i ] isInUse() )
+		if ( self bot_suspects_use( sites[ i ] ) )
 		{
 			active[ active.size ] = sites[ i ];
 		}
@@ -12051,8 +12219,8 @@ bot_dem_choose_planted_site( sites, rank )
 /*
 	Runs the complete attacker post-plant state. The primary defender stays close
 	enough to deny a tap while teammates occupy separated approach lanes. Cover is
-	held until the assignment expires, the bomb changes state, or a defuse starts;
-	it never falls back to unrestricted map roaming while a plant is active.
+	held until the assignment expires, the bomb changes state, or an opponent
+	is seen or heard attempting a defuse.
 */
 bot_dem_protect_planted_site( site, rank )
 {
@@ -12074,7 +12242,7 @@ bot_dem_protect_planted_site( site, rank )
 		directLimit++;
 	}
 
-	if ( site isInUse() && rank < directLimit )
+	if ( self bot_suspects_use( site ) && rank < directLimit )
 	{
 		self bot_dem_defend_planted_site( site, 96 );
 		return;
@@ -12116,7 +12284,7 @@ bot_dem_protect_planted_site( site, rank )
 		self SetScriptGoal( cover, 128 );
 		holdUntil = gettime() + randomintrange( 5, 10 ) * 1000;
 
-		while ( gettime() < holdUntil && self bot_dem_site_is_planted( site ) && !site isInUse() )
+		while ( gettime() < holdUntil && self bot_dem_site_is_planted( site ) && !self bot_suspects_use( site ) )
 		{
 			wait 0.25;
 		}
@@ -12129,7 +12297,7 @@ bot_dem_protect_planted_site( site, rank )
 
 	// Do not wait for the outer decision loop when a nearby defender has started
 	// defusing. The assigned close players challenge the interaction immediately.
-	if ( self bot_dem_site_is_planted( site ) && site isInUse() && rank < directLimit )
+	if ( self bot_dem_site_is_planted( site ) && self bot_suspects_use( site ) && rank < directLimit )
 	{
 		self bot_dem_defend_planted_site( site, 96 );
 	}
@@ -12421,6 +12589,15 @@ bot_dem_defenders_loop()
 	{
 		self bot_dem_roam( 320, 4, 10 );
 		return;
+	}
+
+	foreach ( zone in state.available )
+	{
+		if ( self bot_suspects_use( zone ) )
+		{
+			self bot_defend_mode_objective( "dem", "planter", zone, self bot_dem_site_origin( zone ), false );
+			return;
+		}
 	}
 
 	roll = randomint( 100 );

@@ -201,18 +201,23 @@ onHitTarget( victim, damage, cause )
 	if ( cause != "MOD_RIFLE_BULLET" && cause != "MOD_PISTOL_BULLET" && cause != "MOD_HEAD_SHOT" )
 		return;
 
-	if ( damage <= 0 || !isdefined( victim ) || !isdefined( self.bot.target ) || !isdefined( self.bot.target.entity ) )
+	if ( damage <= 0 || !isdefined( victim ) || !isdefined( self.bot ) || !isalive( self ) )
+		return;
+
+	now = gettime();
+	if ( isdefined( self.bot.area_burst ) )
 	{
+		self areaMarker( self.bot.area_burst, now );
 		return;
 	}
 
 	obj = self.bot.target;
-	now = gettime();
-
-	if ( obj.entity != victim )
-	{
+	if ( !isdefined( obj ) || !isdefined( obj.entity ) )
 		return;
-	}
+	// A stray hit during a blind burst confirms the lane just as well as a
+	// hit on the original contact. Never acquire the other player by ID.
+	if ( obj.entity != victim && ( !obj.no_trace_time || obj.suppress_fire_until <= now ) )
+		return;
 
 	obj.hit_confirmed_until = now + 850;
 
@@ -236,26 +241,8 @@ onHitTarget( victim, damage, cause )
 
 	// A hitmarker confirms the lane at which the bot is already firing. It may
 	// guide bounded corrections, but it never restores visible-target tracking.
-	obj.suppress_decided = true;
-	obj.suppress_confirmed_until = now + 1400;
-
-	// Markers can extend the burst briefly, never indefinitely.
-	lostSightStarted = now - obj.no_trace_time;
-	absoluteHardUntil = lostSightStarted + 2700;
-	hitHardUntil = now + randomintrange( 800, 1501 );
-
-	if ( hitHardUntil > absoluteHardUntil )
-	{
-		hitHardUntil = absoluteHardUntil;
-	}
-
-	if ( obj.suppress_hard_until < hitHardUntil )
-	{
-		obj.suppress_hard_until = hitHardUntil;
-	}
-
-	// Project the shooter's own barrel direction to the last observed range.
-	// An off-screen hit provides no information about where a body moved.
+	if ( !getdvarint( "bots_play_suppressive_fire" ) || obj.no_trace_time >= 2700 )
+		return;
 	eye = self geteye();
 	lastAim = obj.last_seen_aim_pos;
 	if ( !isdefined( lastAim ) )
@@ -270,6 +257,9 @@ onHitTarget( victim, damage, cause )
 	if ( distancesquared( confirmedLane, lastAim ) > 125 * 125 )
 		return;
 
+	obj.suppress_decided = true;
+	obj.suppress_confirmed_until = now + 1100;
+	obj.suppress_hard_until = now - obj.no_trace_time + 2700;
 	feedbackAim = obj.last_seen_aim_pos;
 
 	if ( isdefined( obj.suppress_feedback_pos ) )
@@ -332,6 +322,12 @@ onKilledTarget( victim, weapon )
 	}
 
 	victimId = victim getentitynumber();
+	if ( isdefined( self.bot.area_burst ) && self.bot.area_burst.last_request + 200 >= gettime() &&
+		self.bot.area_burst.weapon == weapon )
+	{
+		self stopAreaFire( "kill_confirmed" );
+		return;
+	}
 	engaged = self.bot.fire_target_active == victimId || self.bot.fire_request_target == victimId || self.bot.turret_fire_target == victimId;
 
 	if ( !engaged && isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) && self.bot.target.entity == victim )
@@ -349,7 +345,9 @@ onKilledTarget( victim, weapon )
 		return;
 	}
 
-	aimPos = victim.origin + ( 0, 0, self getplayerviewheight() * 0.72 );
+	aimPos = self geteye() + anglestoforward( self getplayerangles() ) * 640;
+	if ( isdefined( self.bot.after_target_pos ) && isdefined( self.bot.after_target ) && self.bot.after_target == victim )
+		aimPos = self.bot.after_target_pos;
 
 	if ( isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) && self.bot.target.entity == victim && isdefined( self.bot.target.last_seen_aim_pos ) )
 	{
@@ -433,6 +431,10 @@ resetBotVars()
 	self.bot.next_fallback = undefined;
 	self.bot.cue_until = 0;
 	self.bot.cue_ready = 0;
+	self.bot.area_burst = undefined;
+	self.bot.area_next = 0;
+	self.bot.area_decision = -1;
+	self.bot.case_notice = undefined;
 	self.bot.cue_pos = undefined;
 	self.bot.blinded = undefined;
 	self.bot.switch_candidate = undefined;
@@ -4093,7 +4095,7 @@ botHasOtherVisibleEnemy( ignoredEntity )
 	{
 		obj = self.bot.targets[ keys[ i ] ];
 
-		if ( !isdefined( obj ) || !isdefined( obj.entity ) || obj.entity == ignoredEntity || !isplayer( obj.entity ) || !obj.trace_time )
+		if ( !isdefined( obj ) || !isdefined( obj.entity ) || ( isdefined( ignoredEntity ) && obj.entity == ignoredEntity ) || !isplayer( obj.entity ) || !obj.trace_time )
 		{
 			continue;
 		}
@@ -4258,7 +4260,10 @@ target()
 				self.bot.targets = [];
 				self.bot.target_this_frame = undefined;
 				self.bot.cue_until = 0;
+				self.bot.case_notice = undefined;
 				self.bot.cue_pos = undefined;
+				if ( isdefined( self.bot.area_burst ) )
+					self stopAreaFire( "flash" );
 				self.bot.last_visual_at = undefined;
 				self.bot.last_visual_pos = undefined;
 				self clear_bot_after_target();
@@ -5089,6 +5094,213 @@ botGetSearchPosition( obj )
 	return bestPos;
 }
 
+// Check the firing lane using friendly positions only. A sound cue never
+// supplies a hostile entity, a hit location or a tracking target.
+friendlyInLane( eye, point )
+{
+	if ( !level.teambased )
+		return false;
+	dir = vectornormalize( point - eye );
+	reach = length( point - eye ) + 96;
+	foreach ( other in level.players )
+	{
+		if ( other == self || !isdefined( other.team ) || other.team != self.team || !isalive( other ) )
+			continue;
+		chest = other.origin + ( 0, 0, other getplayerviewheight() * 0.62 );
+		along = vectordot( chest - eye, dir );
+		if ( along > 0 && along < reach && distancesquared( eye + dir * along, chest ) < 43 * 43 )
+			return true;
+	}
+	return false;
+}
+
+// Only estimate the depth of the apparent obstruction. Surface penetration,
+// the actual hit and damage remain entirely up to the weapon and engine.
+plausibleCover( eye, point, weapon )
+{
+	front = bullettrace( eye, point, false, self );
+	if ( front[ "fraction" ] >= 1 )
+		return true;
+	back = bullettrace( point, eye, false, self );
+	if ( back[ "fraction" ] >= 1 )
+		return false;
+	width = 49;
+	if ( issubstr( weapon, "_fmj" ) || self botGetWeaponFamily( weapon ) == "lmg" )
+		width = 85;
+	if ( front[ "surfacetype" ] == "wood" || front[ "surfacetype" ] == "glass" )
+		width += 24;
+	return distancesquared( front[ "position" ], back[ "position" ] ) <= width * width;
+}
+
+stopAreaFire( reason )
+{
+	area = self.bot.area_burst;
+	self.bot.area_burst = undefined;
+	if ( self.bot.fire_request_target == -2 )
+	{
+		self.bot.fire_request_until = 0;
+		self.bot.fire_min_commit_until = 0;
+		self.bot.fire_hold_until = 0;
+		self.bot.fire_pause_until = 0;
+		if ( self.bot.fire_target_active == -2 )
+			self botReleaseAutomaticFire( reason );
+		self.bot.fire_request_target = -1;
+		self.bot.fire_mode_active = "none";
+	}
+	if ( isdefined( area ) )
+		self BotAiWrite( "combat", "area_fire", "stop", "reason=" + reason + ",shots=" + area.shots +
+			",duration_ms=" + ( gettime() - area.start ) + ",hits=" + area.hits );
+}
+
+// Project the shooter's own barrel direction to the original estimated
+// distance. No hit position or damage amount enters the correction.
+areaMarker( area, now )
+{
+	if ( area.hard <= now || area.last_request + 200 < now )
+		return;
+	eye = self geteye();
+	dir = anglestoforward( self getplayerangles() );
+	along = vectordot( area.center - eye, dir );
+	if ( along <= 0 )
+		return;
+	delta = eye + dir * along - area.center;
+	if ( lengthsquared( delta ) > 148 * 148 )
+		return;
+	if ( lengthsquared( delta ) > 46 * 46 )
+		delta = vectornormalize( delta ) * 46;
+	area.center += delta * 0.68;
+	area.hits++;
+	area.confirmed = now + 730;
+	extension = now + randomintrange( 650, 1140 );
+	if ( extension > area.until )
+		area.until = extension;
+	if ( area.until > area.hard )
+		area.until = area.hard;
+	self BotAiWrite( "combat", "area_fire", "confirmed", "source=" + area.source + ",fire_left_ms=" +
+		( area.until - now ) + ",hard_left_ms=" + ( area.hard - now ) + ",smoke=" + area.smoke + ",wall=" + area.wall );
+}
+
+considerAreaFire( weapon, eye, angles, now )
+{
+	if ( now < self.bot.area_next || !isdefined( self.bot.cue_pos ) || now < self.bot.cue_ready ||
+		now >= self.bot.cue_until || self.bot.cue_ready == self.bot.area_decision ||
+		self.bot.cue_confidence < 2 || self.bot.weapon_personality == "stealth_shooter" )
+		return;
+	self.bot.area_decision = self.bot.cue_ready;
+	if ( self getweaponammoclip( weapon ) < 6 || !self canSuppressWithWeapon( weapon ) ||
+		!self.bot.is_cur_full_auto || self.health < 27 || self botHasOtherVisibleEnemy( undefined ) )
+		return;
+
+	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
+	source = self.bot.cue_source;
+	point = self.bot.cue_pos + ( 0, 0, randomintrange( 32, 54 ) );
+	dist = distancesquared( eye, point );
+	if ( dist < 92 * 92 || dist > 1320 * 1320 || !self isInRange( dist, weapon ) ||
+		getConeDot( point, eye, angles ) < 0.40 || abs( point[ 2 ] - eye[ 2 ] ) > 168 )
+		return;
+
+	wall = !bullettracepassed( eye, point, false, self );
+	smoke = !BotStaticSmokeTrace( eye, point ) || !BotDynamicSmokeTrace( eye, point, level.smokeradius );
+	if ( !wall && !smoke )
+		return;
+	if ( wall && !self plausibleCover( eye, point, weapon ) )
+		return;
+	if ( self friendlyInLane( eye, point ) )
+		return;
+
+	trait = self.bot.weapon_personality;
+	family = self botGetWeaponFamily( weapon );
+	chance = 5 + skill * 2;
+	if ( source == "impact" || source == "report" || source == "case_open" || source == "defuse_tap" )
+		chance += 9;
+	if ( source == "uav" )
+		chance -= 6;
+	if ( smoke )
+		chance += 11;
+	if ( trait == "prefire_player" || ( wall && trait == "wallbang_specialist" ) )
+		chance += 23;
+	if ( family == "lmg" || trait == "mag_dumper" || trait == "anchor_gunner" )
+		chance += 10;
+	if ( self getweaponammoclip( weapon ) < 11 )
+		chance = int( chance * 0.5 );
+	self.bot.area_next = now + randomintrange( 1150, 2250 );
+	if ( randomint( 100 ) >= chance )
+		return;
+
+	area = spawnstruct();
+	area.center = point;
+	area.weapon = weapon;
+	area.source = source;
+	area.smoke = smoke;
+	area.wall = wall;
+	area.start = now;
+	area.last_request = 0;
+	area.shots = 0;
+	area.hits = 0;
+	area.confirmed = 0;
+	area.side = vectornormalize( ( eye[ 1 ] - point[ 1 ], point[ 0 ] - eye[ 0 ], 0 ) );
+	area.phase = randomint( 360 );
+	area.sweep = randomintrange( 30, 66 ) - skill;
+	area.rate = randomfloatrange( 0.32, 0.55 );
+	area.until = now + randomintrange( 755, 1341 );
+	if ( family == "lmg" || trait == "mag_dumper" )
+		area.until += 430;
+	area.hard = now + 2700;
+	self.bot.area_next = area.hard + randomintrange( 600, 1650 );
+	self.bot.area_burst = area;
+	self BotAiWrite( "combat", "area_fire", "committed", "source=" + source + ",wall=" + wall + ",smoke=" +
+		smoke + ",duration_ms=" + ( area.until - now ) + ",weapon=" + weapon + ",cue_delay_ms=" + ( now - self.bot.cue_ready ) );
+}
+
+tryAreaFire( weapon, eye, angles, ads, speed )
+{
+	now = gettime();
+	if ( !isdefined( self.bot.area_burst ) && ( self.bot.cue_until <= now || self.bot.area_next > now ) )
+		return false;
+	if ( !getdvarint( "bots_play_suppressive_fire" ) || !getdvarint( "bots_play_fire" ) ||
+		self.bot.isreloading || self.bot.climbing || self isonladder() || self ismantling() ||
+		self isStunned() || self isArtShocked() || self isPlanting() || self isDefusing() ||
+		self.bot.prio_objective || self.bot.air_escape_active || !self canFire( weapon ) )
+	{
+		if ( isdefined( self.bot.area_burst ) )
+			self stopAreaFire( "busy" );
+		return false;
+	}
+	if ( !isdefined( self.bot.area_burst ) )
+		self considerAreaFire( weapon, eye, angles, now );
+	area = self.bot.area_burst;
+	if ( !isdefined( area ) )
+		return false;
+	if ( area.weapon != weapon || now >= area.until || self botHasOtherVisibleEnemy( undefined ) )
+	{
+		self stopAreaFire( "expired" );
+		return false;
+	}
+
+	phase = area.phase + ( now - area.start ) * area.rate;
+	spread = area.sweep;
+	if ( now < area.confirmed )
+		spread *= 0.24;
+	point = area.center + area.side * ( spread * sin( phase ) ) + ( 0, 0, spread * 0.17 * cos( phase * 1.4 ) );
+	if ( self friendlyInLane( eye, point ) )
+	{
+		self stopAreaFire( "friendly" );
+		return false;
+	}
+
+	self.bot.wantsprint = false;
+	self thread bot_lookat( point, speed, ( 0, 0, 0 ), true );
+	canZoom = self canAds( distancesquared( eye, point ), weapon );
+	if ( canZoom )
+		self thread pressADS();
+	if ( getConeDot( point, eye, angles ) > 0.982 && ( !canZoom || ads > 0.52 || now > area.start + 475 ) )
+	{
+		area.last_request = now;
+		self botFire( weapon, "suppressive", true );
+	}
+	return true;
+}
+
 /*
 	Occasionally fires at an extrapolated last-known position through smoke or
 	penetrable cover. Accuracy starts as a spray and tightens only after a real hit.
@@ -5100,7 +5312,7 @@ trySuppressiveFire( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingRemo
 		return false;
 	}
 
-	if ( !self canSuppressWithWeapon( curweap ) || !self canFire( curweap ) || obj.no_trace_time > 6500 )
+	if ( !self canSuppressWithWeapon( curweap ) || !self canFire( curweap ) || self.bot.isreloading || obj.no_trace_time >= 2700 )
 	{
 		return false;
 	}
@@ -5148,26 +5360,22 @@ trySuppressiveFire( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingRemo
 
 	staticSmokeBlocked = !BotStaticSmokeTrace( eyePos, aimBase );
 	smokeBlocked = staticSmokeBlocked || !BotDynamicSmokeTrace( eyePos, aimBase, level.smokeradius );
-	worldBlocked = !bullettracepassed( eyePos, aimBase, false, obj.entity );
+	worldBlocked = !bullettracepassed( eyePos, aimBase, false, self );
 	weaponPersonality = self.bot.weapon_personality;
 	prefirePlayer = weaponPersonality == "prefire_player";
 	wallbangSpecialist = weaponPersonality == "wallbang_specialist";
 	stealthShooter = weaponPersonality == "stealth_shooter";
 
-	if ( !smokeBlocked && !worldBlocked && !prefirePlayer )
-	{
-		return false;
-	}
-
-	if ( wallbangSpecialist && !worldBlocked )
-	{
-		return false;
-	}
-
 	now = gettime();
-
-	if ( stealthShooter && obj.suppress_confirmed_until <= now )
+	confirmed = obj.suppress_confirmed_until > now;
+	if ( !confirmed && !smokeBlocked && !worldBlocked && !prefirePlayer )
+		return false;
+	if ( stealthShooter && !confirmed )
+		return false;
+	if ( !obj.suppress_decided && ( self getweaponammoclip( curweap ) < 4 ||
+		( worldBlocked && !confirmed && !self plausibleCover( eyePos, aimBase, curweap ) ) ) )
 	{
+		obj.suppress_decided = true;
 		return false;
 	}
 
@@ -5182,6 +5390,8 @@ trySuppressiveFire( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingRemo
 
 		obj.suppress_decided = true;
 		chance = 6 + skill * 4;
+		if ( obj.hit_confirmed_until > now )
+			chance += 16;
 
 		if ( self.bot.is_cur_full_auto )
 		{
@@ -5284,8 +5494,10 @@ trySuppressiveFire( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingRemo
 		}
 
 		chosenDuration = randomintrange( minDuration, maxDuration + 1 );
+		obj.suppress_hard_until = now - obj.no_trace_time + 2700;
+		if ( chosenDuration > obj.suppress_hard_until - now )
+			chosenDuration = obj.suppress_hard_until - now;
 		obj.suppress_fire_until = now + chosenDuration;
-		obj.suppress_hard_until = now + 4500;
 		obj.suppress_next_jitter = 0;
 		self BotAiWrite( "combat", "suppressive_fire", "committed", "target=" + obj.entity getentitynumber() +
 			",duration_ms=" + chosenDuration + ",personality=" + self.bot.weapon_personality + ",blocked=" + worldBlocked + ",smoke=" + smokeBlocked );
@@ -5295,8 +5507,6 @@ trySuppressiveFire( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingRemo
 	{
 		return false;
 	}
-
-	confirmed = obj.suppress_confirmed_until > now;
 
 	if ( obj.suppress_next_jitter <= now )
 	{
@@ -5328,6 +5538,17 @@ trySuppressiveFire( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingRemo
 	}
 
 	aimpos = aimBase + obj.suppress_aim_offset;
+	if ( !confirmed )
+	{
+		side = vectornormalize( ( eyePos[ 1 ] - aimBase[ 1 ], aimBase[ 0 ] - eyePos[ 0 ], 0 ) );
+		aimpos += side * ( ( 31 - skill * 2 ) * sin( obj.no_trace_time * 0.42 + obj.search_seed ) );
+	}
+	if ( self friendlyInLane( eyePos, aimpos ) )
+	{
+		self botStopAutomaticFireForTarget( obj.entity getentitynumber(), "friendly_lane" );
+		self clear_bot_after_target();
+		return true;
+	}
 	suppressAimSpeed = aimspeed;
 
 	if ( confirmed && suppressAimSpeed > 0.08 )
@@ -5986,6 +6207,14 @@ aim_loop()
 		aimspeed *= 1 + adsAimSpeedFact * adsAmount;
 	}
 
+	if ( isdefined( self.bot.area_burst ) && ( usingRemote || isdefined( self.bot.jav_loc ) ||
+		isdefined( self.bot.grenade_aim_pos ) || isdefined( self.bot.glass_aim_pos ) ||
+		isdefined( self.bot.script_aimpos ) || self.bot.mantle_active_until > gettime() ||
+		isdefined( self.turret ) || isdefined( self.bot.after_target ) ||
+		( isdefined( self.bot.target ) && ( self.bot.target.trace_time ||
+			self.bot.target.no_trace_time <= self.pers[ "bots" ][ "skill" ][ "no_trace_look_time" ] ) ) ) )
+		self stopAreaFire( "interrupted" );
+
 	if ( isdefined( self.bot.jav_loc ) && !usingRemote )
 	{
 		self thread bot_lookat( self.bot.jav_loc, aimspeed );
@@ -6075,6 +6304,9 @@ aim_loop()
 	{
 		return;
 	}
+
+	else if ( !usingRemote && !isdefined( self.bot.script_aimpos ) && self tryAreaFire( curweap, eyePos, angles, adsAmount, aimspeed ) )
+		return;
 
 	if ( isdefined( self.bot.script_aimpos ) )
 	{
@@ -6357,6 +6589,12 @@ botAutomaticFireController()
 		wait 0.05;
 		now = gettime();
 		weaponReady = self getcurrentweapon() == self.bot.fire_request_weapon && self canFire( self.bot.fire_request_weapon );
+		if ( self.bot.fire_request_target == -2 && ( !isdefined( self.bot.area_burst ) || now >= self.bot.area_burst.until ||
+			self.bot.isreloading || self.bot.isfrozen || level.gameEnded || self maps\mp\_flashgrenades::isflashbanged() ) )
+		{
+			self stopAreaFire( "released" );
+			continue;
+		}
 		killTailMatches = self.bot.kill_confirmed_target >= 0 && self.bot.fire_request_target == self.bot.kill_confirmed_target &&
 			( self.bot.fire_target_active == self.bot.kill_confirmed_target || self.bot.fire_mode_active == "none" );
 
@@ -6420,7 +6658,7 @@ botAutomaticFireController()
 	Bots request fire here. Full-auto weapons use the style controller; semi-auto,
 	shotgun and launcher behavior keeps the weapon's existing tap cadence.
 */
-botFire( curweap, fireMode )
+botFire( curweap, fireMode, areaOnly )
 {
 	now = gettime();
 	self.bot.last_fire_time = now;
@@ -6433,7 +6671,12 @@ botFire( curweap, fireMode )
 	targetId = -1;
 	blind = false;
 
-	if ( isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) )
+	if ( isdefined( areaOnly ) && areaOnly )
+	{
+		targetId = -2;
+		blind = true;
+	}
+	else if ( isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) )
 	{
 		targetId = self.bot.target.entity getentitynumber();
 		blind = self.bot.target.no_trace_time > 0;

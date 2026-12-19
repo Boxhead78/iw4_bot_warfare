@@ -191,6 +191,9 @@ init()
 		setdvar( "bots_play_fire", true );
 	}
 	
+	if ( getdvar( "bots_play_hearing" ) == "" )
+		setdvar( "bots_play_hearing", true );
+
 	if ( getdvar( "bots_play_suppressive_fire" ) == "" ) // bots occasionally spray through smoke and penetrable cover
 	{
 		setdvar( "bots_play_suppressive_fire", true );
@@ -604,6 +607,7 @@ handleBots()
 */
 onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, timeOffset )
 {
+	checkMarker = false;
 	if ( iDamage > 0 && isdefined( eAttacker ) && isplayer( eAttacker ) && eAttacker != self && eAttacker is_bot() )
 	{
 		if ( !level.teambased || !isdefined( self.team ) || !isdefined( eAttacker.team ) || self.team != eAttacker.team )
@@ -613,7 +617,7 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 				eAttacker BotAiWrite( "combat", "hit", sMeansOfDeath, "victim=" + self getentitynumber() + ",damage=" + iDamage + ",weapon=" + sWeapon );
 			}
 
-			eAttacker maps\mp\bots\_bot_internal::onHitTarget( self, iDamage, sMeansOfDeath );
+			checkMarker = true;
 		}
 	}
 
@@ -626,6 +630,13 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 	if ( isdefined( level.prevcallbackplayerdamage ) && level.prevcallbackplayerdamage != ::onPlayerDamage )
 	{
 		self [[ level.prevcallbackplayerdamage ]]( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, timeOffset );
+
+		// Stock damage handling rejects protected spawns, shield blocks and
+		// other non-hits. The attacker gets feedback only for accepted damage.
+		if ( checkMarker && isdefined( eAttacker ) && isdefined( eAttacker.bot ) && isdefined( self.guid ) &&
+			isdefined( eAttacker.damagedPlayers ) && isdefined( eAttacker.damagedPlayers[ self.guid ] ) &&
+			eAttacker.damagedPlayers[ self.guid ] == gettime() && !( iDFlags & level.iDFLAGS_STUN ) )
+			eAttacker maps\mp\bots\_bot_internal::onHitTarget( self, iDamage, sMeansOfDeath );
 	}
 }
 
@@ -903,6 +914,12 @@ onPlayerConnect()
 		
 		player thread onGrenadeFire();
 		player thread onWeaponFired();
+		player thread maps\mp\bots\_bot_script::bot_case_sounds( "reload_start" );
+		if ( level.gametype == "sd" || level.gametype == "dd" || level.gametype == "sab" )
+		{
+			player thread maps\mp\bots\_bot_script::bot_case_sounds( "use_hold" );
+			player thread maps\mp\bots\_bot_script::bot_case_sounds( "bomb_planted" );
+		}
 		
 		player thread connected();
 	}
@@ -1682,6 +1699,13 @@ onWeaponFired()
 		{
 			self.bot_shot_origin = self.origin;
 			self.bot_shot_at = gettime();
+		}
+		if ( isdefined( self.bot ) && isdefined( self.bot.area_burst ) && self.bot.area_burst.weapon == weapon )
+		{
+			area = self.bot.area_burst;
+			if ( !area.shots )
+				self BotAiWrite( "combat", "area_fire", "shot", "source=" + area.source + ",smoke=" + area.smoke + ",wall=" + area.wall );
+			area.shots++;
 		}
 		self thread doFiringThread();
 	}
