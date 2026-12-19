@@ -1699,6 +1699,16 @@ onWeaponFired()
 		{
 			self.bot_shot_origin = self.origin;
 			self.bot_shot_at = gettime();
+			// A jammed minimap still leaves an audible local shot. Capture its
+			// loudness at the muzzle, before a weapon change or a death.
+			self.bot_shot_radius = 680;
+			family = weaponclass( weapon );
+			if ( family == "sniper" || family == "mg" || family == "spread" )
+				self.bot_shot_radius = 910;
+			else if ( family == "pistol" )
+				self.bot_shot_radius = 435;
+			else if ( family == "smg" )
+				self.bot_shot_radius = 560;
 		}
 		if ( isdefined( self.bot ) && isdefined( self.bot.area_burst ) && self.bot.area_burst.weapon == weapon )
 		{

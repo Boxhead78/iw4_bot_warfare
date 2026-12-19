@@ -2664,6 +2664,10 @@ BotRememberCue( pos, source, confidence )
 		return false;
 
 	now = gettime();
+	// Repeated steps or automatic fire cannot restart a pending response
+	// to the same stimulus indefinitely.
+	if ( isdefined( self.bot.cue_pos ) && self.bot.cue_ready > now && self.bot.cue_source == source )
+		return false;
 	if ( isdefined( self.bot.cue_until ) && now < self.bot.cue_until && self.bot.cue_confidence > confidence )
 		return false;
 
@@ -2739,6 +2743,7 @@ BotInvestigationPoint( pos )
 setAttacker( att )
 {
 	self.bot.target_this_frame = att;
+	self.bot.attacker_hint_until = gettime() + 150;
 }
 
 /*

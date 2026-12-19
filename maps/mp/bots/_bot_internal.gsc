@@ -3853,7 +3853,7 @@ botCanTargetPlayer( player, obj, hasObject, myEye, myAngles, myFov, dist, usingR
 	if ( isdefined( self.bot.target_this_frame ) && self.bot.target_this_frame == player )
 	{
 		self.bot.target_this_frame = undefined;
-		forcedAwareness = true;
+		forcedAwareness = isdefined( self.bot.attacker_hint_until ) && gettime() <= self.bot.attacker_hint_until;
 	}
 
 	usingStationaryTurret = isdefined( self.turret ) && isdefined( self.bot.stationary_turret ) && self.turret == self.bot.stationary_turret;
@@ -5228,7 +5228,7 @@ considerAreaFire( weapon, eye, angles, now )
 	trait = self.bot.weapon_personality;
 	family = self botGetWeaponFamily( weapon );
 	chance = 5 + skill * 2;
-	if ( source == "impact" || source == "report" || source == "case_open" || source == "defuse_tap" )
+	if ( source == "impact" || source == "report" || source == "gunfire" || source == "case_open" || source == "defuse_tap" )
 		chance += 9;
 	if ( source == "uav" )
 		chance -= 6;

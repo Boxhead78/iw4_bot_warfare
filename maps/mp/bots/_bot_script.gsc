@@ -1676,7 +1676,7 @@ onDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoin
 	{
 		self.bot.damage_cue_at = gettime();
 		self BotRememberCue( bearing, "impact", 4 );
-		if ( !issubstr( sWeapon, "_silencer" ) )
+		if ( !issubstr( sWeapon, "_silencer" ) && !issubstr( sWeapon, "_silenced" ) )
 			self bot_cry_for_help( bearing );
 	}
 
@@ -7384,12 +7384,35 @@ bot_suspects_use( site )
 	return target.entity isPlanting() || target.entity isDefusing();
 }
 
+// Preserve the perception delay for movement as well as aim. Another
+// assignment, a more urgent sound or a real sighting can supersede it.
+bot_investigate_cue( pos, source, confidence, event, radius )
+{
+	if ( !self BotRememberCue( pos, source, confidence ) || self hasThreat() || self HasScriptGoal() || self.bot_lock_goal )
+		return;
+
+	started = gettime();
+	ready = self.bot.cue_ready;
+	while ( gettime() < ready )
+		wait 0.05;
+
+	if ( !isdefined( self.bot.cue_pos ) || self.bot.cue_ready != ready || self.bot.cue_source != source ||
+		gettime() >= self.bot.cue_until || self hasThreat() || self HasScriptGoal() || self.bot_lock_goal ||
+		self HasPriorityObjective() || self BotIsFrozen() || self isusingremote() || self inLastStand() ||
+		isdefined( self.bot.blinded ) || self isStunned() || self isArtShocked() || self isPlanting() || self isDefusing() )
+		return;
+
+	self BotNotifyBotEvent( event, "start", source, "delay_ms=" + ( ready - started ), "elapsed_ms=" + ( gettime() - started ) );
+	self SetScriptGoal( BotInvestigationPoint( pos ), radius );
+	result = self bot_wait_for_script_goal();
+	self BotNotifyBotEvent( event, "stop", source, "reason=" + result );
+}
+
 // Hear nearby movement or read an equipped heartbeat sensor.
 bot_listen_to_steps_loop()
 {
-	if ( !getdvarint( "bots_play_hearing" ) )
-		return;
-	if ( self isusingremote() || isdefined( self.bot.blinded ) || self HasPriorityObjective() )
+	if ( self isusingremote() || isdefined( self.bot.blinded ) || self HasPriorityObjective() ||
+		self isStunned() || self isArtShocked() || self inLastStand() )
 		return;
 
 	now = gettime();
@@ -7397,10 +7420,16 @@ bot_listen_to_steps_loop()
 	range = level.bots_listendist * 2.45;
 	if ( amplified )
 		range *= 1.4;
+	if ( !getdvarint( "bots_play_hearing" ) )
+		range = 0;
+	else if ( self.bot.issprinting || ( isdefined( self.bots_firing ) && self.bots_firing ) )
+		range *= 0.67;
 
 	sensor = issubstr( self getcurrentweapon(), "_heartbeat" ) && !self isemped() && !self.bot_isscrambled;
 	if ( sensor && isdefined( self.bot.heartbeat_next ) && self.bot.heartbeat_next > now )
 		sensor = false;
+	if ( !sensor && !range )
+		return;
 	if ( sensor )
 		self.bot.heartbeat_next = now + randomintrange( 2400, 3301 );
 
@@ -7422,6 +7451,8 @@ bot_listen_to_steps_loop()
 			audible = range;
 			if ( speed < 170 * 170 )
 				audible *= 0.68;
+			if ( abs( player.origin[ 2 ] - self.origin[ 2 ] ) > 104 )
+				audible *= 0.65;
 			if ( !bullettracepassed( self geteye(), player.origin + ( 0, 0, 26 ), false, player ) )
 				audible *= 0.55;
 
@@ -7447,16 +7478,10 @@ bot_listen_to_steps_loop()
 		error = 40;
 
 	estimate = BotUncertainPoint( heard.origin, error );
-	if ( source == "heartbeat" )
+	if ( source == "heartbeat" || abs( estimate[ 2 ] - self.origin[ 2 ] ) > 78 )
 		estimate = ( estimate[ 0 ], estimate[ 1 ], self.origin[ 2 ] );
 
-	if ( !self BotRememberCue( estimate, source, 3 ) || self hasThreat() || self HasScriptGoal() || self.bot_lock_goal )
-		return;
-
-	self BotNotifyBotEvent( "heard_target", "start", source );
-	self SetScriptGoal( BotInvestigationPoint( estimate ), 76 );
-	self bot_wait_for_script_goal();
-	self BotNotifyBotEvent( "heard_target", "stop", source );
+	self bot_investigate_cue( estimate, source, 3, "heard_target", 76 );
 }
 
 /*
@@ -7469,8 +7494,8 @@ bot_listen_to_steps()
 	
 	for ( ;; )
 	{
-		wait 1;
-		
+		wait randomfloatrange( 0.42, 0.68 );
+
 		if ( self.pers[ "bots" ][ "skill" ][ "base" ] < 3 )
 		{
 			continue;
@@ -7485,11 +7510,14 @@ bot_listen_to_steps()
 */
 bot_uav_think_loop()
 {
-	if ( isdefined( self.bot.blinded ) || self HasPriorityObjective() )
+	if ( isdefined( self.bot.blinded ) || self HasPriorityObjective() || self isStunned() || self isArtShocked() )
 		return;
 
-	hasRadar = ( ( level.teambased && level.activeuavs[ self.team ] ) || ( !level.teambased && level.activeuavs[ self.guid ] ) );
-	if ( level.hardcoremode && !hasRadar )
+	jammed = self isemped() || self.bot_isscrambled || self _hasperk( "_specialty_blastshield" ) ||
+		( level.teambased && level.activecounteruavs[ level.otherteam[ self.team ] ] ) || ( !level.teambased && self.isradarblocked );
+	hasRadar = !jammed && ( ( level.teambased && level.activeuavs[ self.team ] ) || ( !level.teambased && level.activeuavs[ self.guid ] ) );
+	audioOnly = jammed || ( level.hardcoremode && !hasRadar );
+	if ( audioOnly && !getdvarint( "bots_play_hearing" ) )
 		return;
 
 	now = gettime();
@@ -7512,6 +7540,23 @@ bot_uav_think_loop()
 		{
 			pos = player.bot_shot_origin;
 			kind = "report";
+			if ( audioOnly )
+			{
+				if ( !isdefined( player.bot_shot_radius ) || now - player.bot_shot_at > 650 )
+					continue;
+				radius = player.bot_shot_radius;
+				if ( self.bot.issprinting || ( isdefined( self.bots_firing ) && self.bots_firing ) )
+					radius *= 0.67;
+				if ( abs( pos[ 2 ] - self.origin[ 2 ] ) > 104 )
+					radius *= 0.65;
+				if ( distancesquared( pos, self.origin ) > radius * radius )
+					continue;
+				if ( !bullettracepassed( self geteye(), pos + ( 0, 0, 42 ), false, self ) )
+					radius *= 0.55;
+				if ( distancesquared( pos, self.origin ) > radius * radius )
+					continue;
+				kind = "gunfire";
+			}
 		}
 		else if ( sweep && isreallyalive( player ) && !player _hasperk( "specialty_coldblooded" ) )
 		{
@@ -7533,15 +7578,15 @@ bot_uav_think_loop()
 		return;
 
 	error = 56 + sqrt( best ) * 0.055;
+	event = "uav_target";
+	if ( source == "gunfire" )
+	{
+		error *= 1.55;
+		event = "heard_target";
+	}
 	pos = BotUncertainPoint( estimate, error );
 	pos = ( pos[ 0 ], pos[ 1 ], self.origin[ 2 ] );
-	if ( !self BotRememberCue( pos, source, 2 ) || self HasScriptGoal() || self.bot_lock_goal || self hasThreat() )
-		return;
-
-	self BotNotifyBotEvent( "uav_target", "start", source );
-	self SetScriptGoal( BotInvestigationPoint( pos ), 128 );
-	result = self bot_wait_for_script_goal();
-	self BotNotifyBotEvent( "uav_target", "stop", source, "reason=" + result );
+	self bot_investigate_cue( pos, source, 2, event, 128 );
 }
 
 /*
@@ -7557,21 +7602,6 @@ bot_uav_think()
 		wait 0.75;
 		
 		if ( self.pers[ "bots" ][ "skill" ][ "base" ] <= 1 || self isusingremote() )
-		{
-			continue;
-		}
-		
-		if ( self isemped() || self.bot_isscrambled )
-		{
-			continue;
-		}
-		
-		if ( self _hasperk( "_specialty_blastshield" ) )
-		{
-			continue;
-		}
-		
-		if ( ( level.teambased && level.activecounteruavs[ level.otherteam[ self.team ] ] ) || ( !level.teambased && self.isradarblocked ) )
 		{
 			continue;
 		}
