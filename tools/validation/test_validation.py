@@ -96,9 +96,23 @@ class ReplayChecks(unittest.TestCase):
         self.rows = [row for row in self.rows if "|presentation|" not in row]
         self.assertIn("incomplete_hud_probe", self.faults())
 
+    def test_shorter_archived_history_changes_impact(self):
+        self.stage_hud()
+        self.rows = [r.replace("|5450|", "|4450|") for r in self.rows]
+        self.assertIn("impact_alignment", self.faults())
+        self.messages[-1] = (11750, "presentation", "result=1,card_slot=7,impact_ms=2700,native_fx=1")
+        self.assertIn("slow_motion_window", self.faults())
+        self.rows = [row.replace("presentation|1|1|0|1|", "presentation|1|1|0|0|")
+                     if int(row.split("|")[0]) >= 14450 else row for row in self.rows]
+        self.assertFalse(self.faults())
+        sample = replays.summarize([("mp_a|war|" + r).split("|") for r in self.rows], self.messages)
+        self.assertEqual((sample["impact_ms"], sample["result_signal_delta_ms"]), ("2700", 50))
+        self.assertEqual((sample["clock_visible"], sample["submenu"], sample["clock_after"]), (20, 0, "0"))
+
     def test_switch_needs_a_full_window_before_restart(self):
         self.stage_hud("2", 17500)
-        self.rows = [row.replace("10000|opponent_kill", "9000|opponent_kill") for row in self.rows]
+        self.rows = [row.replace("10000|opponent_kill", "9000|opponent_kill").replace("|5450|", "|6450|")
+                     for row in self.rows]
         self.messages = [(9000 if t == 10000 else t, key,
                           data.replace("shot_ms=10000", "shot_ms=9000").replace("age_ms=1700", "age_ms=2700"))
                          for t, key, data in self.messages]

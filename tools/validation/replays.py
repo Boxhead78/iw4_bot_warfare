@@ -42,13 +42,48 @@ def presentation_faults(index, states, target):
         return problems | {"missing_presentation"}
     time, effect, _ = states["presentation"][0]
     impact = int(effect.get("impact_ms", "-1"))
+    shot = int(states["started"][-1][1].get("shot_ms", "-1"))
+    history = [int(r[7]) for r in index["replay_frame"]]
     if effect.get("result") != title or effect.get("card_slot") != "7":
         problems.add("wrong_card_or_title")
     if not 0 < impact < target or not start <= time <= start + 100:
         problems.add("impact_time")
-    if effect.get("native_fx") != "1" or not any(r[7] == "1" for r in samples):
+    # The observed history may be shorter than the requested one. Compare
+    # the effect directly with the shot in that history, within one frame.
+    if not history or abs((time + impact) - (shot + min(history))) > 50:
+        problems.add("impact_alignment")
+    active = [int(r[2]) for r in samples if r[7] == "1"]
+    if effect.get("native_fx") != "1" or not active:
         problems.add("missing_slow_motion")
+    elif not -300 <= max(active) - (time + impact) <= 50:
+        problems.add("slow_motion_window")
     return problems
+
+
+def hud_metrics(index, states):
+    """Include the IW4 HUD samples in new CSV exports, leaving absent data empty."""
+    frames = index["presentation"]
+    start = int(index["replay_begin"][0][2]) if index["replay_begin"] else None
+
+    def delta(event):
+        return start - int(index[event][0][2]) if start is not None and index[event] else ""
+
+    def count(field):
+        values = [r[field] for r in frames if len(r) > field]
+        return values.count("1") if len(values) == len(frames) and values else ""
+
+    effect = states["presentation"][0][1] if states["presentation"] else {}
+    launch = states["started"][-1][1] if states["started"] else {}
+    clock_delay = states["presentation"][0][0] - start if states["presentation"] and start is not None else ""
+    return dict(result_to_start_ms=delta("end"), result_signal_delta_ms=delta("result_finished"),
+                title=" ".join(sorted({r[4] for r in frames})), hud_samples=len(frames),
+                clock_visible=count(5) if index["hud_test"] else "",
+                clock_after=index["timer_after"][0][4] if index["timer_after"] else "",
+                old_prompt=count(8) if index["hud_test"] else "",
+                submenu=count(9) if index["hud_test"] else "", splash=count(6),
+                slowmo_active=count(7), impact_ms=effect.get("impact_ms", ""),
+                shot_age_ms=launch.get("age_ms", ""), clock_delay_ms=clock_delay,
+                history_ms=min((int(r[7]) for r in index["replay_frame"]), default=""))
 
 
 def summarize(rows, messages, *, strict=True):
@@ -146,7 +181,7 @@ def summarize(rows, messages, *, strict=True):
                 duration_ms=min(durations, default=0), maximum_ms=max(durations, default=0),
                 native_requests=len(states["native"]), limited=len(states["buffer_limited"]),
                 hud_probes=len(outcomes), hud_remaining=sum(r[6] != "0" for r in outcomes),
-                skipped=reason, issues=" ".join(sorted(faults)))
+                skipped=reason, issues=" ".join(sorted(faults)), **hud_metrics(index, states))
 
 
 def inspect(path: Path, *, strict=True):
