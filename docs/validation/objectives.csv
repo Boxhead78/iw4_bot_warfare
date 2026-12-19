@@ -1,0 +1,11 @@
+stage,mode,matches,rounds,duration_ms,trips,moved_trips,carrier_samples,nearby_samples,match_delivery,capture,plant,defuse,control_ms,control_changes,attempt_cap,reinforce_orders,escort_orders,backup_orders,split_orders
+roles27,ctf,10,29,2591000,19,15,141,50,1,1,0,0,0,0,14,0,56,0,0
+roles27,oneflag,10,20,2124100,15,9,110,37,5,6,0,0,0,0,13,0,46,0,0
+roles27,sab,10,16,2200200,83,46,414,189,0,0,6,2,0,0,0,0,177,40,0
+roles27,sd,10,20,1080200,35,23,235,112,0,0,9,5,0,0,0,0,93,38,0
+roles54,ctf,10,28,2656950,21,12,89,38,2,2,0,0,0,0,23,0,48,0,0
+roles54,oneflag,10,20,2128300,14,9,81,27,6,6,0,0,0,0,13,0,33,0,0
+roles54,sab,10,16,2208100,80,41,408,193,0,0,7,1,0,0,0,0,189,37,0
+roles54,sd,10,20,1143350,30,25,301,145,0,0,11,4,0,0,0,0,120,19,0
+nuke23,gtnw,24,24,3277200,0,0,0,0,0,0,0,0,1348900,118,171,0,0,0,0
+nuke25,gtnw,24,24,2986400,0,0,0,0,0,0,0,0,1310400,106,234,880,0,0,0
