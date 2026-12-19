@@ -51,6 +51,17 @@ class ReplayChecks(unittest.TestCase):
         self.rows[3] = "11800|replay_frame|0|playing|3|400|-1|0"
         self.assertTrue({"perspective", "outside_window"} <= set(self.faults()))
 
+    def test_dead_planter_keeps_the_kill_with_a_recorded_victim_view(self):
+        self.rows[0] = "10000|opponent_kill|4|1|none|MOD_EXPLOSIVE|0"
+        self.rows = [row.replace("|spectator|4|", "|spectator|1|") for row in self.rows]
+        self.messages = [(t, key, data.replace("weapon=rifle", "weapon=none"))
+                         for t, key, data in self.messages]
+        t, key, data = self.messages[1]
+        self.messages[1] = (t, key, data + ",posthumous=1,view=1")
+        self.assertFalse(self.faults())
+        self.rows[0] = "10000|opponent_kill|4|1|none|MOD_EXPLOSIVE|1"
+        self.assertIn("unconfirmed_posthumous", self.faults())
+
     def test_outcome_hud_registered_after_replay_began(self):
         self.rows.insert(5, "12300|late_outcome|0|500|0")
         self.assertEqual(self.faults(), [])

@@ -61,6 +61,13 @@ def summarize(rows, messages, *, strict=True):
                 faults.add("selection")
         if strict and (not shots or shots[-1][4:7] != [shown.get(k) for k in ("attacker", "victim", "weapon")]):
             faults.add("last_kill")
+        follow = shown.get("attacker")
+        if shown.get("posthumous") == "1":
+            if not shots or len(shots[-1]) < 9 or shots[-1][8] != "0":
+                faults.add("unconfirmed_posthumous")
+            follow = shown.get("victim")
+        if shown.get("view", follow) != follow:
+            faults.add("perspective")
         if len(viewers) != expected or observed.keys() != viewers.keys():
             faults.add("audience")
         target = int(shown.get("duration_ms", "0"))
@@ -70,7 +77,7 @@ def summarize(rows, messages, *, strict=True):
             faults.add("truncated")
         offsets = set()
         for row in frames:
-            if row[5] != "spectator" or row[6] != shown.get("attacker") or row[9] != "1":
+            if row[5] != "spectator" or row[6] != follow or row[9] != "1":
                 faults.add("perspective")
             offsets.add(int(row[7]))
         age = int(shown.get("age_ms", "0"))

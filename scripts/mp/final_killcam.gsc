@@ -78,6 +78,13 @@ remember( victim, attacker, weapon, index, birth, offset, at )
 	shot.shooter = attacker getentitynumber();
 	shot.victim = victim;
 	shot.lookAt = victim getentitynumber();
+	// A planted bomb can kill after the owner has become a spectator.
+	// That slot has no first-person player history at the instant of the
+	// blast. Preserve the award but use the recorded victim perspective.
+	shot.posthumous = !isalive( attacker );
+	shot.view = shot.shooter;
+	if ( shot.posthumous )
+		shot.view = shot.lookAt;
 	shot.weapon = weapon;
 	shot.index = index;
 	shot.birth = birth;
@@ -130,7 +137,7 @@ roundReplay()
 		replayLog( "skipped", "no_valid_kill" );
 		return;
 	}
-	if ( !isdefined( shot.attacker ) )
+	if ( !isdefined( shot.attacker ) || ( shot.posthumous && !isdefined( shot.victim ) ) )
 	{
 		replayLog( "skipped", "shooter_left" );
 		return;
@@ -152,7 +159,7 @@ roundReplay()
 	if ( age > 7000 )
 		leadIn = 150;
 	wait ( leadIn / 1000.0 );
-	if ( isdefined( shot.attacker ) )
+	if ( isdefined( shot.attacker ) && ( !shot.posthumous || isdefined( shot.victim ) ) )
 		play( shot, duration, tail, special );
 	else
 		replayLog( "skipped", "shooter_left" );
@@ -177,9 +184,9 @@ prepareViewer( shot, offset, duration )
 	self thread clearLateOutcome();
 	self notify( "begin_killcam", gettime() );
 	self.sessionstate = "spectator";
-	self.forcespectatorclient = shot.shooter;
+	self.forcespectatorclient = shot.view;
 	self.killcamentity = -1;
-	if ( isdefined( shot.victim ) )
+	if ( isdefined( shot.victim ) && !shot.posthumous )
 		self.killcamentitylookat = shot.lookAt;
 	else
 		self.killcamentitylookat = -1;
@@ -191,7 +198,7 @@ prepareViewer( shot, offset, duration )
 	self allowspectateteam( "axis", true );
 	self allowspectateteam( "freelook", true );
 	self allowspectateteam( "none", true );
-	if ( shot.index >= 0 )
+	if ( shot.index >= 0 && !shot.posthumous )
 		self thread maps\mp\gametypes\_killcam::setKillCamEntity( shot.index, offset / 1000.0, shot.birth );
 }
 
@@ -274,7 +281,8 @@ play( shot, duration, tail, special )
 	}
 
 	replayLog( "started", "attacker=" + shot.shooter + ",victim=" + shot.lookAt + ",age_ms=" + age +
-		",duration_ms=" + length + ",weapon=" + shot.weapon + ",entity=" + shot.index + ",shot_ms=" + shot.at );
+		",duration_ms=" + length + ",weapon=" + shot.weapon + ",entity=" + shot.index + ",shot_ms=" + shot.at +
+		",view=" + shot.view + ",posthumous=" + shot.posthumous );
 	replayLog( "client_started", "watching=" + watching + ",client_duration_ms=" + length );
 	foreach ( player in level.players )
 	{
@@ -284,7 +292,7 @@ play( shot, duration, tail, special )
 		player notify( "showing_final_killcam" );
 	}
 
-	while ( gettime() < start + length && isdefined( shot.attacker ) )
+	while ( gettime() < start + length && isdefined( shot.attacker ) && ( !shot.posthumous || isdefined( shot.victim ) ) )
 		wait 0.05;
 
 	foreach ( player in level.players )

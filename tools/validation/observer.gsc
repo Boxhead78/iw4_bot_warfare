@@ -51,7 +51,7 @@ deathEvent( shooter, weapon, cause )
 	if ( !isdefined( shooter ) || !isplayer( shooter ) || shooter == self || !isdefined( weapon ) ||
 		( level.teambased && shooter.team == self.team ) || cause == "MOD_FALLING" || cause == "MOD_SUICIDE" || weapon == "nuke_mp" )
 		return;
-	emit( "opponent_kill", shooter getentitynumber() + "|" + self getentitynumber() + "|" + weapon + "|" + cause );
+	emit( "opponent_kill", shooter getentitynumber() + "|" + self getentitynumber() + "|" + weapon + "|" + cause + "|" + isalive( shooter ) );
 }
 
 watchReplays()
