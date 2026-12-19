@@ -8942,15 +8942,14 @@ bot_airdrop_position_has_sky( position, streakName )
 	return true;
 }
 
-/*
-	Selects a nearby reachable waypoint with open sky, biased away from living
-	enemies and mildly toward teammates. No waypoint data is changed.
-*/
+// Prefer a drop near friendly cover. Estimate danger from observations,
+// never by tracing a line from the eyes of an unobserved opponent.
 bot_get_safe_airdrop_position( streakName )
 {
 	bestPosition = undefined;
 	bestScore = 2147483647;
 	myEye = self geteye();
+	contact = self BotRecentContact( 3800, 1500 );
 
 	for ( i = 0; i < level.waypoints.size; i++ )
 	{
@@ -8972,37 +8971,24 @@ bot_get_safe_airdrop_position( streakName )
 		dist = sqrt( distSq );
 		score = int( abs( dist - 300 ) * 5 );
 
-		for ( j = 0; j < level.players.size; j++ )
+		if ( isdefined( contact ) )
 		{
-			player = level.players[ j ];
-
-			if ( !isdefined( player ) || player == self || !isreallyalive( player ) || !isdefined( player.team ) )
+			range = distance( contact, position );
+			score -= int( clamp( range, 0, 1450 ) * 0.74 );
+			if ( range < 920 && bullettracepassed( position, contact + ( 0, 0, 42 ), false, self ) )
+				score += 615;
+		}
+		if ( level.teambased )
+		{
+			foreach ( mate in level.players )
 			{
-				continue;
-			}
-
-			playerDist = distance( position, player.origin );
-
-			if ( level.teambased && player.team == self.team )
-			{
-				if ( playerDist < 640 )
-				{
-					score -= int( ( 640 - playerDist ) * 0.2 );
-				}
-
-				continue;
-			}
-
-			if ( playerDist > 1800 )
-			{
-				playerDist = 1800;
-			}
-
-			score -= int( playerDist * 1.5 );
-
-			if ( bullettracepassed( player geteye(), position, false, player ) )
-			{
-				score += 650;
+				if ( !isdefined( mate ) || mate == self || !isdefined( mate.team ) || mate.team != self.team || !isreallyalive( mate ) )
+					continue;
+				gap = distance( position, mate.origin );
+				if ( gap < 86 )
+					score += 750;
+				else if ( gap < 640 )
+					score -= int( ( 640 - gap ) * 0.23 );
 			}
 		}
 
@@ -9490,64 +9476,35 @@ BotLookAtRandomThing( obj_target )
 		return;
 	}
 	
+	if ( self hasThreat() || isdefined( self.bot.blinded ) )
+		return;
 	rand = randomint( 100 );
-	
-	nearestEnemy = undefined;
-	ignoreSmoke = issubstr( self getcurrentweapon(), "_thermal_" );
-	myEye = self geteye();
-	
-	for ( i = 0; i < level.players.size; i++ )
-	{
-		player = level.players[ i ];
-		
-		if ( !isdefined( player ) || !isdefined( player.team ) )
-		{
-			continue;
-		}
-		
-		if ( !isalive( player ) )
-		{
-			continue;
-		}
-		
-		if ( level.teambased && self.team == player.team )
-		{
-			continue;
-		}
-		
-		if ( ( !ignoreSmoke && !SmokeTrace( myEye, player.origin, level.smokeradius ) ) || !bullettracepassed( myEye, player gettagorigin( "j_spineupper" ), false, player ) )
-		{
-			continue;
-		}
-
-		if ( !isdefined( nearestEnemy ) || distancesquared( self.origin, player.origin ) < distancesquared( self.origin, nearestEnemy.origin ) )
-		{
-			nearestEnemy = player;
-		}
-	}
-	
-	origin = ( 0, 0, self getplayerviewheight() );
-	
-	if ( isdefined( nearestEnemy ) && distancesquared( self.origin, nearestEnemy.origin ) < 1024 * 1024 && rand < 40 )
-	{
-		origin += ( nearestEnemy.origin[ 0 ], nearestEnemy.origin[ 1 ], self.origin[ 2 ] );
-	}
+	contact = self BotRecentContact( 2300, 650 );
+	height = ( 0, 0, self getplayerviewheight() * 0.8 );
+	if ( isdefined( contact ) && distancesquared( contact, self.origin ) < 1200 * 1200 && rand < 60 )
+		origin = BotUncertainPoint( contact, 52 ) + height;
 	else if ( isdefined( obj_target ) && rand < 50 )
-	{
-		origin += ( obj_target.origin[ 0 ], obj_target.origin[ 1 ], self.origin[ 2 ] );
-	}
-	else if ( rand < 85 )
-	{
-		origin += self.origin + anglestoforward( ( 0, self.angles[ 1 ] - 180, 0 ) ) * 1024;
-	}
+		origin = ( obj_target.origin[ 0 ], obj_target.origin[ 1 ], self.origin[ 2 ] ) + height;
 	else
 	{
-		origin += self.origin + anglestoforward( ( 0, randomint( 360 ), 0 ) ) * 1024;
+		// Check another approach without first scanning for hidden players.
+		angle = self.angles[ 1 ] + randomfloatrange( 55, 164 );
+		if ( self.bot.route_seed % 2 )
+			angle = self.angles[ 1 ] * 2 - angle;
+		origin = self.origin + height + anglestoforward( ( 0, angle, 0 ) ) * 760;
 	}
 
 	self SetScriptAimPos( origin );
-	wait 2;
-	self ClearScriptAimPos();
+	stop = gettime() + randomintrange( 650, 1750 );
+	while ( gettime() < stop && !self hasThreat() && !isdefined( self.bot.blinded ) )
+	{
+		if ( !self HasScriptAimPos() || self GetScriptAimPos() != origin )
+			return;
+		wait 0.1;
+	}
+
+	if ( self HasScriptAimPos() && self GetScriptAimPos() == origin )
+		self ClearScriptAimPos();
 }
 
 /*

@@ -2675,6 +2675,21 @@ BotRememberCue( pos, source, confidence )
 	return true;
 }
 
+// Support actions may act on a recent sighting or a delayed report. No
+// entity reference escapes this function, even if the contact is still alive.
+BotRecentContact( visualAge, cueGrace )
+{
+	if ( !isdefined( self.bot ) || isdefined( self.bot.blinded ) || self isusingremote() )
+		return undefined;
+
+	now = gettime();
+	if ( isdefined( self.bot.last_visual_at ) && now - self.bot.last_visual_at <= visualAge )
+		return self.bot.last_visual_pos;
+	if ( isdefined( self.bot.cue_pos ) && now >= self.bot.cue_ready && now <= self.bot.cue_until + cueGrace )
+		return self.bot.cue_pos;
+	return undefined;
+}
+
 BotContactEstimate( obj )
 {
 	if ( !isdefined( obj ) || !isdefined( obj.last_seen_pos ) )
@@ -5668,7 +5683,11 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 			{
 				penalty += 3.5;
 				if ( isdefined( self.bot.failed_wp ) && child == self.bot.failed_wp )
+				{
 					penalty += 8.0;
+					if ( isdefined( self.bot.failed_from ) && bestNode.index == self.bot.failed_from )
+						penalty += 24.0;
+				}
 			}
 
 			// have certain types of nodes more expensive

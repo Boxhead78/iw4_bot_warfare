@@ -535,6 +535,7 @@ resetBotVars()
 	self.bot.glass_fail_count = 0;
 	self.bot.nav_failed_pos = undefined;
 	self.bot.failed_wp = undefined;
+	self.bot.failed_from = -1;
 	self.bot.nav_failed_until = 0;
 	self.bot.nav_look_pos = undefined;
 	self.bot.nav_look_until = 0;
@@ -542,6 +543,10 @@ resetBotVars()
 	self.bot.nav_preaim_wp = -1;
 	self.bot.nav_preaim_until = 0;
 	self.bot.stop_move = false;
+	map = getdvar( "mapname" );
+	self.bot.edge_map = "";
+	if ( map == "mp_aground_ss" || map == "mp_restrepo_ss" || map == "mp_box_hjacked" || map == "mp_bo2carrier" || map == "mp_bo2yemen" )
+		self.bot.edge_map = map;
 	self.bot.greedy_path = false;
 	if ( !isdefined( self.pers[ "bots" ][ "route_epoch" ] ) )
 	{
@@ -1235,62 +1240,40 @@ watchGrenadeFire()
 	}
 }
 
-/*
-	Watches the c4
-*/
+// A satchel is not a proximity sensor. Detonate based on what the owner
+// actually saw or heard, with time to react and a check for friendly players.
 watchC4Thrown( c4 )
 {
 	self endon( "disconnect" );
+	self endon( "death" );
 	c4 endon( "death" );
-	
-	wait 0.5;
-	
-	for ( ;; )
+
+	wait 0.6;
+	while ( isdefined( c4 ) )
 	{
-		wait 1 + randomint( 50 ) * 0.05;
-		
-		shouldBreak = false;
-		
-		for ( i = 0; i < level.players.size; i++ )
-		{
-			player = level.players[ i ];
-			
-			if ( player == self )
-			{
-				continue;
-			}
-			
-			if ( ( level.teambased && self.team == player.team ) || player.sessionstate != "playing" || !isreallyalive( player ) )
-			{
-				continue;
-			}
-			
-			if ( distancesquared( c4.origin, player.origin ) > 200 * 200 )
-			{
-				continue;
-			}
-			
-			if ( !bullettracepassed( c4.origin, player.origin + ( 0, 0, 25 ), false, c4 ) )
-			{
-				continue;
-			}
-			
-			shouldBreak = true;
-		}
-		
-		if ( shouldBreak )
-		{
-			break;
-		}
-	}
-	
-	if ( self getcurrentweapon() != "c4_mp" )
-	{
-		self notify( "alt_detonate" );
-	}
-	else
-	{
-		self thread pressFire();
+		wait randomfloatrange( 0.24, 0.46 );
+		if ( !isdefined( c4 ) || !isreallyalive( self ) )
+			return;
+		contact = self BotRecentContact( 850, 150 );
+		if ( !isdefined( contact ) || distancesquared( c4.origin, contact ) > 205 * 205 )
+			continue;
+		if ( !self botGrenadeIsSafe( c4.origin, "c4_mp" ) || self isPlanting() || self isDefusing() )
+			continue;
+
+		wait randomfloatrange( 0.09, 0.19 ) + self.pers[ "bots" ][ "skill" ][ "reaction_time" ] * 0.0004;
+		if ( !isdefined( c4 ) )
+			return;
+		contact = self BotRecentContact( 1100, 340 );
+		if ( !isdefined( contact ) || distancesquared( c4.origin, contact ) > 232 * 232 || !self botGrenadeIsSafe( c4.origin, "c4_mp" ) ||
+			self isPlanting() || self isDefusing() || !isreallyalive( self ) )
+			continue;
+
+		self BotAiWrite( "combat", "satchel", "detonate", "reason=recent_contact" );
+		if ( self getcurrentweapon() != "c4_mp" )
+			self notify( "alt_detonate" );
+		else
+			self thread pressFire();
+		return;
 	}
 }
 
@@ -1612,6 +1595,7 @@ botMarkNavigationFailure( pos, reason )
 
 	self.bot.nav_failed_pos = pos;
 	self.bot.failed_wp = self.bot.next_wp;
+	self.bot.failed_from = self.bot.last_next_wp;
 	self.bot.nav_failed_until = gettime() + randomintrange( 9000, 13001 );
 	self.bot.route_seed += 97 + self getentitynumber() * 13;
 	self.bot.last_next_wp = -1;
@@ -1933,6 +1917,103 @@ botUpdateFastTravel()
 	}
 }
 
+// The last step of a sprint can go well beyond a turn, especially when
+// the bot is aiming at someone else. Probe footing before committing and
+// respect the minefield and water boundaries measured on the small ports.
+botStepIsRisky( point )
+{
+	if ( self.bot.edge_map == "mp_restrepo_ss" )
+	{
+		if ( point[ 0 ] < -1090 && point[ 1 ] < -460 )
+			return true;
+		if ( point[ 0 ] > 710 && point[ 1 ] > 1260 )
+			return true;
+	}
+
+	if ( self.bot.edge_map == "mp_aground_ss" )
+	{
+		if ( point[ 0 ] > 910 && point[ 0 ] < 1310 && point[ 1 ] < -848 && point[ 2 ] < 145 )
+			return true;
+		// Broken decking above open water and the starboard turn.
+		if ( point[ 0 ] > 572 && point[ 0 ] < 686 && point[ 1 ] > 102 && point[ 1 ] < 182 && point[ 2 ] < 143 )
+			return true;
+		if ( point[ 0 ] > 1420 && point[ 1 ] > 448 )
+			return true;
+		if ( point[ 0 ] > 1336 && point[ 1 ] > 997 )
+			return true;
+	}
+
+	foot = playerphysicstrace( point + ( 0, 0, 22 ), point - ( 0, 0, 154 ), false, self );
+	if ( self.bot.edge_map == "mp_aground_ss" && foot[ 2 ] < -8 )
+		return true;
+	return foot[ 2 ] < self.origin[ 2 ] - 134;
+}
+
+botStepAroundEdge( data, goal )
+{
+	now = gettime();
+	if ( self.bot.climbing || self.bot.prone_route || self isonladder() || self ismantling() || !self isonground() )
+		return goal;
+
+	delta = ( goal[ 0 ] - self.origin[ 0 ], goal[ 1 ] - self.origin[ 1 ], 0 );
+	if ( lengthsquared( delta ) < 14 * 14 )
+		return goal;
+	if ( data.edge_until > now )
+		return data.edge_move;
+	if ( data.check_edge > now )
+		return goal;
+
+	data.check_edge = now + 100;
+	dir = vectornormalize( delta );
+	reach = 50;
+	if ( self.bot.issprinting )
+		reach = 78;
+	step = self.origin + dir * reach;
+	if ( !self botStepIsRisky( step ) )
+	{
+		// After a sharp change of heading the old momentum can still
+		// carry the player over an edge. Brake and steer into the turn.
+		vel = self getvelocity();
+		drift = ( vel[ 0 ], vel[ 1 ], 0 );
+		if ( lengthsquared( drift ) < 172 * 172 || vectordot( drift, dir ) > 125 )
+			return goal;
+		if ( !self botStepIsRisky( self.origin + drift * 0.23 ) )
+			return goal;
+
+		data.edge_move = goal;
+		data.edge_until = now + 130;
+		self.bot.wantsprint = false;
+		return goal;
+	}
+
+	// Do not steer away from a closed door or an ordinary mantle surface.
+	if ( !bullettracepassed( self.origin + ( 0, 0, 24 ), step + ( 0, 0, 24 ), false, self ) )
+		return goal;
+
+	side = ( 0 - dir[ 1 ], dir[ 0 ], 0 );
+	if ( self.bot.route_seed % 2 )
+		side *= -1;
+	data.edge_move = self.origin;
+	for ( i = 0; i < 6; i++ )
+	{
+		bias = 1 - int( i / 2 );
+		alternate = self.origin + vectornormalize( side + dir * bias ) * 66;
+		side *= -1;
+		if ( self botStepIsRisky( alternate ) )
+			continue;
+		end = alternate + ( 0, 0, 17 );
+		hull = playerphysicstrace( self.origin + ( 0, 0, 17 ), end, false, self );
+		if ( distancesquared( hull, end ) > 15 * 15 )
+			continue;
+
+		data.edge_move = alternate;
+		break;
+	}
+	data.edge_until = now + 190;
+	self.bot.wantsprint = false;
+	return data.edge_move;
+}
+
 /*
 	Bot moves towards the point
 */
@@ -1943,6 +2024,9 @@ doBotMovement_loop( data )
 	glassBlocking = false;
 	self botUpdateFastTravel();
 	move_To = self botGetSpawnEgressMove( move_To );
+	if ( self.bot.edge_map != "" )
+		move_To = self botStepAroundEdge( data, move_To );
+	avoidingEdge = data.edge_until > gettime();
 	ladderDelta = move_To[ 2 ] - self.origin[ 2 ];
 	ladderControl = self isonladder() && abs( ladderDelta ) > 32;
 
@@ -2040,9 +2124,11 @@ doBotMovement_loop( data )
 		self stance_loop();
 	}
 	
-	mantleBlocking = self botTryMantleNavigation( routeMoveTo );
+	mantleBlocking = false;
+	if ( !avoidingEdge )
+		mantleBlocking = self botTryMantleNavigation( routeMoveTo );
 
-	if ( !mantleBlocking )
+	if ( !mantleBlocking && !avoidingEdge )
 	{
 		startPos = self.origin + ( 0, 0, 50 );
 		startPosForward = startPos + worldMoveDir * 25;
@@ -2075,7 +2161,9 @@ doBotMovement_loop( data )
 	}
 
 	// move!
-	if ( ( ( self.bot.wantsprint && self.bot.issprinting ) || isdefined( self.bot.knifing_target ) ) && !mantleBlocking )
+	if ( avoidingEdge && lengthsquared( dir ) > 1 )
+		dir = vectornormalize( dir ) * 82;
+	else if ( ( ( self.bot.wantsprint && self.bot.issprinting && dir[ 0 ] > 76 ) || isdefined( self.bot.knifing_target ) ) && !mantleBlocking && !avoidingEdge )
 	{
 		dir = ( 127, dir[ 1 ], 0 );
 	}
@@ -2102,6 +2190,8 @@ doBotMovement()
 	data = spawnstruct();
 	data.wasmantling = false;
 	
+	data.check_edge = 0;
+	data.edge_until = 0;
 	for ( data.i = 0; true; data.i += 0.05 )
 	{
 		wait 0.05;
@@ -4071,6 +4161,8 @@ target()
 				self.bot.target_this_frame = undefined;
 				self.bot.cue_until = 0;
 				self.bot.cue_pos = undefined;
+				self.bot.last_visual_at = undefined;
+				self.bot.last_visual_pos = undefined;
 				self clear_bot_after_target();
 				self botReleaseAutomaticFire( "flash" );
 			}
