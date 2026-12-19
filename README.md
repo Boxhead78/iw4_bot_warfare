@@ -21,7 +21,7 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 
 - Everything can be customized, ideal for both personal use and dedicated servers. Have a look at [Documentation](#Documentation) to see whats possible!
 
-- This mod does not edit ANY stock .gsc files, meaning EVERY other mod is compatible with this mod. Mod doesn't add anything unnecessary, what you see is what you get.
+- Stock scripts stay on disk. Check for conflicts with other mods that replace the same killcam callback, spawn logic or objective entities.
 
 - Loading waypoints from CSV files.
 
@@ -53,6 +53,12 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 	- ... And pretty much everything you expect a Combat Training bot to have
 
 ## Installation
+
+The dedicated server on this branch uses [Start-Server.ps1](server/Start-Server.ps1), a local `DedicatedServerBots.bat` for its existing settings and [a small configuration overlay](server/bw_settings.cfg). Run `.\Start-Server.ps1 -Preview` to see the next candidate rotation without writing files. Set `-FirstMap mp_shipment -FirstMode dm` to request an opening pair. Each launch builds a fresh list from the tested pairs available locally.
+
+The [build tool](tools/build.py) produces the mod from this checkout. The client and server both need the corresponding map files. [The catalogue](tools/ports.json) identifies the tested ports. Keep fastfiles, images, entity extracts and locally built packages private. Use [the deployment tool](tools/deploy.py) with a separate recovery directory on the installation volume.
+
+### Upstream packaged release
 0. Make sure that [IW4x](https://alterware.dev/) is installed, updated and working properly.
 	- Download the [latest release](https://github.com/ineedbots/iw4_bot_warfare/releases) of Bot Warfare.
 1. Locate your MW2 install folder.
@@ -107,7 +113,10 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 | bots_play_move                   | If the bots can move.                                                                          | 1          |
 | bots_play_knife                  | If the bots can knife.                                                                         | 1          |
 | bots_play_fire                   | If the bots can fire.                                                                          | 1          |
-| bots_play_suppressive_fire       | If the bots can occasionally fire through smoke and penetrable cover.                          | 1          |
+| bots_play_suppressive_fire       | Allows occasional bursts through smoke and plausible cover, including guesses from delayed cues. | 1          |
+| bots_play_hearing                | Enables steps, reloads, bomb sounds and nearby gunfire when the minimap is unavailable.          | 1          |
+| bots_streak_chance               | Match-wide percentage ceiling for one eligible high-streak loadout in the weighted skill mix.   | 36         |
+| bots_dm_spawn_safety             | Recheck exposed FFA spawns for all players on selected crowded maps.                            | 1          |
 | bots_play_nade                   | If the bots can grenade.                                                                       | 1          |
 | bots_play_take_carepackages      | If the bots can take carepackages.                                                             | 1          |
 | bots_play_obj                    | If the bots can play the objective.                                                            | 1          |
@@ -132,6 +141,16 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 | scr_finalkillcam_addon           | Use one synchronized IW4x round replay, including objective wins, halftime and overtime.        | 1          |
 | scr_finalkillcam_time            | Requested seconds of replay (2-10). The engine may retain less footage for an old kill.       | 5          |
 
+### Perception, killstreaks and round replays
+
+Movement, noise and radar cues describe an area. A bot can check it after an individual reaction delay. Nearby enemies may hear a briefcase open, a defuse start or a completed plant. Aborting an interaction leaves the original sound to fade. It sends no update to the listener. A visible player may also give away their action. Running, intervening cover, different floors, perks, sensor sweeps and the listener's own gunfire affect different cues.
+
+An automatic weapon may fire a short speculative burst. Bullet damage confirms a hit along the firing direction. Only a fresh sighting supplies a new visual target. Bots check ammunition and friendly players in the firing lane before spraying.
+
+With `bots_skill 9`, a single match-wide roll may reserve one eligible elite's loadout for Harrier, Chopper Gunner or AC130, and Nuke. The roll only applies with weaker players in the bot roster and the usual rank, class and reward restrictions. It neither creates an extra player nor changes the weighted profiles. Ordinary bots can still earn the same rewards. Set `bots_streak_chance 0` to disable the reservation.
+
+The round replay follows the last eligible opposing kill and leaves regular death cameras in place. It skips suicides, team kills, environmental deaths and the mass kills from a Nuke. A round with no eligible kill, a disconnected shooter or insufficient game history can finish without a replay. The native game controls how much footage is available. To leave round replays to the original game, set `scr_finalkillcam_addon 0` before loading the map.
+
 ### AI test log
 
 Enable `bots_test_mode` to record bot lifecycle, combat, targets, movement routes, goals, objective roles, intent changes, reloads and periodic state snapshots. Snapshots are written only while a bot is alive; connection broadcasts are omitted because the lifecycle record already identifies every bot once. The IW4x adapter writes the file to `<active mod>/scriptdata/bot_ai_test.log`.
@@ -148,7 +167,7 @@ With `bots_play_personalities` enabled, every bot receives one persistent match 
 
 Archetypes influence weighted decisions instead of replacing game-mode logic: objective commitment, team support, flanking route cost, camping, grenade use, survival/reload choices, care-package interest, anti-air duty and compatible weapon behavior. Temporary states such as `objective_push`, `clutch`, `survival`, `confident`, and `revenge` have six-to-eight-second leases. Critical objectives always override these leases, preventing rapid personality changes from making the bots erratic.
 
-With `bots_play_team_tactics` enabled, both teams independently select one stable plan per round. `coordinated_rush` crosses the map quickly as a group, `split_push` assigns two shared route lanes, `deep_flank` sends most of the team through genuine detours, `slow_execute` stages briefly before a coordinated push, and `defensive_trap` occupies a patient medium ring. Balanced rounds remain common. Search and Destroy and Demolition also use the plan for stable bomb-site assignments. Arena reserves exactly one bot capture slot per team while every other bot secures a separated close perimeter; human players never occupy that bot slot, and a dead, disconnected or blocked capper is replaced automatically. After a bomb plant, Demolition, Search and Destroy and Sabotage attackers stop roaming and hold separated approach lanes; assigned close defenders immediately collapse on an active defuse. Domination limits spawn control to one bot, or two on a large competitive team, and cancels it as soon as an owned flag is threatened. During persistent hostile air support, Arena, Search and Destroy and One-Flag CTF check for shelter every 0.1 seconds; only their immediately required capper, plant/defuse ranks, carrier, escort or interceptor remains exposed. Critical plants, defuses and required objective occupants still force the direct safe route.
+With `bots_play_team_tactics` enabled, both teams independently select one stable plan per round. `coordinated_rush` crosses the map quickly as a group, `split_push` assigns two shared route lanes, `deep_flank` sends most of the team through genuine detours, `slow_execute` stages briefly before a coordinated push, and `defensive_trap` occupies a patient medium ring. Balanced rounds remain common. Search and Destroy and Demolition also use the plan for stable bomb-site assignments. Arena reserves exactly one bot capture slot per team while every other bot secures a separated close perimeter; human players never occupy that bot slot, and a dead, disconnected or blocked capper is replaced automatically. After a bomb plant, Demolition, Search and Destroy and Sabotage attackers stop roaming and hold separated approach lanes; nearby guards can interrupt a defuse they see or hear. Domination limits spawn control to one bot, or two on a large competitive team, and cancels it as soon as an owned flag is threatened. During persistent hostile air support, Arena, Search and Destroy and One-Flag CTF check for shelter every 0.1 seconds; only their immediately required capper, plant/defuse ranks, carrier, escort or interceptor remains exposed. Critical plants, defuses and required objective occupants still force the direct safe route.
 
 ### Combat classes
 
