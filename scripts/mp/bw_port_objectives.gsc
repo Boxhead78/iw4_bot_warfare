@@ -10,6 +10,14 @@ init()
 	if ( map == "mp_crash_tropical" && ( mode == "sd" || mode == "dd" ) )
 		removeDuplicateSite();
 
+	if ( mode == "dd" )
+	{
+		if ( map == "mp_bloc_sh" )
+			limitDemolitionSites( ( 1176, -5820, -16 ) );
+		else if ( map == "mp_estate_tropical" )
+			limitDemolitionSites( ( -323, 2526, -36 ) );
+	}
+
 	if ( map == "mp_summit" )
 		level thread watchCliff();
 
@@ -207,6 +215,32 @@ moveBomb( from, to )
 		pickup delete();
 	bomb.origin = to;
 	createPickup( "sab_bomb" );
+}
+
+// These ports include a third bomb. IW4 Demolition has only A and B
+// respawn states, and a second explosion ends the round. Mark just the
+// verified extra set for normal game-object filtering before DD starts.
+limitDemolitionSites( point )
+{
+	sites = getentarray( "dd_bombzone", "targetname" );
+	if ( sites.size != 3 )
+		return;
+	labels = [];
+	foreach ( site in sites )
+	{
+		if ( !isdefined( site.script_label ) )
+			return;
+		labels[ site.script_label ] = site;
+	}
+	if ( !isdefined( labels[ "_a" ] ) || !isdefined( labels[ "_b" ] ) || !isdefined( labels[ "_c" ] ) ||
+		distancesquared( labels[ "_c" ].origin, point ) > 4 )
+		return;
+	foreach ( item in getentarray() )
+	{
+		if ( isdefined( item.script_gameobjectname ) && item.script_gameobjectname == "dd_bombzone" &&
+			isdefined( item.origin ) && distancesquared( item.origin, point ) < 46 * 46 )
+			item.script_gameobjectname = "bw_inactive_site";
+	}
 }
 
 // One IW4x revision registers the same use brush twice for site B. Without

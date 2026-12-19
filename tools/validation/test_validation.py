@@ -92,6 +92,8 @@ class PrivateTest(unittest.TestCase):
         self.assertTrue({"both_sites", "both_destroyed", "objects"} <= observed())
         data.append("site|site_2|(2, 0, 0)")
         self.assertNotIn("objects", observed())
+        data[-1] = "site|site_2|(3, 0, 0)"
+        self.assertNotIn("objects", observed())
 
     def test_plant_detach_does_not_prove_a_lost_bomb(self):
         events = ["state|bomb|carried|1", "bomb_planted|1|axis", "state|bomb|dropped",

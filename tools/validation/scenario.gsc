@@ -643,6 +643,8 @@ attempt( mode, zone, p, defusing )
 		wait 0.15;
 	}
 
+	if ( mode == "dd" && defusing )
+		return isdefined( zone.bombdefused ) && zone.bombdefused;
 	return isArmed( mode, zone ) != defusing;
 }
 
@@ -653,6 +655,9 @@ bombTest( mode, attack, defend )
 	if ( mode == "dd" )
 	{
 		zone = level.bombzones[ 0 ];
+		// Let the defender approach during the attack. Holding them at
+		// spawn until the timer starts can make a legal defuse impossible.
+		q SetScriptGoal( zone.trigger.origin, 420 );
 		if ( !attempt( mode, zone, p, false ) )
 			return;
 		wait 1;

@@ -125,9 +125,10 @@ def confirmed(rows, mode):
                     proof.add("score")
         if sites and mode in SITES:
             # One-Flag has one target per team over two rounds. HQ markers
-            # change with the active radio. DD may supply a third tie-breaker.
+            # change with the active radio. Demolition's spawn states and
+            # win condition require exactly two distinct active sites.
             valid = len(sites) == len(set(sites.values())) and len(sites) >= SITES[mode]
-            if mode in ("dom", "sd", "ctf", "sab"):
+            if mode in ("dom", "sd", "dd", "ctf", "sab"):
                 valid &= len(sites) == SITES[mode]
             good_sites = valid if good_sites is None else valid and good_sites
         # A CTF score-limit win can end the script before the objective

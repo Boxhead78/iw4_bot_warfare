@@ -3606,6 +3606,23 @@ bot_complete_bomb_use( mode, action, site, includeTarget )
 bot_bomb_approach( site )
 {
 	center = site.trigger.origin;
+	// Enter Favela B from the open side of the courtyard. The centre
+	// line from the street runs into a wall outside the trigger.
+	if ( distancesquared( center, ( -1471, 140, 16 ) ) < 4 )
+	{
+		map = getdvar( "mapname" );
+		if ( map == "mp_favela" || map == "mp_fav_tropical" )
+			return ( -1434, 188, 8 );
+	}
+	// The upper crate at Bloc A blocks the low probe at the centre.
+	// Sight alone chooses a ledge across the gap and drops the carrier
+	// to the ground floor. Approach along the upstairs path by the crate.
+	if ( distancesquared( center, ( 1376, -6718, 152 ) ) < 4 )
+	{
+		map = getdvar( "mapname" );
+		if ( map == "mp_bloc" || map == "mp_bloc_sh" )
+			return ( 1366, -6780, 144 );
+	}
 	offset = self.origin - center;
 	dir = vectornormalize( ( offset[ 0 ], offset[ 1 ], 0 ) );
 	anchor = center + dir * 36;
