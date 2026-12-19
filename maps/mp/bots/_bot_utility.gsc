@@ -3679,10 +3679,18 @@ parseTokensIntoWaypoint( tokens )
 	childStr = tokens[ 1 ];
 	childToks = strtok( childStr, " " );
 	waypoint.children = [];
-	
+	seen = [];
+
 	for ( j = 0; j < childToks.size; j++ )
 	{
-		waypoint.children[ j ] = int( childToks[ j ] );
+		child = int( childToks[ j ] );
+		// Older editor exports can list the same edge twice. Keep one entry
+		// so route choice and branch counts are independent of CSV duplicates.
+		if ( !isdefined( seen[ child ] ) )
+		{
+			waypoint.children[ waypoint.children.size ] = child;
+			seen[ child ] = true;
+		}
 	}
 	
 	type = tokens[ 2 ];
@@ -3712,6 +3720,18 @@ parseTokensIntoWaypoint( tokens )
 		}
 	}
 	
+	// Legacy exports wrote a Javelin world position in the fourth column.
+	// strtok can also collapse the empty angles field of a five-column row.
+	if ( type == "javelin" && !isdefined( waypoint.jav_point ) && isdefined( waypoint.angles ) )
+	{
+		pos = waypoint.angles;
+		if ( abs( pos[ 0 ] ) > 180 || abs( pos[ 1 ] ) > 360 || abs( pos[ 2 ] ) > 90 )
+		{
+			waypoint.jav_point = pos;
+			waypoint.angles = vectortoangles( pos - waypoint.origin );
+		}
+	}
+
 	return waypoint;
 }
 

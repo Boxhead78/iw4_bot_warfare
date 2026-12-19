@@ -63,7 +63,60 @@ spawns()
 		self waittill( "spawned_player" );
 		level.bw_audit_spawns++;
 		self.bw_audit_last = self.origin;
+		if ( getdvarint( "bw_spawn_check" ) && getdvarint( "sv_lanonly" ) )
+		{
+			self thread spawnExposure( gettime(), self.origin );
+			self thread nextDeath( gettime(), self.origin );
+		}
 	}
+}
+
+// QA only. These observations never enter the bot state or spawn selection.
+spawnExposure( start, pos )
+{
+	self endon( "disconnect" );
+	self endon( "spawned_player" );
+	level endon( "game_ended" );
+	wait 0.25;
+	if ( !isdefined( self.team ) )
+		return;
+
+	nearest = -1;
+	exposed = -1;
+	visible = 0;
+	count = 0;
+	eye = pos + ( 0, 0, 55 );
+	foreach ( other in level.players )
+	{
+		if ( !isdefined( other ) || other == self || !isalive( other ) || !isdefined( other.team ) || other.team == "spectator" )
+			continue;
+		if ( level.gametype != "dm" && other.team == self.team )
+			continue;
+
+		count++;
+		gap = int( distance( pos, other.origin ) );
+		if ( nearest < 0 || nearest > gap )
+			nearest = gap;
+
+		if ( !bullettracepassed( eye, other geteye(), false, undefined ) )
+			continue;
+
+		visible++;
+		if ( exposed < 0 || exposed > gap )
+			exposed = gap;
+	}
+
+	line = self getentitynumber() + "|" + self.team + "|" + start + "|" + pos + "|" + count + "|" + nearest + "|" + visible + "|" + exposed;
+	emit( "exposure", line );
+}
+
+nextDeath( start, pos )
+{
+	self endon( "disconnect" );
+	self endon( "spawned_player" );
+	level endon( "game_ended" );
+	self waittill( "death" );
+	emit( "lifetime", self getentitynumber() + "|" + start + "|" + ( gettime() - start ) + "|" + pos + "|" + int( distance( pos, self.origin ) ) );
 }
 
 events()
@@ -122,6 +175,21 @@ monitor()
 	level endon( "game_ended" );
 	wait 1;
 	sample( "ready" );
+	if ( getdvarint( "bw_spawn_check" ) && isdefined( level.waypoints ) )
+	{
+		rockets = 0;
+		aimed = 0;
+		foreach ( point in level.waypoints )
+		{
+			if ( point.type == "javelin" )
+			{
+				rockets++;
+				if ( isdefined( point.jav_point ) )
+					aimed++;
+			}
+		}
+		emit( "launcher_targets", rockets + "|" + aimed );
+	}
 	for ( ;; )
 	{
 		for ( i = 0; i < 10; i++ )
