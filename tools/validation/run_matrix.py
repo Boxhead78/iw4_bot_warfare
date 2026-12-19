@@ -64,9 +64,9 @@ def scenario_settings(drop: bool = True) -> dict:
         "scr_sab_defusetime": 2, "scr_sab_planttime": 2,
         "scr_dd_timelimit": 1.5, "scr_dd_bombtimer": 32, "scr_dd_defusetime": 2,
         "scr_dd_planttime": 2, "scr_dd_addtime": 0.5, "scr_dd_winlimit": 2,
-        "scr_dom_timelimit": 2.5, "scr_dom_scorelimit": 138,
-        "scr_koth_timelimit": 2, "scr_koth_scorelimit": 38, "koth_delayPlayer": 1,
-        "koth_autodestroytime": 45, "koth_captureTime": 5, "koth_destroyTime": 5,
+        "scr_dom_timelimit": 4, "scr_dom_scorelimit": 175,
+        "scr_koth_timelimit": 2.5, "scr_koth_scorelimit": 90, "koth_delayPlayer": 1,
+        "koth_autodestroytime": 90, "koth_captureTime": 5, "koth_destroyTime": 5,
         "koth_delaySpawn": 2, "koth_delayBeforeCapture": 2,
     }
 

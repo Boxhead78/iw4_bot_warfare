@@ -107,17 +107,19 @@ scenario()
 			break;
 		case "gtnw":
 			occupy( level.nukesite, attack, 0 );
+			p = actor( attack, 0 );
+			if ( isdefined( p ) && isdefined( p.bw_staging ) )
+				p send( p.bw_staging, 35 );
+			occupy( level.nukesite, defend, 0 );
 			break;
 		case "arena":
 			while ( !isdefined( level.arenaflag ) || !isdefined( level.arenaflag.trigger ) )
 				wait 0.25;
+			thread occupy( level.arenaflag, attack, 1 );
 			occupy( level.arenaflag, attack, 0 );
 			break;
 		case "koth":
-			if ( getdvarint( "bw_all_hq" ) )
-				radioCircuit( attack, defend );
-			else
-				radioTest( attack, defend );
+			radioCircuit( attack, defend );
 			break;
 	}
 }
@@ -342,7 +344,9 @@ radioCircuit( attack, defend )
 	if ( !isdefined( all ) || all.size < 2 )
 		return;
 
-	record( "radio_count", all.size );
+	fullCycle = getdvarint( "bw_all_hq" );
+	if ( fullCycle )
+		record( "radio_count", all.size );
 	while ( !isdefined( level.radio ) || !isdefined( level.radio.gameobject ) )
 		wait 0.1;
 
@@ -360,9 +364,12 @@ radioCircuit( attack, defend )
 		while ( !isdefined( level.radio ) || level.radio != radio || !isdefined( radio.gameobject ) )
 			wait 0.1;
 
-		next = [];
-		next[ 0 ] = order[ ( i + 1 ) % order.size ];
-		level.radios = next;
+		if ( fullCycle )
+		{
+			next = [];
+			next[ 0 ] = order[ ( i + 1 ) % order.size ];
+			level.radios = next;
+		}
 		obj = radio.gameobject;
 		approach = maps\mp\bots\_bot_script::bot_hq_approach( radio );
 		record( "radio_open", radio.origin + "|" + obj.trigger.origin );
@@ -434,6 +441,15 @@ radioCircuit( attack, defend )
 		if ( level.hqDestroyedByTimer )
 			method = "timer";
 		record( "radio_stopped", radio.origin + "|" + method );
+		if ( !fullCycle )
+		{
+			if ( method == "team" )
+				record( "radio_removed", radio.origin );
+			while ( !isdefined( level.radio ) || !isdefined( level.radio.gameobject ) )
+				wait 0.1;
+			record( "radio_next", level.radio.origin );
+			return;
+		}
 		tmp = defend;
 		defend = attack;
 		attack = tmp;
@@ -443,35 +459,6 @@ radioCircuit( attack, defend )
 		wait 0.1;
 	level.radios = all;
 	record( "radio_cycle_end", level.radio.origin );
-}
-
-radioTest( attack, defend )
-{
-	while ( !isdefined( level.radio ) || !isdefined( level.radio.gameobject ) )
-		wait 0.25;
-
-	radio = level.radio;
-	obj = radio.gameobject;
-	approach = maps\mp\bots\_bot_script::bot_hq_approach( radio );
-	occupy( obj, attack, 0, approach );
-	if ( !isdefined( level.radio ) || level.radio != radio || obj.ownerteam != attack )
-		return;
-
-	p = actor( attack, 0 );
-	q = actor( defend, 0 );
-	if ( !isdefined( p ) || !isdefined( q ) )
-		return;
-
-	p send( q.origin, 135 );
-	q send( approach, 36 );
-	record( "destroy_attempt", radio.origin );
-	while ( isdefined( level.radio ) && level.radio == radio && isdefined( radio.gameobject ) && radio.gameobject.ownerteam == attack )
-		wait 0.2;
-
-	record( "radio_removed", radio.origin );
-	while ( !isdefined( level.radio ) || !isdefined( level.radio.gameobject ) )
-		wait 0.2;
-	record( "radio_next", level.radio.origin );
 }
 
 take( item, team )
@@ -624,6 +611,33 @@ isArmed( mode, zone )
 	return level.bombplanted;
 }
 
+// Optional hearing drill. Walk opponents into earshot, then release the
+// real use button early. Never inject a sound, a marker or a target.
+caseDrill( zone, p, defusing )
+{
+	level endon( "game_ended" );
+	other = level.otherteam[ p.team ];
+	near = actor( other, 1 );
+	if ( !isdefined( near ) )
+		return;
+	pos = p maps\mp\bots\_bot_script::bot_bomb_approach( zone );
+	near release();
+	near SetScriptGoal( pos, 105 );
+	p release();
+	p SetScriptGoal( pos, 15 );
+	timeout = gettime() + 26000;
+	while ( gettime() < timeout && isalive( p ) && isalive( near ) && isdefined( zone.trigger ) &&
+		( !p istouching( zone.trigger ) || distancesquared( p.origin, near.origin ) > 165 * 165 ) )
+		wait 0.1;
+	if ( isalive( p ) && isalive( near ) && isdefined( zone.trigger ) && p istouching( zone.trigger ) )
+	{
+		record( "case_tap", p getentitynumber() + "|" + defusing + "|" + int( distance( p.origin, near.origin ) ) );
+		p thread BotPressUse( 0.35 );
+		wait 0.9;
+		record( "case_released", p getentitynumber() + "|" + p isPlanting() + "|" + p isDefusing() );
+	}
+}
+
 attempt( mode, zone, p, defusing )
 {
 	if ( !isdefined( p ) || !isdefined( zone ) || !isdefined( zone.trigger ) )
@@ -632,6 +646,11 @@ attempt( mode, zone, p, defusing )
 		return false;
 	}
 	record( "use_order", p getentitynumber() + "|" + defusing + "|" + zone.trigger.origin );
+	if ( getdvarint( "bw_case_test" ) && !isdefined( level.bw_case_tested[ int( defusing ) ] ) )
+	{
+		level.bw_case_tested[ int( defusing ) ] = true;
+		caseDrill( zone, p, defusing );
+	}
 	retry = 0;
 	while ( isalive( p ) && isArmed( mode, zone ) == defusing )
 	{
@@ -650,6 +669,7 @@ attempt( mode, zone, p, defusing )
 
 bombTest( mode, attack, defend )
 {
+	level.bw_case_tested = [];
 	p = actor( attack, 0 );
 	q = actor( defend, 0 );
 	if ( mode == "dd" )

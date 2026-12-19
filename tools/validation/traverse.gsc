@@ -93,17 +93,21 @@ exitTest( label, pad, radius )
 {
 	fields = strtok( label, "_" );
 	goal = level.waypoints[ int( fields[ 1 ] ) ].origin;
-	self.bw_pad = spawnstruct();
-	self.bw_pad.origin = pad;
+	self.bw_pad = spawn( "script_origin", pad );
 	self.bw_pad.angles = vectortoangles( goal - pad );
+	self.bw_pad placeSpawnpoint();
+	drop = self.bw_pad.origin;
 	self suicide();
 	self waittill( "spawned_player" );
+	at = self.origin;
+	self.bw_pad delete();
 	self.bw_pad = undefined;
 	wait 0.3;
-	at = self.origin;
 	start = gettime();
 	result = "wrong_start";
-	if ( isalive( self ) && distancesquared2D( at, pad ) < 32 * 32 && abs( at[ 2 ] - pad[ 2 ] ) < 128 )
+	// Authored positions on raised ground can drop more than 128 units.
+	// Compare with the actual engine placement and record both positions.
+	if ( isalive( self ) && distancesquared( at, drop ) < 8 * 8 && distancesquared2D( at, pad ) < 16 * 16 )
 	{
 		result = "blocked";
 		self.bot_lock_goal = true;
@@ -128,7 +132,7 @@ exitTest( label, pad, radius )
 		}
 	}
 	scripts\mp\bw_observer::emit( "walk", label + "|" + result + "|" + self getentitynumber() + "|" +
-		( gettime() - start ) + "|" + pad + "|" + at + "|" + self.origin + "|" + goal );
+		( gettime() - start ) + "|" + pad + "|" + at + "|" + self.origin + "|" + goal + "|" + drop );
 	level.bw_finished++;
 }
 
