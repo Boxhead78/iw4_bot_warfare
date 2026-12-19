@@ -38,6 +38,8 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
         ).read_bytes()
     for marker, callback in (
         (b"self thread doFiringThread();", rb"self scripts\mp\bw_observer::shot();"),
+        (rb"scripts\mp\final_killcam::record_kill( self,",
+         rb"self scripts\mp\bw_observer::deathEvent( eAttacker, sWeapon, sMeansOfDeath );"),
         (b'if ( eAttacker BotAiRateAllowed( "hit", 250 ) )',
          rb"eAttacker scripts\mp\bw_observer::hit( sMeansOfDeath );"),
     ):

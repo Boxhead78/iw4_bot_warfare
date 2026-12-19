@@ -25,6 +25,7 @@ connected()
 	{
 		level waittill( "connected", player );
 		player thread spawns();
+		player thread watchReplays();
 		player thread events();
 		player thread hold();
 		if ( level.gametype == "sd" || level.gametype == "sab" || level.gametype == "dd" )
@@ -32,6 +33,63 @@ connected()
 			player thread bombAction( "bomb_planted" );
 			player thread bombAction( "bomb_defused" );
 		}
+	}
+}
+
+// Observe the game events and actual spectator fields independently of the
+// add-on's own timer. A second start or a missing exit is a test failure.
+deathEvent( shooter, weapon, cause )
+{
+	if ( level.gameEnded || isdefined( self.switching_teams ) )
+		return;
+	if ( isdefined( self.useLastStandParams ) && isdefined( self.lastStandParams ) )
+	{
+		shooter = self.lastStandParams.attacker;
+		weapon = self.lastStandParams.sWeapon;
+		cause = self.lastStandParams.sMeansOfDeath;
+	}
+	if ( !isdefined( shooter ) || !isplayer( shooter ) || shooter == self || !isdefined( weapon ) ||
+		( level.teambased && shooter.team == self.team ) || cause == "MOD_FALLING" || cause == "MOD_SUICIDE" || weapon == "nuke_mp" )
+		return;
+	emit( "opponent_kill", shooter getentitynumber() + "|" + self getentitynumber() + "|" + weapon + "|" + cause );
+}
+
+watchReplays()
+{
+	self endon( "disconnect" );
+	for ( ;; )
+	{
+		self waittill( "begin_killcam" );
+		if ( !isdefined( level.gameEnded ) || !level.gameEnded )
+			continue;
+		emit( "replay_begin", self getentitynumber() + "|" + self maps\mp\bots\_bot_utility::is_bot() );
+		self thread watchReplayExit( gettime() );
+	}
+}
+
+watchReplayExit( started )
+{
+	self endon( "disconnect" );
+	self thread watchReplayFrames();
+	self waittill( "killcam_ended" );
+	emit( "replay_end", self getentitynumber() + "|" + ( gettime() - started ) + "|" + self.sessionstate );
+	wait 0.1;
+	emit( "replay_exit", self getentitynumber() + "|" + isdefined( self.killcam ) + "|" +
+		self.forcespectatorclient + "|" + int( self.archivetime * 1000 ) + "|" + self.killcamentity );
+}
+
+watchReplayFrames()
+{
+	self endon( "disconnect" );
+	self endon( "killcam_ended" );
+	wait 0.1;
+	frames = 0;
+	while ( frames < 46 )
+	{
+		emit( "replay_frame", self getentitynumber() + "|" + self.sessionstate + "|" + self.forcespectatorclient +
+			"|" + int( self.archivetime * 1000 ) + "|" + self.killcamentity + "|" + isdefined( self.killcam ) );
+		frames++;
+		wait 0.25;
 	}
 }
 

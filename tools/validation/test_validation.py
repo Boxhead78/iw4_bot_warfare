@@ -12,10 +12,51 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import build
 import port_adapters
 import proof
+import replays
 import stage_ports
 import report
 import run_matrix
 import traversal
+
+
+class ReplayChecks(unittest.TestCase):
+    def setUp(self):
+        self.rows = [
+            "10000|opponent_kill|4|1|rifle|MOD_RIFLE_BULLET",
+            "10050|end|1", "11700|replay_begin|0|1",
+            *[f"{i}|replay_frame|0|spectator|4|5450|-1|1" for i in range(11800, 16700, 250)],
+            "16700|replay_end|0|5000|spectator", "16800|replay_exit|0|0|-1|0|-1",
+        ]
+        data = "attacker=4,victim=1,weapon=rifle,shot_ms=10000"
+        self.messages = [(10000, "record", data),
+                         (11750, "started", data + ",age_ms=1700,duration_ms=5000"),
+                         (11750, "client_started", "watching=1"), (16700, "finished", "gate_ms=5000")]
+
+    def faults(self):
+        return replays.summarize([("mp_a|war|" + r).split("|") for r in self.rows],
+                                 self.messages)["issues"].split()
+
+    def test_one_camera_and_clean_exit(self):
+        self.assertEqual(self.faults(), [])
+        self.rows.append("18000|replay_begin|0|1")
+        self.assertTrue({"duplicate", "exit_count"} <= set(self.faults()))
+
+    def test_stale_shooter_and_early_exit(self):
+        self.rows.insert(1, "10050|opponent_kill|3|5|smg|MOD_PISTOL_BULLET")
+        self.rows[-2] = "13700|replay_end|0|2000|dead"
+        self.rows[-1] = "13800|replay_exit|0|0|4|3000|-1"
+        self.assertTrue({"last_kill", "duration", "cleanup_state"} <= set(self.faults()))
+
+    def test_replay_needs_real_spectator_footage(self):
+        self.rows[3] = "11800|replay_frame|0|playing|3|400|-1|0"
+        self.assertTrue({"perspective", "outside_window"} <= set(self.faults()))
+
+    def test_round_without_kill_cannot_borrow_previous_kill(self):
+        self.messages = [(12000, "skipped", "no_valid_kill")]
+        self.rows = ["11000|end|2"]
+        self.assertEqual(self.faults(), [])
+        self.rows.insert(0, "8000|opponent_kill|0|1|rifle|MOD_HEAD_SHOT")
+        self.assertIn("unexplained_skip", self.faults())
 
 
 class PrivateTest(unittest.TestCase):
