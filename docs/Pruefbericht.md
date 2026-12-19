@@ -175,7 +175,18 @@ Das [Final-Killcam-Skript](https://github.com/Boxhead78/iw4_bot_warfare/blob/cod
 
 Die Fassung vom Abend wartet die reguläre Ergebnisanzeige ab. Für Halbzeit und Verlängerung reserviert sie ein eigenes Zeitfenster vor dem Seitenwechsel. IW4 zeigt die lokalisierte Überschrift, die Spielerkarte des Schützen und den Zehntelsekundenzähler. Die Zeitlupe und der Zähler richten sich nach dem Treffer im tatsächlich verfügbaren Ausschnitt. Die 2D-Anzeige bleibt unter Kontrolle des Clients. Das Skript schließt alte Menüs und entfernt verspätete Ergebnisse sowie Hinweise aus der vorherigen Todesansicht.
 
-Die bisherigen Stichproben und der Dauertest unten gehören zum Stand vor der Abendkorrektur.
+### Gezielte Prüfung der Abendfassung
+
+Die [Messwerte der Wiederholungen](validation/presentation.csv) trennen die acht Vorversuche zur Reihenfolge der Anzeigen (`timing`) von zwei Durchgängen mit der installierten Skriptfassung und zusätzlichen Beobachtern auf einem privaten LAN-Server (`switch` und `modes`). Diese zwei Durchgänge deckten alle elf Modi ab. Die Spielzeiten und Punktelimits waren für die gezielte Prüfung verkürzt.
+
+- In 15 Runden lief jeweils eine fünfsekündige Wiederholung. Die 180 Zuschauerwechsel hatten 180 saubere Ausstiege. Die Prüfung umfasst 3.600 Stichproben zur Kameraperspektive. Der gezeigte Abschuss entsprach in jeder Runde dem letzten gültigen gegnerischen Abschuss.
+- Auf jeweils einem der zwölf Testclients waren absichtlich eine alte Todesanzeige, ein geöffnetes Bot-Untermenü und eine Auszeichnung vorbereitet. In allen 300 Stichproben war der neu gestartete Zähler aktiv. Kein Überspringen-Hinweis, Untermenü oder altes Auszeichnungselement war sichtbar geschaltet. Der Zähler war bei jedem Ausstieg aus. Zusätzlich verschwanden alle 180 verspätet erzeugten Ergebniselemente.
+- Im normalen Ablauf begann die Wiedergabe jeweils 50 Millisekunden nach dem Ende der Ergebnisanzeige. Bei Halbzeit und Verlängerung lief sie vor dem erzwungenen Neustart. Deshalb ist die Differenz zum Neustartsignal in diesen Zeilen negativ.
+- In der Partie auf Shipment kürzte IW4x die verfügbare Aufnahme auf 9,9 Sekunden. Zu Beginn der Wiedergabe lag der Abschuss 7,15 Sekunden zurück. Der Zähler startete nach 50 Millisekunden mit 2,7 Sekunden bis zum Treffer. Die Zeitlupe passte sich ebenfalls an. Bei allen 15 Wiederholungen stimmte der berechnete Trefferzeitpunkt mit der tatsächlich verfügbaren Aufnahme überein.
+
+Die Messwerte zeigen den Zustand der Kamera und der geprüften Spielelemente auf dem Server. Die Bildausgabe auf einem menschlichen Client bleibt ohne visuelle Prüfung offen. Alle 63 Offlineprüfungen der Abendfassung bestanden, einschließlich der Kontrolle von Kartenwechsel, Kamerazeiten und HUD-Rückständen.
+
+### Frühere Stichprobe und Dauertest
 
 - **Auswahl.** Eigen- und Teamabschüsse, reine Stürze und die nachträglichen Massenabschüsse einer Nuke ersetzen keinen gültigen gegnerischen Abschuss. Bei einer verspäteten Bombenexplosion nach dem Tod des Legers bleibt die Wertung beim Leger. Die Kamera kann dann die aufgezeichnete Sicht des Opfers verwenden.
 - **Puffer.** Angestrebt werden fünf Sekunden gemäß lokaler Einstellung. Eine kürzere Sequenz ist möglich, wenn der Client weniger Bildhistorie vorhält. Ohne gültigen Abschuss, bei fehlender Historie oder einem getrennten beteiligten Spieler kann die Wiederholung entfallen. Dadurch wird kein beliebiger anderer Abschuss vorgespielt.

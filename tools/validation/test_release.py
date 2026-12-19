@@ -25,6 +25,50 @@ def key(row):
 
 
 class ReleaseTest(unittest.TestCase):
+    def test_usermap_cost_and_rosters(self):
+        cases = {r["case"]: r for r in rows("port_rotation")}
+        before, after = cases["before"], cases["after_scoreboard"]
+        for sample in before, after:
+            self.assertEqual((sample["source"], sample["destination"]), ("mp_underground", "mp_burn_ss"))
+            self.assertEqual((sample["source_clients"], sample["destination_clients"]), ("12", "12"))
+        self.assertEqual(before["usermap_mb"], after["usermap_mb"])
+        self.assertEqual(after["released_at_exit"], "12")
+        for field in ("read_mb", "pre_database_read_mb", "rotation_ms"):
+            self.assertLess(float(after[field]), float(before[field]))
+        for case in ("adaptive", "launcher"):
+            self.assertEqual(tuple(cases[case][k] for k in ("source_clients", "released_at_exit",
+                                                           "destination_clients")), ("16", "16", "8"))
+        self.assertEqual(cases["second_port"]["source"], after["destination"])
+        exempt = cases["with_exempt_slot"]
+        self.assertEqual((exempt["source_clients"], exempt["released_at_exit"], exempt["destination_clients"]),
+                         ("12", "11", "12"))
+
+    def test_presentation_on_round_switch_and_game_end(self):
+        final = [r for r in rows("presentation") if r["suite"] != "timing"]
+        self.assertEqual({r["mode"] for r in final}, set(VALID))
+        self.assertTrue({"halftime", "overtime"} <= {r["result"] for r in final if r["plays"] == "1"})
+        for r in final:
+            self.assertFalse(r["issues"])
+            if not int(r["plays"]):
+                self.assertIn(r["skip_reason"], ("no_valid_kill", "outside_buffer"))
+                continue
+            self.assertEqual(r["plays"], "1")
+            self.assertEqual(r["viewers"], r["exits"])
+            self.assertEqual(r["late_results"], r["viewers"])
+            self.assertGreater(int(r["slowmo_active"]), 0)
+            self.assertEqual(r["hud_samples"], r["clock_visible"])
+            actual = int(r["history_ms"]) - int(r["shot_age_ms"])
+            scheduled = int(r["clock_delay_ms"]) + int(r["impact_ms"])
+            self.assertLessEqual(abs(scheduled - actual), 50)
+            for key in ("clock_after", "old_prompt", "submenu", "splash", "late_remaining"):
+                self.assertEqual(r[key], "0", (r["mode"], key))
+            if r["result"] in ("halftime", "overtime"):
+                self.assertEqual(r["title"], "2")
+                self.assertLessEqual(int(r["result_signal_delta_ms"]), -int(r["duration_ms"]))
+            else:
+                self.assertIn(r["title"], ("1", "2"))
+                self.assertGreater(int(r["result_signal_delta_ms"]), 0)
+
     def test_soak_preserves_roster_rotation_and_camera_cleanup(self):
         sessions = rows("soak")
         traces = rows("soak_replays")
