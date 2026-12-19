@@ -3756,58 +3756,43 @@ parseTokensIntoWaypoint( tokens )
 	return waypoint;
 }
 
-/*
-	Function to extract lines from a file specified by 'filename' and store them in a result structure.
-*/
+// Split bounded blocks in the native tokenizer. Scanning every character
+// in the VM can hit the script watchdog during a busy map restart. Keep
+// full CSV records together, including files with Windows line endings.
 getWaypointLinesFromFile( filename )
 {
-	// Create a structure to store the result, including an array to hold individual lines.
 	result = spawnstruct();
 	result.lines = [];
-	
-	// Read the entire content of the file into the 'waypointStr' variable.
-	// Note: max string length in GSC is 65535.
-	waypointStr = BotBuiltinFileRead( filename );
-	
-	// If the file is empty or not defined, return the empty result structure.
-	if ( !isdefined( waypointStr ) )
-	{
+	data = BotBuiltinFileRead( filename );
+	if ( !isdefined( data ) || !data.size )
 		return result;
-	}
-	
-	// Variables to track the current line's character count and starting position.
-	linecount = 0;
-	linestart = 0;
-	
-	// Iterate through each character in the 'waypointStr'.
-	for ( i = 0; i < waypointStr.size; i++ )
+
+	start = 0;
+	while ( start < data.size )
 	{
-		// Check for newline characters '\n' or '\r'.
-		if ( waypointStr[ i ] == "\n" || waypointStr[ i ] == "\r" )
+		// getsubstr rejects large return strings even when fileread succeeded.
+		stop = start + 832;
+		if ( stop >= data.size )
+			stop = data.size;
+		else
 		{
-			// Extract the current line using 'getsubstr' and store it in the result array.
-			result.lines[ result.lines.size ] = getsubstr( waypointStr, linestart, linestart + linecount );
-			
-			// If the newline is '\r\n', skip the next character.
-			if ( waypointStr[ i ] == "\r" && i < waypointStr.size - 1 && waypointStr[ i + 1 ] == "\n" )
+			while ( stop > start && data[ stop - 1 ] != "\n" && data[ stop - 1 ] != "\r" )
+				stop--;
+			if ( stop <= start )
 			{
-				i++;
+				result.lines = [];
+				return result;
 			}
-			
-			// Reset linecount and update linestart for the next line.
-			linecount = 0;
-			linestart = i + 1;
-			continue;
 		}
-		
-		// Increment linecount for the current line.
-		linecount++;
+
+		lines = strtok( getsubstr( data, start, stop ), "\r\n" );
+		foreach ( line in lines )
+		{
+			if ( isdefined( line ) && line.size )
+				result.lines[ result.lines.size ] = line;
+		}
+		start = stop;
 	}
-	
-	// Store the last line (or the only line if there are no newline characters) in the result array.
-	result.lines[ result.lines.size ] = getsubstr( waypointStr, linestart, linestart + linecount );
-	
-	// Return the result structure containing the array of extracted lines.
 	return result;
 }
 
@@ -3834,9 +3819,16 @@ readWpsFromFile( mapname )
 	BotBuiltinPrintConsole( "Attempting to read waypoints from " + filename );
 	
 	waypointCount = int( res.lines[ 0 ] );
-	
+	if ( waypointCount < 1 || res.lines.size < waypointCount + 1 )
+	{
+		BotBuiltinPrintConsole( "Incomplete waypoint data: " + filename );
+		return waypoints;
+	}
+
 	for ( i = 1; i <= waypointCount; i++ )
 	{
+		if ( !( i % 176 ) )
+			wait 0.05;
 		tokens = strtok( res.lines[ i ], "," );
 		
 		waypoint = parseTokensIntoWaypoint( tokens );

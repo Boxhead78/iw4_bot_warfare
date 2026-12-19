@@ -196,6 +196,13 @@ def spawn_exposure(rows):
     return counts
 
 
+def complete_navigation(rows, expected=None):
+    counts = {int(r[8]) for r in rows if r[3] in ("tick", "end") and len(r) > 8}
+    if len(counts) != 1 or 0 in counts:
+        return False
+    return expected is None or expected in counts
+
+
 def check_run(folder: Path) -> tuple[dict, list, Counter]:
     config = json.loads((folder / "run.json").read_text(encoding="utf-8"))
     name, mode = config["map"], config["mode"]
@@ -284,7 +291,8 @@ def check_run(folder: Path) -> tuple[dict, list, Counter]:
     for check, key in [
         (raw and raw[0][:2] == [name, mode] and seen["ready"], "init"),
         (peak(4) == config["bots"] and (mode == "dm" or (peak(6) and peak(7))), "roster"),
-        (peak(8) > 0, "waypoints"), (total(10) > 20 and total(11) > 500, "movement"),
+        (complete_navigation(samples, config.get("expected_waypoints")), "waypoints"),
+        (total(10) > 20 and total(11) > 500, "movement"),
         (len(keys) >= SITES.get(mode, 0), "entities"),
         (mode not in SITES or stat["orders"] or (drill and trial["start"]), "roles"),
         (ended > 0, "end"), (result["rotation"], "transition"), (not errors, "script"),

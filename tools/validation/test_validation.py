@@ -19,6 +19,13 @@ import traversal
 
 
 class PrivateTest(unittest.TestCase):
+    def test_a_good_first_half_cannot_hide_missing_routes(self):
+        first = "mp_map|ctf|31050|tick|12|10|6|6|440".split("|")
+        second = "mp_map|ctf|91050|end|12|9|6|6|0".split("|")
+        self.assertFalse(report.complete_navigation([first, second]))
+        self.assertFalse(report.complete_navigation([first], 441))
+        self.assertTrue(report.complete_navigation([first], 440))
+
     def test_sabotage_bases_keep_paired_defuse_sites(self):
         source = b"".join(
             ('{\n"classname" "trigger_use_touch"\n"targetname" "sab_bomb_%s%s"\n"origin" "%d 0 0"\n}\n'

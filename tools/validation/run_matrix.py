@@ -79,6 +79,16 @@ def latest(file: Path, previous: int):
         return stream.tell(), lines
 
 
+def waypoint_count(path: Path):
+    with path.open(encoding="utf-8-sig") as src:
+        count = int(src.readline())
+    # The unmodified Wet Work file includes five disconnected exterior points.
+    # The runtime filter is restricted to that exact layout.
+    if path.name == "mp_cargoship_wp.csv" and count == 328:
+        return 323
+    return count
+
+
 def check_lab(root: Path, drill: bool = False, walking: bool = False) -> None:
     if drill and walking:
         raise ValueError("Select exactly one non-combat probe")
@@ -158,6 +168,7 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
     wp = mod / f"scriptdata/waypoints/{name}_wp.csv"
     if wp.is_file():
         report["waypoint_sha256"] = sha256(wp.read_bytes()).hexdigest()
+        report["expected_waypoints"] = waypoint_count(wp)
     audit = mod / LOGS[0]
     start = changed = time.monotonic()
     size = 0

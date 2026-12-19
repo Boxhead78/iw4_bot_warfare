@@ -10,9 +10,21 @@
 #include maps\mp\gametypes\_hud_util;
 #include maps\mp\bots\_bot_utility;
 
-/*
-	Initiates the whole bot scripts.
-*/
+// A failed script thread must not leave the entire round without routes.
+verify_waypoint_start()
+{
+	level endon( "game_ended" );
+	wait 0.9;
+	if ( getdvarint( "bots_main_debug" ) || ( isdefined( level.waypoints ) && level.waypoints.size ) )
+		return;
+	file = "waypoints/" + getdvar( "mapname" ) + "_wp.csv";
+	if ( !BotBuiltinFileExists( file ) )
+		return;
+
+	BotBuiltinPrintConsole( "Retrying waypoint initialization: " + file );
+	load_waypoints();
+}
+
 init()
 {
 	level.bw_version = "2.3.0";
@@ -36,6 +48,7 @@ init()
 	}
 	
 	thread load_waypoints();
+	thread verify_waypoint_start();
 	thread hook_callbacks();
 	
 	if ( getdvar( "bots_main_GUIDs" ) == "" )

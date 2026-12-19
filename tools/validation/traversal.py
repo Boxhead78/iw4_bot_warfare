@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 import random
 import re
-from report import audit
+from report import audit, complete_navigation
 from routes import Network
 import run_matrix
 
@@ -69,7 +69,8 @@ def walk(root, port, name, dest, rows, *, bots=14, speed=4, config=None):
     lines = [r for r in audit(dest / "audit.log") if r[:2] == [name, "war"]]
     result = [r for r in lines if r[3] == "walk"]
     expected = Counter(r[0] for r in rows)
-    if (info["status"] != "walked" or Counter(r[4] for r in result) != expected
+    if (info["status"] != "walked" or not complete_navigation(lines, info.get("expected_waypoints"))
+            or Counter(r[4] for r in result) != expected
             or not any(r[3:5] == ["walk_done", str(len(rows))] for r in lines)):
         raise ValueError(f"Incomplete walk in {dest}: {info['status']}")
     return result
