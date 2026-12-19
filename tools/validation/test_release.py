@@ -25,6 +25,28 @@ def key(row):
 
 
 class ReleaseTest(unittest.TestCase):
+    def test_soak_preserves_roster_rotation_and_camera_cleanup(self):
+        sessions = rows("soak")
+        traces = rows("soak_replays")
+        self.assertGreaterEqual(sum(float(r["elapsed_s"]) for r in sessions), 45 * 60 - len(sessions) * 2)
+        self.assertEqual({r["mode"] for r in sessions}, set(VALID))
+        self.assertEqual(Counter(map(key, traces)), Counter({key(r): int(r["rounds"]) for r in sessions}))
+        for game, following in zip(sessions, sessions[1:]):
+            self.assertEqual((game["next_map"], game["next_mode"]), key(following))
+        for r in sessions:
+            self.assertEqual(int(r["min_end_players"]), 18)
+            for field in ("waypoints", "shots", "path_calls", "target_calls"):
+                self.assertGreater(int(r[field]), 0)
+        for r in traces:
+            self.assertEqual(int(r["expected"]), 18)
+            self.assertEqual(r["issues"], "")
+            self.assertEqual(int(r["hud_remaining"]), 0)
+            self.assertEqual(r["viewers"], r["exits"])
+            if int(r["starts"]):
+                self.assertEqual((r["starts"], r["viewers"]), ("1", "18"))
+            else:
+                self.assertIn(r["skipped"], ("no_valid_kill", "outside_buffer"))
+
     def test_installed_preview_covers_every_port_in_both_shells(self):
         source = rows("launch")
         versions = {r["Version"].split(".")[0] for r in source}
