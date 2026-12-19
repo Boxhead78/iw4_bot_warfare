@@ -19,6 +19,16 @@ import traversal
 
 
 class PrivateTest(unittest.TestCase):
+    def test_reject_invalid_walk_before_writing_a_queue(self):
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
+            root = Path(temp)
+            for bots, speed in ((1, 5), (19, 3), (6, 9)):
+                with self.assertRaisesRegex(ValueError, "bots and speed"):
+                    traversal.walk(root, 29817, "mp_example", root / "trial", [], bots=bots, speed=speed)
+            with self.assertRaises(FileExistsError):
+                traversal.walk(root, 29817, "mp_example", root, [])
+            self.assertFalse(list(root.iterdir()))
+
     def test_a_good_first_half_cannot_hide_missing_routes(self):
         first = "mp_map|ctf|31050|tick|12|10|6|6|440".split("|")
         second = "mp_map|ctf|91050|end|12|9|6|6|0".split("|")

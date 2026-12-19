@@ -49,6 +49,10 @@ def batches(rows, length=175):
 
 
 def walk(root, port, name, dest, rows, *, bots=14, speed=4, config=None):
+    if not 2 <= bots <= 18 or not 1 <= speed <= 6:
+        raise ValueError("Use 2 to 18 bots and speed 1 to 6")
+    if dest.exists():
+        raise FileExistsError(dest)
     run_matrix.check_lab(root, walking=True)
     orders = encode(rows)
     queue = root / "mods/mp_bots/scriptdata/bw_walk_queue.txt"
@@ -64,8 +68,11 @@ def walk(root, port, name, dest, rows, *, bots=14, speed=4, config=None):
         info = run_matrix.play(root, port, name, "war", dest, bots=bots, speed=speed,
                                limit=max(320, len(rows) * 9), config=config, overrides=params)
     finally:
-        if dest.is_dir() and not (dest / "walk.txt").exists() and queue.read_text("ascii") == orders:
-            queue.rename(dest / "walk.txt")
+        if queue.is_file() and not queue.is_symlink() and queue.read_text("ascii") == orders:
+            if dest.is_dir() and not (dest / "walk.txt").exists():
+                queue.rename(dest / "walk.txt")
+            elif not dest.exists():
+                queue.unlink()
     lines = [r for r in audit(dest / "audit.log") if r[:2] == [name, "war"]]
     result = [r for r in lines if r[3] == "walk"]
     expected = Counter(r[0] for r in rows)

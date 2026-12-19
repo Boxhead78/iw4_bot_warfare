@@ -538,6 +538,8 @@ resetBotVars()
 	self.bot.failed_wp = undefined;
 	self.bot.failed_from = -1;
 	self.bot.nav_failed_until = 0;
+	self.bot.recovery_origin = undefined;
+	self.bot.recovery_until = 0;
 	self.bot.nav_look_pos = undefined;
 	self.bot.nav_look_until = 0;
 	self.bot.nav_next_glance = gettime() + randomintrange( 2200, 4600 );
@@ -1595,6 +1597,10 @@ botMarkNavigationFailure( pos, reason )
 		return;
 	}
 
+	// Keep the failed foot position separately from the unreachable goal.
+	// A replan can otherwise select the same nearest node indefinitely.
+	if ( reason == "no_progress" || reason == "no_footing" || reason == "movement_stuck" || reason == "mantle_failed" )
+		self.bot.recovery_origin = self.origin;
 	self.bot.nav_failed_pos = pos;
 	self.bot.failed_wp = self.bot.next_wp;
 	self.bot.failed_from = self.bot.last_next_wp;
@@ -2161,10 +2167,11 @@ doBotMovement_loop( data )
 	}
 	
 	mantleBlocking = false;
-	if ( !avoidingEdge )
+	recovering = self.bot.recovery_until > gettime();
+	if ( !avoidingEdge && !recovering )
 		mantleBlocking = self botTryMantleNavigation( routeMoveTo );
 
-	if ( !mantleBlocking && !avoidingEdge )
+	if ( !mantleBlocking && !avoidingEdge && !recovering )
 	{
 		startPos = self.origin + ( 0, 0, 50 );
 		startPosForward = startPos + worldMoveDir * 25;
@@ -7097,6 +7104,11 @@ walk()
 			self BotAiWrite( "movement", "life_active", "start", "spawn=" + self.bot.life_spawn_origin[ 0 ] + "," + self.bot.life_spawn_origin[ 1 ] + "," + self.bot.life_spawn_origin[ 2 ] );
 		}
 
+		if ( isdefined( self.bot.recovery_origin ) )
+		{
+			self botRecoverFooting();
+			continue;
+		}
 		self walk_loop();
 	}
 }
@@ -7430,6 +7442,9 @@ doWalk( goal, dist, isScriptGoal )
 	level endon ( "game_ended" );
 	self endon( "kill_goal" );
 	self endon( "goal_internal" ); // so that the watchOnGoal notify can happen same frame, not a frame later
+	// Do not mark the failed node as visited during the frame in which
+	// killWalkOnEvents is still distributing the failure notification.
+	self endon( "bad_path_internal" );
 	
 	dist *= dist;
 	
@@ -7642,7 +7657,7 @@ movetowards( goal )
 			
 			lastOri = self.origin;
 		}
-		else if ( timeslow > 0 && ( timeslow % 1000 ) == 0 )
+		else if ( timeslow > 0 && timeslow <= 2000 && ( timeslow % 1000 ) == 0 )
 		{
 			if ( !self.bot.prone_route )
 			{
@@ -7747,6 +7762,35 @@ doMantle( goal )
 		self jump();
 }
 
+// Back out before choosing a new entry. Only actual failed movement
+// triggers this, never waiting on a flag, defending, or using equipment.
+botRecoverFooting()
+{
+	origin = self.bot.recovery_origin;
+	self.bot.recovery_origin = undefined;
+	if ( self.bot.nav_failed_until <= gettime() || distancesquared( self.origin, origin ) > 45 * 45 ||
+		!isdefined( self.bot.nav_failed_pos ) || self.bot.climbing || self.bot.prone_route ||
+		self isPlanting() || self isDefusing() || self inLastStand() )
+		return;
+
+	point = self botFindUnblockStep( self.bot.nav_failed_pos, 2 );
+	if ( !isdefined( point ) )
+		return;
+
+	self.bot.wantsprint = false;
+	self.bot.recovery_until = gettime() + randomintrange( 460, 690 );
+	while ( gettime() < self.bot.recovery_until && distancesquared2D( self.origin, point ) > 14 * 14 )
+	{
+		if ( self.bot.isfrozen || self.bot.stop_move || self isusingremote() || self isonladder() ||
+			self isPlanting() || self isDefusing() || self ismantling() || level.gameended )
+			break;
+		self botSetMoveTo( point );
+		wait 0.05;
+	}
+	self.bot.recovery_until = 0;
+	self BotAiWrite( "movement", "unstick", "backout", "distance=" + int( distance( origin, self.origin ) ) );
+}
+
 // Try the side of the blocked route with room for the player's hull.
 // The farthest clear ray can point through a gap or off a roof. Reject
 // those and crowded landings before choosing a short step or backing up.
@@ -7761,10 +7805,18 @@ botFindUnblockStep( goal, attempt )
 	bestScore = -999;
 	stride = 75 + attempt * 19;
 	bias = randomintrange( -9, 10 );
-	for ( i = 0; i < 7; i++ )
+	// The quick seven-way sweep can miss the only usable diagonal in a
+	// narrow corner. A failed route merits a finer sweep in world space.
+	samples = 7;
+	blocked = vectornormalize( goal - self.origin );
+	if ( attempt >= 2 )
+		samples = 24;
+	for ( i = 0; i < samples; i++ )
 	{
-		angle = ( i + 1 ) * 45 + bias;
-		dir = anglestoforward( ( 0, heading[ 1 ] + angle, 0 ) );
+		yaw = heading[ 1 ] + ( i + 1 ) * 45 + bias;
+		if ( samples == 24 )
+			yaw = i * 15;
+		dir = anglestoforward( ( 0, yaw, 0 ) );
 		dest = playerphysicstrace( from, from + dir * stride, false, self );
 		length = distance( from, dest );
 		if ( length < 35 )
@@ -7781,7 +7833,9 @@ botFindUnblockStep( goal, attempt )
 			continue;
 
 		score = length + randomint( 18 );
-		if ( i == 1 || i == 5 )
+		if ( samples == 24 )
+			score -= 35 * vectordot( dir, blocked );
+		else if ( i == 1 || i == 5 )
 			score += 17;
 		if ( bullettracepassed( bottom + ( 0, 0, 27 ), goal + ( 0, 0, 27 ), false, self ) )
 			score += 23;
