@@ -103,7 +103,10 @@ scenario()
 			occupy( level.arenaflag, attack, 0 );
 			break;
 		case "koth":
-			radioTest( attack, defend );
+			if ( getdvarint( "bw_all_hq" ) )
+				radioCircuit( attack, defend );
+			else
+				radioTest( attack, defend );
 			break;
 	}
 }
@@ -160,6 +163,138 @@ controlTest( attack, defend )
 				p send( p.bw_staging, 48 );
 		}
 	}
+}
+
+// A random opening spawn can itself be inside a later HQ. In a no-fire
+// exercise that would keep the point contested for the rest of the match.
+leaveRadio( radio )
+{
+	away = self.bw_staging;
+	if ( distance( away, radio.origin ) < 900 )
+	{
+		foreach ( p in level.players )
+		{
+			if ( !isdefined( p.bw_staging ) )
+				continue;
+			if ( distance( p.bw_staging, radio.origin ) > distance( away, radio.origin ) )
+				away = p.bw_staging;
+			if ( distance( away, radio.origin ) > 1100 )
+				break;
+		}
+	}
+	self send( away, 64 );
+}
+
+// Test every radio without waiting for random repeats. Restrict only the
+// candidates for the next pick. The game places the radio, detects players,
+// awards points and handles destruction and reactivation as usual.
+radioCircuit( attack, defend )
+{
+	level endon( "game_ended" );
+	all = level.radios;
+	if ( !isdefined( all ) || all.size < 2 )
+		return;
+
+	record( "radio_count", all.size );
+	while ( !isdefined( level.radio ) || !isdefined( level.radio.gameobject ) )
+		wait 0.1;
+
+	order = [];
+	order[ 0 ] = level.radio;
+	foreach ( point in all )
+	{
+		if ( point != level.radio )
+			order[ order.size ] = point;
+	}
+
+	for ( i = 0; i < order.size; i++ )
+	{
+		radio = order[ i ];
+		while ( !isdefined( level.radio ) || level.radio != radio || !isdefined( radio.gameobject ) )
+			wait 0.1;
+
+		next = [];
+		next[ 0 ] = order[ ( i + 1 ) % order.size ];
+		level.radios = next;
+		obj = radio.gameobject;
+		record( "radio_open", radio.origin + "|" + obj.trigger.origin );
+		start = gettime();
+		for ( side = 0; side < 2; side++ )
+		{
+			team = attack;
+			if ( side )
+				team = defend;
+			foreach ( p in level.players )
+			{
+				if ( !isalive( p ) || !isdefined( p.bw_staging ) )
+					continue;
+				if ( p.team != team )
+					p leaveRadio( radio );
+				else
+				{
+					p.bw_inside = undefined;
+					p send( radio.origin, 28 );
+				}
+			}
+
+			// A radio can be on a desk or against a wall. Stay inside its
+			// real capture volume instead of colliding with the visual model.
+			while ( isdefined( radio.gameobject ) && ( side || obj.ownerteam == "neutral" ) )
+			{
+				foreach ( p in level.players )
+				{
+					if ( !isalive( p ) )
+						continue;
+					if ( p.team != team )
+					{
+						if ( p istouching( obj.trigger ) && !p HasScriptGoal() )
+							p leaveRadio( radio );
+						continue;
+					}
+					if ( p istouching( obj.trigger ) )
+					{
+						if ( !isdefined( p.bw_inside ) || p.bw_inside != radio )
+						{
+							record( "radio_inside", radio.origin + "|" + team + "|" + p.origin );
+							p.bw_inside = radio;
+							p send( p.origin, 48 );
+						}
+					}
+					else if ( isdefined( p.bw_inside ) || !p HasScriptGoal() )
+					{
+						p.bw_inside = undefined;
+						if ( gettime() > start + 35000 && gettime() % 6000 < 3000 )
+							p send( obj.trigger.origin, 30 );
+						else
+							p send( radio.origin, 30 );
+					}
+				}
+
+				if ( gettime() > start + 150000 )
+				{
+					record( "radio_timeout", radio.origin );
+					level.radios = all;
+					return;
+				}
+				wait 0.25;
+			}
+			if ( !side && isdefined( radio.gameobject ) )
+				record( "radio_captured", radio.origin + "|" + obj.ownerteam );
+		}
+
+		method = "team";
+		if ( level.hqDestroyedByTimer )
+			method = "timer";
+		record( "radio_stopped", radio.origin + "|" + method );
+		tmp = defend;
+		defend = attack;
+		attack = tmp;
+	}
+
+	while ( !isdefined( level.radio ) || !isdefined( level.radio.gameobject ) )
+		wait 0.1;
+	level.radios = all;
+	record( "radio_cycle_end", level.radio.origin );
 }
 
 radioTest( attack, defend )

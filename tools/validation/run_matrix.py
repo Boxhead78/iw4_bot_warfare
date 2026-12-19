@@ -184,7 +184,15 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
                 if size != audit.stat().st_size:
                     size = audit.stat().st_size
                     changed = time.monotonic()
-                if re.search(rf"^{sentinel}\|war\|\d+\|ready\|", tail(audit, 4096), re.M):
+                last = tail(audit, 4096)
+                if mode == "koth" and drill and int(values.get("bw_all_hq", 0)):
+                    if "|scenario|radio_cycle_end|" in last:
+                        report["status"] = "circuit"
+                        break
+                    if "|scenario|radio_timeout|" in last:
+                        report["status"] = "incomplete"
+                        break
+                if re.search(rf"^{sentinel}\|war\|\d+\|ready\|", last, re.M):
                     report["status"] = "rotated"
                     break
             if time.monotonic() - changed > (55 if size else 95):
@@ -201,7 +209,9 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
             except (subprocess.TimeoutExpired, BrokenPipeError, OSError):
                 if proc.poll() is None:
                     proc.terminate()
-                    proc.wait(timeout=15)
+                    # Windows may still be releasing a large fastfile and its
+                    # mapped pages after TerminateProcess has returned.
+                    proc.wait(timeout=90)
         for suffix in LOGS:
             path = mod / suffix
             if path.exists():
@@ -221,18 +231,30 @@ def main() -> None:
     parser.add_argument("--speed", type=int, default=4)
     parser.add_argument("--port", type=int, default=29812)
     parser.add_argument("--scenario", action="store_true", help="Dedicated non-combat objective drill")
+    parser.add_argument("--all-hq", action="store_true", help="Exercise all stock radio triggers in one HQ drill")
+    parser.add_argument("--spawn-check", action="store_true", help="Log spawn exposure and lifetimes on the LAN")
     parser.add_argument("--no-drop", action="store_true", help="Skip the scripted loss of the carrier")
     args = parser.parse_args()
     roots = [r.resolve() for r in args.root]
     if len(set(roots)) != len(roots):
         parser.error("Use a separate private copy for every worker")
+    if args.all_hq:
+        args.scenario = True
+        args.modes = ("koth",)
     tasks = [(m, g) for m in args.maps for g in args.modes if not args.scenario or g not in ("war", "dm")]
-    overrides = scenario_settings(not args.no_drop) if args.scenario else None
+    overrides = scenario_settings(not args.no_drop) if args.scenario else {}
+    if args.all_hq:
+        overrides.update(bw_all_hq=1, scr_koth_timelimit=24, scr_koth_scorelimit=0,
+                         koth_autodestroytime=105, koth_captureTime=4, koth_destroyTime=4,
+                         koth_delaySpawn=1, koth_delayBeforeCapture=1)
+    if args.spawn_check:
+        overrides["bw_spawn_check"] = 1
 
     def worker(i: int) -> None:
         for name, mode in tasks[i::len(roots)]:
             data = play(roots[i], args.port + i, name, mode, args.output / name / mode,
-                        bots=6 if args.scenario else args.bots, speed=args.speed, overrides=overrides)
+                        bots=6 if args.scenario else args.bots, speed=args.speed, overrides=overrides,
+                        limit=1600 if args.all_hq else 700)
             print(name, mode, data["status"], flush=True)
 
     with ThreadPoolExecutor(max_workers=len(roots)) as pool:

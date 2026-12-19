@@ -3826,6 +3826,80 @@ readWpsFromFile( mapname )
 	return waypoints;
 }
 
+// The two routes from the hill go through the wall above the HQ room.
+// All indoor points stay connected through both doorways. Apply this only
+// to the tested layout and never alter the editor's original connections.
+routeEstateDoorways( wps )
+{
+	if ( wps.size != 447 || getdvarint( "bots_main_debug" ) )
+		return;
+
+	if ( distance( wps[ 330 ].origin, ( -569, 122, 65 ) ) > 3 || distance( wps[ 333 ].origin, ( -611, -51, 43 ) ) > 3 ||
+		distance( wps[ 331 ].origin, ( -643, 148, 63 ) ) > 3 || distance( wps[ 334 ].origin, ( -689, -28, 44 ) ) > 3 )
+		return;
+
+	for ( i = 330; i <= 334; i++ )
+	{
+		if ( i == 332 )
+			continue;
+		children = [];
+		foreach ( j in wps[ i ].children )
+		{
+			if ( ( i < 332 && j == i + 3 ) || ( i > 332 && j == i - 3 ) )
+				continue;
+			children[ children.size ] = j;
+		}
+		wps[ i ].children = children;
+	}
+}
+
+// The original 328-point Wet Work export contains a disconnected chain
+// beyond the deck railing. Do not select goals there in a match. Keep the
+// user's CSV, editor indices and any newly connected revision untouched.
+playableDeck( wps )
+{
+	if ( wps.size != 328 || getdvarint( "bots_main_debug" ) )
+		return wps;
+
+	offDeck = [];
+	offDeck[ 282 ] = true;
+	offDeck[ 283 ] = true;
+	offDeck[ 284 ] = true;
+	offDeck[ 286 ] = true;
+	offDeck[ 287 ] = true;
+
+	remap = [];
+	result = [];
+	for ( i = 0; i < wps.size; i++ )
+	{
+		outside = isdefined( offDeck[ i ] );
+		foreach ( j in wps[ i ].children )
+		{
+			if ( outside != isdefined( offDeck[ j ] ) )
+				return wps;
+		}
+
+		if ( outside )
+		{
+			pos = wps[ i ].origin;
+			if ( pos[ 1 ] > -735 || pos[ 1 ] < -780 || pos[ 0 ] < 460 || pos[ 0 ] > 1300 )
+				return wps;
+			continue;
+		}
+
+		remap[ i ] = result.size;
+		result[ result.size ] = wps[ i ];
+	}
+
+	foreach ( wp in result )
+	{
+		for ( i = 0; i < wp.children.size; i++ )
+			wp.children[ i ] = remap[ wp.children[ i ] ];
+	}
+
+	return result;
+}
+
 /*
 	Loads the waypoints. Populating everything needed for the waypoints.
 */
@@ -3846,6 +3920,10 @@ load_waypoints()
 	mapname = getdvar( "mapname" );
 	
 	wps = readWpsFromFile( mapname );
+	if ( mapname == "mp_cargoship" )
+		wps = playableDeck( wps );
+	if ( mapname == "mp_estate" || mapname == "mp_estate_tropical" )
+		routeEstateDoorways( wps );
 	
 	if ( wps.size )
 	{
@@ -4249,6 +4327,18 @@ getGoodMapAmount()
 {
 	switch ( getdvar( "mapname" ) )
 	{
+		case "mp_aground_ss":
+		case "mp_burn_ss":
+		case "mp_courtyard_ss":
+		case "mp_crosswalk_ss":
+		case "mp_hillside_ss":
+		case "mp_restrepo_ss":
+		case "mp_six_ss":
+			if ( level.teambased )
+				return 8;
+			return 6;
+
+		case "mp_shipment_snow":
 		case "mp_rust":
 		case "iw4_credits":
 		case "mp_nuked":
@@ -4290,6 +4380,15 @@ getGoodMapAmount()
 				return 4;
 			}
 			
+		case "mp_summit":
+		case "mp_bo2carrier":
+		case "mp_bo2paintball":
+		case "mp_box_hjacked":
+		case "mp_backlot_snow":
+		case "mp_seatown_snow":
+		case "mp_vac_2_snow":
+		case "mp_toujane_v2":
+		case "mp_matmata_new":
 		case "mp_vacant":
 		case "mp_terminal":
 		case "mp_nightshift":
@@ -4319,6 +4418,11 @@ getGoodMapAmount()
 				return 8;
 			}
 			
+		case "mp_bakaara":
+		case "mp_winter_bakaara":
+		case "mp_bo2plaza":
+		case "mp_bo2yemen":
+		case "mp_waw_castle":
 		case "mp_afghan":
 		case "mp_crash":
 		case "mp_brecourt":
@@ -4359,6 +4463,8 @@ getGoodMapAmount()
 				return 9;
 			}
 			
+		case "mp_creek":
+		case "mp_ad_bo2frost":
 		case "mp_fuel2":
 		case "mp_invasion":
 		case "mp_derail":
