@@ -2591,7 +2591,6 @@ start_bot_threads()
 bot_inc_bots( obj, unreach )
 {
 	level endon( "game_ended" );
-	self endon( "bot_inc_bots" );
 	
 	if ( !isdefined( obj ) )
 	{
@@ -3343,11 +3342,40 @@ bot_close_escort_limit()
 	return limit;
 }
 
+// Give a nearby teammate a chance to take over instead of sending the
+// strongest bot back across the entire map after each death.
+bot_flag_runner_cost( point )
+{
+	cost = distance( self.origin, point ) + abs( self.origin[ 2 ] - point[ 2 ] ) * 1.5;
+	cost -= self BotGetPersonalityValue( "objective" ) * 6;
+	cost -= self BotGetPersonalityValue( "mobility" ) * 3;
+	cost -= self.pers[ "bots" ][ "skill" ][ "base" ] * 28;
+	return cost;
+}
+
+bot_flag_runner_rank( flag, excluded )
+{
+	point = flag.curorigin;
+	cost = self bot_flag_runner_cost( point );
+	rank = 0;
+	foreach ( other in level.players )
+	{
+		if ( !isdefined( other ) || other == self || other == excluded || !isalive( other ) || other.team != self.team || !other is_bot() )
+			continue;
+		if ( !isdefined( other.pers[ "bots" ][ "skill" ][ "base" ] ) )
+			continue;
+		otherCost = other bot_flag_runner_cost( point );
+		if ( otherCost < cost || ( otherCost == cost && other getentitynumber() < self getentitynumber() ) )
+			rank++;
+	}
+	return rank;
+}
+
 bot_flag_attack_limit()
 {
 	limit = 1;
-
-	if ( !self bot_is_competitive() && self bot_get_alive_team_bot_count() >= 4 )
+	available = self bot_get_alive_team_bot_count();
+	if ( available >= 6 || ( available >= 4 && !self bot_is_competitive() ) )
 	{
 		limit = 2;
 	}
@@ -3623,10 +3651,13 @@ bot_try_defuse_bomb( mode, site, includeTarget )
 	return true;
 }
 
-bot_run_locked_goal( origin, radius )
+bot_run_locked_goal( origin, radius, reservation )
 {
 	self.bot_lock_goal = true;
 	self SetScriptGoal( origin, radius );
+	// SetScriptGoal announces new_goal at frame end. Register after it.
+	if ( isdefined( reservation ) )
+		self thread bot_inc_bots( reservation );
 	result = self bot_wait_for_script_goal();
 	self.bot_lock_goal = false;
 	return result;
@@ -3923,29 +3954,91 @@ bot_sd_stage_for_bomb_pickup( bomb, rank )
 	}
 }
 
+// Flags and the Sabotage bomb can be contested by both teams. A runner
+// must never reserve a pickup slot on behalf of the opposing side.
+bot_pickup_runners( item )
+{
+	if ( !isdefined( item.bw_runners ) )
+		item.bw_runners = [];
+	if ( !isdefined( item.bw_runners[ self.team ] ) )
+		item.bw_runners[ self.team ] = 0;
+	return item.bw_runners[ self.team ];
+}
+
+bot_reserve_pickup( item )
+{
+	level endon( "game_ended" );
+	side = self.team;
+	item.bw_runners[ side ]++;
+	self waittill_any_return( "death", "disconnect", "bad_path", "goal", "new_goal" );
+	if ( isdefined( item ) && isdefined( item.bw_runners[ side ] ) )
+		item.bw_runners[ side ]--;
+}
+
+// Commit to the last few steps of an exposed pickup for a moment. The bot
+// can keep aiming and firing, but will not keep strafing past the trigger.
+bot_finish_pickup( origin, decision )
+{
+	level endon( "game_ended" );
+	self endon( "disconnect" );
+	self endon( "death" );
+	self endon( "new_goal" );
+	self endon( "goal" );
+	self endon( "bad_path" );
+
+	while ( distancesquared( self.origin, origin ) > 315 * 315 )
+		wait 0.2;
+
+	if ( self.bot.prio_objective || !self.bot_lock_goal || self.health < 28 || self.bot.isreloading )
+		return;
+	if ( abs( origin[ 2 ] - self.origin[ 2 ] ) > 65 || !bullettracepassed( self geteye(), origin + ( 0, 0, 25 ), false, undefined ) )
+		return;
+	chance = 20 + self BotGetPersonalityValue( "objective" ) * 0.52 + self BotGetPersonalityValue( "risk" ) * 0.30;
+	if ( randomint( 100 ) >= chance )
+		return;
+
+	decision.committed = true;
+	self SetPriorityObjective();
+	wait randomfloatrange( 1.15, 2.05 );
+	decision.committed = false;
+	self ClearPriorityObjective();
+}
+
+bot_run_to_pickup( item, origin, radius )
+{
+	decision = spawnstruct();
+	decision.committed = false;
+	self.bot_lock_goal = true;
+	self SetScriptGoal( origin, radius );
+	if ( !isdefined( item ) )
+	{
+		self ClearScriptGoal();
+		self.bot_lock_goal = false;
+		return "bad_path";
+	}
+
+	self thread bot_reserve_pickup( item );
+	self thread bot_get_obj( item );
+	self thread bot_finish_pickup( origin, decision );
+	result = self bot_wait_for_script_goal();
+	if ( decision.committed )
+		self ClearPriorityObjective();
+	return result;
+}
+
 bot_get_mode_bomb( mode, bomb )
 {
 	origin = ( bomb.curorigin[ 0 ], bomb.curorigin[ 1 ], bomb.curorigin[ 2 ] + 5 );
 
-	if ( !isdefined( bomb.bots ) )
-	{
-		bomb.bots = 0;
-	}
-
 	actorLimit = self bot_objective_actor_limit( 2, 1, 35 );
-
-	if ( bomb.bots >= actorLimit )
+	if ( self bot_pickup_runners( bomb ) >= actorLimit )
 	{
 		self bot_move_to_tactical_position( origin, 192, 576 );
 		return "support";
 	}
 
 	self BotNotifyBotEvent( mode, "start", "bomb" );
-	self.bot_lock_goal = true;
-	self SetScriptGoal( origin, 22 );
-	self thread bot_inc_bots( bomb );
-	self thread bot_get_obj( bomb );
-	result = self bot_wait_for_script_goal();
+	result = self bot_run_to_pickup( bomb, origin, 22 );
 	self.bot_lock_goal = false;
 	self BotNotifyBotEvent( mode, "stop", "bomb" );
 	return result;
@@ -10552,9 +10645,7 @@ bot_sab_loop()
 			
 			// protect bomb site
 			origin = ( site.curorigin[ 0 ] + 50, site.curorigin[ 1 ] + 50, site.curorigin[ 2 ] + 5 );
-			
-			self thread bot_inc_bots( site );
-			
+
 			if ( site isInUse() ) // somebody is planting
 			{
 				self bot_defend_mode_objective( "sab", "planter", site, origin, false );
@@ -10566,12 +10657,11 @@ bot_sab_loop()
 
 			if ( distancesquared( origin, self.origin ) <= 192 * 192 )
 			{
-				wait 4;
-				self notify( "bot_inc_bots" );
+				wait randomfloatrange( 0.9, 2.1 );
 				return;
 			}
 			
-			self bot_run_locked_goal( origin, 256 );
+			self bot_run_locked_goal( origin, 256, site );
 			return;
 		}
 		
@@ -11148,6 +11238,7 @@ bot_cap_loop()
 			returnLimit = self bot_flag_return_limit();
 
 			state = "own_dropped_" + myflag getCarrierEntNum();
+			roleRank = self bot_flag_runner_rank( myflag, theirflag.carrier );
 
 			if ( roleRank < returnLimit )
 			{
@@ -11236,6 +11327,7 @@ bot_cap_loop()
 
 	attackLimit = self bot_flag_attack_limit();
 
+	rank = self bot_flag_runner_rank( theirflag, undefined );
 	state = "flags_home";
 	role = self bot_select_flag_attack_role( "ctf", state, rank, attackLimit, "home_guard", "attack_screen" );
 
@@ -11312,35 +11404,29 @@ bot_cap_get_flag( flag )
 {
 	origin = flag.curorigin;
 	
-	if ( !isdefined( flag.bots ) )
-	{
-		flag.bots = 0;
-	}
-
 	actorLimit = self bot_objective_actor_limit( 2, 1, 0 );
+	if ( actorLimit == 1 && ( self bot_get_alive_team_bot_count() >= 6 || distancesquared( self.origin, origin ) < 448 * 448 ) )
+		actorLimit = 2;
 
-	if ( flag.bots >= actorLimit )
+	if ( self bot_pickup_runners( flag ) >= actorLimit )
 	{
 		self bot_move_to_tactical_position( origin, 192, 576 );
 		return;
 	}
 
-	// go get it
-	
-	self.bot_lock_goal = true;
-	self SetScriptGoal( origin, 32 );
-	
-	self thread bot_inc_bots( flag );
-	self thread bot_get_obj( flag );
-	
-	evt = self bot_wait_for_script_goal();
-	
+	evt = self bot_run_to_pickup( flag, origin, 24 );
 	if ( evt != "goal" )
 	{
 		self.bot_lock_goal = false;
 		return;
 	}
 	
+	if ( !isdefined( flag ) || isdefined( flag.carrier ) || !isdefined( flag.trigger ) )
+	{
+		self.bot_lock_goal = false;
+		return;
+	}
+
 	self SetScriptGoal( self.origin, 64 );
 	curCarrier = flag getCarrierEntNum();
 	
@@ -12456,6 +12542,7 @@ bot_oneflag_loop()
 
 		attackLimit = self bot_flag_attack_limit();
 
+		rank = self bot_flag_runner_rank( theirflag, undefined );
 		state = "attack_flag_" + theirflag getCarrierEntNum();
 		role = self bot_select_flag_attack_role( "oneflag", state, rank, attackLimit, "flag_screen", "route_screen" );
 
@@ -12485,6 +12572,7 @@ bot_oneflag_loop()
 			if ( !isdefined( carrier ) )
 			{
 				returnLimit = self bot_flag_return_limit();
+				rank = self bot_flag_runner_rank( myflag, undefined );
 
 				if ( rank < returnLimit )
 				{
