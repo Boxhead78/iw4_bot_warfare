@@ -3865,6 +3865,29 @@ readWpsFromFile( mapname )
 	return waypoints;
 }
 
+// Sub Base. The nearest two cover points to the charge are on the
+// opposite side of the solid barrier. Place a junction in the open
+// passage between the original through points, in memory only.
+routeSubBasePassage( wps )
+{
+	if ( wps.size != 347 || getdvarint( "bots_main_debug" ) )
+		return wps;
+	if ( distance( wps[ 133 ].origin, ( 363, 482, 32 ) ) > 3 || distance( wps[ 153 ].origin, ( 281, 1046, 32 ) ) > 3 ||
+		distance( wps[ 281 ].origin, ( 92, 874, 33 ) ) > 3 || distance( wps[ 282 ].origin, ( 86, 733, 33 ) ) > 3 )
+		return wps;
+
+	node = spawnstruct();
+	node.origin = ( 308, 767, 32 );
+	node.type = "stand";
+	node.children = [];
+	node.children[ 0 ] = 133;
+	node.children[ 1 ] = 153;
+	foreach ( index in node.children )
+		wps[ index ].children[ wps[ index ].children.size ] = wps.size;
+	wps[ wps.size ] = node;
+	return wps;
+}
+
 // The stream bank is too steep from below. Keep the downhill links, and
 // approach the yard by the crossing farther upstream. Editor data stays intact.
 routeOvergrownBank( wps )
@@ -3994,6 +4017,8 @@ load_waypoints()
 		routeEstateDoorways( wps );
 	if ( mapname == "mp_overgrown" )
 		routeOvergrownBank( wps );
+	if ( mapname == "mp_subbase" )
+		wps = routeSubBasePassage( wps );
 	
 	if ( wps.size )
 	{

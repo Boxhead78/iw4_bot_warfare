@@ -68,6 +68,19 @@ class ReplayChecks(unittest.TestCase):
 
 
 class PrivateTest(unittest.TestCase):
+    def test_sub_base_passage_is_limited_to_the_surveyed_layout(self):
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "mp_subbase_wp.csv"
+            points = ["0 0 0,1,stand,,,"] * 347
+            for index, position in {133: "363 482 32", 153: "281 1046 32",
+                                    281: "92 874 33", 282: "86 733 33"}.items():
+                points[index] = position + ",1,stand,,,"
+            path.write_text("347\n" + "\n".join(points), encoding="ascii")
+            self.assertEqual(run_matrix.waypoint_count(path), 348)
+            points[133] = "370 482 32,1,stand,,,"
+            path.write_text("347\n" + "\n".join(points), encoding="ascii")
+            self.assertEqual(run_matrix.waypoint_count(path), 347)
+
     def test_reject_invalid_walk_before_writing_a_queue(self):
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
             root = Path(temp)

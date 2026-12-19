@@ -87,6 +87,15 @@ def waypoint_count(path: Path):
     # The runtime filter is restricted to that exact layout.
     if path.name == "mp_cargoship_wp.csv" and count == 328:
         return 323
+    if path.name == "mp_subbase_wp.csv" and count == 347:
+        # Keep the original file in the editor. The passage exists only at run time.
+        points = path.read_text(encoding="utf-8-sig").splitlines()[1:]
+        expected = {133: (363, 482, 32), 153: (281, 1046, 32),
+                    281: (92, 874, 33), 282: (86, 733, 33)}
+        if len(points) == count and all(
+                sum((float(a) - b) ** 2 for a, b in zip(points[i].split(",")[0].split(), p, strict=True)) <= 9
+                for i, p in expected.items()):
+            return 348
     return count
 
 
