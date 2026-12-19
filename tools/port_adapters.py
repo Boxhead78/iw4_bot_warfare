@@ -10,16 +10,18 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from hashlib import sha256
+import json
 from pathlib import Path
 import re
 import subprocess
 
 
+LAYOUTS = json.loads(Path(__file__).with_name("spawn_layouts.json").read_text(encoding="utf-8"))
 PORTS = frozenset({
     "mp_bakaara", "mp_summit", "mp_bo2carrier", "mp_bo2paintball",
     "mp_bo2plaza", "mp_box_hjacked", "mp_bo2yemen", "mp_vac_2_snow",
     "mp_winter_bakaara", "mp_seatown_snow", "mp_matmata_new",
-})
+}) | frozenset(LAYOUTS)
 ENTITY = re.compile(rb"\{[^{}]*\}")
 CLASS = re.compile(rb'(?m)^\s*"?classname"?\s+"([^"]+)"')
 
@@ -80,8 +82,55 @@ def matmata_layout(source: bytes, entities: list[tuple[bytes, bytes]]) -> bytes:
     return source + b"\n" + b"\n".join(additions)
 
 
+def spawn_class(key: str) -> bytes:
+    if not re.fullmatch(r"mp_(?:tdm|dom|dm|sab|ctf|sd|dd)_spawn(?:_[a-z]+){0,2}", key):
+        raise ValueError(f"Unknown spawn family: {key}")
+    return key.encode("ascii")
+
+
+def apply_layout(source: bytes, plan: dict) -> bytes:
+    """Apply measured changes to a local entity list of the verified revision only."""
+    copies = {spawn_class(k): spawn_class(v) for k, v in plan.get("copy", {}).items()}
+    replace = {spawn_class(k) for entry in plan["groups"] for k in entry.get("replace", [])}
+    skip = {spawn_class(k): set(indices) for k, indices in plan.get("skip", {}).items()}
+    expected = replace | set(copies) | set(copies.values()) | set(skip)
+    seen = Counter()
+    extra = []
+
+    def update(match):
+        obj = match[0]
+        cls = CLASS.search(obj)
+        if not cls:
+            return obj
+        key = cls[1]
+        index = seen[key]
+        seen[key] += 1
+        if key in replace or key in copies or index in skip.get(key, ()):
+            return b""
+        for target, donor in copies.items():
+            if key == donor:
+                extra.append(obj[:cls.start(1)] + target + obj[cls.end(1):])
+        return obj
+
+    data = ENTITY.sub(update, source)
+    if not expected.issubset(seen) or any(not ix.issubset(range(seen[k])) or len(ix) == seen[k]
+                                          for k, ix in skip.items()):
+        raise ValueError("Spawn layout does not match local entity list")
+    for entry in plan["groups"]:
+        for family in entry.get("replace", []) + entry.get("add", []):
+            key = spawn_class(family)
+            if not entry["points"] or not seen[key]:
+                raise ValueError(f"No points or registered spawn class for {family}")
+            for x, y, z, yaw in entry["points"]:
+                if not all(type(v) is int and abs(v) < 131072 for v in (x, y, z)) or not 0 <= yaw < 360:
+                    raise ValueError("Invalid measured spawn position")
+                extra.append(('{\n"classname" "%s"\n"origin" "%d %d %d"\n"angles" "0 %d 0"\n}'
+                              % (family, x, y, z, yaw)).encode("ascii"))
+    return data.rstrip() + b"\n" + b"\n".join(extra) + b"\n"
+
+
 def supplement(original: bytes, name: str = "") -> bytes | None:
-    """Copy missing spawn families, preserving every authored spawn and angle."""
+    """Add missing families and apply map-specific fixes only to known revisions."""
     source = original.rstrip(b"\0\r\n")
     entities = []
     for obj in ENTITY.findall(source):
@@ -102,13 +151,17 @@ def supplement(original: bytes, name: str = "") -> bytes | None:
                 continue
             if not classes[donor]:
                 raise ValueError(f"No matching spawns for {target!r}")
-            for name, obj in entities:
-                if name == donor:
-                    additions.append(obj.replace(b'"' + name + b'"', b'"' + target + b'"', 1))
+            for key, obj in entities:
+                if key == donor:
+                    additions.append(obj.replace(b'"' + key + b'"', b'"' + target + b'"', 1))
 
-    if not additions:
-        return None
-    return source + b"\n" + b"\n".join(additions) + b"\n"
+    data = source + b"\n" + b"\n".join(additions) + b"\n" if additions else source
+    if name in LAYOUTS:
+        plan = LAYOUTS[name]
+        if plan["revision"] != sha256(source).hexdigest():
+            raise ValueError(f"Unverified local entity revision: {name}")
+        return apply_layout(data, plan)
+    return data if additions else None
 
 
 def make_local_adapter(fastfile: Path, unlinker: Path, work: Path) -> bytes | None:

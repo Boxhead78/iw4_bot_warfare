@@ -80,6 +80,25 @@ class PrivateTest(unittest.TestCase):
         self.assertEqual(row["first_mode"], "war")
         self.assertEqual(row["rounds"], 0)
 
+    def test_checked_layout_and_version_guard(self):
+        source = b'{\n"classname" "worldspawn"\n}\n'
+        for side in (b"allies", b"axis"):
+            for family in (b"mp_sab_spawn_", b"mp_ctf_spawn_", b"mp_dom_spawn_", b"mp_tdm_spawn_"):
+                for suffix in (b"", b"_start"):
+                    source += b'{\n"classname" "' + family + side + suffix + b'"\n"origin" "20 30 40"\n}\n'
+        with self.assertRaises(ValueError):
+            port_adapters.supplement(source, "mp_waw_castle")
+        key = "mp_sab_spawn_allies"
+        plan = dict(copy={"mp_tdm_spawn_axis_start": "mp_dom_spawn_axis_start"},
+                    groups=[dict(replace=[key], points=[[88, 52, 4, 120]])])
+        updated = port_adapters.apply_layout(source, plan)
+        self.assertIn(b'"origin" "88 52 4"', updated)
+        self.assertEqual(updated.count(b'"mp_tdm_spawn_axis_start"'), 1)
+        self.assertEqual(updated.count(b'"mp_sab_spawn_allies"'), 1)
+        plan["skip"] = {"mp_ctf_spawn_axis": [2]}
+        with self.assertRaises(ValueError):
+            port_adapters.apply_layout(source, plan)
+
     def test_count_only_server_confirmed_activity(self):
         lines = []
         prefix = "BOTAI|v=1|t={}|map=mp_example|mode=war|id=1|name=anonymous|team=allies|"
