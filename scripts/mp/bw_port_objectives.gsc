@@ -1,0 +1,329 @@
+#include common_scripts\utility;
+#include maps\mp\_utility;
+
+// Some older community ports have intact objective anchors but no triggers.
+// Restore missing entities before the stock game type creates its game objects.
+init()
+{
+	map = getdvar( "mapname" );
+	mode = getdvar( "g_gametype" );
+	if ( mode == "gtnw" && !isdefined( getent( "gtnw_zone", "targetname" ) ) )
+	{
+		center = getent( "sab_bomb", "targetname" );
+		if ( isdefined( center ) )
+			makeZone( "gtnw_zone", ground( center.origin ), 160 );
+	}
+
+	switch ( map )
+	{
+		case "mp_creek":
+		case "mp_bakaara":
+		case "mp_summit":
+		case "mp_bo2carrier":
+		case "mp_bo2paintball":
+		case "mp_bo2plaza":
+		case "mp_box_hjacked":
+		case "mp_bo2yemen":
+		case "mp_waw_castle":
+		case "mp_toujane_v2":
+		case "mp_backlot_snow":
+		case "mp_ad_bo2frost":
+		case "mp_shipment_snow":
+		case "mp_vac_2_snow":
+		case "mp_winter_bakaara":
+		case "mp_seatown_snow":
+			break;
+		default:
+			return;
+	}
+
+	switch ( mode )
+	{
+		case "dom":
+		case "arena":
+			setupDomination();
+			break;
+		case "koth":
+			setupHeadquarters();
+			break;
+		case "sd":
+		case "dd":
+			setupDemolition( mode );
+			if ( isdefined( level.bw_rebuilt_sites ) )
+				level thread restoreHoldUse( mode );
+			break;
+		case "sab":
+			setupSabotage();
+			if ( isdefined( level.bw_rebuilt_sites ) )
+				level thread restoreHoldUse( mode );
+			break;
+		case "oneflag":
+		case "ctf":
+		case "gtnw":
+			setupBase( "allies" );
+			setupBase( "axis" );
+			break;
+	}
+}
+
+// A radius is initially treated as a proximity capture. Stop only that object's
+// listeners and let the stock use/hold code handle the key, timer and weapon.
+bindHoldUse( site )
+{
+	if ( !isdefined( site ) || !isdefined( site.trigger ) || site.triggerType == "use" )
+		return;
+
+	site notify( "deleted" );
+	site.triggerType = "use";
+	site.useRate = 1;
+	site thread holdInRadius();
+}
+
+// A radius sends a trigger every frame, including when a player just runs by.
+// Starting a plant then cancelling it every frame interrupts the player's gun.
+holdInRadius()
+{
+	level endon( "game_ended" );
+	self endon( "deleted" );
+	for ( ;; )
+	{
+		self.trigger waittill( "trigger", player );
+		if ( !isdefined( player ) || !isplayer( player ) || !player usebuttonpressed() || !isreallyalive( player ) )
+			continue;
+		if ( !player isonground() || !player isweaponenabled() || issubstr( player getcurrentweapon(), "killstreak" ) )
+			continue;
+
+		team = player.pers[ "team" ];
+		if ( !self maps\mp\gametypes\_gameobjects::canInteractWith( team, player ) )
+			continue;
+
+		if ( isdefined( self.keyobject ) && ( !isdefined( player.carryobject ) || self.keyobject != player.carryobject ) )
+		{
+			if ( isdefined( self.oncantuse ) )
+				self [[ self.oncantuse ]]( player );
+			continue;
+		}
+
+		if ( isdefined( self.onbeginuse ) )
+			self [[ self.onbeginuse ]]( player );
+		if ( !isdefined( self.keyobject ) )
+			self thread maps\mp\gametypes\_gameobjects::cantUseHintThink();
+
+		completed = self maps\mp\gametypes\_gameobjects::useHoldThink( player );
+		self notify( "finished_use" );
+		if ( isdefined( self.onenduse ) )
+			self [[ self.onenduse ]]( team, player, completed );
+		if ( completed && isdefined( self.onuse ) )
+			self [[ self.onuse ]]( player );
+	}
+}
+
+restoreHoldUse( mode )
+{
+	level endon( "game_ended" );
+	wait 0.25;
+	if ( !isdefined( level.bombzones ) )
+		return;
+
+	foreach ( key in getarraykeys( level.bombzones ) )
+		bindHoldUse( level.bombzones[ key ] );
+
+	if ( mode != "sd" )
+		return;
+
+	while ( !isdefined( level.defuseobject ) )
+		wait 0.05;
+
+	bindHoldUse( level.defuseobject );
+}
+
+setupHeadquarters()
+{
+	if ( getentarray( "radiotrigger", "targetname" ).size )
+		return;
+
+	foreach ( radio in getentarray( "hq_hardpoint", "targetname" ) )
+	{
+		trig = spawn( "trigger_radius", radio.origin - ( 0, 0, 32 ), 0, 144, 128 );
+		trig.targetname = "radiotrigger";
+		trig.radius = 144;
+		trig.height = 128;
+	}
+}
+
+ground( pos )
+{
+	tr = bullettrace( pos + ( 0, 0, 20 ), pos - ( 0, 0, 220 ), false, undefined );
+	if ( tr[ "fraction" ] < 1 && tr[ "normal" ][ 2 ] > 0.6 )
+		return tr[ "position" ] + ( 0, 0, 2 );
+
+	return pos;
+}
+
+makeZone( name, pos, width )
+{
+	obj = getent( name, "targetname" );
+	if ( isdefined( obj ) )
+		return obj;
+
+	obj = spawn( "trigger_radius", pos, 0, width, 128 );
+	obj.targetname = name;
+	obj.height = 128;
+	obj.radius = width;
+	return obj;
+}
+
+setupDomination()
+{
+	if ( getentarray( "flag_primary", "targetname" ).size )
+		return;
+
+	foreach ( descriptor in getentarray( "flag_descriptor", "targetname" ) )
+	{
+		switch ( descriptor.script_linkname )
+		{
+			case "flag1":
+				label = "_a";
+				break;
+			case "flag2":
+				label = "_b";
+				break;
+			case "flag3":
+				label = "_c";
+				break;
+			default:
+				continue;
+		}
+
+		flag = spawn( "trigger_radius", ground( descriptor.origin ), 0, 144, 128 );
+		flag.targetname = "flag_primary";
+		flag.script_label = label;
+		flag.height = 128;
+		flag.radius = 144;
+	}
+}
+
+createPickup( name )
+{
+	model = getent( name, "targetname" );
+	if ( !isdefined( model ) )
+		return;
+
+	pickup = makeZone( name + "_pickup_trig", model.origin, 64 );
+	pickup.target = name;
+}
+
+sites( kind )
+{
+	result = [];
+	foreach ( model in getentarray( "script_model", "classname" ) )
+	{
+		if ( !isdefined( model.script_gameobjectname ) || model.script_gameobjectname != kind )
+			continue;
+		if ( !isdefined( model.targetname ) || !issubstr( model.targetname, "_auto1" ) )
+			continue;
+
+		result[ result.size ] = model;
+	}
+
+	return result;
+}
+
+setupDemolition( mode )
+{
+	if ( mode == "sd" && !isdefined( getent( "sd_bomb_pickup_trig", "targetname" ) ) )
+		createPickup( "sd_bomb" );
+
+	if ( getentarray( "bombzone", "targetname" ).size || getentarray( "dd_bombzone", "targetname" ).size )
+		return;
+
+	models = sites( "bombzone" );
+	for ( i = 0; i < models.size; i++ )
+	{
+		model = models[ i ];
+		if ( !isdefined( model.target ) )
+			continue;
+
+		zone = spawn( "trigger_radius", model.origin, 0, 84, 100 );
+		level.bw_rebuilt_sites = true;
+		zone.targetname = "bombzone";
+		zone.target = model.targetname;
+		zone.script_bombmode_original = 1;
+		zone.script_label = "_a";
+		if ( i == 1 )
+			zone.script_label = "_b";
+
+		makeZone( model.target, model.origin, 84 );
+	}
+}
+
+baseCenter( team )
+{
+	points = getentarray( "mp_sab_spawn_" + team + "_start", "classname" );
+	if ( !points.size )
+		points = getentarray( "mp_tdm_spawn_" + team + "_start", "classname" );
+
+	if ( !points.size )
+		return undefined;
+
+	pos = ( 0, 0, 0 );
+	foreach ( point in points )
+		pos += point.origin;
+
+	return pos * ( 1.0 / points.size );
+}
+
+setupSabotage()
+{
+	if ( !isdefined( getent( "sab_bomb_pickup_trig", "targetname" ) ) )
+		createPickup( "sab_bomb" );
+
+	if ( isdefined( getent( "sab_bomb_axis", "targetname" ) ) )
+		return;
+
+	models = sites( "sab" );
+	center = baseCenter( "allies" );
+	if ( models.size != 2 || !isdefined( center ) )
+		return;
+
+	first = 0;
+	if ( distancesquared( center, models[ 1 ].origin ) < distancesquared( center, models[ 0 ].origin ) )
+		first = 1;
+
+	zone = makeZone( "sab_bomb_allies", models[ first ].origin, 84 );
+	level.bw_rebuilt_sites = true;
+	zone.target = models[ first ].targetname;
+	zone = makeZone( "sab_bomb_axis", models[ 1 - first ].origin, 84 );
+	zone.target = models[ 1 - first ].targetname;
+}
+
+setupBase( team )
+{
+	// IW4 registers spawn classes while reading map entities. See port_adapters.py.
+	name = "ctf_flag_" + team;
+	flag = getent( name, "targetname" );
+	if ( !isdefined( flag ) )
+	{
+		center = baseCenter( team );
+		if ( !isdefined( center ) )
+			return;
+
+		anchor = undefined;
+		// Prefer a defended objective with a clear approach over a player spawn.
+		foreach ( point in sites( "sab" ) )
+		{
+			if ( !isdefined( anchor ) || distancesquared( point.origin, center ) < distancesquared( anchor.origin, center ) )
+				anchor = point;
+		}
+
+		if ( !isdefined( anchor ) )
+			return;
+
+		flag = spawn( "script_model", ground( anchor.origin ) );
+		flag.targetname = name;
+	}
+
+	makeZone( "ctf_zone_" + team, flag.origin, 72 );
+	pickup = makeZone( "ctf_trig_" + team, flag.origin, 64 );
+	pickup.target = name;
+}

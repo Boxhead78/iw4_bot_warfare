@@ -1,0 +1,150 @@
+// Static map survey. Run only on an empty, isolated dedicated test server.
+// Check both the projectile collision and the player hull. The two often differ.
+init()
+{
+	if ( getdvar( "bw_survey" ) != "" )
+		level thread survey();
+}
+
+survey()
+{
+	wait 1;
+	filewrite( "scriptdata/geometry.log", getdvar( "mapname" ) + " " + getdvar( "bw_survey" ) + "\n", "write" );
+	level.bw_lines = "";
+	level.bw_checks = 0;
+	switch ( getdvar( "bw_survey" ) )
+	{
+		case "floor":
+			scanGround();
+			break;
+		default:
+			scanInputs();
+			break;
+	}
+
+	filewrite( "scriptdata/geometry.log", level.bw_lines + "done\n", "append" );
+}
+
+storeLine( line )
+{
+	level.bw_lines += line + "\n";
+	if ( level.bw_lines.size > 680 )
+	{
+		filewrite( "scriptdata/geometry.log", level.bw_lines, "append" );
+		level.bw_lines = "";
+	}
+}
+
+scanGround()
+{
+	minX = getdvarint( "bw_minx" );
+	minY = getdvarint( "bw_miny" );
+	minZ = getdvarint( "bw_minz" );
+	maxX = getdvarint( "bw_maxx" );
+	maxY = getdvarint( "bw_maxy" );
+	maxZ = getdvarint( "bw_maxz" );
+	res = getdvarint( "bw_step" );
+	if ( res < 24 )
+		return;
+
+	for ( x = minX; x <= maxX; x += res )
+	{
+		for ( y = minY; y <= maxY; y += res )
+		{
+			last = minZ - 100;
+			for ( z = minZ + 88; z <= maxZ + 90; z += 88 )
+			{
+				start = ( x, y, z );
+				hit = bullettrace( start, start - ( 0, 0, 94 ), false, undefined );
+				if ( hit[ "fraction" ] == 1 || hit[ "normal" ][ 2 ] < 0.62 )
+					continue;
+
+				pos = hit[ "position" ];
+				if ( pos[ 2 ] < last + 28 )
+					continue;
+
+				last = pos[ 2 ];
+				up = bullettrace( pos + ( 0, 0, 2 ), pos + ( 0, 0, 78 ), false, undefined );
+				if ( up[ "fraction" ] < 0.3 )
+					continue;
+
+				foot = playerphysicstrace( pos + ( 0, 0, 18 ), pos - ( 0, 0, 30 ), false, undefined );
+				storeLine( x + " " + y + " " + int( pos[ 2 ] * 10 ) + " " + int( foot[ 2 ] * 10 ) + " " + int( up[ "fraction" ] * 76 ) + " " + int( hit[ "normal" ][ 2 ] * 100 ) );
+			}
+
+			level.bw_checks++;
+			if ( !( level.bw_checks % 80 ) )
+				wait 0.05;
+		}
+	}
+}
+
+scanInputs()
+{
+	mode = getdvar( "bw_survey" );
+	for ( j = 0; j < getdvarint( "bw_chunks" ); j++ )
+	{
+		body = fileread( "scriptdata/probe" + j + ".txt" );
+		rows = strtok( body, ";" );
+		foreach ( row in rows )
+		{
+			values = strtok( row, " " );
+			p = ( int( values[ 1 ] ), int( values[ 2 ] ), int( values[ 3 ] ) );
+			if ( mode == "view" )
+				checkView( values[ 0 ], p );
+			else
+			{
+				q = ( int( values[ 4 ] ), int( values[ 5 ] ), int( values[ 6 ] ) );
+				checkEdge( values[ 0 ], p, q );
+			}
+
+			level.bw_checks++;
+			if ( !( level.bw_checks % 44 ) )
+				wait 0.05;
+		}
+	}
+}
+
+checkEdge( id, p, q )
+{
+	delta = ( 0, 0, 14 );
+	goal = playerphysicstrace( p + delta, q + delta, false, undefined );
+	goalBack = playerphysicstrace( q + delta, p + delta, false, undefined );
+	low = bullettrace( p + ( 0, 0, 20 ), q + ( 0, 0, 20 ), false, undefined );
+	mid = bullettrace( p + ( 0, 0, 38 ), q + ( 0, 0, 38 ), false, undefined );
+	high = bullettrace( p + ( 0, 0, 58 ), q + ( 0, 0, 58 ), false, undefined );
+	highLeft = bullettrace( p + ( 0, 0, 58 ), q + ( 0, 0, 105 ), false, undefined );
+	samples = int( distance( p, q ) / 40 ) + 1;
+	drop = 0;
+	rise = 0;
+	for ( i = 1; i < samples; i++ )
+	{
+		point = p + ( q - p ) * ( i * 1.0 / samples );
+		z = playerphysicstrace( point + ( 0, 0, 32 ), point - ( 0, 0, 128 ), false, undefined );
+		if ( point[ 2 ] - z[ 2 ] > drop )
+			drop = point[ 2 ] - z[ 2 ];
+		if ( z[ 2 ] - point[ 2 ] > rise )
+			rise = z[ 2 ] - point[ 2 ];
+	}
+
+	line = id + " " + int( distance( goal, q + delta ) ) + " " + int( distance( goalBack, p + delta ) );
+	line += " " + int( low[ "fraction" ] * 100 ) + " " + int( mid[ "fraction" ] * 100 ) + " " + int( high[ "fraction" ] * 100 ) + " " + int( highLeft[ "fraction" ] * 100 );
+	storeLine( line + " " + int( drop ) + " " + int( rise ) );
+}
+
+checkView( id, p )
+{
+	eye = p + ( 0, 0, 44 );
+	roof = bullettrace( eye, eye + ( 0, 0, 1500 ), false, undefined );
+	line = id + " " + int( roof[ "fraction" ] * 1500 );
+	for ( k = 0; k < 16; k++ )
+	{
+		dir = anglestoforward( ( 0, k * 22.5, 0 ) );
+		low = bullettrace( eye - ( 0, 0, 23 ), eye - ( 0, 0, 23 ) + dir * 164, false, undefined );
+		mid = bullettrace( eye, eye + dir * 2200, false, undefined );
+		high = bullettrace( eye + ( 0, 0, 18 ), eye + ( 0, 0, 18 ) + dir * 2200, false, undefined );
+		line += " " + int( low[ "fraction" ] * 164 ) + " " + int( mid[ "fraction" ] * 2200 ) + " " + int( high[ "fraction" ] * 2200 );
+	}
+
+	storeLine( line );
+}
