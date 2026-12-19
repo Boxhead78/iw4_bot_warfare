@@ -4241,12 +4241,9 @@ bot_get_enemy_air_streak()
 {
 	if ( isdefined( level.ac130player ) && self bot_is_enemy_air_owner( level.ac130player ) )
 	{
-		if ( isdefined( level.ac130 ) && isdefined( level.ac130.planemodel ) )
-		{
+		// The operator is on the ground and is not an aircraft target.
+		if ( isdefined( level.ac130 ) && isdefined( level.ac130.planemodel ) && !isdefined( level.ac130.planemodel.crashed ) )
 			return level.ac130.planemodel;
-		}
-
-		return level.ac130player;
 	}
 
 	standardChopper = undefined;
@@ -4297,10 +4294,8 @@ bot_get_enemy_air_streak()
 		{
 			plane = level.harriers[ i ];
 
-			if ( !isdefined( plane ) )
-			{
+			if ( !isdefined( plane ) || ( isdefined( plane.health ) && plane.health <= 0 ) )
 				continue;
-			}
 
 			if ( isdefined( plane.owner ) )
 			{
@@ -4486,6 +4481,57 @@ bot_should_seek_air_cover( streak )
 	}
 
 	return isdefined( streak.heliType ) && streak.heliType != "";
+}
+
+// Cover is a short reaction, not a team-wide order to abandon the map.
+// Use only the warning, our perks, our own life and visible team activity.
+bot_accept_air_cover( streak )
+{
+	valuable = self bot_air_streak_life_is_valuable();
+	priority = isdefined( self.pers[ "cur_kill_streak" ] ) && self.pers[ "cur_kill_streak" ] >= 6;
+	manual = ( isdefined( level.ac130 ) && isdefined( level.ac130.planemodel ) && level.ac130.planemodel == streak ) ||
+		( isdefined( streak.heliType ) && streak.heliType == "minigun" );
+
+	if ( !manual && self _hasperk( "specialty_coldblooded" ) )
+		return false;
+
+	// Leave room for runners and flankers in respawning team modes.
+	if ( level.teambased && !valuable )
+	{
+		living = 0;
+		sheltering = 0;
+		foreach ( mate in level.players )
+		{
+			if ( !isdefined( mate ) || !isalive( mate ) || mate.team != self.team )
+				continue;
+			living++;
+			if ( isdefined( mate.bot ) && isdefined( mate.bot.air_escape_active ) && mate.bot.air_escape_active )
+				sheltering++;
+		}
+		if ( living > 1 && ( sheltering * 2 >= living || sheltering >= living - 1 ) && !priority )
+			return false;
+	}
+
+	chance = 61 + int( ( self BotGetPersonalityValue( "survival" ) - self BotGetPersonalityValue( "risk" ) ) * 0.48 );
+	if ( valuable || priority )
+		chance += 23;
+	if ( manual )
+		chance += 12;
+	if ( self BotGetPersonalityValue( "objective" ) > 72 && !valuable )
+		chance -= 14;
+
+	return randomint( 100 ) < clamp( chance, 18, 96 );
+}
+
+bot_air_shelter_time()
+{
+	duration = randomintrange( 3000, 6500 ) + self BotGetPersonalityValue( "survival" ) * 32;
+	if ( self bot_air_streak_life_is_valuable() )
+		duration += 4700;
+	if ( isdefined( self.pers[ "cur_kill_streak" ] ) && self.pers[ "cur_kill_streak" ] >= 6 )
+		duration += 2700;
+
+	return duration;
 }
 
 /*
@@ -4857,8 +4903,13 @@ bot_get_air_cover_waypoint( streak )
 			continue;
 		}
 
-		protection = self bot_get_air_cover_protection( campSpot, streak );
 		score = distance( self.origin, campSpot.origin );
+		if ( score > 1750 )
+			continue;
+
+		protection = self bot_get_air_cover_protection( campSpot, streak );
+		if ( protection == 3 || protection > bestProtection )
+			continue;
 
 		for ( j = 0; j < level.players.size; j++ )
 		{
@@ -4960,6 +5011,7 @@ bot_escape_enemy_air_streak( streak )
 	self ClearBotJavelinLocation();
 	self notify( "kill_goal" );
 	self BotNotifyBotEvent( "air_cover", "go", campSpot, streak );
+	arriveBy = gettime() + 11500;
 
 	for ( ;; )
 	{
@@ -4971,7 +5023,14 @@ bot_escape_enemy_air_streak( streak )
 
 		self.bot_lock_goal = true;
 		self SetScriptGoal( campSpot.origin, 32 );
-		result = self waittill_any_return( "goal", "bad_path", "new_goal" );
+		remaining = arriveBy - gettime();
+		if ( remaining <= 0 )
+		{
+			result = "timeout";
+			break;
+		}
+
+		result = self waittill_any_timeout( remaining * 0.001, "goal", "bad_path", "new_goal" );
 
 		if ( result != "new_goal" )
 		{
@@ -4996,8 +5055,9 @@ bot_escape_enemy_air_streak( streak )
 
 	if ( result != "goal" )
 	{
-		if ( result == "bad_path" )
+		if ( result == "bad_path" || result == "timeout" )
 		{
+			self.bot.air_escape_retry_time = gettime() + randomintrange( 2600, 4700 );
 			self.bot.air_cover_failed_wp = coverIndex;
 			failedDelay = 5000;
 
@@ -5015,14 +5075,24 @@ bot_escape_enemy_air_streak( streak )
 
 	self BotNotifyBotEvent( "air_cover", "start", campSpot, streak );
 	self BotSetStance( "crouch" );
+	// The active aircraft can be replaced without a clear frame between
+	// waves. Keep a personal exit time independent of the aircraft's life.
+	leaveBy = gettime() + self bot_air_shelter_time();
+	nextCheck = gettime() + randomintrange( 1450, 3100 );
 
 	if ( isdefined( campSpot.angles ) )
 	{
 		self SetScriptAimPos( campSpot.origin + anglestoforward( campSpot.angles ) * 2048 );
 	}
 
-	for ( ;; )
+	while ( gettime() < leaveBy )
 	{
+		if ( gettime() >= nextCheck && isdefined( campSpot.angles ) && !self hasThreat() )
+		{
+			nextCheck = gettime() + randomintrange( 1300, 3050 );
+			angles = campSpot.angles + ( randomfloatrange( -3, 3 ), randomfloatrange( -23, 23 ), 0 );
+			self SetScriptAimPos( self geteye() + anglestoforward( angles ) * 1400 );
+		}
 		activeStreak = self bot_get_enemy_air_streak();
 
 		if ( !isdefined( activeStreak ) || !self bot_should_seek_air_cover( activeStreak ) )
@@ -5041,6 +5111,10 @@ bot_escape_enemy_air_streak( streak )
 	}
 
 	self BotNotifyBotEvent( "air_cover", "stop", campSpot, streak );
+	self.bot.air_escape_retry_time = gettime() + randomintrange( 8000, 16000 );
+	if ( self bot_air_streak_life_is_valuable() )
+		self.bot.air_escape_retry_time = gettime() + randomintrange( 3500, 7000 );
+
 	self bot_finish_air_streak_escape();
 }
 
@@ -5064,7 +5138,7 @@ bot_air_streak_avoidance()
 			wait 0.25;
 		}
 
-		if ( self.bot.air_escape_active || self.bot.air_attack_active || self.bot.vehicle_attack_active || gettime() < self.bot.air_escape_retry_time || self isusingremote() || self BotIsFrozen() || self inLastStand() || self bot_air_streak_has_critical_objective() || !getdvarint( "bots_play_move" ) )
+		if ( self.bot.air_escape_active || self.bot.air_attack_active || self.bot.vehicle_attack_active || self isusingremote() || self BotIsFrozen() || self inLastStand() || self bot_air_streak_has_critical_objective() || !getdvarint( "bots_play_move" ) )
 		{
 			continue;
 		}
@@ -5091,8 +5165,12 @@ bot_air_streak_avoidance()
 			continue;
 		}
 
-		if ( !self bot_should_seek_air_cover( streak ) )
+		if ( gettime() < self.bot.air_escape_retry_time || !self bot_should_seek_air_cover( streak ) )
+			continue;
+
+		if ( !self bot_accept_air_cover( streak ) )
 		{
+			self.bot.air_escape_retry_time = gettime() + randomintrange( 3950, 7300 );
 			continue;
 		}
 
