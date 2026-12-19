@@ -25,6 +25,19 @@ def key(row):
 
 
 class ReleaseTest(unittest.TestCase):
+    def test_installed_preview_covers_every_port_in_both_shells(self):
+        source = rows("launch")
+        versions = {r["Version"].split(".")[0] for r in source}
+        self.assertEqual(versions, {"5", "7"})
+        plan = rotation()
+        for version in versions:
+            group = [r for r in source if r["Version"].startswith(version + ".")]
+            self.assertEqual(Counter(r["Map"] for r in group), Counter(sorted(read_catalog())))
+            for r in group:
+                self.assertIn(r["Mode"], plan[r["Map"]][1])
+                self.assertEqual(int(r["Available"]), len(plan))
+                self.assertLessEqual(int(r["RotationLength"]), 800)
+
     def test_comparison_totals_use_complete_pairs(self):
         source = rows("balance_matches")
         groups = blocks(source)
