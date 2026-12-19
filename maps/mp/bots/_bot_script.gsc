@@ -7986,6 +7986,10 @@ bot_release_stationary_turret( turret, reason )
 		turret.bot_user_until = 0;
 	}
 
+	// Leave room for another teammate and avoid repeating a failed approach.
+	self.bot.turret_retry_time = gettime() + randomintrange( 9800, 18500 );
+	if ( used )
+		self.bot.turret_retry_time += randomintrange( 15000, 30000 );
 	self.bot.stationary_turret = undefined;
 	self.bot.stationary_turret_forward = undefined;
 	self.bot.turret_hold_until = 0;
@@ -8032,7 +8036,7 @@ bot_find_stationary_turret()
 
 		distSq = distancesquared( self.origin, turret.origin );
 
-		maxDistance = 1800;
+		maxDistance = 1150;
 
 		if ( self hasThreat() )
 		{
@@ -8084,6 +8088,11 @@ bot_find_stationary_turret()
 
 bot_use_stationary_turret_loop()
 {
+	if ( self.bot.turret_retry_time > gettime() || isdefined( self.turret ) ||
+		isdefined( self.bot.objective_run ) || self BotActionIs( "objective" ) || self.health < 55 )
+		return;
+	if ( level.gametype != "war" && level.gametype != "dm" && self bot_get_objective_urgency() > 0.76 )
+		return;
 	if ( self.pers[ "bots" ][ "skill" ][ "base" ] <= 1 || self isusingremote() || self.bot_lock_goal || self bot_has_critical_objective_need() )
 	{
 		return;
@@ -8108,7 +8117,11 @@ bot_use_stationary_turret_loop()
 
 	self.bot.stationary_turret_action = "combat";
 
-	plannedDuration = randomintrange( 15000, 120001 );
+	patience = self BotGetPersonalityValue( "camp" );
+	plannedDuration = randomintrange( 14500, 33001 ) + int( patience * 110 );
+	idleLimit = randomintrange( 5100, 9300 ) + int( patience * 46 );
+	if ( level.gametype == "war" || level.gametype == "dm" )
+		idleLimit += 2600;
 	claimDuration = plannedDuration + 25000;
 
 	if ( !self BotTryClaimAction( self.bot.stationary_turret_action, claimDuration, 2500, "stationary_turret" ) )
@@ -8155,7 +8168,7 @@ bot_use_stationary_turret_loop()
 	self.bot.nav_look_pos = undefined;
 	self.bot.nav_look_until = 0;
 	self.bot.turret_planned_duration = plannedDuration;
-	self.bot.turret_hold_until = gettime() + 15000;
+	self.bot.turret_hold_until = gettime() + 2500;
 	self.bot.turret_leave_time = gettime() + plannedDuration + 5000;
 	self.bot.turret_last_threat_time = gettime();
 	aimPoint = turret.origin + ( 0, 0, 8 );
@@ -8187,7 +8200,9 @@ bot_use_stationary_turret_loop()
 
 	self BotNotifyBotEvent( "stationary_turret", "start", turret );
 	self.bot.turret_mount_started = gettime();
-	self.bot.turret_hold_until = self.bot.turret_mount_started + 15000;
+	self.bot.turret_last_threat_time = gettime();
+	self.bot.turret_hold_until = self.bot.turret_mount_started + randomintrange( 1800, 3800 );
+	self notify( "kill_goal" );
 	self.bot.turret_leave_time = self.bot.turret_mount_started + plannedDuration;
 	self BotDecisionLog( "stationary_turret", "mounted", "duration_ms=" + plannedDuration );
 	self BotAiWrite( "decision", "stationary_turret", "mounted", "duration_ms=" + plannedDuration );
@@ -8196,21 +8211,43 @@ bot_use_stationary_turret_loop()
 	{
 		wait 0.25;
 
-		if ( self.bot.turret_rear_threat_until > gettime() && !self.bot.turret_exit_requested )
+		if ( !isdefined( self.turret ) || self.turret != turret || self.bot.turret_exit_requested )
+			continue;
+
+		now = gettime();
+		// No rear position lookup. Only act on a registered impact or a
+		// sound close enough to justify leaving the mounted weapon.
+		if ( isdefined( self.bot.cue_pos ) && now >= self.bot.cue_ready && now <= self.bot.cue_until &&
+			!isdefined( self.bot.blinded ) && !self isStunned() &&
+			self maps\mp\bots\_bot_internal::botGetStationaryTurretArcDot( self.bot.cue_pos ) < -0.1 )
 		{
-			self.bot.turret_exit_requested = true;
-			self.bot.turret_exit_reason = "turret_rear_threat";
-			self BotAiWrite( "decision", "stationary_turret", "rear_exit", "arc=behind" );
-			self maps\mp\bots\_bot_internal::botSetStationaryTurretFire( false, -1 );
-			self thread BotPressUse( 0.5 );
+			source = self.bot.cue_source;
+			localNoise = source == "steps" || source == "reload" || source == "gunfire" || source == "case_open" || source == "defuse_tap";
+			if ( source == "impact" || ( localNoise && distancesquared( self.origin, self.bot.cue_pos ) < 370 * 370 ) )
+				self.bot.turret_rear_threat_until = now + 1400;
 		}
-		else if ( ( self bot_has_critical_objective_need() || self.bot.air_escape_active || self.bot.air_attack_active ) && !self.bot.turret_exit_requested )
-		{
-			self.bot.turret_exit_requested = true;
-			self.bot.turret_exit_reason = "turret_priority_exit";
-			self maps\mp\bots\_bot_internal::botSetStationaryTurretFire( false, -1 );
+
+		reason = "";
+		if ( self.bot.turret_rear_threat_until > now )
+			reason = "turret_rear_threat";
+		else if ( self bot_has_critical_objective_need() || self.bot.air_escape_active || self.bot.air_attack_active ||
+			isdefined( self.bot.objective_run ) || self.health < 38 )
+			reason = "turret_priority_exit";
+		else if ( now >= self.bot.turret_hold_until && self HasScriptGoal() && self.bot_lock_goal &&
+			distancesquared( self.bot.script_goal, self.origin ) > 110 * 110 )
+			reason = "turret_objective";
+		else if ( now - self.bot.turret_last_threat_time > idleLimit && !self hasThreat() && !self.bot.turret_fire_down )
+			reason = "turret_quiet_lane";
+		else if ( now >= self.bot.turret_leave_time )
+			reason = "turret_duration_complete";
+
+		if ( reason == "" )
+			continue;
+		self.bot.turret_exit_requested = true;
+		self.bot.turret_exit_reason = reason;
+		self maps\mp\bots\_bot_internal::botSetStationaryTurretFire( false, -1 );
+		if ( !self usebuttonpressed() )
 			self thread BotPressUse( 0.5 );
-		}
 	}
 
 	self BotNotifyBotEvent( "stationary_turret", "stop", turret );

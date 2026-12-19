@@ -489,6 +489,7 @@ resetBotVars()
 	self.bot.stationary_turret = undefined;
 	self.bot.stationary_turret_forward = undefined;
 	self.bot.stationary_turret_action = "combat";
+	self.bot.turret_retry_time = 0;
 	self.bot.turret_hold_until = 0;
 	self.bot.turret_leave_time = 0;
 	self.bot.turret_mount_started = 0;
@@ -1193,7 +1194,7 @@ watchPickupGun()
 					self.bot.turret_last_threat_time = gettime();
 				}
 
-				shouldLeave = rearThreat || self HasPriorityObjective() || self.bot.air_escape_active || self.bot.air_attack_active ||
+				shouldLeave = self.bot.turret_exit_requested || rearThreat || self HasPriorityObjective() || self.bot.air_escape_active || self.bot.air_attack_active ||
 					gettime() >= self.bot.turret_leave_time;
 
 				if ( rearThreat )
@@ -2140,6 +2141,13 @@ botStepAroundEdge( data, goal )
 */
 doBotMovement_loop( data )
 {
+	// A mounted gun controls turning and firing. A foot path cannot
+	// advance here and would manufacture stalls and mantle attempts.
+	if ( isdefined( self.turret ) && isdefined( self.bot.stationary_turret ) && self.turret == self.bot.stationary_turret )
+	{
+		self BotBuiltinBotMovement( 0, 0 );
+		return;
+	}
 	routeMoveTo = self.bot.moveto;
 	move_To = routeMoveTo;
 	glassBlocking = false;
@@ -3882,28 +3890,8 @@ botCanTargetPlayer( player, obj, hasObject, myEye, myAngles, myFov, dist, usingR
 	{
 		arcDot = self botGetStationaryTurretArcDot( player.origin );
 
-		if ( arcDot < 0 )
-		{
-			// A direct hit/callout or a target that was just tracked behind the
-			// fixed mount is enough reason to abandon it, but unrelated players in
-			// the rear half of the map do not grant artificial awareness.
-			if ( forcedAwareness || ( hasObject && ( obj.trace_time || obj.no_trace_time < 650 ) ) )
-			{
-				self.bot.turret_rear_threat_until = gettime() + 1400;
-				self.bot.turret_exit_reason = "turret_rear_threat";
-
-				if ( self BotAiRateAllowed( "turret_rear_threat", 750 ) )
-				{
-					self BotAiWrite( "decision", "stationary_turret", "rear_threat", "target=" + player getentitynumber() + ",dot=" + arcDot + ",dist_sq=" + dist );
-				}
-			}
-
-			return undefined;
-		}
-
-		// The physical minigun has a limited traverse. Targets outside its
-		// 90-degree forward sector are left to teammates instead of being tracked
-		// against the mechanical stop.
+		// Exclude targets outside the weapon's traverse. Rear warnings
+		// come from delayed sensory cues in the mounted behavior.
 		if ( arcDot < 0.707 )
 		{
 			return undefined;
@@ -5943,7 +5931,7 @@ botAimAtVisibleTarget( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingR
 			targetId = target getentitynumber();
 		}
 
-		if ( obj.trace_time > reactionTime && ( conedot > 0.985 || self.bot.turret_fire_down ) )
+		if ( !self.bot.turret_exit_requested && obj.trace_time > reactionTime && ( conedot > 0.985 || self.bot.turret_fire_down ) )
 		{
 			self botSetStationaryTurretFire( true, targetId );
 		}
@@ -6205,6 +6193,15 @@ botGetStationaryTurretScanPos()
 	}
 
 	self.bot.turret_scan_phase = ( self.bot.turret_scan_phase + 1 ) % 4;
+	// Vary the width of the sweep and investigate fresh bearings in the arc.
+	scanOffset = scanOffset * randomfloatrange( 0.63, 1.0 ) + randomintrange( -4, 5 );
+	if ( isdefined( self.bot.cue_pos ) && now >= self.bot.cue_ready && now <= self.bot.cue_until &&
+		self botGetStationaryTurretArcDot( self.bot.cue_pos ) > 0.71 )
+		scanOffset = angleclamp180( vectortoangles( self.bot.cue_pos - self.origin )[ 1 ] - baseYaw );
+	if ( scanOffset > 44 )
+		scanOffset = 44;
+	else if ( scanOffset < -44 )
+		scanOffset = -44;
 	scanYaw = baseYaw + scanOffset;
 	self.bot.nav_look_pos = self geteye() + anglestoforward( ( 0, scanYaw, 0 ) ) * 1200;
 
@@ -7413,11 +7410,9 @@ walk()
 			continue;
 		}
 		
-		if ( self isusingremote() )
-		{
+		if ( self isusingremote() || ( isdefined( self.turret ) && isdefined( self.bot.stationary_turret ) && self.turret == self.bot.stationary_turret ) )
 			continue;
-		}
-		
+
 		if ( self maps\mp\_flashgrenades::isflashbanged() )
 		{
 			self.bot.last_next_wp = -1;
