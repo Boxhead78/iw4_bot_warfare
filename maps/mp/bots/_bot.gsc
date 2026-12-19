@@ -578,6 +578,7 @@ fixPredMissile()
 */
 handleBots()
 {
+	level thread bot_prepare_port_rotation();
 	level thread teamBots();
 	level thread diffBots();
 	level addBots();
@@ -600,6 +601,55 @@ handleBots()
 	{
 		kick( bots[ i ] getentitynumber(), "EXE_PLAYERKICKED" );
 	}
+}
+
+// IW4x computes a complete usermap hash for each connected slot when
+// announcing the new map. Retain the match roster through the scoreboard.
+// Only the launcher marks transitions whose destination is a usermap.
+bot_prepare_port_rotation()
+{
+	if ( getdvarint( "bots_main_kickBotsAtEnd" ) || getdvar( "bots_before_usermap" ) == "" )
+		return;
+
+	current = getdvar( "mapname" );
+	scheduled = false;
+	foreach ( name in strtok( getdvar( "bots_before_usermap" ), " " ) )
+	{
+		if ( name == current )
+		{
+			scheduled = true;
+			break;
+		}
+	}
+	if ( !scheduled )
+		return;
+
+	level waittill( "exitLevel_called" );
+	if ( !level.intermission || !level.gameEnded || getdvarint( "sv_randomMapRotation" ) ||
+		getdvar( "sv_mapRotationCurrent" ) != "" || getdvar( "sv_nextMap" ) == "map_restart" )
+		return;
+
+	count = 0;
+	bots = getBotArray();
+	foreach ( bot in bots )
+	{
+		if ( !isdefined( bot ) || !isplayer( bot ) || !bot istestclient() ||
+			!isdefined( bot.pers[ "isBotWarfare" ] ) || !bot.pers[ "isBotWarfare" ] )
+			continue;
+		kick( bot getentitynumber(), "EXE_PLAYERKICKED" );
+		count++;
+	}
+
+	// Adaptive rosters must be calculated for the destination rather than
+	// queuing the previous map's total. Preserve manual bot counts.
+	mode = getdvarint( "bots_manage_fill_mode" );
+	if ( mode == 2 || mode == 3 || mode == 5 )
+		setdvar( "bots_manage_add", 0 );
+	else
+		setdvar( "bots_manage_add", count );
+
+	if ( getdvarint( "bots_test_mode" ) )
+		BotAiWriteLevel( "server", "port_rotation", "released", "clients=" + count + ",mode=" + mode );
 }
 
 /*

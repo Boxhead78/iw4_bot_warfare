@@ -22,6 +22,25 @@ $prior = (Get-PreviewFingerprint) -join ','
 $firstPlan = . $entry -Preview -DisableGtnw:$WithoutNukeMode
 $pool = $eligible
 if ($firstPlan.EligibleMaps -ne $pool.Count) { throw 'Preview count mismatch.' }
+$knownPorts = @(Import-Csv -LiteralPath (Join-Path $folder 'userraw\bw_maps.csv') |
+    Where-Object { $_.Kind -eq 'port' } | ForEach-Object { $_.Map })
+$expected = @()
+for ($i = 0; $i -lt $firstPlan.Entries.Count; $i++) {
+    $priorIndex = ($i + $firstPlan.Entries.Count - 1) % $firstPlan.Entries.Count
+    if ($firstPlan.Entries[$i].Map -in $knownPorts) {
+        $expected += $firstPlan.Entries[$priorIndex].Map
+    }
+}
+if ((@($firstPlan.BeforeUsermap | Sort-Object) -join ' ') -ne (@($expected | Sort-Object) -join ' ')) {
+    throw 'Wrong usermap transitions in launcher preview.'
+}
+$edgeCases = @('mp_burn_ss', 'mp_shipment', 'mp_shipment_snow', 'mp_creek', 'mp_rust') |
+    ForEach-Object { [pscustomobject]@{ Map = $_ } }
+$marked = @(Get-UsermapPredecessor -Entries $edgeCases -Ports @{ mp_burn_ss=1; mp_shipment_snow=1; mp_creek=1 })
+if (($marked -join ' ') -ne 'mp_shipment mp_shipment_snow mp_rust' -or
+    @(Get-UsermapPredecessor -Entries $edgeCases -Ports @{}).Count) {
+    throw 'Expected exact port matching, consecutive usermaps and wraparound.'
+}
 $covered = @{}
 $opened = @{}
 $maxLength = 0
