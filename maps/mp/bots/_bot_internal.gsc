@@ -613,6 +613,7 @@ resetBotVars()
 	self.bot.is_cur_akimbo = false;
 	
 	self.bot.prio_objective = false;
+	self.bot.objective_run = undefined;
 	
 	self.bot.rand = randomint( 100 );
 	
@@ -6816,6 +6817,44 @@ botShieldCombatMovement( target )
 	return true;
 }
 
+// Keep moving with the objective during distant exchanges. Aim, fire,
+// awareness and reload evasion remain independent. Stop for a genuine
+// close fight, but do not chase a lost silhouette away from the order.
+botContinueRun()
+{
+	if ( !isdefined( self.bot.objective_run ) || !isdefined( self.bot.script_goal ) || !self.bot_lock_goal ||
+		isdefined( self.bot.jav_loc ) || !isplayer( self.bot.target.entity ) )
+		return false;
+
+	contact = self.bot.target;
+	if ( contact.no_trace_time )
+		return true;
+	if ( self.health <= 32 || self inLastStand() || contact.dist < 245 * 245 )
+		return false;
+
+	gap = distancesquared( self.origin, self.bot.script_goal );
+	if ( gap < 224 * 224 && abs( self.origin[ 2 ] - self.bot.script_goal[ 2 ] ) < 68 )
+		return true;
+
+	// Prefer trading with a guard who is blocking this corridor over a
+	// duel at right angles to it. Only use the last visible contact.
+	ahead = vectornormalize( self.bot.script_goal - self.origin );
+	bearing = vectornormalize( contact.last_seen_pos - self.origin );
+	blocking = vectordot( ahead, bearing ) > 0.63;
+	if ( blocking && contact.dist < 575 * 575 )
+		return false;
+
+	if ( contact.dist > 1075 * 1075 || ( !blocking && contact.dist > 740 * 740 ) )
+		return true;
+
+	window = 650 + ( 100 - self BotGetPersonalityValue( "objective" ) ) * 11;
+	if ( self.bot.objective_run == "deliver" )
+		window *= 0.7;
+	else if ( self.bot.objective_run == "escort" )
+		window *= 1.4;
+	return contact.trace_time > window;
+}
+
 /*
 	This is the main walking logic for the bot.
 */
@@ -6827,6 +6866,9 @@ walk_loop()
 	}
 
 	hasTarget = ( ( isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) && !self.bot.prio_objective && !self.bot.air_escape_active ) || isdefined( self.bot.jav_loc ) );
+
+	if ( hasTarget && isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) && self botContinueRun() )
+		hasTarget = false;
 
 	if ( hasTarget && isdefined( self.bot.target ) && isplayer( self.bot.target.entity ) && self.bot.target.no_trace_time > 500 )
 	{
@@ -7245,6 +7287,9 @@ initAStar( goal )
 	
 	self.bot.route_style = self BotGetRouteStyle();
 	pathGreedy = self.bot.greedy_path || self HasPriorityObjective();
+	if ( isdefined( self.bot.objective_run ) && self.bot.objective_run == "deliver" &&
+		isdefined( self.bot.script_goal ) && self.bot.script_goal == goal && distancesquared( self.origin, goal ) > 675 * 675 )
+		pathGreedy = false;
 	self.bot.astar = AStarSearch( self.origin, goal, team, pathGreedy, self.bot.route_seed );
 
 	if ( self BotAiRateAllowed( "route", 1000 ) )

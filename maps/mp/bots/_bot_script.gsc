@@ -3377,7 +3377,8 @@ bot_flag_runner_rank( flag, excluded )
 	{
 		if ( !isdefined( other ) || other == self || other == excluded || !isalive( other ) || other.team != self.team || !other is_bot() )
 			continue;
-		if ( !isdefined( other.pers[ "bots" ][ "skill" ][ "base" ] ) )
+		if ( !isdefined( other.pers[ "bots" ][ "skill" ][ "base" ] ) || !isdefined( other.bot ) ||
+			other isusingremote() || other inLastStand() || other BotIsFrozen() )
 			continue;
 		otherCost = other bot_flag_runner_cost( point );
 		if ( otherCost < cost || ( otherCost == cost && other getentitynumber() < self getentitynumber() ) )
@@ -3390,15 +3391,12 @@ bot_flag_attack_limit()
 {
 	limit = 1;
 	available = self bot_get_alive_team_bot_count();
-	if ( available >= 5 || ( available >= 4 && !self bot_is_competitive() ) )
-	{
+	if ( available >= 4 )
 		limit = 2;
-	}
-
-	if ( self bot_should_escalate_objective( 45 ) )
-	{
+	if ( available >= 7 || ( available >= 5 && level.gametype == "oneflag" ) )
+		limit = 3;
+	else if ( available > limit + 1 && self bot_should_escalate_objective( 45 ) )
 		limit++;
-	}
 
 	return limit;
 }
@@ -3625,7 +3623,7 @@ bot_try_plant_bomb( mode, site, requireVisible, includeTarget )
 {
 	self bot_mode_event( mode, "go", "plant", site, includeTarget );
 	self.bot_lock_goal = true;
-	self SetScriptGoal( self bot_bomb_approach( site ), 15 );
+	self SetScriptGoal( self bot_bomb_approach( site ), 15, "deliver" );
 	self thread bot_go_plant( site );
 	event = self bot_wait_for_script_goal();
 	timeLeft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
@@ -4272,7 +4270,7 @@ bot_run_to_pickup( item, origin, radius )
 	decision = spawnstruct();
 	decision.committed = false;
 	self.bot_lock_goal = true;
-	self SetScriptGoal( origin, radius );
+	self SetScriptGoal( origin, radius, "collect" );
 	if ( !isdefined( item ) )
 	{
 		self ClearScriptGoal();
@@ -4344,7 +4342,16 @@ bot_escort_point( carrier, side )
 	best = undefined;
 	cost = 2147483647;
 	origin = carrier.origin;
-	desired = origin + shoulder * 185 - heading * 85;
+	// The first wing tries to get around the next corner before the
+	// bomb carrier. The second keeps the rear flank clear.
+	lead = -85;
+	front = 110;
+	if ( side > 0 && carrier isBombCarrier() && lengthsquared( velocity ) > 80 * 80 )
+	{
+		lead = 164;
+		front = 302;
+	}
+	desired = origin + shoulder * 185 + heading * lead;
 	eye = origin + ( 0, 0, 44 );
 	foreach ( wp in level.waypoints )
 	{
@@ -4354,7 +4361,7 @@ bot_escort_point( carrier, side )
 		if ( wp.type == "climb" || wp.type == "prone" || wp.children.size < 2 )
 			continue;
 		delta = wp.origin - origin;
-		if ( lengthsquared( delta ) < 125 * 125 || vectordot( delta, heading ) > 110 )
+		if ( lengthsquared( delta ) < 125 * 125 || vectordot( delta, heading ) > front )
 			continue;
 		if ( !bullettracepassed( eye, wp.origin + ( 0, 0, 44 ), false, carrier ) )
 			continue;
@@ -4383,7 +4390,7 @@ bot_cover_carrier( item, carrier )
 		return;
 
 	self.bot_lock_goal = true;
-	self SetScriptGoal( point, radius );
+	self SetScriptGoal( point, radius, "escort" );
 	if ( isdefined( item ) && isdefined( carrier ) && isdefined( item.carrier ) && item.carrier == carrier )
 	{
 		self thread bot_escort_obj( item, carrier, side );
@@ -10953,7 +10960,7 @@ bot_sab_loop()
 		// Early pressure is useful, but keep some setup time for escorts and picks.
 		delayChance = self bot_bomb_plant_delay_chance();
 
-		if ( timeleft >= 90 && randomint( 100 ) < delayChance )
+		if ( timeleft >= 90 && distancesquared( self.origin, site.curorigin ) > 720 * 720 && randomint( 100 ) < delayChance )
 		{
 			return;
 		}
@@ -11243,7 +11250,7 @@ bot_sd_attackers_loop( data )
 		}
 		else
 		{
-			wait randomfloatrange( 1.0, 1.6 );
+			wait ( self bot_order_delay( 1.0, 1.6 ) );
 		}
 	}
 	
@@ -11516,7 +11523,7 @@ bot_cap_loop()
 			self BotNotifyBotEvent( "cap", "start", "cap" );
 			self.bot_lock_goal = true;
 			self SetPriorityObjective();
-			self SetScriptGoal( myzone.curorigin, 32 );
+			self SetScriptGoal( myzone.curorigin, 32, "deliver" );
 			self thread bot_get_obj( myflag );
 			evt = self waittill_any_return( "goal", "bad_path", "new_goal" );
 			wait 1;
@@ -11547,6 +11554,16 @@ bot_cap_loop()
 		if ( isdefined( theirflag.carrier ) )
 		{
 			roleRank = self bot_get_team_role_rank_excluding( theirflag.carrier );
+			// With both flags out, spare one nearby teammate for the waiting
+			// runner while the others intercept or recover our flag.
+			if ( isdefined( carrier ) && self bot_get_alive_team_bot_count() >= 4 &&
+				!self bot_escort_rank( theirflag.carrier ) &&
+				distancesquared( self.origin, theirflag.carrier.origin ) < 825 * 825 )
+			{
+				self bot_select_mode_role( "ctf", "both_out", "close_escort", 3600 );
+				self bot_cover_carrier( theirflag, theirflag.carrier );
+				return;
+			}
 		}
 
 		if ( !isdefined( carrier ) ) // someone doesnt has our flag
@@ -11726,6 +11743,12 @@ bot_cap_get_flag( flag )
 	if ( actorLimit == 1 && ( self bot_get_alive_team_bot_count() >= 5 || distancesquared( self.origin, origin ) < 448 * 448 ) )
 		actorLimit = 2;
 
+	if ( flag == level.teamflags[ getotherteam( self.team ) ] )
+	{
+		attackLimit = self bot_flag_attack_limit();
+		if ( attackLimit > actorLimit )
+			actorLimit = attackLimit;
+	}
 	if ( self bot_pickup_runners( flag ) >= actorLimit )
 	{
 		self bot_move_to_tactical_position( origin, 192, 576 );
@@ -13024,7 +13047,7 @@ bot_oneflag_loop()
 			self BotNotifyBotEvent( "oneflag", "start", "cap" );
 			self.bot_lock_goal = true;
 			self SetPriorityObjective();
-			self SetScriptGoal( myzone.curorigin, 32 );
+			self SetScriptGoal( myzone.curorigin, 32, "deliver" );
 			evt = self waittill_any_return( "goal", "bad_path", "new_goal" );
 			wait 1;
 

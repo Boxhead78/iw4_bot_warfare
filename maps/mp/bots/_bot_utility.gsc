@@ -1166,7 +1166,7 @@ HasScriptGoal()
 /*
 	Sets the bot's goal, will acheive it when dist away from it.
 */
-SetScriptGoal( goal, dist )
+SetScriptGoal( goal, dist, assignment )
 {
 	if ( !isdefined( dist ) )
 	{
@@ -1182,6 +1182,7 @@ SetScriptGoal( goal, dist )
 		goalChanged = true;
 	}
 
+	self.bot.objective_run = assignment;
 	self.bot.script_goal = goal;
 	self.bot.script_goal_dist = dist;
 
@@ -5472,6 +5473,24 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 	}
 	
 	
+	// An escort should not pay the full congestion cost for its own
+	// carrier's route. A runner returning home still respects danger.
+	transit = isdefined( self.bot ) && isdefined( self.bot.objective_run ) &&
+		isdefined( self.bot.script_goal ) && self.bot.script_goal == goal;
+	if ( transit && self.bot.objective_run == "escort" )
+	{
+		trafficScale *= 0.30;
+		explorationStrength *= 0.35;
+		routeVariationScale *= 0.45;
+	}
+	else if ( transit && self.bot.objective_run == "deliver" )
+	{
+		trafficScale *= 0.56;
+		dangerScale *= 1.22;
+		explorationStrength *= 0.45;
+		routeVariationScale *= 0.65;
+	}
+
 	startWp = getNearestWaypoint( start );
 	
 	if ( !isdefined( startWp ) )
