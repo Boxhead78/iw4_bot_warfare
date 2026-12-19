@@ -184,7 +184,9 @@ Die [Messwerte der Wiederholungen](validation/presentation.csv) trennen die acht
 - Im normalen Ablauf begann die Wiedergabe jeweils 50 Millisekunden nach dem Ende der Ergebnisanzeige. Bei Halbzeit und Verlängerung lief sie vor dem erzwungenen Neustart. Deshalb ist die Differenz zum Neustartsignal in diesen Zeilen negativ.
 - In der Partie auf Shipment kürzte IW4x die verfügbare Aufnahme auf 9,9 Sekunden. Zu Beginn der Wiedergabe lag der Abschuss 7,15 Sekunden zurück. Der Zähler startete nach 50 Millisekunden mit 2,7 Sekunden bis zum Treffer. Die Zeitlupe passte sich ebenfalls an. Bei allen 15 Wiederholungen stimmte der berechnete Trefferzeitpunkt mit der tatsächlich verfügbaren Aufnahme überein.
 
-Die Messwerte zeigen den Zustand der Kamera und der geprüften Spielelemente auf dem Server. Die Bildausgabe auf einem menschlichen Client bleibt ohne visuelle Prüfung offen. Alle 63 Offlineprüfungen der Abendfassung bestanden, einschließlich der Kontrolle von Kartenwechsel, Kamerazeiten und HUD-Rückständen.
+Ein zusätzlicher GTNW-Lauf auf Rust (`nuke`) erreichte mit regulärem Punktelimit 100 zu 28. Zehn Abschüsse durch die Explosion blieben bei der Auswahl unberücksichtigt. Die Kamera zeigte den letzten gültigen Abschuss mit der schallgedämpften TAR-21. Er lag zu Beginn der Wiederholung bereits 16,15 Sekunden zurück. Alle zwölf Zuschauer durchliefen die vollen fünf Sekunden. Damit waren es mit der Abendfassung insgesamt 16 Runden und 192 vollständige Kamerawechsel.
+
+Die Messwerte zeigen den Zustand der Kamera und der geprüften Spielelemente auf dem Server. Die Bildausgabe auf einem menschlichen Client bleibt ohne visuelle Prüfung offen. Alle 64 Offlineprüfungen der Abendfassung bestanden, einschließlich der Kontrolle von Kartenwechsel, Kamerazeiten, HUD-Rückständen und GTNW-Abschluss.
 
 ### Frühere Stichprobe und Dauertest
 

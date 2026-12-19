@@ -53,6 +53,8 @@ class ReleaseTest(unittest.TestCase):
                 self.assertIn(r["skip_reason"], ("no_valid_kill", "outside_buffer"))
                 continue
             self.assertEqual(r["plays"], "1")
+            self.assertEqual(r["eligible_weapon"], r["replayed_weapon"])
+            self.assertNotEqual(r["replayed_weapon"], "nuke_mp")
             self.assertEqual(r["viewers"], r["exits"])
             self.assertEqual(r["late_results"], r["viewers"])
             self.assertGreater(int(r["slowmo_active"]), 0)
@@ -68,6 +70,17 @@ class ReleaseTest(unittest.TestCase):
             else:
                 self.assertIn(r["title"], ("1", "2"))
                 self.assertGreater(int(r["result_signal_delta_ms"]), 0)
+
+    def test_zone_detonation_preserves_the_last_opponent_kill(self):
+        strike, = [r for r in rows("presentation") if r["suite"] == "nuke"]
+        self.assertEqual((strike["mode"], strike["nuke_incoming"]), ("gtnw", "1"))
+        self.assertEqual(max(int(strike["zone_axis"]), int(strike["zone_allies"])), 100)
+        self.assertGreater(int(strike["nuke_kills"]), 0)
+        self.assertEqual((strike["plays"], strike["duration_ms"]), ("1", "5000"))
+        self.assertGreater(int(strike["shot_age_ms"]), int(strike["result_to_start_ms"]))
+        self.assertTrue(strike["eligible_weapon"])
+        self.assertNotEqual(strike["eligible_weapon"], "nuke_mp")
+        self.assertEqual(strike["eligible_weapon"], strike["replayed_weapon"])
 
     def test_soak_preserves_roster_rotation_and_camera_cleanup(self):
         sessions = rows("soak")
