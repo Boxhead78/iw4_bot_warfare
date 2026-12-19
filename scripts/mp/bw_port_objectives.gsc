@@ -7,6 +7,11 @@ init()
 {
 	map = getdvar( "mapname" );
 	mode = getdvar( "g_gametype" );
+	if ( map == "mp_crash_tropical" && ( mode == "sd" || mode == "dd" ) )
+		removeDuplicateSite();
+
+	placeNeutralGoals( map, mode );
+
 	if ( mode == "gtnw" && !isdefined( getent( "gtnw_zone", "targetname" ) ) )
 	{
 		center = getent( "sab_bomb", "targetname" );
@@ -64,6 +69,103 @@ init()
 			setupBase( "allies" );
 			setupBase( "axis" );
 			break;
+	}
+}
+
+// Arena uses Domination B on maps without a dedicated arena flag. That
+// fallback can put its only objective directly in one team's starting area.
+placeNeutralGoals( map, mode )
+{
+	switch ( map )
+	{
+		case "mp_ad_bo2frost":
+			if ( mode == "dom" )
+			{
+				// Original B guarded one home base. Keep that site as C
+				// and place B on the central crossing with its descriptor.
+				moveFlag( "_c", ( 126, 843, -39 ), ( -1759, -413, 60 ) );
+				moveFlag( "_b", ( -1759, -413, 60 ), ( -240, 0, 62 ) );
+			}
+			if ( mode == "arena" )
+				makeZone( "flag_arena", ( -680, 160, 69 ), 144 );
+			if ( mode == "gtnw" )
+				makeZone( "gtnw_zone", ( -200, -160, 70 ), 160 );
+			if ( mode == "sab" )
+				moveBomb( ( 773, 732, 89 ), ( -160, 1120, -6 ) );
+			break;
+		case "mp_courtyard_ss":
+			if ( mode == "arena" )
+				makeZone( "flag_arena", ( 720, -1120, 130 ), 144 );
+			if ( mode == "dom" )
+				moveFlag( "_b", ( -54, -1978, 126 ), ( -160, -400, 139 ) );
+			break;
+		case "mp_hillside_ss":
+			if ( mode == "arena" )
+				makeZone( "flag_arena", ( 80, 40, 2226 ), 144 );
+			if ( mode == "gtnw" )
+				makeZone( "gtnw_zone", ( 680, -280, 2214 ), 160 );
+			break;
+		case "mp_restrepo_ss":
+			if ( mode == "arena" )
+				makeZone( "flag_arena", ( 120, 200, 1706 ), 144 );
+			if ( mode == "dom" )
+				moveFlag( "_b", ( -788, 1000, 1673 ), ( -40, 120, 1667 ) );
+			break;
+	}
+}
+
+moveFlag( label, from, to )
+{
+	foreach ( flag in getentarray( "flag_primary", "targetname" ) )
+	{
+		if ( !isdefined( flag.script_label ) || flag.script_label != label || distancesquared( flag.origin, from ) > 4 )
+			continue;
+		if ( flag.classname != "trigger_radius" || isdefined( flag.target ) )
+			return;
+
+		flag.origin = to;
+		foreach ( descriptor in getentarray( "flag_descriptor", "targetname" ) )
+		{
+			if ( distancesquared( descriptor.origin, from ) < 170 * 170 )
+			{
+				descriptor.origin = to + ( 0, 0, 85 );
+				break;
+			}
+		}
+		return;
+	}
+}
+
+moveBomb( from, to )
+{
+	bomb = getent( "sab_bomb", "targetname" );
+	if ( !isdefined( bomb ) || distancesquared( bomb.origin, from ) > 4 )
+		return;
+
+	// A baked pickup brush need not move with its model. Replace both
+	// anchors before the stock game creates the carry object.
+	pickup = getent( "sab_bomb_pickup_trig", "targetname" );
+	if ( isdefined( pickup ) )
+		pickup delete();
+	bomb.origin = to;
+	createPickup( "sab_bomb" );
+}
+
+// One IW4x revision registers the same use brush twice for site B. Without
+// this check the game creates three bomb objects for two physical sites.
+removeDuplicateSite()
+{
+	first = undefined;
+	foreach ( site in getentarray( "bombzone", "targetname" ) )
+	{
+		if ( !isdefined( site.script_label ) || site.script_label != "_b" || !isdefined( site.target ) )
+			continue;
+		if ( isdefined( first ) && first.target == site.target && distancesquared( first.origin, site.origin ) < 1 )
+		{
+			site delete();
+			return;
+		}
+		first = site;
 	}
 }
 
