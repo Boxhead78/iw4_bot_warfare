@@ -92,6 +92,24 @@ scanInputs()
 			p = ( int( values[ 1 ] ), int( values[ 2 ] ), int( values[ 3 ] ) );
 			if ( mode == "view" )
 				checkView( values[ 0 ], p );
+			else if ( mode == "sight" )
+			{
+				q = ( int( values[ 4 ] ), int( values[ 5 ] ), int( values[ 6 ] ) );
+				torso = bullettracepassed( p + ( 0, 0, 48 ), q + ( 0, 0, 48 ), false, undefined );
+				head = bullettracepassed( p + ( 0, 0, 60 ), q + ( 0, 0, 60 ), false, undefined );
+				storeLine( values[ 0 ] + " " + torso + " " + head );
+			}
+			else if ( mode == "placement" )
+			{
+				if ( values.size == 4 )
+					checkPlacement( values[ 0 ], p );
+				else
+				{
+					q = ( int( values[ 4 ] ), int( values[ 5 ] ), int( values[ 6 ] ) );
+					clear = bullettracepassed( p + ( 0, 0, 52 ), q + ( 0, 0, 52 ), false, undefined );
+					storeLine( values[ 0 ] + " " + clear );
+				}
+			}
 			else
 			{
 				q = ( int( values[ 4 ] ), int( values[ 5 ] ), int( values[ 6 ] ) );
@@ -103,6 +121,44 @@ scanInputs()
 				wait 0.05;
 		}
 	}
+}
+
+// Measure starts and neutral sites in the actual game world. A bullet ray
+// alone would miss player-only collision, low rails, steps and drop-offs.
+checkPlacement( id, p )
+{
+	foot = playerphysicstrace( p + ( 0, 0, 33 ), p - ( 0, 0, 138 ), false, undefined );
+	eye = foot + ( 0, 0, 56 );
+	headroom = bullettracepassed( foot + ( 0, 0, 3 ), eye + ( 0, 0, 12 ), false, undefined );
+	exits = 0;
+	cover = 0;
+	lanes = 0;
+	exitMask = 0;
+	mask = 1;
+	for ( i = 0; i < 12; i++ )
+	{
+		dir = anglestoforward( ( 0, 30 * i, 0 ) );
+		from = foot + ( 0, 0, 17 );
+		to = from + dir * 78;
+		hull = playerphysicstrace( from, to, false, undefined );
+		if ( distancesquared( to, hull ) < 14 * 14 )
+		{
+			ground = playerphysicstrace( hull + ( 0, 0, 12 ), hull - ( 0, 0, 90 ), false, undefined );
+			if ( abs( ground[ 2 ] - foot[ 2 ] ) < 33 )
+			{
+				exits++;
+				exitMask += mask;
+			}
+		}
+
+		if ( !bullettracepassed( eye, eye + dir * 175, false, undefined ) )
+			cover++;
+		else if ( bullettracepassed( eye, eye + dir * 1000, false, undefined ) )
+			lanes++;
+		mask *= 2;
+	}
+
+	storeLine( id + " " + int( 10 * foot[ 2 ] ) + " " + headroom + " " + exits + " " + cover + " " + lanes + " " + exitMask );
 }
 
 checkEdge( id, p, q )
