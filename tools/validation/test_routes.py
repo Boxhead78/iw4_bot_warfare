@@ -8,6 +8,7 @@ from routes import Network
 from steps import segments, read_steps
 from hazards import anchored_component, read_contacts, scan_points
 from refine import collect, suggest, write_candidate
+from route_proof import check_target, orders, edge_rows
 
 
 class PlacementTest(unittest.TestCase):
@@ -15,6 +16,33 @@ class PlacementTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory(dir=Path.cwd())
         self.root = Path(self.temp.name)
         self.addCleanup(self.temp.cleanup)
+
+    def test_arrival_requires_the_real_order_and_a_measured_position(self):
+        path = self.root / "example.csv"
+        path.write_text("2\n0 0 0,1,stand,,,\n130 0 0,0,stand,,,\n", encoding="ascii")
+        net = Network(path)
+        limits, counts = orders("wp0 0 0 0 45;wp0 0 0 0 45;")
+        self.assertEqual(counts["wp0"], 2)
+        row = "mp_lab|war|36000|walk|wp0|reached|0|45|312|340|1570|(300,0,0)|(45,0,0)|(0,0,0)".split("|")
+        self.assertEqual(check_target(row, net.nodes, limits), (0, 45))
+        with self.assertRaises(ValueError):
+            check_target(row[:-1] + ["(70,0,0)"], net.nodes, limits)
+        row[12] = "(51,0,0)"
+        with self.assertRaises(ValueError):
+            check_target(row, net.nodes, limits)
+        with self.assertRaises(ValueError):
+            orders("wp0 0 0 0 45;wp0 0 0 0 52;")
+        with self.assertRaises(ValueError):
+            orders("wp1 130 0 0 80;")
+
+    def test_approaching_an_edge_does_not_prove_a_full_crossing(self):
+        path = self.root / "example.csv"
+        path.write_text("2\n0 0 0,1,stand,,,\n130 0 0,0,stand,,,\n", encoding="ascii")
+        net = Network(path)
+        row = "mp_lab|war|15000|link|3|0|1|ok|650|(0,0,0)|(130,0,0)".split("|")
+        missed = row[:7] + ["timeout"] + row[8:]
+        tests = [row, row[:9] + ["(71,0,0)", row[10]], row[:-1] + ["(70,0,0)"], missed]
+        self.assertEqual(list(edge_rows(tests, net.nodes)), [((0, 1), True), ((0, 1), False)])
 
     def test_graph_is_directed_and_targets_survive_legacy_rows(self):
         path = self.root / "example.csv"
