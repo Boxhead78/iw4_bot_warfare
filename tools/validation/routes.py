@@ -104,6 +104,55 @@ class Network:
                     heapq.heappush(pending, (d + step, j))
         return costs
 
+    def costs_from(self, point):
+        gap, start = self.approach(point)
+        costs = [math.inf] * len(self.nodes)
+        costs[start] = gap
+        pending = [(gap, start)]
+        while pending:
+            d, i = heapq.heappop(pending)
+            if d > costs[i]:
+                continue
+            for j in self.nodes[i].links:
+                candidate = d + math.dist(self.nodes[i].pos, self.nodes[j].pos)
+                if candidate < costs[j]:
+                    costs[j] = candidate
+                    heapq.heappush(pending, (candidate, j))
+        return costs
+
+    def neutral_sites(self, survey: Survey, mode: str, candidates, original, avoid=()):
+        """Rank possible neutral sites. Measure winning candidates in the engine afterwards."""
+        groups = [starts(survey.groups, mode, team, survey.name) for team in ("allies", "axis")]
+        if not all(groups):
+            raise ValueError(f"No starts for {survey.name}/{mode}")
+        travel = [[self.costs_from(p) for p in side] for side in groups]
+        # A site's visibility from a spawn and the width of the approach still
+        # need separate checks. Penalize large variability within either side.
+        options = []
+        for point, details in candidates.items():
+            if not details["space"] or details["exits"] < 6:
+                continue
+            if any(math.dist(point, p) < 510 for p in avoid):
+                continue
+            if min(math.dist(point, p) for side in groups for p in side) < 635:
+                continue
+            gap, node = self.approach(point)
+            if gap > 99 or len(self.nodes[node].links) < 2:
+                continue
+            a, b = [sorted(costs[node] + gap for costs in side) for side in travel]
+            if not math.isfinite(max(a[-1], b[-1])):
+                continue
+            left, right = median(a), median(b)
+            spread = max(a[-1] - a[0], b[-1] - b[0])
+            # Prefer a tie for both the fastest and the median runner. Avoid
+            # long detours, sheltered corners, exposed lanes and remote floors.
+            score = abs(left - right) + abs(a[0] - b[0]) * .55 + spread * .20
+            score += (left + right) * .17 + gap * 1.5 + math.dist(point, original) * .20
+            score += abs(point[2] - original[2]) * .55 + details["lanes"] * 15
+            score -= min(4, details["cover"]) * 19 + min(10, details["exits"]) * 13
+            options.append((round(score), tuple(point), round(left), round(right)))
+        return sorted(options)
+
     def summary(self):
         forward, reverse = self.connected()
         kinds = Counter(node.kind for node in self.nodes)

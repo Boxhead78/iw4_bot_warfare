@@ -92,6 +92,11 @@ scanInputs()
 			p = ( int( values[ 1 ] ), int( values[ 2 ] ), int( values[ 3 ] ) );
 			if ( mode == "view" )
 				checkView( values[ 0 ], p );
+			else if ( mode == "aim" )
+			{
+				q = ( int( values[ 4 ] ), int( values[ 5 ] ), int( values[ 6 ] ) );
+				checkAim( values[ 0 ], p, q, int( values[ 7 ] ) );
+			}
 			else if ( mode == "sight" )
 			{
 				q = ( int( values[ 4 ] ), int( values[ 5 ] ), int( values[ 6 ] ) );
@@ -121,6 +126,26 @@ scanInputs()
 				wait 0.05;
 		}
 	}
+}
+
+// Measure an actual impact surface along the proposed bearing. The stock
+// Javelin checks the vertical ray from the impact offset along its normal.
+checkAim( id, p, q, height )
+{
+	eye = p + ( 0, 0, height );
+	hit = bullettrace( eye, q, false, undefined );
+	target = hit[ "position" ];
+	clear = 0;
+	if ( hit[ "fraction" ] < 1 )
+	{
+		raised = target + hit[ "normal" ] * 10;
+		clear = bullettracepassed( raised, raised + ( 0, 0, 2000 ), false, undefined );
+	}
+
+	sky = bullettracepassed( p + ( 0, 0, 6 ), p + ( 0, 0, 2048 ), false, undefined );
+	data = id + " " + int( distance( eye, target ) ) + " " + int( hit[ "fraction" ] * 1000 );
+	data += " " + sky + " " + clear + " " + int( target[ 0 ] * 10 ) + " " + int( target[ 1 ] * 10 ) + " " + int( target[ 2 ] * 10 );
+	storeLine( data );
 }
 
 // Measure starts and neutral sites in the actual game world. A bullet ray

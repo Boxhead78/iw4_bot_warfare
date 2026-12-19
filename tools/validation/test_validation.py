@@ -16,6 +16,14 @@ import run_matrix
 
 
 class PrivateTest(unittest.TestCase):
+    def test_arrivals_are_per_round(self):
+        raw = ["init|ready", "scenario|arrival|axis|0|900", "scenario|arrival|allies|1|2500",
+               "end", "scenario|arrival|allies|3|4400", "init|ready",
+               "scenario|arrival|allies|3|900", "scenario|arrival|axis|2|2500"]
+        rows = [("mp_x|arena|5|" + r).split("|") for r in raw]
+        self.assertEqual(list(report.approach_times(rows)),
+                         [([2500, 900], [1, 1], 1600), ([900, 2500], [1, 1], 1600)])
+
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(dir=Path.cwd())
         self.root = Path(self.temp.name)

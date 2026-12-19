@@ -55,13 +55,14 @@ def details(data: str) -> dict[str, str]:
 def gameplay(path: Path, name: str, mode: str) -> tuple[Counter, list, Counter, Counter]:
     stat, camera, skills = Counter(), Counter(), Counter()
     reaction = []
-    previous, first, spawned = {}, {}, {}
+    previous, first, spawned, sheltering = {}, {}, {}, {}
     visits = set()
     roles = set()
     sites = set()
     objective = MODE_EVENTS.get(mode, (mode,))
     for t, bot, kind, action, state, data, pos in events(path, name, mode):
         if kind == "lifecycle":
+            sheltering.pop(bot, None)
             first.pop(bot, None)
             previous.pop(bot, None)
             if action == "connect":
@@ -76,8 +77,11 @@ def gameplay(path: Path, name: str, mode: str) -> tuple[Counter, list, Counter, 
                 spawned.pop(bot, None)
         elif kind == "combat":
             if action == "kill":
-                stat["kills"] += 1
-                stat["headshots"] += int(state == "MOD_HEAD_SHOT")
+                if details(data).get("victim") == str(bot):
+                    stat["self_kills"] += 1
+                else:
+                    stat["kills"] += 1
+                    stat["headshots"] += int(state == "MOD_HEAD_SHOT")
             if action == "target" and state == "changed":
                 p = details(data)
                 a, b = int(p["old"]), int(p["new"])
@@ -107,6 +111,9 @@ def gameplay(path: Path, name: str, mode: str) -> tuple[Counter, list, Counter, 
                 stat["rewards"] += 1
                 if state == "nuke":
                     stat["nuke_ready"] += 1
+            if action == "fire" and state in ("start", "tap"):
+                mode_name = details(data).get("mode", "unknown")
+                stat["fire_" + mode_name] += 1
         elif kind == "movement":
             if action == "goal" and state == "reached":
                 stat["goals"] += 1
@@ -116,6 +123,14 @@ def gameplay(path: Path, name: str, mode: str) -> tuple[Counter, list, Counter, 
                 stat["mantle_" + state] += 1
                 stat["alignment_timeout"] += int(data == "alignment_timeout")
         elif kind in ("role", "event"):
+            if kind == "event" and action == "air_cover":
+                if state == "start":
+                    sheltering[bot] = t
+                elif state == "stop" and bot in sheltering:
+                    elapsed = t - sheltering.pop(bot)
+                    stat["sheltered"] += 1
+                    stat["shelter_ms"] += elapsed
+                    stat["longest_shelter_ms"] = max(elapsed, stat["longest_shelter_ms"])
             if action in objective:
                 stat["orders"] += 1
                 roles.add((action, state, data.split(",")[0] if kind == "event" else ""))
@@ -134,6 +149,51 @@ def gameplay(path: Path, name: str, mode: str) -> tuple[Counter, list, Counter, 
             stat["specialists"] += 1
     stat.update(dict(role_types=len(roles), spawn_positions=len(sites), cells=len(visits)))
     return stat, reaction, skills, camera
+
+
+def approach_times(rows):
+    """Keep side-swapped rounds separate so an opening advantage cannot cancel itself."""
+    rounds = []
+    current = None
+    for row in rows:
+        if row[3] == "init":
+            current = {"allies": [], "axis": []}
+            rounds.append(current)
+        elif row[3] == "end":
+            current = None
+        elif current is not None and row[3:5] == ["scenario", "arrival"]:
+            current[row[5]].append(int(row[7]))
+    for teams in rounds:
+        times = [int(median(group)) if group else None for group in teams.values()]
+        counts = [len(group) for group in teams.values()]
+        yield times, counts, abs(times[0] - times[1]) if None not in times else None
+
+
+def spawn_exposure(rows):
+    """Track actual respawns separately from staggered initial arrivals."""
+    starts = set()
+    seen = set()
+    counts = Counter()
+    for row in rows:
+        if row[3] == "init":
+            seen.clear()
+            starts.clear()
+        if row[3] == "exposure" and len(row) >= 12:
+            player, start = row[4], row[6]
+            if player in seen:
+                starts.add((player, start))
+                counts["respawns"] += 1
+                if int(row[10]) > 0:
+                    counts["in_sight"] += 1
+                    if 0 <= int(row[11]) < 450:
+                        counts["in_close_sight"] += 1
+            seen.add(player)
+        if row[3] == "lifetime" and len(row) >= 9 and (row[4], row[5]) in starts:
+            if 0 <= int(row[6]) < 4000:
+                counts["lost_in_4s"] += 1
+                if int(row[8]) < 160:
+                    counts["lost_near_spawn"] += 1
+    return counts
 
 
 def check_run(folder: Path) -> tuple[dict, list, Counter]:
@@ -176,10 +236,14 @@ def check_run(folder: Path) -> tuple[dict, list, Counter]:
     winners = [r[4] for r in seen["winner"]]
     drill = config.get("drill", False)
     trial = Counter(r[4] for r in seen["scenario"])
+    exposure = spawn_exposure(rows)
     result = dict(map=name, mode=mode, first_mode=raw[0][1] if raw else "-", drill=int(drill),
                   status=config["status"], ready=len(seen["ready"]), players=peak(4),
                   requested=config["bots"], allies=peak(6), axis=peak(7), waypoints=peak(8),
                   spawns=total(9), spawn_positions=stat["spawn_positions"], early_deaths=stat["early_deaths"],
+                  respawn_samples=exposure["respawns"], respawn_visible=exposure["in_sight"],
+                  respawn_close=exposure["in_close_sight"], respawn_lost_4s=exposure["lost_in_4s"],
+                  respawn_lost_nearby=exposure["lost_near_spawn"],
                   steps=total(10), distance=total(11), cells=stat["cells"], goals=stat["goals"],
                   replans=stat["replans"], stuck=stat["stuck"], orders=stat["orders"],
                   role_types=stat["role_types"], sites=len(keys), captures=obs,
@@ -194,7 +258,9 @@ def check_run(folder: Path) -> tuple[dict, list, Counter]:
                   plants=max(states["planted"].count("yes"), len(seen["bomb_planted"])),
                   defuses=max(states["defused"].count("yes"), len(seen["bomb_defused"])),
                   destroyed=sum(v.count("yes") for k, v in states.items() if k.endswith("_destroyed")),
-                  arena_taken=int(bool(team & set(states["arena"]))),
+                  # Arena ends as soon as the capture completes. Some rounds
+                  # have no remaining state poll after the objective event.
+                  arena_taken=int(mode == "arena" and (obs > 0 or bool(team & set(states["arena"])))),
                   zone_taken=int(bool(team & set(states["zone"]))),
                   score_allies=peak(15), score_axis=peak(16), score_players=peak(17),
                   rounds=ended, winners=" ".join(winners), switched=int(changed),
@@ -209,8 +275,8 @@ def check_run(folder: Path) -> tuple[dict, list, Counter]:
                   mantles=stat["mantle_start"], mantle_success=stat["mantle_success"],
                   alignment_timeouts=stat["alignment_timeout"], game_s=round(max((int(r[2]) for r in ends), default=0) / 1000, 3),
                   speed=config.get("speed", 0), wall_s=config["wall_s"], cpu_s=config["cpu_s"],
-                  working_mib=round(config["peak_working_set"] / 2**20, 2),
-                  private_mib=round(config["peak_private"] / 2**20, 2),
+                  working_mib=round(config["peak_working_set"] / 2**20, 2) if config["peak_working_set"] else None,
+                  private_mib=round(config["peak_private"] / 2**20, 2) if config["peak_private"] else None,
                   mod_sha256=config.get("mod_sha256", ""), waypoint_sha256=config.get("waypoint_sha256", ""))
     rotated = any(r[:2] == [config["sentinel"], "war"] and r[3] == "ready" for r in raw)
     result["rotation"] = int(rotated and config["status"] == "rotated")

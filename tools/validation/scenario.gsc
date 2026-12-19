@@ -51,13 +51,19 @@ scenario()
 {
 	level endon( "game_ended" );
 	mode = getdvar( "g_gametype" );
-	if ( mode == "war" || mode == "dm" )
+	if ( ( mode == "war" || mode == "dm" ) && !getdvarint( "bw_race" ) )
 		return;
 	wait 10;
 	foreach ( p in level.players )
 	{
 		if ( !p is_bot() )
 			return;
+	}
+
+	if ( getdvarint( "bw_race" ) )
+	{
+		approachTimes();
+		return;
 	}
 
 	// Reserve actors for their turn. An idle defender roaming into a bomb
@@ -109,6 +115,55 @@ scenario()
 				radioTest( attack, defend );
 			break;
 	}
+}
+
+// Timed approaches use natural start groups and the normal movement system.
+// The measured arrival radius is independent of capture and score evidence.
+approachTimes()
+{
+	goal = ( getdvarint( "bw_goal_x" ), getdvarint( "bw_goal_y" ), getdvarint( "bw_goal_z" ) );
+	level.bw_arrived = 0;
+	count = 0;
+	foreach ( player in level.players )
+	{
+		if ( !isalive( player ) || !isdefined( player.bot ) || player.team == "spectator" )
+			continue;
+		player thread approachTime( goal );
+		count++;
+	}
+
+	until = gettime() + 56000;
+	while ( gettime() < until && level.bw_arrived < count )
+		wait 0.1;
+
+	record( "race_end", level.bw_arrived + "|" + count + "|" + goal );
+}
+
+approachTime( pos )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	start = gettime();
+	from = self.origin;
+	best = distance( from, pos );
+	self send( pos, 20 );
+	while ( gettime() - start < 55000 )
+	{
+		gap = distance( self.origin, pos );
+		if ( gap < best )
+			best = gap;
+		if ( gap <= 105 && abs( pos[ 2 ] - self.origin[ 2 ] ) < 64 )
+		{
+			record( "arrival", self.team + "|" + self getentitynumber() + "|" + ( gettime() - start ) + "|" + from + "|" + self.origin );
+			self send( self.origin, 60 );
+			level.bw_arrived++;
+			return;
+		}
+		if ( !self HasScriptGoal() )
+			self send( pos, 20 );
+		wait 0.1;
+	}
+	record( "miss", self.team + "|" + self getentitynumber() + "|" + int( best ) + "|" + from + "|" + self.origin );
 }
 
 occupy( obj, team, index )

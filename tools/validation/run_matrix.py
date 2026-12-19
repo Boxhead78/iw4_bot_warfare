@@ -185,6 +185,9 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
                     size = audit.stat().st_size
                     changed = time.monotonic()
                 last = tail(audit, 4096)
+                if drill and int(values.get("bw_race", 0)) and "|scenario|race_end|" in last:
+                    report["status"] = "approaches"
+                    break
                 if mode == "koth" and drill and int(values.get("bw_all_hq", 0)):
                     if "|scenario|radio_cycle_end|" in last:
                         report["status"] = "circuit"
@@ -232,6 +235,8 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=29812)
     parser.add_argument("--scenario", action="store_true", help="Dedicated non-combat objective drill")
     parser.add_argument("--all-hq", action="store_true", help="Exercise all stock radio triggers in one HQ drill")
+    parser.add_argument("--approach", type=int, nargs=3, metavar=("X", "Y", "Z"),
+                        help="Measure the travel time of both teams to a local objective")
     parser.add_argument("--spawn-check", action="store_true", help="Log spawn exposure and lifetimes on the LAN")
     parser.add_argument("--no-drop", action="store_true", help="Skip the scripted loss of the carrier")
     args = parser.parse_args()
@@ -241,7 +246,11 @@ def main() -> None:
     if args.all_hq:
         args.scenario = True
         args.modes = ("koth",)
-    tasks = [(m, g) for m in args.maps for g in args.modes if not args.scenario or g not in ("war", "dm")]
+    if args.approach:
+        if args.all_hq or len(args.maps) != 1 or len(args.modes) != 1 or args.modes[0] == "dm":
+            parser.error("Provide one map and one team mode for an approach test")
+        args.scenario = True
+    tasks = [(m, g) for m in args.maps for g in args.modes if args.approach or not args.scenario or g not in ("war", "dm")]
     overrides = scenario_settings(not args.no_drop) if args.scenario else {}
     if args.all_hq:
         overrides.update(bw_all_hq=1, scr_koth_timelimit=24, scr_koth_scorelimit=0,
@@ -249,6 +258,8 @@ def main() -> None:
                          koth_delaySpawn=1, koth_delayBeforeCapture=1)
     if args.spawn_check:
         overrides["bw_spawn_check"] = 1
+    if args.approach:
+        overrides.update(bw_race=1, **dict(zip(("bw_goal_x", "bw_goal_y", "bw_goal_z"), args.approach)))
 
     def worker(i: int) -> None:
         for name, mode in tasks[i::len(roots)]:
