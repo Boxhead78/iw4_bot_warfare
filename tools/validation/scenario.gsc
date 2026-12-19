@@ -8,11 +8,8 @@ init()
 	if ( !getdvarint( "bw_scenario" ) || !getdvarint( "sv_lanonly" ) || getdvar( "sv_hostname" ) != "Private test" )
 		return;
 
-	if ( getdvarint( "bw_race" ) )
-	{
-		level.bw_waiting = true;
-		level thread stageRunners();
-	}
+	level.bw_waiting = true;
+	level thread stageRunners();
 	level thread scenario();
 }
 
@@ -59,8 +56,11 @@ scenario()
 	if ( ( mode == "war" || mode == "dm" ) && !getdvarint( "bw_race" ) )
 		return;
 	wait 10;
+	level.bw_waiting = false;
 	foreach ( p in level.players )
 	{
+		if ( isdefined( p.bot ) )
+			p.bot.stop_move = false;
 		if ( !p is_bot() )
 			return;
 	}
@@ -146,13 +146,11 @@ approachTimes()
 {
 	goal = ( getdvarint( "bw_goal_x" ), getdvarint( "bw_goal_y" ), getdvarint( "bw_goal_z" ) );
 	level.bw_arrived = 0;
-	level.bw_waiting = false;
 	count = 0;
 	foreach ( player in level.players )
 	{
 		if ( !isalive( player ) || !isdefined( player.bot ) || player.team == "spectator" )
 			continue;
-		player.bot.stop_move = false;
 		player thread approachTime( goal );
 		count++;
 	}
@@ -193,20 +191,22 @@ approachTime( pos )
 	record( "miss", self.team + "|" + self getentitynumber() + "|" + int( best ) + "|" + from + "|" + self.origin );
 }
 
-occupy( obj, team, index )
+occupy( obj, team, index, approach )
 {
 	level endon( "game_ended" );
 	p = actor( team, index );
 	if ( !isdefined( p ) )
 		return;
 
-	record( "approach", team + "|" + obj.trigger.origin );
+	if ( !isdefined( approach ) )
+		approach = obj.trigger.origin;
+	record( "approach", team + "|" + approach );
 	while ( isalive( p ) && isdefined( obj ) && isdefined( obj.trigger ) && obj.ownerteam != team )
 	{
 		if ( p istouching( obj.trigger ) )
 			p send( p.origin, 55 );
-		else if ( !p HasScriptGoal() || distancesquared( p GetScriptGoal(), obj.trigger.origin ) > 45 * 45 )
-			p send( obj.trigger.origin, 20 );
+		else if ( !p HasScriptGoal() || distancesquared( p GetScriptGoal(), approach ) > 45 * 45 )
+			p send( approach, 20 );
 		wait 2;
 	}
 
@@ -214,8 +214,50 @@ occupy( obj, team, index )
 		record( "owned", team + "|" + obj.trigger.origin );
 }
 
+clearOfFlags( pos )
+{
+	foreach ( flag in level.domflags )
+	{
+		if ( distancesquared( pos, flag.trigger.origin ) < 325 * 325 )
+			return false;
+	}
+	return true;
+}
+
+controlStaging()
+{
+	pos = self.bw_staging;
+	if ( clearOfFlags( pos ) )
+		return pos;
+
+	// A defender who never fires and holds the trigger forever is not
+	// testing a retake. Walk that actor to a nearby neutral position.
+	best = 2147483647;
+	foreach ( wp in level.waypoints )
+	{
+		if ( wp.type != "stand" )
+			continue;
+		cost = distancesquared( self.bw_staging, wp.origin );
+		if ( cost < best && clearOfFlags( wp.origin ) )
+		{
+			pos = wp.origin;
+			best = cost;
+		}
+	}
+	return pos;
+}
+
 controlTest( attack, defend )
 {
+	foreach ( p in level.players )
+	{
+		if ( !isalive( p ) || !isdefined( p.bw_staging ) )
+			continue;
+		p.bw_staging = p controlStaging();
+		if ( p.team == defend )
+			p send( p.bw_staging, 35 );
+	}
+
 	for ( side = 0; side < 2; side++ )
 	{
 		team = attack;
@@ -235,6 +277,14 @@ controlTest( attack, defend )
 			}
 			if ( held == level.domflags.size )
 				break;
+
+			foreach ( p in level.players )
+			{
+				if ( p.team == team || !isalive( p ) || !isdefined( p.bw_staging ) || clearOfFlags( p.origin ) )
+					continue;
+				if ( !p HasScriptGoal() || distancesquared( p GetScriptGoal(), p.bw_staging ) > 64 * 64 )
+					p send( p.bw_staging, 35 );
+			}
 		}
 
 		record( "all_flags", team );
@@ -252,6 +302,21 @@ controlTest( attack, defend )
 leaveRadio( radio )
 {
 	away = self.bw_staging;
+	if ( isdefined( self.bw_departure ) && self.bw_departure == radio )
+	{
+		// Avoid repeating a blocked exit while the two teams exchange places.
+		for ( i = 0; i < 15; i++ )
+		{
+			point = level.waypoints[ randomint( level.waypoints.size ) ];
+			if ( point.type == "stand" && distance( point.origin, radio.origin ) > 1080 )
+			{
+				away = point.origin;
+				break;
+			}
+		}
+	}
+	self.bw_departure = radio;
+	self.bw_next_exit = gettime() + 10500;
 	if ( distance( away, radio.origin ) < 900 )
 	{
 		foreach ( p in level.players )
@@ -299,6 +364,7 @@ radioCircuit( attack, defend )
 		next[ 0 ] = order[ ( i + 1 ) % order.size ];
 		level.radios = next;
 		obj = radio.gameobject;
+		approach = maps\mp\bots\_bot_script::bot_hq_approach( radio );
 		record( "radio_open", radio.origin + "|" + obj.trigger.origin );
 		start = gettime();
 		for ( side = 0; side < 2; side++ )
@@ -315,7 +381,7 @@ radioCircuit( attack, defend )
 				else
 				{
 					p.bw_inside = undefined;
-					p send( radio.origin, 28 );
+					p send( approach, 28 );
 				}
 			}
 
@@ -329,7 +395,7 @@ radioCircuit( attack, defend )
 						continue;
 					if ( p.team != team )
 					{
-						if ( p istouching( obj.trigger ) && !p HasScriptGoal() )
+						if ( p istouching( obj.trigger ) && ( !p HasScriptGoal() || gettime() > p.bw_next_exit ) )
 							p leaveRadio( radio );
 						continue;
 					}
@@ -348,7 +414,7 @@ radioCircuit( attack, defend )
 						if ( gettime() > start + 35000 && gettime() % 6000 < 3000 )
 							p send( obj.trigger.origin, 30 );
 						else
-							p send( radio.origin, 30 );
+							p send( approach, 30 );
 					}
 				}
 
@@ -386,7 +452,8 @@ radioTest( attack, defend )
 
 	radio = level.radio;
 	obj = radio.gameobject;
-	occupy( obj, attack, 0 );
+	approach = maps\mp\bots\_bot_script::bot_hq_approach( radio );
+	occupy( obj, attack, 0, approach );
 	if ( !isdefined( level.radio ) || level.radio != radio || obj.ownerteam != attack )
 		return;
 
@@ -396,7 +463,7 @@ radioTest( attack, defend )
 		return;
 
 	p send( q.origin, 135 );
-	q send( radio.origin, 36 );
+	q send( approach, 36 );
 	record( "destroy_attempt", radio.origin );
 	while ( isdefined( level.radio ) && level.radio == radio && isdefined( radio.gameobject ) && radio.gameobject.ownerteam == attack )
 		wait 0.2;
@@ -428,6 +495,15 @@ take( item, team )
 	}
 
 	p = item.carrier;
+	// Stop backup pickup attempts before deliberately dropping the item.
+	// A second bot continuing its order could take a flag before the
+	// defender can exercise the return and prevent a clean handoff.
+	foreach ( other in level.players )
+	{
+		if ( other == p || other.team != team || !isalive( other ) || !isdefined( other.bw_staging ) )
+			continue;
+		other send( other.bw_staging, 55 );
+	}
 	p release();
 	record( "pickup", p getentitynumber() + "|" + p.team );
 	return p;
@@ -451,6 +527,8 @@ testDrop( item, p, dest )
 		record( "drop_test", p getentitynumber() + "|" + p.origin );
 		p suicide();
 		wait 1;
+		if ( !isdefined( item.carrier ) && !( item maps\mp\gametypes\_gameobjects::ishome() ) )
+			record( "dropped", item.trigger.origin );
 	}
 }
 

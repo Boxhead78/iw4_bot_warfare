@@ -10235,12 +10235,21 @@ bot_hq_is_under_attack( gameobj, team )
 		isdefined( gameobj.objpoints[ team ].isflashing ) && gameobj.objpoints[ team ].isflashing;
 }
 
-/*
-	Used by action arbitration and aircraft avoidance before the HQ behavior thread
-	has claimed its goal. Every attacker collapses once interaction is enabled;
-	while defending, only the direct response core is indispensable so the rest may
-	retain wider angles or react to aircraft.
-*/
+bot_hq_approach( radio )
+{
+	// On the scaffold at Quarry the closest floor to the laptop is
+	// actually above the capture brush. Use the surveyed lower entrance.
+	if ( getdvar( "mapname" ) == "mp_quarry" && distancesquared( radio.origin, ( -3355, 738, -138 ) ) < 4 )
+		return ( -3277, 758, -278 );
+
+	if ( getdvar( "mapname" ) == "mp_nightshift" && distancesquared( radio.origin, ( 956, -468, 30 ) ) < 4 )
+		return ( 1210, -413, 2 );
+
+	return radio.origin + ( 0, 0, 5 );
+}
+
+// Used by action arbitration and air avoidance before the HQ thread claims a goal.
+// Attackers converge only after activation. Other defenders may still counter aircraft.
 bot_hq_has_immediate_objective_role()
 {
 	if ( level.gametype != "koth" || !isdefined( level.radio ) || !isdefined( level.radio.gameobject ) )
@@ -10256,7 +10265,7 @@ bot_hq_has_immediate_objective_role()
 		return false;
 	}
 
-	origin = ( radio.origin[ 0 ], radio.origin[ 1 ], radio.origin[ 2 ] + 5 );
+	origin = bot_hq_approach( radio );
 
 	if ( gameobj.ownerteam == self.team )
 	{
@@ -10363,7 +10372,7 @@ bot_hq_loop()
 		return;
 	}
 
-	origin = ( radio.origin[ 0 ], radio.origin[ 1 ], radio.origin[ 2 ] + 5 );
+	origin = bot_hq_approach( radio );
 	rank = self bot_hq_role_rank( gameobj.trigger, origin );
 
 	if ( gameobj.ownerteam != myTeam )
