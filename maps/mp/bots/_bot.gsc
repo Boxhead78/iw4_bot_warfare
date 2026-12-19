@@ -273,6 +273,11 @@ init()
 		setdvar( "bots_play_target_other", true );
 	}
 	
+	if ( getdvar( "bots_streak_chance" ) == "" ) // match-level chance, subject to roster and loadout eligibility
+	{
+		setdvar( "bots_streak_chance", 36 );
+	}
+
 	if ( getdvar( "bots_play_killstreak" ) == "" ) // bot use killstreaks
 	{
 		setdvar( "bots_play_killstreak", true );
@@ -595,7 +600,7 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 				eAttacker BotAiWrite( "combat", "hit", sMeansOfDeath, "victim=" + self getentitynumber() + ",damage=" + iDamage + ",weapon=" + sWeapon );
 			}
 
-			eAttacker maps\mp\bots\_bot_internal::onHitTarget( self, iDamage );
+			eAttacker maps\mp\bots\_bot_internal::onHitTarget( self, iDamage, sMeansOfDeath );
 		}
 	}
 
@@ -1657,6 +1662,14 @@ onWeaponFired()
 	for ( ;; )
 	{
 		self waittill( "weapon_fired" );
+		// Record the muzzle event at fire time. A player can switch weapons or
+		// leave this position well before another bot hears the report.
+		weapon = self getcurrentweapon();
+		if ( weapon != "none" && !issubstr( weapon, "_silencer" ) && !issubstr( weapon, "_silenced" ) && isWeaponPrimary( weapon ) )
+		{
+			self.bot_shot_origin = self.origin;
+			self.bot_shot_at = gettime();
+		}
 		self thread doFiringThread();
 	}
 }

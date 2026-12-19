@@ -2289,6 +2289,11 @@ BotSetPersonalityState( state, duration, reason, force )
 	return true;
 }
 
+BotStreakSpecialist()
+{
+	return isdefined( self.pers[ "bots" ][ "streak_specialist" ] ) && self.pers[ "bots" ][ "streak_specialist" ];
+}
+
 BotPersonalityStateLoop()
 {
 	self endon( "disconnect" );
@@ -2323,6 +2328,12 @@ BotPersonalityStateLoop()
 			continue;
 		}
 
+		if ( self BotStreakSpecialist() && isdefined( self.pers[ "cur_kill_streak" ] ) && self.pers[ "cur_kill_streak" ] >= 5 )
+		{
+			self BotSetPersonalityState( "clutch", 3500, "protect_streak", false );
+			continue;
+		}
+
 		if ( self.bot.personality_state_until > now )
 		{
 			continue;
@@ -2332,7 +2343,7 @@ BotPersonalityStateLoop()
 		{
 			self BotSetPersonalityState( "survival", 6000, "low_health", false );
 		}
-		else if ( ( self BotGetArchetype() == "avenger" || self BotGetArchetype() == "hunter" ) && isdefined( self.lastkiller ) && isalive( self.lastkiller ) )
+		else if ( ( self BotGetArchetype() == "avenger" || self BotGetArchetype() == "hunter" ) && isdefined( self.killerlocation ) )
 		{
 			self BotSetPersonalityState( "revenge", 6000, "last_killer_alive", false );
 		}
@@ -2570,9 +2581,77 @@ ClearBotJavelinLocation()
 	self SetBotJavelinLocation( undefined );
 }
 
-/*
-	Sets the bot's target to be this ent.
-*/
+// A sound, a minimap pulse and a callout give positions with finite accuracy.
+// They can turn the head or inform a route, never create a visible target.
+BotUncertainPoint( pos, radius )
+{
+	yaw = randomfloatrange( -180, 180 );
+	return pos + anglestoforward( ( 0, yaw, 0 ) ) * randomfloatrange( radius * 0.3, radius );
+}
+
+BotRememberCue( pos, source, confidence )
+{
+	if ( !isdefined( self.bot ) || !isdefined( pos ) || isdefined( self.bot.blinded ) || self isusingremote() )
+		return false;
+
+	now = gettime();
+	if ( isdefined( self.bot.cue_until ) && now < self.bot.cue_until && self.bot.cue_confidence > confidence )
+		return false;
+
+	delay = randomintrange( 130, 270 ) + ( 7 - self.pers[ "bots" ][ "skill" ][ "base" ] ) * 28;
+	if ( source == "team" )
+		delay += randomintrange( 180, 440 );
+
+	self.bot.cue_source = source;
+	self.bot.cue_pos = pos;
+	self.bot.cue_confidence = confidence;
+	self.bot.cue_ready = now + delay;
+	self.bot.cue_until = self.bot.cue_ready + randomintrange( 480, 900 );
+	if ( self BotAiRateAllowed( "perception", 1400 ) )
+		self BotAiWrite( "perception", "cue", source, "delay_ms=" + delay + ",confidence=" + confidence );
+
+	return true;
+}
+
+BotContactEstimate( obj )
+{
+	if ( !isdefined( obj ) || !isdefined( obj.last_seen_pos ) )
+		return undefined;
+	if ( !obj.no_trace_time )
+		return obj.last_seen_pos;
+
+	// Extrapolate a short stride, then widen the search without reading the
+	// target's subsequent movement. Keep one estimate per decision window.
+	bucket = int( obj.no_trace_time / 550 );
+	if ( isdefined( obj.estimate_bucket ) && obj.estimate_bucket == bucket )
+		return obj.estimate_pos;
+
+	age = obj.no_trace_time * 0.001;
+	velocity = obj.last_seen_velocity;
+	if ( lengthsquared( velocity ) > 300 * 300 )
+		velocity = vectornormalize( velocity ) * 300;
+
+	lead = clamp( age, 0.0, 0.42 );
+	pos = obj.last_seen_pos + ( velocity[ 0 ], velocity[ 1 ], 0 ) * lead;
+	radius = clamp( age * 48, 5, 245 );
+	obj.estimate_bucket = bucket;
+	obj.estimate_pos = BotUncertainPoint( pos, radius );
+	return obj.estimate_pos;
+}
+
+BotInvestigationPoint( pos )
+{
+	if ( !isdefined( pos ) || !isdefined( level.waypoints ) || !level.waypoints.size )
+		return pos;
+
+	index = getNearestWaypoint( pos );
+	if ( isdefined( index ) && index >= 0 && distancesquared( pos, level.waypoints[ index ].origin ) < 300 * 300 )
+		return level.waypoints[ index ].origin;
+
+	return pos;
+}
+
+// Preserve the public adapter for scripts which signal an attack.
 setAttacker( att )
 {
 	self.bot.target_this_frame = att;

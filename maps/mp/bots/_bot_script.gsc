@@ -1396,6 +1396,67 @@ bot_loadout_allows_killstreak( streak, reasonable, allowOp )
 	return allowOp || streak != "nuke";
 }
 
+/*
+	Choose at most one existing elite per match. A single shared roll avoids
+	giving a busy lobby a separate chance on every connection or round restart.
+*/
+bot_claim_streak_loadout( rankId, allowOp, pool )
+{
+	if ( !allowOp || rankId < 22 || getdvarint( "bots_skill" ) != 9 || !getdvarint( "bots_play_killstreak" ) ||
+		!getdvarint( "scr_game_hardpoints" ) || getdvarint( "developer_script" ) || getdvarint( "bots_streak_chance" ) <= 0 )
+		return false;
+
+	profile = self.pers[ "bots" ][ "skill" ][ "skill9_profile" ];
+	if ( !isdefined( profile ) || profile < 7 || isdefined( game[ "bw_streak_slot" ] ) )
+		return false;
+
+	// Keep the original classes. Save this slot for an elite who chose a firearm.
+	if ( self BotCombatClassIs( "shield_breacher" ) || self BotCombatClassIs( "knife_runner" ) )
+		return false;
+
+	if ( !isdefined( game[ "bw_streak_roll" ] ) )
+		game[ "bw_streak_roll" ] = randomint( 100 );
+
+	chance = getdvarint( "bots_streak_chance" );
+	if ( game[ "bw_streak_roll" ] >= chance )
+		return false;
+
+	weak = 0;
+	foreach ( other in level.players )
+	{
+		if ( other == self || !isdefined( other.pers[ "bots" ] ) || !isdefined( other.pers[ "bots" ][ "skill" ] ) )
+			continue;
+		skill = other.pers[ "bots" ][ "skill" ][ "skill9_profile" ];
+		if ( isdefined( skill ) && skill <= 4 )
+			weak++;
+	}
+
+	if ( !weak || ( weak == 1 && game[ "bw_streak_roll" ] >= chance * 0.5 ) )
+		return false;
+
+	// Respect custom killstreak tables. No score, health, accuracy or rank changes.
+	if ( getKillsNeededForStreak( "nuke" ) <= getKillsNeededForStreak( "ac130" ) )
+		return false;
+
+	foreach ( required in strtok( "harrier_airstrike,ac130,helicopter_minigun,nuke", "," ) )
+	{
+		found = false;
+		foreach ( option in pool )
+		{
+			if ( option == required )
+				found = true;
+		}
+
+		if ( !found || getKillsNeededForStreak( required ) <= 0 )
+			return false;
+	}
+
+	game[ "bw_streak_slot" ] = self getentitynumber();
+	self.pers[ "bots" ][ "streak_specialist" ] = true;
+	self BotAiWrite( "personality", "streak_specialist", "selected", "profile=" + profile + ",weak=" + weak + ",roll=" + game[ "bw_streak_roll" ] );
+	return true;
+}
+
 setKillstreaks()
 {
 	rankId = self maps\mp\gametypes\_rank::getrankforxp( self getplayerdata( "experience" ) ) + 1;
@@ -1407,68 +1468,58 @@ setKillstreaks()
 	killstreaks[ 1 ] = "";
 	killstreaks[ 2 ] = "";
 	
-	chooseableStreaks = 0;
-	
-	if ( rankId >= 10 )
-	{
-		chooseableStreaks++;
-	}
-	
-	if ( rankId >= 15 )
-	{
-		chooseableStreaks++;
-	}
-	
-	if ( rankId >= 22 )
-	{
-		chooseableStreaks++;
-	}
-	
 	reasonable = getdvarint( "bots_loadout_reasonable" );
 	allowOp = getdvarint( "bots_loadout_allow_op" );
-	
-	i = 0;
-	
-	while ( i < chooseableStreaks )
+
+	// Rank unlocks replace slots rather than adding duplicate rewards at the
+	// same cost. A finite pool avoids retry loops with a restricted table.
+	defaults = strtok( "uav,airdrop,predator_missile", "," );
+	if ( reasonable )
+		defaults[ 1 ] = "counter_uav";
+
+	thresholds = [];
+	thresholds[ 0 ] = 10;
+	thresholds[ 1 ] = 15;
+	thresholds[ 2 ] = 22;
+	for ( i = 0; i < 3; i++ )
 	{
-		slot = randomint( 3 );
-		
-		if ( killstreaks[ slot ] != "" )
+		if ( rankId < thresholds[ i ] )
+			killstreaks[ i ] = defaults[ i ];
+	}
+
+	if ( self bot_claim_streak_loadout( rankId, allowOp, allStreaks ) )
+	{
+		killstreaks[ 0 ] = "harrier_airstrike";
+		killstreaks[ 1 ] = "helicopter_minigun";
+		if ( randomint( 100 ) < 38 )
+			killstreaks[ 1 ] = "ac130";
+		killstreaks[ 2 ] = "nuke";
+	}
+	else
+	{
+		for ( i = 0; i < 3; i++ )
 		{
-			continue;
+			if ( killstreaks[ i ] != "" )
+				continue;
+
+			choices = [];
+			foreach ( streak in allStreaks )
+			{
+				if ( !bot_loadout_allows_killstreak( streak, reasonable, allowOp ) || getKillsNeededForStreak( streak ) <= 0 )
+					continue;
+				if ( !isColidingKillstreak( killstreaks, streak ) )
+					choices[ choices.size ] = streak;
+			}
+
+			if ( choices.size )
+				killstreaks[ i ] = random( choices );
+			else
+				killstreaks[ i ] = "none";
 		}
-		
-		streak = random( allStreaks );
-		
-		if ( isColidingKillstreak( killstreaks, streak ) )
-		{
-			continue;
-		}
-		
-		if ( !bot_loadout_allows_killstreak( streak, reasonable, allowOp ) )
-		{
-			continue;
-		}
-		
-		killstreaks[ slot ] = streak;
-		i++;
 	}
-	
-	if ( killstreaks[ 0 ] == "" )
-	{
-		killstreaks[ 0 ] = "uav";
-	}
-	
-	if ( killstreaks[ 1 ] == "" )
-	{
-		killstreaks[ 1 ] = "airdrop";
-	}
-	
-	if ( killstreaks[ 2 ] == "" )
-	{
-		killstreaks[ 2 ] = "predator_missile";
-	}
-	
+
+	self BotAiWrite( "loadout", "rewards", "selected", "rank=" + rankId + ",specialist=" + self BotStreakSpecialist() + ",first=" + killstreaks[ 0 ] + ",second=" + killstreaks[ 1 ] + ",third=" + killstreaks[ 2 ] );
+
 	if ( !getdvarint( "developer_script" ) )
 	{
 		self setplayerdata( "killstreaks", 0, killstreaks[ 0 ] );
@@ -1533,10 +1584,29 @@ onKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc,
 		return;
 	}
 	
-	self.killerlocation = eAttacker.origin;
+	self.killerlocation = self bot_damage_bearing( eAttacker, vDir );
 	self.lastkiller = eAttacker;
 	self.pers[ "bots" ][ "route_epoch" ]++;
-	MarkWaypointDanger( self.team, self.origin, 30000, eAttacker.origin );
+	self MarkWaypointDanger( self.team, self.origin, 30000, self.killerlocation );
+}
+
+/*
+	Use the observed contact or the direction of incoming fire. The indicator
+	does not reveal the range or floor of an unseen attacker.
+*/
+bot_damage_bearing( attacker, direction )
+{
+	if ( isdefined( self.bot ) && isdefined( self.bot.target ) && self.bot.target.entity == attacker &&
+		self.bot.target.no_trace_time < 750 )
+		return BotContactEstimate( self.bot.target );
+	if ( !isdefined( direction ) )
+		return self.origin;
+	flat = ( direction[ 0 ], direction[ 1 ], 0 );
+	if ( lengthsquared( flat ) < 0.001 )
+		return self.origin;
+
+	incoming = vectornormalize( flat ) * randomintrange( 285, 570 );
+	return BotUncertainPoint( self.origin - incoming, 64 );
 }
 
 /*
@@ -1594,15 +1664,19 @@ onDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoin
 		self BotAiWrite( "combat", "damage", sMeansOfDeath, "attacker=" + eAttacker getentitynumber() + ",damage=" + iDamage + ",weapon=" + sWeapon );
 	}
 
-	if ( !issubstr( sWeapon, "_silencer_" ) )
+	bearing = self bot_damage_bearing( eAttacker, vDir );
+	if ( !isdefined( self.bot.damage_cue_at ) || gettime() > self.bot.damage_cue_at + 500 )
 	{
-		self bot_cry_for_help( eAttacker );
+		self.bot.damage_cue_at = gettime();
+		self BotRememberCue( bearing, "impact", 4 );
+		if ( !issubstr( sWeapon, "_silencer" ) )
+			self bot_cry_for_help( bearing );
 	}
 
 	if ( !isdefined( self.bot_danger_update_time ) || gettime() - self.bot_danger_update_time > 2000 )
 	{
 		self.bot_danger_update_time = gettime();
-		MarkWaypointDanger( self.team, self.origin, 12000, eAttacker.origin );
+		self MarkWaypointDanger( self.team, self.origin, 12000, bearing );
 	}
 
 	// A shield breacher caught during a sidearm, grenade or knife opening should
@@ -1628,7 +1702,7 @@ onDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoin
 /*
 	When the bot gets attacked, have the bot ask for help from teammates.
 */
-bot_cry_for_help( attacker )
+bot_cry_for_help( bearing )
 {
 	if ( !level.teambased )
 	{
@@ -1690,7 +1764,10 @@ bot_cry_for_help( attacker )
 
 		if ( randomint( 100 ) < helpChance )
 		{
-			player setAttacker( attacker );
+			if ( player BotPersonalityCriticalObjective() || player hasThreat() )
+				continue;
+
+			player BotRememberCue( BotUncertainPoint( bearing, 150 ), "team", 1 );
 			
 			if ( randomint( 100 ) > 70 )
 			{
@@ -4037,8 +4114,8 @@ follow_target_loop()
 	
 	self BotNotifyBotEvent( "follow_threat", "start", threat );
 	
-	self SetScriptGoal( threat.origin, 64 );
-	self thread stop_go_target_on_death( threat );
+	estimate = BotContactEstimate( self.bot.target );
+	self SetScriptGoal( BotInvestigationPoint( estimate ), 84 );
 
 	self bot_wait_for_script_goal();
 
@@ -5660,13 +5737,13 @@ bot_use_tube_think_loop( data )
 	{
 		threat = self getThreat();
 
-		if ( isplayer( threat ) )
+		if ( isplayer( threat ) && self.bot.target.trace_time )
 		{
-			targetPos = threat.origin + threat getvelocity() * 0.18;
+			targetPos = self.bot.target.last_seen_pos + self.bot.target.last_seen_velocity * 0.18;
 			targetDist = distancesquared( self.origin, targetPos );
 			targetAim = targetPos + ( 0, 0, self getplayerviewheight() + targetDist / 16000 );
 
-			if ( targetDist > level.bots_mingrenadedistance * level.bots_mingrenadedistance && self botGrenadeIsSafe( targetPos, tube ) && bullettracepassed( self geteye(), targetAim, false, threat ) )
+			if ( targetDist > level.bots_mingrenadedistance && self botGrenadeIsSafe( targetPos, tube ) && bullettracepassed( self geteye(), targetAim, false, threat ) )
 			{
 				loc = targetAim;
 			}
@@ -5997,8 +6074,11 @@ bot_watch_think_mw2()
 */
 bot_watch_riot_weapons_loop()
 {
+	if ( !isdefined( self.bot.target ) || !self.bot.target.trace_time )
+		return;
+
 	threat = self getThreat();
-	dist = distancesquared( threat.origin, self.origin );
+	dist = self.bot.target.dist;
 	curWeap = self getcurrentweapon();
 	shieldBreacher = getdvarint( "bots_play_combat_classes" ) && self BotCombatClassIs( "shield_breacher" );
 
@@ -6009,8 +6089,8 @@ bot_watch_riot_weapons_loop()
 	
 	if ( randomint( 2 ) )
 	{
-		targetPos = threat.origin;
-		velocity = threat getvelocity();
+		targetPos = self.bot.target.last_seen_pos;
+		velocity = self.bot.target.last_seen_velocity;
 
 		if ( lengthsquared( velocity ) > 320 * 320 )
 		{
@@ -6509,132 +6589,74 @@ bot_equipment_attack( equ )
 */
 bot_listen_to_steps_loop()
 {
-	dist = level.bots_listendist;
-	
-	if ( self _hasperk( "specialty_selectivehearing" ) )
-	{
-		dist *= 1.4;
-	}
-	
-	dist *= dist;
-	
+	if ( self isusingremote() || isdefined( self.bot.blinded ) || self HasPriorityObjective() )
+		return;
+
+	now = gettime();
+	amplified = self _hasperk( "specialty_selectivehearing" );
+	range = level.bots_listendist * 2.45;
+	if ( amplified )
+		range *= 1.4;
+
+	sensor = issubstr( self getcurrentweapon(), "_heartbeat" ) && !self isemped() && !self.bot_isscrambled;
+	if ( sensor && isdefined( self.bot.heartbeat_next ) && self.bot.heartbeat_next > now )
+		sensor = false;
+	if ( sensor )
+		self.bot.heartbeat_next = now + randomintrange( 2400, 3301 );
+
+	source = "";
+	best = 999999;
 	heard = undefined;
-	
-	for ( i = level.players.size - 1 ; i >= 0; i-- )
+	foreach ( player in level.players )
 	{
-		player = level.players[ i ];
-		
-		if ( player == self )
-		{
+		if ( player == self || ( level.teambased && self.team == player.team ) || !isreallyalive( player ) )
 			continue;
-		}
-		
-		if ( level.teambased && self.team == player.team )
-		{
+		sq = distancesquared( player.origin, self.origin );
+		if ( sq > 360 * 360 || sq >= best )
 			continue;
-		}
-		
-		if ( player.sessionstate != "playing" )
+
+		footstep = false;
+		if ( sq < range * range && !player _hasperk( "specialty_quieter" ) && player isonground() && player getstance() == "stand" )
 		{
-			continue;
+			speed = lengthsquared( player getvelocity() );
+			audible = range;
+			if ( speed < 170 * 170 )
+				audible *= 0.68;
+			if ( !bullettracepassed( self geteye(), player.origin + ( 0, 0, 26 ), false, player ) )
+				audible *= 0.55;
+
+			footstep = speed > 104 * 104 && sq <= audible * audible;
 		}
-		
-		if ( !isreallyalive( player ) )
-		{
+
+		if ( footstep )
+			source = "steps";
+		else if ( sensor && sq <= 350 * 350 && !player _hasperk( "specialty_heartbreaker" ) && getConeDot( player.origin, self.origin, self getplayerangles() ) >= 0.60 )
+			source = "heartbeat";
+		else
 			continue;
-		}
-		
-		if ( lengthsquared( player getvelocity() ) < 20000 )
-		{
-			continue;
-		}
-		
-		if ( distancesquared( player.origin, self.origin ) > dist )
-		{
-			continue;
-		}
-		
-		if ( player _hasperk( "specialty_quieter" ) )
-		{
-			continue;
-		}
-		
+
+		best = sq;
 		heard = player;
-		break;
 	}
-	
-	hasHeartbeat = ( issubstr( self getcurrentweapon(), "_heartbeat_" ) && !self isemped() );
-	heartbeatDist = 350 * 350;
-	
-	if ( !isdefined( heard ) && hasHeartbeat )
-	{
-		for ( i = level.players.size - 1 ; i >= 0; i-- )
-		{
-			player = level.players[ i ];
-			
-			if ( player == self )
-			{
-				continue;
-			}
-			
-			if ( level.teambased && self.team == player.team )
-			{
-				continue;
-			}
-			
-			if ( player.sessionstate != "playing" )
-			{
-				continue;
-			}
-			
-			if ( !isreallyalive( player ) )
-			{
-				continue;
-			}
-			
-			if ( player _hasperk( "specialty_heartbreaker" ) )
-			{
-				continue;
-			}
-			
-			if ( distancesquared( player.origin, self.origin ) > heartbeatDist )
-			{
-				continue;
-			}
-			
-			if ( getConeDot( player.origin, self.origin, self getplayerangles() ) < 0.6 )
-			{
-				continue;
-			}
-			
-			heard = player;
-			break;
-		}
-	}
-	
+
 	if ( !isdefined( heard ) )
-	{
 		return;
-	}
-	
-	self BotNotifyBotEvent( "heard_target", "start", heard );
-	
-	if ( bullettracepassed( self geteye(), heard gettagorigin( "j_spineupper" ), false, heard ) )
-	{
-		self setAttacker( heard );
-		return;
-	}
-	
-	if ( self HasScriptGoal() || self.bot_lock_goal )
-	{
-		return;
-	}
-	
-	self SetScriptGoal( heard.origin, 64 );
 
+	error = 65;
+	if ( source == "heartbeat" || amplified )
+		error = 40;
+
+	estimate = BotUncertainPoint( heard.origin, error );
+	if ( source == "heartbeat" )
+		estimate = ( estimate[ 0 ], estimate[ 1 ], self.origin[ 2 ] );
+
+	if ( !self BotRememberCue( estimate, source, 3 ) || self hasThreat() || self HasScriptGoal() || self.bot_lock_goal )
+		return;
+
+	self BotNotifyBotEvent( "heard_target", "start", source );
+	self SetScriptGoal( BotInvestigationPoint( estimate ), 76 );
 	self bot_wait_for_script_goal();
-
-	self BotNotifyBotEvent( "heard_target", "stop", heard );
+	self BotNotifyBotEvent( "heard_target", "stop", source );
 }
 
 /*
@@ -6663,75 +6685,63 @@ bot_listen_to_steps()
 */
 bot_uav_think_loop()
 {
-	hasRadar = ( ( level.teambased && level.activeuavs[ self.team ] ) || ( !level.teambased && level.activeuavs[ self.guid ] ) );
-	
-	if ( level.hardcoremode && !hasRadar )
-	{
+	if ( isdefined( self.bot.blinded ) || self HasPriorityObjective() )
 		return;
-	}
-	
-	dist = self.pers[ "bots" ][ "skill" ][ "help_dist" ];
-	dist *= dist * 8;
-	
-	for ( i = level.players.size - 1; i >= 0; i-- )
+
+	hasRadar = ( ( level.teambased && level.activeuavs[ self.team ] ) || ( !level.teambased && level.activeuavs[ self.guid ] ) );
+	if ( level.hardcoremode && !hasRadar )
+		return;
+
+	now = gettime();
+	sweep = hasRadar && ( !isdefined( self.bot.radar_next ) || self.bot.radar_next <= now );
+	if ( sweep )
+		self.bot.radar_next = now + randomintrange( 2600, 3601 );
+
+	range = self.pers[ "bots" ][ "skill" ][ "help_dist" ];
+	best = range * range * 8;
+	estimate = undefined;
+	source = "";
+	foreach ( player in level.players )
 	{
-		player = level.players[ i ];
-		
-		if ( player == self )
-		{
+		if ( player == self || !isdefined( player.team ) || ( level.teambased && player.team == self.team ) )
 			continue;
-		}
-		
-		if ( !isdefined( player.team ) )
-		{
-			continue;
-		}
-		
-		if ( player.sessionstate != "playing" )
-		{
-			continue;
-		}
-		
-		if ( level.teambased && player.team == self.team )
-		{
-			continue;
-		}
-		
-		if ( !isreallyalive( player ) )
-		{
-			continue;
-		}
-		
-		distFromPlayer = distancesquared( self.origin, player.origin );
-		
-		if ( distFromPlayer > dist )
-		{
-			continue;
-		}
-		
-		if ( ( !issubstr( player getcurrentweapon(), "_silencer_" ) && player.bots_firing ) || ( hasRadar && !player _hasperk( "specialty_coldblooded" ) ) )
-		{
-			distSq = self.pers[ "bots" ][ "skill" ][ "help_dist" ] * self.pers[ "bots" ][ "skill" ][ "help_dist" ];
-			
-			if ( distFromPlayer < distSq && bullettracepassed( self geteye(), player gettagorigin( "j_spineupper" ), false, player ) )
-			{
-				self setAttacker( player );
-			}
-			
-			if ( !self HasScriptGoal() && !self.bot_lock_goal )
-			{
-				self BotNotifyBotEvent( "uav_target", "start", player, "target=" + player getentitynumber() );
-				self SetScriptGoal( player.origin, 128 );
-				self thread stop_go_target_on_death( player );
 
-				result = self bot_wait_for_script_goal();
-
-				self BotNotifyBotEvent( "uav_target", "stop", player, "target=" + player getentitynumber(), "reason=" + result );
-			}
-			
-			break;
+		// Reports are sampled when the shot is fired. They must not move with
+		// the shooter or acquire a new position after a weapon switch.
+		if ( isdefined( player.bot_shot_at ) && now - player.bot_shot_at <= 850 && isdefined( player.bot_shot_origin ) )
+		{
+			pos = player.bot_shot_origin;
+			kind = "report";
 		}
+		else if ( sweep && isreallyalive( player ) && !player _hasperk( "specialty_coldblooded" ) )
+		{
+			pos = player.origin;
+			kind = "uav";
+		}
+		else
+			continue;
+
+		sq = distancesquared( self.origin, pos );
+		if ( sq >= best )
+			continue;
+		best = sq;
+		estimate = pos;
+		source = kind;
 	}
+
+	if ( !isdefined( estimate ) )
+		return;
+
+	error = 56 + sqrt( best ) * 0.055;
+	pos = BotUncertainPoint( estimate, error );
+	pos = ( pos[ 0 ], pos[ 1 ], self.origin[ 2 ] );
+	if ( !self BotRememberCue( pos, source, 2 ) || self HasScriptGoal() || self.bot_lock_goal || self hasThreat() )
+		return;
+
+	self BotNotifyBotEvent( "uav_target", "start", source );
+	self SetScriptGoal( BotInvestigationPoint( pos ), 128 );
+	result = self bot_wait_for_script_goal();
+	self BotNotifyBotEvent( "uav_target", "stop", source, "reason=" + result );
 }
 
 /*
@@ -6783,20 +6793,12 @@ bot_revenge_think()
 		return;
 	}
 	
-	if ( isdefined( self.lastkiller ) && isreallyalive( self.lastkiller ) )
-	{
-		if ( bullettracepassed( self geteye(), self.lastkiller gettagorigin( "j_spineupper" ), false, self.lastkiller ) )
-		{
-			self setAttacker( self.lastkiller );
-		}
-	}
-	
 	if ( !isdefined( self.killerlocation ) )
 	{
 		return;
 	}
 	
-	loc = self.killerlocation;
+	loc = BotInvestigationPoint( BotUncertainPoint( self.killerlocation, 180 ) );
 	
 	wait( randomintrange( 1, 5 ) );
 
@@ -8026,7 +8028,7 @@ bot_get_combat_class_weapon( targetDist )
 			forcedGuard = isdefined( self.bot.shield_guard_until ) && self.bot.shield_guard_until > gettime();
 			threatFacing = isdefined( threat ) && isplayer( threat ) && self BotShieldTargetFacesBot( threat, 0.45 );
 			threatFiring = isdefined( threat ) && isplayer( threat ) && isdefined( threat.bots_firing ) && threat.bots_firing;
-			weakTarget = isdefined( threat ) && isplayer( threat ) && isdefined( threat.health ) && threat.health <= 35;
+			weakTarget = isdefined( self.bot.target ) && self.bot.target.hit_confirmed_until > gettime();
 			safeOpening = weakTarget || !threatFacing || !threatFiring;
 
 			if ( weapon == "riotshield_mp" &&
@@ -8614,63 +8616,67 @@ bot_attack_vehicle( target, attackWeapon, attackTime )
 */
 getKillstreakTargetLocation()
 {
-	location = undefined;
-	players = [];
-	
-	for ( i = level.players.size - 1; i >= 0; i-- )
+	// Opening the targeting computer does not reveal the live roster.
+	now = gettime();
+	pos = undefined;
+	if ( isdefined( self.bot.last_visual_at ) && now - self.bot.last_visual_at < 4200 )
+		pos = self.bot.last_visual_pos;
+
+	if ( isdefined( self.bot.cue_pos ) && now >= self.bot.cue_ready && now - self.bot.cue_until < 2600 &&
+		( !isdefined( pos ) || self.bot.cue_source == "uav" ) )
+		pos = self.bot.cue_pos;
+
+	if ( isdefined( pos ) )
 	{
-		player = level.players[ i ];
-		
-		if ( player == self )
-		{
-			continue;
-		}
-		
-		if ( !isdefined( player.team ) )
-		{
-			continue;
-		}
-		
-		if ( level.teambased && self.team == player.team )
-		{
-			continue;
-		}
-		
-		if ( player.sessionstate != "playing" )
-		{
-			continue;
-		}
-		
-		if ( !isreallyalive( player ) )
-		{
-			continue;
-		}
-		
-		if ( player _hasperk( "specialty_coldblooded" ) )
-		{
-			continue;
-		}
-		
-		if ( !bullettracepassed( player.origin, player.origin + ( 0, 0, 2048 ), false, player ) && self.pers[ "bots" ][ "skill" ][ "base" ] > 3 )
-		{
-			continue;
-		}
-		
-		players[ players.size ] = player;
+		error = 65 + 32 * ( 7 - self.pers[ "bots" ][ "skill" ][ "base" ] );
+		spot = BotInvestigationPoint( BotUncertainPoint( pos, error ) );
+		if ( self bot_airstrike_lane_clear( spot ) )
+			return spot;
 	}
-	
-	target = random( players );
-	
-	if ( isdefined( target ) )
+
+	// Predict traffic at exposed street junctions if the radar is quiet.
+	if ( !isdefined( level.waypoints ) || !level.waypoints.size )
+		return undefined;
+
+	candidate = undefined;
+	best = 2147483647;
+	for ( i = 0; i < 16; i++ )
 	{
-		location = target.origin + ( randomintrange( ( 8 - self.pers[ "bots" ][ "skill" ][ "base" ] ) * -75, ( 8 - self.pers[ "bots" ][ "skill" ][ "base" ] ) * 75 ), randomintrange( ( 8 - self.pers[ "bots" ][ "skill" ][ "base" ] ) * -75, ( 8 - self.pers[ "bots" ][ "skill" ][ "base" ] ) * 75 ), 0 );
+		wp = level.waypoints[ randomint( level.waypoints.size ) ];
+		if ( wp.children.size < 3 || !self bot_airstrike_lane_clear( wp.origin ) )
+			continue;
+		if ( !isdefined( pos ) )
+			return wp.origin;
+
+		score = distancesquared( pos, wp.origin ) / wp.children.size;
+		if ( score < best )
+		{
+			best = score;
+			candidate = wp.origin;
+		}
 	}
-	else if ( self.pers[ "bots" ][ "skill" ][ "base" ] <= 3 )
+
+	return candidate;
+}
+
+bot_airstrike_lane_clear( pos )
+{
+	if ( distancesquared( pos, self.origin ) < 360 * 360 )
+		return false;
+
+	top = pos + ( 0, 0, 60 );
+	if ( !bullettracepassed( top, top + ( 0, 0, 1450 ), false, undefined ) )
+		return false;
+
+	if ( level.teambased )
 	{
-		location = self.origin + ( randomintrange( -512, 512 ), randomintrange( -512, 512 ), 0 );
+		foreach ( mate in level.players )
+		{
+			if ( mate != self && isdefined( mate.team ) && mate.team == self.team && isalive( mate ) && distancesquared( pos, mate.origin ) < 210 * 210 )
+				return false;
+		}
 	}
-	
-	return location;
+	return true;
 }
 
 /*
@@ -8817,7 +8823,7 @@ isAnyEnemyPlanes()
 */
 bot_move_to_killstreak_cover( streakName, lifeId, data )
 {
-	if ( lifeId != self.deaths || self HasScriptGoal() || self.bot_lock_goal || streakName == "sentry" || self nearAnyOfWaypoints( 128, getWaypointsOfType( "camp" ) ) )
+	if ( data.cover_attempted || lifeId != self.deaths || self HasScriptGoal() || self.bot_lock_goal || streakName == "sentry" || self nearAnyOfWaypoints( 128, getWaypointsOfType( "camp" ) ) )
 	{
 		return false;
 	}
@@ -8829,6 +8835,7 @@ bot_move_to_killstreak_cover( streakName, lifeId, data )
 		return false;
 	}
 
+	data.cover_attempted = true;
 	self BotNotifyBotEvent( "killstreak", "camp", streakName, campSpot );
 	self SetScriptGoal( campSpot.origin, 16 );
 	self bot_wait_for_script_goal();
@@ -9066,9 +9073,34 @@ bot_killstreak_think_loop( data )
 		wait randomintrange( 1, 3 );
 	}
 
-	if ( !isdefined( self.pers[ "killstreaks" ][ 0 ] ) || self BotIsFrozen() || self hasThreat() || self HasBotJavelinLocation() || self isDefusing() || self isPlanting() || self isemped() || self isusingremote() || ( self inLastStand() && !self inFinalStand() ) )
+	if ( !isdefined( self.pers[ "killstreaks" ][ 0 ] ) )
+	{
+		data.last_reward = undefined;
+		return;
+	}
+
+	if ( self BotIsFrozen() || self HasBotJavelinLocation() || self isDefusing() || self isPlanting() || self isemped() || self isusingremote() || ( self inLastStand() && !self inFinalStand() ) )
 	{
 		return;
+	}
+
+	streakName = self.pers[ "killstreaks" ][ 0 ].streakname;
+	if ( !isdefined( streakName ) || self isBombCarrier() || self isFlagCarrier() || self HasPriorityObjective() )
+		return;
+
+	// Remembering a contact for several seconds should not prevent a call-in
+	// once we have broken contact and taken cover.
+	if ( self hasThreat() && ( !isdefined( self.bot.target.no_trace_time ) || self.bot.target.no_trace_time < 1300 ) )
+		return;
+	if ( isdefined( self.bot.last_hit_at ) && gettime() - self.bot.last_hit_at < 950 )
+		return;
+
+	if ( !isdefined( data.last_reward ) || data.last_reward != streakName )
+	{
+		data.last_reward = streakName;
+		data.ready_since = gettime();
+		data.cover_attempted = false;
+		self BotAiWrite( "combat", "reward_ready", streakName, "streak=" + self.pers[ "cur_kill_streak" ] );
 	}
 
 	if ( isdefined( self.iscarrying ) && self.iscarrying )
@@ -9089,8 +9121,6 @@ bot_killstreak_think_loop( data )
 		return;
 	}
 
-	streakName = self.pers[ "killstreaks" ][ 0 ].streakname;
-
 	if ( level.ingraceperiod && maps\mp\killstreaks\_killstreaks::deadlykillstreak( streakName ) )
 	{
 		return;
@@ -9110,7 +9140,7 @@ bot_killstreak_think_loop( data )
 		lifeId = -1;
 	}
 
-	if ( isStrStart( streakName, "helicopter_" ) && self isAnyEnemyPlanes() && self.pers[ "bots" ][ "skill" ][ "base" ] > 3 )
+	if ( isStrStart( streakName, "helicopter_" ) && self isAnyEnemyPlanes() && self.pers[ "bots" ][ "skill" ][ "base" ] > 3 && gettime() - data.ready_since < 9500 )
 	{
 		return;
 	}
