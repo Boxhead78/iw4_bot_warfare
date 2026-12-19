@@ -120,6 +120,13 @@ observe()
 				break;
 			case "gtnw":
 				siteState( "zone", level.nukesite );
+				if ( isdefined( level.nukesite ) && isdefined( level.nukesite.touchlist ) &&
+					isdefined( level.nukesite.touchlist[ "allies" ] ) && isdefined( level.nukesite.touchlist[ "axis" ] ) )
+				{
+					counts = level.nukesite.touchlist[ "allies" ].size + "|" + level.nukesite.touchlist[ "axis" ].size;
+					writeChange( "zone_counts", counts );
+					writeChange( "zone_indicator", getdvar( "ui_danger_team" ) );
+				}
 				break;
 			default:
 				return;

@@ -3815,6 +3815,12 @@ bot_support_phase()
 			return "inactive";
 		return "hq_" + level.radio.origin + "_" + obj.ownerteam + "_" + obj.interactteam;
 	}
+	if ( level.gametype == "gtnw" )
+	{
+		if ( !isdefined( level.nukesite ) || !isdefined( level.nukesite.ownerteam ) )
+			return "inactive";
+		return "zone_" + level.nukesite.ownerteam + "_" + self bot_gtnw_touch_count( self.team );
+	}
 	if ( level.gametype == "dom" && isdefined( level.flags ) )
 	{
 		owners = "";
@@ -3857,6 +3863,8 @@ bot_watch_support_order( guard )
 		else if ( now > nextCheck )
 		{
 			nextCheck = now + 1150;
+			if ( level.gametype == "gtnw" && self bot_gtnw_is_required_occupant() )
+				reason = "reinforce";
 			if ( isdefined( guard ) && isdefined( guard.trigger ) && !guard isInUse() &&
 				self bot_response_rank( guard.trigger.origin ) < 2 )
 				reason = "backup";
@@ -4460,6 +4468,14 @@ bot_get_tactical_position( center, minDist, maxDist, guard )
 			score += distance( self.origin, wp.origin ) * 0.19;
 		}
 
+		if ( level.gametype == "gtnw" )
+		{
+			score += abs( wp.origin[ 2 ] - center[ 2 ] ) * 1.65;
+			score += distance( self.origin, wp.origin ) * 0.14;
+			if ( dist < 155 )
+				score += 325;
+		}
+
 		// Visibility can improve this score by at most 140. Skip the trace
 		// and the entire occupancy loop when the point cannot win.
 		if ( score - 140 >= bestScore )
@@ -4474,6 +4490,8 @@ bot_get_tactical_position( center, minDist, maxDist, guard )
 			score += 60;
 			if ( isdefined( guard ) )
 				score += 780;
+			else if ( level.gametype == "gtnw" && maxDist <= 350 )
+				score += 310;
 		}
 
 		if ( level.teambased )
@@ -12480,29 +12498,69 @@ bot_gtnw_bot_touch_count( team, trigger )
 	return count;
 }
 
+// The scoreboard and the same control indicator that players see are
+// sufficient. Do not query the opposing team's trigger list for headcounts.
+bot_gtnw_pressure( team, friends )
+{
+	if ( getdvar( "ui_danger_team" ) == "contested" )
+		return friends;
+	if ( isdefined( level.nukesite.ownerteam ) && level.nukesite.ownerteam == getotherteam( team ) )
+		return friends + 1;
+	return 0;
+}
+
+bot_gtnw_goal_score()
+{
+	// The engine starts the launch at 100. A shorter server score limit
+	// can end the match first.
+	limit = getdvarint( "scr_gtnw_scorelimit" );
+	if ( limit <= 0 || limit > 100 )
+		return 100;
+	return limit;
+}
+
+bot_gtnw_overtime()
+{
+	return ( isdefined( level.inOvertime ) && level.inOvertime ) ||
+		( isdefined( level.timeLimitOverride ) && level.timeLimitOverride );
+}
+
+bot_gtnw_entry_cost( trigger, touching )
+{
+	cost = distance( self.origin, trigger.origin );
+	cost += abs( self.origin[ 2 ] - trigger.origin[ 2 ] ) * 1.5;
+	cost -= self BotGetPersonalityValue( "objective" ) * 3.8;
+	cost -= self BotGetPersonalityValue( "teamwork" ) * 1.2;
+	if ( !touching )
+	{
+		cost -= self BotGetPersonalityValue( "mobility" ) * 2;
+		if ( self.bot.isreloading )
+			cost += 215;
+		if ( self.bot.mode_role_name == "cap" && self.bot.mode_role_until > gettime() )
+			cost -= 135;
+	}
+	if ( self.health < 42 )
+		cost += 145;
+	if ( isdefined( self.bot.nav_failed_pos ) && self.bot.nav_failed_until > gettime() &&
+		distancesquared( self.bot.nav_failed_pos, trigger.origin ) < 245 * 245 )
+		cost += 425;
+	return cost;
+}
+
 bot_gtnw_role_rank( trigger, touching )
 {
+	score = self bot_gtnw_entry_cost( trigger, touching );
 	rank = 0;
-	myNum = self getentitynumber();
-	mySkill = self.pers[ "bots" ][ "skill" ][ "base" ];
-
-	for ( i = 0; i < level.players.size; i++ )
+	foreach ( other in level.players )
 	{
-		player = level.players[ i ];
-
-		if ( !isdefined( player ) || player == self || !isalive( player ) || !player is_bot() || player.team != self.team || ( player istouching( trigger ) ) != touching )
-		{
+		if ( !isdefined( other ) || other == self || !isdefined( other.team ) || other.team != self.team || !other is_bot() ||
+			!isdefined( other.bot ) || !isreallyalive( other ) || other isusingremote() ||
+			other inLastStand() || ( other istouching( trigger ) ) != touching )
 			continue;
-		}
-
-		playerSkill = player.pers[ "bots" ][ "skill" ][ "base" ];
-
-		if ( playerSkill > mySkill || ( playerSkill == mySkill && player getentitynumber() < myNum ) )
-		{
+		theirs = other bot_gtnw_entry_cost( trigger, touching );
+		if ( theirs < score || ( theirs == score && other getentitynumber() < self getentitynumber() ) )
 			rank++;
-		}
 	}
-
 	return rank;
 }
 
@@ -12535,7 +12593,7 @@ bot_gtnw_required_occupants( ourTouch, theirTouch, teamPlayers, ourScore, theirS
 		required = 3;
 	}
 
-	if ( ourScore + 12 < theirScore )
+	if ( ourScore + 0.12 * bot_gtnw_goal_score() < theirScore )
 	{
 		required++;
 	}
@@ -12545,7 +12603,7 @@ bot_gtnw_required_occupants( ourTouch, theirTouch, teamPlayers, ourScore, theirS
 		required = theirTouch + 1;
 	}
 
-	urgent = ( isdefined( level.inOvertime ) && level.inOvertime ) || theirScore >= 85;
+	urgent = bot_gtnw_overtime() || theirScore >= 0.85 * bot_gtnw_goal_score();
 	timeLeft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
 
 	if ( timeLeft > 0 && timeLeft <= 60 && ourScore < theirScore )
@@ -12558,10 +12616,10 @@ bot_gtnw_required_occupants( ourTouch, theirTouch, teamPlayers, ourScore, theirS
 		required++;
 	}
 
-	if ( required > teamPlayers )
-	{
+	if ( !urgent && teamPlayers >= 5 && required >= teamPlayers )
+		required = teamPlayers - 1;
+	else if ( required > teamPlayers )
 		required = teamPlayers;
-	}
 
 	if ( required < 1 )
 	{
@@ -12584,7 +12642,7 @@ bot_gtnw_state( trigger )
 	state.ourScore = self bot_gtnw_score( state.myTeam );
 	state.theirScore = self bot_gtnw_score( state.theirTeam );
 	state.ourTouch = self bot_gtnw_touch_count( state.myTeam );
-	state.theirTouch = self bot_gtnw_touch_count( state.theirTeam );
+	state.theirTouch = bot_gtnw_pressure( state.myTeam, state.ourTouch );
 	state.botTouch = self bot_gtnw_bot_touch_count( state.myTeam, trigger );
 	state.humanTouch = state.ourTouch - state.botTouch;
 
@@ -12626,12 +12684,13 @@ bot_gtnw_majority_state( state )
 
 bot_gtnw_match_phase( state )
 {
-	if ( isdefined( level.inOvertime ) && level.inOvertime )
+	if ( bot_gtnw_overtime() )
 	{
 		return "overtime";
 	}
 
-	if ( state.ourScore >= 85 || state.theirScore >= 85 )
+	finish = 0.85 * bot_gtnw_goal_score();
+	if ( state.ourScore >= finish || state.theirScore >= finish )
 	{
 		return "finish";
 	}
@@ -12670,16 +12729,138 @@ bot_gtnw_is_required_occupant()
 	return missingBots > 0 && self bot_gtnw_role_rank( trigger, false ) < missingBots;
 }
 
-bot_gtnw_capture( trigger, origin )
+// Choose a supported point inside the ring on the runner's side. The
+// native trigger, not distance to the marker, still confirms entry.
+bot_gtnw_entry( trigger )
+{
+	center = trigger.origin;
+	radius = 34;
+	if ( isdefined( trigger.radius ) )
+		radius = clamp( trigger.radius * 0.53, 12, 72 );
+	delta = self.origin - center;
+	if ( abs( delta[ 0 ] ) + abs( delta[ 1 ] ) < 2 )
+		return center;
+	dir = vectornormalize( ( delta[ 0 ], delta[ 1 ], 0 ) );
+	anchor = center + dir * radius;
+	floor = playerphysicstrace( anchor + ( 0, 0, 34 ), anchor - ( 0, 0, 65 ), false, self );
+	if ( abs( floor[ 2 ] - center[ 2 ] ) < 30 &&
+		bullettracepassed( floor + ( 0, 0, 42 ), center + ( 0, 0, 42 ), false, self ) )
+		return floor + ( 0, 0, 2 );
+	return center;
+}
+
+bot_gtnw_approach( trigger, job )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	self endon( "new_goal" );
+	self endon( "goal" );
+	self endon( "bad_path" );
+	start = gettime();
+	nextCheck = start + 2100;
+	while ( isdefined( trigger ) )
+	{
+		wait 0.15;
+		if ( !isdefined( trigger ) )
+			break;
+		if ( self istouching( trigger ) )
+		{
+			self notify( "goal" );
+			return;
+		}
+
+		now = gettime();
+		gap = distancesquared( self.origin, trigger.origin );
+		if ( gap > 420 * 420 && now >= nextCheck )
+		{
+			nextCheck = now + 1300;
+			if ( !self bot_gtnw_is_required_occupant() )
+			{
+				self.bot.mode_role_until = 0;
+				self notify( "bw_order_changed" );
+				return;
+			}
+		}
+
+		// In the last few strides, continue moving while returning fire.
+		// Avoid getting drawn out of the ring by an unconfirmed sighting.
+		if ( !job.committed && now >= job.until && gap < 294 * 294 && !self.bot.isreloading && self.health > 24 &&
+			!self HasPriorityObjective() && abs( self.origin[ 2 ] - trigger.origin[ 2 ] ) < 84 )
+		{
+			job.committed = true;
+			job.until = now + 2200;
+			self SetPriorityObjective();
+		}
+		else if ( job.committed && now > job.until )
+		{
+			job.committed = false;
+			self ClearPriorityObjective();
+			job.until = now + 1700;
+		}
+		if ( now - start > 9500 && gap < 355 * 355 && !job.committed )
+			break;
+	}
+	self notify( "bad_path" );
+}
+
+// Face a real incoming lane while the point is quiet. Nearby sentries
+// distribute their headings, then relinquish the view when a threat appears.
+bot_gtnw_watch_lane( trigger )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	if ( self HasScriptAimPos() || self hasThreat() || isdefined( self.bot.blinded ) )
+		return;
+	angle = self.bot.route_seed * 17 + self getentitynumber() * 137 + int( gettime() / 3600 ) * 63;
+	eye = self geteye();
+	best = 0;
+	look = undefined;
+	for ( i = 0; i < 6; i++ )
+	{
+		dir = anglestoforward( ( 0, angle + i * 59, 0 ) );
+		trace = bullettrace( eye, eye + dir * 960, false, self );
+		range = trace[ "fraction" ] * 960;
+		if ( range < 145 )
+			continue;
+		score = range + randomint( 325 );
+		if ( score <= best )
+			continue;
+		best = score;
+		look = eye + dir * range;
+	}
+	if ( !isdefined( look ) )
+		return;
+
+	self SetScriptAimPos( look );
+	stop = gettime() + randomintrange( 720, 1550 );
+	while ( gettime() < stop && !self hasThreat() && !isdefined( self.bot.blinded ) &&
+		isdefined( trigger ) && self istouching( trigger ) )
+	{
+		if ( !self HasScriptAimPos() || self GetScriptAimPos() != look )
+			return;
+		wait 0.1;
+	}
+	if ( self HasScriptAimPos() && self GetScriptAimPos() == look )
+		self ClearScriptAimPos();
+}
+
+bot_gtnw_capture( trigger )
 {
 	self BotNotifyBotEvent( "gtnw", "go", "cap" );
 	self.bot_lock_goal = true;
 
 	if ( !self istouching( trigger ) )
 	{
-		self SetScriptGoal( origin, 48 );
-		self thread bots_watch_touch_obj( trigger );
+		job = spawnstruct();
+		job.committed = false;
+		job.until = 0;
+		self SetScriptGoal( self bot_gtnw_entry( trigger ), 18 );
+		self thread bot_gtnw_approach( trigger, job );
 		ret = self bot_wait_for_script_goal();
+		if ( job.committed )
+			self ClearPriorityObjective();
 
 		if ( ret != "goal" || !self istouching( trigger ) )
 		{
@@ -12709,10 +12890,13 @@ bot_gtnw_capture( trigger, origin )
 			break;
 		}
 
-		if ( gettime() >= nextAction )
+		if ( gettime() >= nextAction && !self hasThreat() )
 		{
-			self thread bot_do_random_action_for_objective( trigger );
-			nextAction = gettime() + 1500;
+			if ( randomint( 100 ) < 65 )
+				self thread bot_gtnw_watch_lane( trigger );
+			else
+				self thread bot_do_random_action_for_objective( trigger );
+			nextAction = gettime() + randomintrange( 1900, 3100 );
 		}
 
 		wait 0.25;
@@ -12768,11 +12952,13 @@ bot_gtnw_loop()
 		}
 	}
 
+	if ( proposedRole == "cap" && self.bot.mode_role_name != "cap" )
+		self.bot.mode_role_until = 0;
 	role = self bot_select_mode_role( "gtnw", state, proposedRole, 4000 );
 
 	if ( role == "cap" )
 	{
-		self bot_gtnw_capture( trigger, origin );
+		self bot_gtnw_capture( trigger );
 	}
 	else if ( role == "inner" )
 	{
@@ -12802,13 +12988,13 @@ bot_gtnw()
 	
 	for ( ;; )
 	{
-		wait randomfloatrange( 0.65, 1.05 );
-		
-		if ( self isusingremote() || self.bot_lock_goal )
+		wait ( self bot_order_delay( 0.65, 1.05 ) );
+
+		if ( self isusingremote() || self.bot_lock_goal || self inLastStand() || self BotIsFrozen() )
 		{
 			continue;
 		}
-		
+
 		if ( !isdefined( level.nukesite ) || !isdefined( level.nukesite.trigger ) )
 		{
 			continue;
