@@ -1411,7 +1411,8 @@ bot_claim_streak_loadout( rankId, allowOp, pool )
 		return false;
 
 	// Keep the original classes. Save this slot for an elite who chose a firearm.
-	if ( self BotCombatClassIs( "shield_breacher" ) || self BotCombatClassIs( "knife_runner" ) )
+	role = self BotGetCombatClass();
+	if ( role == "shield_breacher" || role == "knife_runner" || role == "quickscoper" || role == "akimbo_rusher" )
 		return false;
 
 	if ( !isdefined( game[ "bw_streak_roll" ] ) )
@@ -1431,6 +1432,10 @@ bot_claim_streak_loadout( rankId, allowOp, pool )
 			weak++;
 	}
 
+	// More selective in evenly matched games. Keep both legacy elite rolls
+	// intact, with a preference for a steady top-tier gunner when available.
+	if ( profile == 7 && ( weak < 3 || game[ "bw_streak_roll" ] >= chance * 0.38 ) )
+		return false;
 	if ( !weak || ( weak == 1 && game[ "bw_streak_roll" ] >= chance * 0.5 ) )
 		return false;
 
@@ -1574,11 +1579,13 @@ onKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc,
 		return;
 	}
 	
+	self BotRememberLifeResult();
+
 	if ( !isdefined( eInflictor ) || eInflictor.classname != "player" )
 	{
 		return;
 	}
-	
+
 	if ( !isalive( eAttacker ) )
 	{
 		return;
@@ -2635,6 +2642,33 @@ bots_watch_touch_obj( obj )
 	}
 }
 
+// The HUD can mark the carrier, but it is not a continuous sighting.
+// A cached, imprecise route estimate never feeds a firing solution.
+bot_carrier_report( obj, carrier )
+{
+	if ( !isdefined( carrier ) )
+		return undefined;
+	if ( carrier.team == self.team )
+		return carrier.origin;
+
+	if ( isdefined( self.bot.target ) && self.bot.target.entity == carrier && self.bot.target.no_trace_time < 1200 )
+		return BotContactEstimate( self.bot.target );
+
+	now = gettime();
+	if ( isdefined( self.bot.carrier_id ) && self.bot.carrier_id == carrier getentitynumber() && self.bot.carrier_refresh > now )
+		return self.bot.carrier_report;
+
+	if ( isdefined( self.bot.blinded ) || !isdefined( obj.visibleteam ) || obj.visibleteam != "any" )
+		return undefined;
+	if ( carrier _hasperk( "specialty_coldblooded" ) || self isemped() )
+		return undefined;
+
+	self.bot.carrier_id = carrier getentitynumber();
+	self.bot.carrier_refresh = now + randomintrange( 1600, 2850 );
+	self.bot.carrier_report = BotInvestigationPoint( BotUncertainPoint( carrier.origin, 185 ) );
+	return self.bot.carrier_report;
+}
+
 /*
 	Watches while the obj is being carried, calls 'goal' when complete
 */
@@ -2662,9 +2696,13 @@ bot_escort_obj( obj, carrier )
 
 		// Keep following the carrier instead of walking only to the position they
 		// occupied when this escort decision was first made.
-		if ( isdefined( self.bot.script_goal ) && distancesquared( self.bot.script_goal, carrier.origin ) > 384 * 384 )
+		estimate = self bot_carrier_report( obj, carrier );
+		if ( !isdefined( estimate ) )
+			break;
+
+		if ( isdefined( self.bot.script_goal ) && distancesquared( self.bot.script_goal, estimate ) > 384 * 384 )
 		{
-			self.bot.script_goal = carrier.origin;
+			self.bot.script_goal = estimate;
 			self notify( "new_goal_internal" );
 		}
 	}
@@ -2770,8 +2808,12 @@ bot_go_plant( plant )
 	
 	for ( ;; )
 	{
-		wait 1;
-		
+		// Slow polling at range, then react while still inside the trigger.
+		if ( distancesquared( self.origin, plant.trigger.origin ) < 300 * 300 )
+			wait 0.1;
+		else
+			wait 0.45;
+
 		if ( level.bombplanted )
 		{
 			break;
@@ -2807,8 +2849,12 @@ bot_go_defuse( plant )
 	
 	for ( ;; )
 	{
-		wait 1;
-		
+		// Slow polling at range, then react while still inside the trigger.
+		if ( distancesquared( self.origin, plant.trigger.origin ) < 300 * 300 )
+			wait 0.1;
+		else
+			wait 0.45;
+
 		if ( !level.bombplanted )
 		{
 			break;
@@ -2835,7 +2881,8 @@ bot_go_defuse( plant )
 */
 bot_wait_stop_move()
 {
-	while ( !self isonground() || lengthsquared( self getvelocity() ) > 1 )
+	deadline = gettime() + 1350;
+	while ( gettime() < deadline && ( !self isonground() || lengthsquared( self getvelocity() ) > 1 ) )
 	{
 		wait 0.25;
 	}
@@ -3518,11 +3565,26 @@ bot_complete_bomb_use( mode, action, site, includeTarget )
 	self bot_mode_event( mode, "stop", action, site, includeTarget );
 }
 
-bot_try_plant_bomb( mode, site, origin, requireVisible, includeTarget )
+// Approach on the near side of the suitcase. A hard-coded diagonal can
+// point into a wall, outside a short trigger or off a balcony.
+bot_bomb_approach( site )
+{
+	center = site.trigger.origin;
+	offset = self.origin - center;
+	dir = vectornormalize( ( offset[ 0 ], offset[ 1 ], 0 ) );
+	anchor = center + dir * 36;
+	floor = playerphysicstrace( anchor + ( 0, 0, 32 ), anchor - ( 0, 0, 64 ), false, self );
+	if ( abs( floor[ 2 ] - center[ 2 ] ) < 31 && bullettracepassed( center + ( 0, 0, 44 ), floor + ( 0, 0, 44 ), false, self ) )
+		return floor;
+
+	return center;
+}
+
+bot_try_plant_bomb( mode, site, requireVisible, includeTarget )
 {
 	self bot_mode_event( mode, "go", "plant", site, includeTarget );
 	self.bot_lock_goal = true;
-	self SetScriptGoal( origin, 1 );
+	self SetScriptGoal( self bot_bomb_approach( site ), 15 );
 	self thread bot_go_plant( site );
 	event = self bot_wait_for_script_goal();
 	timeLeft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
@@ -3538,12 +3600,12 @@ bot_try_plant_bomb( mode, site, origin, requireVisible, includeTarget )
 	return true;
 }
 
-bot_try_defuse_bomb( mode, site, origin, includeTarget )
+bot_try_defuse_bomb( mode, site, includeTarget )
 {
 	self bot_mode_event( mode, "go", "defuse", site, includeTarget );
 	self SetPriorityObjective();
 	self.bot_lock_goal = true;
-	self SetScriptGoal( origin, 1 );
+	self SetScriptGoal( self bot_bomb_approach( site ), 15 );
 	self thread bot_inc_bots( site );
 	self thread bot_go_defuse( site );
 	event = self bot_wait_for_script_goal();
@@ -3880,7 +3942,7 @@ bot_get_mode_bomb( mode, bomb )
 
 	self BotNotifyBotEvent( mode, "start", "bomb" );
 	self.bot_lock_goal = true;
-	self SetScriptGoal( origin, 64 );
+	self SetScriptGoal( origin, 22 );
 	self thread bot_inc_bots( bomb );
 	self thread bot_get_obj( bomb );
 	result = self bot_wait_for_script_goal();
@@ -3947,6 +4009,11 @@ bot_get_tactical_position( center, minDist, maxDist )
 		dist = sqrt( distSq );
 		score = yawError * 7 + abs( dist - middleDist );
 
+		// Visibility can improve this score by at most 140. Skip the trace
+		// and the entire occupancy loop when the point cannot win.
+		if ( score - 140 >= bestScore )
+			continue;
+
 		if ( bullettracepassed( wp.origin + ( 0, 0, 42 ), center + ( 0, 0, 42 ), false, undefined ) )
 		{
 			score -= 140;
@@ -4001,16 +4068,11 @@ bot_get_tactical_position( center, minDist, maxDist )
 */
 bot_move_to_tactical_position( center, minDist, maxDist )
 {
-	origin = self bot_get_tactical_position( center, minDist, maxDist );
-
 	if ( !self BotTryClaimAction( "support", 12000, 2500, "tactical_position" ) )
-	{
 		return;
-	}
 
-	// A newly claimed support role supersedes an unlocked roam/camp goal even if
-	// the selected position is already close. Otherwise the stale goal can carry
-	// the bot straight back away from the objective after this function returns.
+	origin = self bot_get_tactical_position( center, minDist, maxDist );
+	// Release the old roaming destination even if we already cover the point.
 	if ( self HasScriptGoal() && !self.bot_lock_goal )
 	{
 		self ClearScriptGoal();
@@ -10372,7 +10434,7 @@ bot_sab_loop()
 			return;
 		}
 		
-		self bot_try_plant_bomb( "sab", site, origin, false, false );
+		self bot_try_plant_bomb( "sab", site, false, false );
 		return;
 	}
 	else if ( bombteam == otherTeam ) // the bomb is theirs, we are on the defense
@@ -10395,13 +10457,13 @@ bot_sab_loop()
 					return;
 				}
 				
-				if ( carrier _hasperk( "specialty_coldblooded" ) )
+				origin = self bot_carrier_report( bomb, carrier );
+				if ( !isdefined( origin ) )
 				{
+					self bot_move_to_tactical_position( site.curorigin, 185, 460 );
 					return;
 				}
-				
-				origin = carrier.origin;
-				
+
 				self SetScriptGoal( origin, 64 );
 				self thread bot_escort_obj( bomb, carrier );
 
@@ -10455,7 +10517,7 @@ bot_sab_loop()
 			return;
 		}
 		
-		self bot_try_defuse_bomb( "sab", site, origin, false );
+		self bot_try_defuse_bomb( "sab", site, false );
 	}
 	else // we need to go get the bomb!
 	{
@@ -10641,7 +10703,7 @@ bot_sd_defenders_loop( data )
 		return;
 	}
 	
-	self bot_try_defuse_bomb( "sd", defuse, origin, false );
+	self bot_try_defuse_bomb( "sd", defuse, false );
 }
 
 /*
@@ -10833,8 +10895,7 @@ bot_sd_attackers_loop( data )
 		return;
 	}
 	
-	origin = ( plant.curorigin[ 0 ] + 50, plant.curorigin[ 1 ] + 50, plant.curorigin[ 2 ] + 5 );
-	self bot_try_plant_bomb( "sd", plant, origin, true, true );
+	self bot_try_plant_bomb( "sd", plant, true, true );
 }
 
 /*
@@ -10876,13 +10937,22 @@ bot_follow_mode_carrier( objective, carrier, radius )
 		return;
 	}
 
-	if ( distancesquared( carrier.origin, self.origin ) <= radius * radius )
+	estimate = self bot_carrier_report( objective, carrier );
+	if ( !isdefined( estimate ) )
+	{
+		// Guard the public scoring route when no marker is available.
+		if ( isdefined( level.capzones[ carrier.team ] ) )
+			self bot_move_to_tactical_position( level.capzones[ carrier.team ].curorigin, 256, 736 );
+		return;
+	}
+
+	if ( distancesquared( estimate, self.origin ) <= radius * radius )
 	{
 		wait 0.75;
 		return;
 	}
 
-	self SetScriptGoal( carrier.origin, radius );
+	self SetScriptGoal( estimate, radius );
 	self thread bot_escort_obj( objective, carrier );
 
 	self bot_wait_for_script_goal();
@@ -11284,7 +11354,11 @@ bot_dem_watch_site_state( site, expectedPlanted )
 
 	for ( ;; )
 	{
-		wait 0.5;
+		// Slow polling at range, then react while still inside the trigger.
+		if ( distancesquared( self.origin, site.trigger.origin ) < 300 * 300 )
+			wait 0.1;
+		else
+			wait 0.45;
 
 		if ( self bot_dem_site_is_planted( site ) != expectedPlanted || self istouching( site.trigger ) )
 		{
@@ -11471,7 +11545,7 @@ bot_dem_use_site( site, action )
 	}
 
 	self.bot_lock_goal = true;
-	self SetScriptGoal( self bot_dem_site_origin( site ), 1 );
+	self SetScriptGoal( self bot_bomb_approach( site ), 15 );
 	self thread bot_inc_bots( site );
 	self thread bot_dem_watch_site_state( site, expectedPlanted );
 	event = self bot_wait_for_script_goal();

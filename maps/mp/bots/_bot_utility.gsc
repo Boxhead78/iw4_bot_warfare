@@ -537,6 +537,16 @@ BotGetRouteStyle()
 
 	roll = int( abs( routeSeed * 19 + self getentitynumber() * 31 + seed ) ) % 100;
 
+	// An individual change of plan only affects free movement. A defuser
+	// or a flag carrier must still be able to take the shortest safe path.
+	if ( isdefined( self.bot ) && isdefined( self.bot.personality_state ) && isdefined( self.bot.prio_objective ) && !self.bot.prio_objective )
+	{
+		if ( self.bot.personality_state == "regroup" && roll < 75 )
+			return "deep";
+		if ( self.bot.personality_state == "impatient" && roll < 62 )
+			return "direct";
+	}
+
 	if ( tactic == "coordinated_rush" )
 	{
 		if ( roll < 72 )
@@ -2215,6 +2225,20 @@ BotGetPersonalityValue( key )
 			value -= 15;
 		}
 	}
+	else if ( state == "regroup" )
+	{
+		if ( key == "survival" || key == "teamwork" || key == "flank" )
+			value += 17;
+		else if ( key == "risk" || key == "aggression" )
+			value -= 12;
+	}
+	else if ( state == "impatient" )
+	{
+		if ( key == "aggression" || key == "risk" || key == "mobility" )
+			value += 13;
+		else if ( key == "patience" || key == "camp" )
+			value -= 16;
+	}
 	else if ( state == "confident" && ( key == "aggression" || key == "risk" ) )
 	{
 		value += 10;
@@ -2294,6 +2318,36 @@ BotStreakSpecialist()
 	return isdefined( self.pers[ "bots" ][ "streak_specialist" ] ) && self.pers[ "bots" ][ "streak_specialist" ];
 }
 
+// Remember only the bot's own results. The next life can be a reset, a
+// more cautious flank or, occasionally, a frustrated repeat challenge.
+BotRememberLifeResult()
+{
+	if ( !isdefined( self.bot ) || !getdvarint( "bots_play_personalities" ) || !isdefined( self.bot.personality_life_kills ) )
+		return;
+
+	self.pers[ "bots" ][ "next_mood" ] = undefined;
+	if ( self.bot.personality_life_kills )
+	{
+		self.pers[ "bots" ][ "dry_lives" ] = 0;
+		return;
+	}
+
+	if ( !isdefined( self.pers[ "bots" ][ "dry_lives" ] ) )
+		self.pers[ "bots" ][ "dry_lives" ] = 0;
+
+	self.pers[ "bots" ][ "dry_lives" ]++;
+	losses = self.pers[ "bots" ][ "dry_lives" ];
+	if ( losses < 2 || randomint( 100 ) >= clamp( 42 + losses * 8, 0, 87 ) )
+		return;
+
+	impatience = 20 + ( self BotGetPersonalityValue( "risk" ) - self BotGetPersonalityValue( "patience" ) ) * 0.45;
+	mood = "regroup";
+	if ( !self BotStreakSpecialist() && randomint( 100 ) < clamp( impatience, 6, 55 ) )
+		mood = "impatient";
+	self.pers[ "bots" ][ "next_mood" ] = mood;
+	self BotAiWrite( "personality", "after_loss", mood, "dry_lives=" + losses );
+}
+
 BotPersonalityStateLoop()
 {
 	self endon( "disconnect" );
@@ -2331,6 +2385,14 @@ BotPersonalityStateLoop()
 		if ( self BotStreakSpecialist() && isdefined( self.pers[ "cur_kill_streak" ] ) && self.pers[ "cur_kill_streak" ] >= 5 )
 		{
 			self BotSetPersonalityState( "clutch", 3500, "protect_streak", false );
+			continue;
+		}
+
+		if ( isdefined( self.pers[ "bots" ][ "next_mood" ] ) )
+		{
+			if ( !self.bot.personality_life_kills )
+				self BotSetPersonalityState( self.pers[ "bots" ][ "next_mood" ], randomintrange( 8000, 16000 ), "recent_losses", true );
+			self.pers[ "bots" ][ "next_mood" ] = undefined;
 			continue;
 		}
 
