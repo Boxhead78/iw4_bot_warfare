@@ -1,0 +1,260 @@
+"""Summarize private validation sessions without publishing player data or raw logs."""
+from __future__ import annotations
+
+import argparse
+from collections import Counter, defaultdict
+import csv
+import json
+from pathlib import Path
+import re
+from statistics import median
+
+MODE_EVENTS = {"koth": ("hq",), "dd": ("dem",), "ctf": ("ctf", "cap")}
+SITES = dict(dom=3, ctf=2, oneflag=1, sd=2, dd=2, sab=2, arena=1, koth=1, gtnw=1)
+ERROR = re.compile(
+    r"script (?:runtime |compile )?error|unknown function|script stack overflow|"
+    r"exceeded maximum|infinite loop|unhandled exception|fatal error|couldn't load map|"
+    r"could not find zone|invalid opcode|script link error|server crashed|out of memory", re.I)
+
+
+def audit(path: Path) -> list[list[str]]:
+    if not path.is_file():
+        return []
+    rows = []
+    for line in path.read_text(encoding="ascii", errors="ignore").splitlines():
+        p = line.split("|")
+        if len(p) >= 5 and p[2].isdecimal():
+            rows.append(p)
+    return rows
+
+
+def events(path: Path, name: str, mode: str):
+    """Bot names are never decoded. Ignore the next map even when it has the same mode."""
+    if not path.exists():
+        return
+    prefix = f"|map={name}|mode={mode}|".encode("ascii")
+    with path.open("rb", buffering=1024 * 512) as stream:
+        for line in stream:
+            if prefix not in line or not line.startswith(b"BOTAI|v=1|t="):
+                continue
+            p = line.rstrip().split(b"|")
+            if len(p) != 13:
+                continue
+            try:
+                yield (int(p[2][2:]), int(p[5][3:]), p[8][5:].decode("ascii"),
+                       p[9][7:].decode("ascii"), p[10][6:].decode("ascii"),
+                       p[11][7:].decode("ascii", "ignore"), p[12][4:].decode("ascii", "ignore"))
+            except ValueError:
+                continue
+
+
+def details(data: str) -> dict[str, str]:
+    return dict(p.split("=", 1) for p in data.split(",") if "=" in p)
+
+
+def gameplay(path: Path, name: str, mode: str) -> tuple[Counter, list, Counter, Counter]:
+    stat, camera, skills = Counter(), Counter(), Counter()
+    reaction = []
+    previous, first, spawned = {}, {}, {}
+    visits = set()
+    roles = set()
+    sites = set()
+    objective = MODE_EVENTS.get(mode, (mode,))
+    for t, bot, kind, action, state, data, pos in events(path, name, mode):
+        if kind == "lifecycle":
+            first.pop(bot, None)
+            previous.pop(bot, None)
+            if action == "connect":
+                skills[details(data).get("skill9_profile", "unknown")] += 1
+            if action == "spawn":
+                spawned[bot] = t
+                sites.add(pos)
+            elif action == "death":
+                stat["deaths"] += 1
+                if 0 <= t - spawned.get(bot, -99999) < 4000:
+                    stat["early_deaths"] += 1
+                spawned.pop(bot, None)
+        elif kind == "combat":
+            if action == "kill":
+                stat["kills"] += 1
+                stat["headshots"] += int(state == "MOD_HEAD_SHOT")
+            if action == "target" and state == "changed":
+                p = details(data)
+                a, b = int(p["old"]), int(p["new"])
+                if 0 <= a < 18 and 0 <= b < 18:
+                    stat["switches"] += 1
+                    pt, pa, pb = previous.get(bot, (-1, -1, -1))
+                    if a == pb and b == pa and 0 < t - pt <= 250:
+                        stat["returns_250ms"] += 1
+                    previous[bot] = (t, a, b)
+                else:
+                    previous.pop(bot, None)
+                if 0 <= b < 18:
+                    first[bot] = (t, b)
+                else:
+                    first.pop(bot, None)
+            if action == "kill_confirmed":
+                previous.pop(bot, None)
+                first.pop(bot, None)
+            if action == "fire" and state in ("start", "tap") and bot in first:
+                p = details(data)
+                started, target = first[bot]
+                if p.get("target") == str(target):
+                    if 0 <= t - started <= 3000 and p.get("blind", "0") == "0":
+                        reaction.append(t - started)
+                    first.pop(bot, None)
+            if action == "reward_ready":
+                stat["rewards"] += 1
+                if state == "nuke":
+                    stat["nuke_ready"] += 1
+        elif kind == "movement":
+            if action == "goal" and state == "reached":
+                stat["goals"] += 1
+            if action == "navigation_failure":
+                stat["replans"] += 1
+            if action == "mantle_assist":
+                stat["mantle_" + state] += 1
+                stat["alignment_timeout"] += int(data == "alignment_timeout")
+        elif kind in ("role", "event"):
+            if action in objective:
+                stat["orders"] += 1
+                roles.add((action, state, data.split(",")[0] if kind == "event" else ""))
+            if action == "stuck":
+                stat["stuck"] += 1
+        elif kind == "snapshot":
+            try:
+                xyz = tuple(float(v) for v in pos.split(","))
+                if len(xyz) == 3 and "alive=1" in data:
+                    visits.add(tuple(int(v // sz) for v, sz in zip(xyz, (256, 256, 128))))
+            except ValueError:
+                pass
+        elif action == "final_killcam" and kind == "server":
+            camera[state] += 1
+        elif action == "streak_specialist" and state == "selected":
+            stat["specialists"] += 1
+    stat.update(dict(role_types=len(roles), spawn_positions=len(sites), cells=len(visits)))
+    return stat, reaction, skills, camera
+
+
+def check_run(folder: Path) -> tuple[dict, list, Counter]:
+    config = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    name, mode = config["map"], config["mode"]
+    raw = audit(folder / "audit.log")
+    rows = [r for r in raw if r[:2] == [name, mode]]
+    seen = defaultdict(list)
+    for r in rows:
+        seen[r[3]].append(r)
+    samples = [r for r in rows if r[3] in ("tick", "end") and len(r) >= 18]
+    ends = [r for r in samples if r[3] == "end"]
+    stat, times, skills, camera = gameplay(folder / "bot_ai_test.log", name, mode)
+    states = defaultdict(list)
+    for r in seen["state"]:
+        if len(r) >= 6:
+            states[r[4]].append(r[5])
+    errors = 0
+    for log in ["stdout.txt", "stderr.txt", "console_mp.log"]:
+        file = folder / log
+        if file.is_file():
+            errors += len(ERROR.findall(file.read_text(encoding="ascii", errors="ignore")))
+
+    def peak(i: int):
+        return max((int(row[i]) for row in samples), default=0)
+
+    def total(i: int):
+        return sum(int(row[i]) for row in ends)
+
+    team = {"axis", "allies"}
+    changed = set(states["switched"]) >= {"yes", "no"}
+    team_flags = states["flag_allies"] + states["flag_axis"]
+    carries = team_flags if mode in ("ctf", "oneflag") else states["bomb"]
+    control = [set(states[k]) & team for k in ("dom_a", "dom_b", "dom_c")]
+    taken = sum(bool(c) for c in control)
+    recaptured = sum(c == team for c in control)
+    keys = {r[4] for r in seen["site"]}
+    ended = len(ends)
+    obs = sum(r[5] == "captured" for r in seen["objective"] if len(r) >= 6)
+    winners = [r[4] for r in seen["winner"]]
+    drill = config.get("drill", False)
+    trial = Counter(r[4] for r in seen["scenario"])
+    result = dict(map=name, mode=mode, first_mode=raw[0][1] if raw else "-", drill=int(drill),
+                  status=config["status"], ready=len(seen["ready"]), players=peak(4),
+                  requested=config["bots"], allies=peak(6), axis=peak(7), waypoints=peak(8),
+                  spawns=total(9), spawn_positions=stat["spawn_positions"], early_deaths=stat["early_deaths"],
+                  steps=total(10), distance=total(11), cells=stat["cells"], goals=stat["goals"],
+                  replans=stat["replans"], stuck=stat["stuck"], orders=stat["orders"],
+                  role_types=stat["role_types"], sites=len(keys), captures=obs,
+                  dom_held=taken, dom_retake=recaptured,
+                  radios=len(set(states["radio_origin"])), radio_taken=len(team & set(states["radio"])),
+                  carries=carries.count("carried"), drops=carries.count("dropped"),
+                  pickup_orders=trial["pickup_order"], scripted_drop=trial["drop_test"],
+                  flag_return=trial["returned"], flag_transport=trial["transport"],
+                  radio_removed=trial["radio_removed"], radio_next=trial["radio_next"],
+                  all_flags=trial["all_flags"],
+                  holds=sum(r[5] == "1" for r in seen["hold"] if len(r) >= 6),
+                  plants=max(states["planted"].count("yes"), len(seen["bomb_planted"])),
+                  defuses=max(states["defused"].count("yes"), len(seen["bomb_defused"])),
+                  destroyed=sum(v.count("yes") for k, v in states.items() if k.endswith("_destroyed")),
+                  arena_taken=int(bool(team & set(states["arena"]))),
+                  zone_taken=int(bool(team & set(states["zone"]))),
+                  score_allies=peak(15), score_axis=peak(16), score_players=peak(17),
+                  rounds=ended, winners=" ".join(winners), switched=int(changed),
+                  camera_started=camera["client_started"], camera_done=camera["finished"],
+                  camera_skips=camera["skipped"], camera_buffer=camera["buffer_limited"],
+                  camera_pending=camera["pending"], errors=errors,
+                  kills=stat["kills"], deaths=stat["deaths"], headshots=stat["headshots"],
+                  shots=total(12), hits=total(13), best=peak(14), specialists=stat["specialists"],
+                  nuke_ready=stat["nuke_ready"], nuke_launched=len(seen["nuke"]),
+                  switches=stat["switches"], returns_250ms=stat["returns_250ms"],
+                  reaction_n=len(times), reaction_median_ms=median(times) if times else "",
+                  mantles=stat["mantle_start"], mantle_success=stat["mantle_success"],
+                  alignment_timeouts=stat["alignment_timeout"], game_s=round(max((int(r[2]) for r in ends), default=0) / 1000, 3),
+                  speed=config.get("speed", 0), wall_s=config["wall_s"], cpu_s=config["cpu_s"],
+                  working_mib=round(config["peak_working_set"] / 2**20, 2),
+                  private_mib=round(config["peak_private"] / 2**20, 2),
+                  mod_sha256=config.get("mod_sha256", ""), waypoint_sha256=config.get("waypoint_sha256", ""))
+    rotated = any(r[:2] == [config["sentinel"], "war"] and r[3] == "ready" for r in raw)
+    result["rotation"] = int(rotated and config["status"] == "rotated")
+    problems = []
+    for check, key in [
+        (raw and raw[0][:2] == [name, mode] and seen["ready"], "init"),
+        (peak(4) == config["bots"] and (mode == "dm" or (peak(6) and peak(7))), "roster"),
+        (peak(8) > 0, "waypoints"), (total(10) > 20 and total(11) > 500, "movement"),
+        (len(keys) >= SITES.get(mode, 0), "entities"),
+        (mode not in SITES or stat["orders"] or (drill and trial["start"]), "roles"),
+        (ended > 0, "end"), (result["rotation"], "transition"), (not errors, "script"),
+        (mode not in ("dd", "sd", "arena", "oneflag") or changed, "sides"),
+        (not camera["started"] or camera["finished"] >= camera["started"], "unfinished_camera"),
+    ]:
+        if not check:
+            problems.append(key)
+    result["issues"] = " ".join(problems)
+    return result, times, skills
+
+
+def write_csv(rows: list[dict], output: Path):
+    if not rows:
+        raise ValueError("No complete sessions")
+    with output.open("w", newline="", encoding="utf-8") as file:
+        writer = csv.DictWriter(file, rows[0], lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("folders", type=Path, nargs="+")
+    parser.add_argument("--csv", type=Path, required=True)
+    opt = parser.parse_args()
+    rows = []
+    for folder in opt.folders:
+        for path in sorted(folder.rglob("run.json")):
+            row, _, _ = check_run(path.parent)
+            rows.append(row)
+            if row["issues"]:
+                print(row["map"], row["mode"], row["issues"])
+    write_csv(rows, opt.csv)
+    print("Runs", len(rows), "with issues", sum(bool(r["issues"]) for r in rows))
+
+
+if __name__ == "__main__":
+    main()

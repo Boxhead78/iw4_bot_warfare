@@ -19,7 +19,7 @@ SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
     "bots", "bots_adapter_iw4x", "bots_chat", "bots_menu", "bots_wp_editor",
     "bw_port_objectives", "final_killcam",
 ))
-PROBES = {"observer", "geometry", "objectives", "traverse", "profile"}
+PROBES = {"observer", "geometry", "objectives", "traverse", "profile", "scenario"}
 
 
 def replace_once(data: dict[str, bytes], path: str, marker: bytes, code: bytes) -> None:
@@ -42,7 +42,7 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
          rb"eAttacker scripts\mp\bw_observer::hit( sMeansOfDeath );"),
     ):
         replace_once(data, MAIN, marker, callback + b"\n\t\t\t" + marker)
-    if "traverse" in probes:
+    if "traverse" in probes or "scenario" in probes:
         # Keep the actual movement code. Remove competing combat and strategy
         # threads exclusively in the deliberately non-combat walk test.
         replace_once(data, INTERNAL, b"self thread target();", b"wait 0.05;")

@@ -45,6 +45,31 @@ LIMITS = {
 }
 
 
+def scenario_settings(drop: bool = True) -> dict:
+    """Isolate objective interactions from combat. Never include these runs in skill metrics."""
+    return {
+        "bw_scenario": 1, "bw_drop_test": int(drop),
+        "bots_play_fire": 0, "bots_play_nade": 0, "bots_play_knife": 0,
+        "bots_play_killstreak": 0, "bots_play_turrets": 0, "bots_play_obj": 0,
+        "bots_play_camp": 0, "bots_play_target_other": 0, "bots_play_take_carepackages": 0,
+        "bots_play_airstreak_avoidance": 0, "bots_play_jumpdrop": 0,
+        "scr_ctf_scorelimit": 1, "scr_ctf_timelimit": 2.5, "scr_ctf_returntime": 25,
+        "scr_ctf_halftime": 1, "scr_oneflag_timelimit": 2, "scr_oneflag_returntime": 20,
+        "scr_sd_timelimit": 2, "scr_sd_bombtimer": 36, "scr_sd_planttime": 2,
+        "scr_sd_defusetime": 2, "scr_sd_multibomb": 0,
+        # A non-zero Sabotage score limit enables proximity scoring. A team
+        # could win before either side actually finishes a plant.
+        "scr_sab_timelimit": 3, "scr_sab_bombtimer": 32, "scr_sab_scorelimit": 0,
+        "scr_sab_defusetime": 2, "scr_sab_planttime": 2,
+        "scr_dd_timelimit": 1.5, "scr_dd_bombtimer": 32, "scr_dd_defusetime": 2,
+        "scr_dd_planttime": 2, "scr_dd_addtime": 0.5, "scr_dd_winlimit": 2,
+        "scr_dom_timelimit": 1.6, "scr_dom_scorelimit": 50,
+        "scr_koth_timelimit": 2, "scr_koth_scorelimit": 38, "koth_delayPlayer": 1,
+        "koth_autodestroytime": 45, "koth_captureTime": 5, "koth_destroyTime": 5,
+        "koth_delaySpawn": 2, "koth_delayBeforeCapture": 2,
+    }
+
+
 def tail(file: Path, size: int = 1024) -> str:
     if not file.exists():
         return ""
@@ -53,7 +78,7 @@ def tail(file: Path, size: int = 1024) -> str:
         return stream.read(size).decode("ascii", "ignore")
 
 
-def check_lab(root: Path) -> None:
+def check_lab(root: Path, drill: bool = False) -> None:
     if (root / "Start-Server.ps1").exists() or not (root / "ready.txt").is_file():
         raise ValueError(f"Expected a marked private server copy: {root}")
     if not (root / "iw4x.exe").is_file():
@@ -64,6 +89,8 @@ def check_lab(root: Path) -> None:
             raise ValueError("Missing validation observer")
         if "scripts/mp/bw_traverse.gsc" in archive.namelist():
             raise ValueError("Cannot run combat trials with the walk-only package")
+        if ("scripts/mp/bw_scenario.gsc" in archive.namelist()) != drill:
+            raise ValueError("Scenario and combat packages cannot be interchanged")
 
 
 def write_config(file: Path, values: dict) -> None:
@@ -83,7 +110,8 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
         raise ValueError("Unknown mode or invalid map identifier")
     if not 1 <= speed <= 6 or not 2 <= bots <= 18:
         raise ValueError("Invalid test speed or roster size")
-    check_lab(root)
+    drill = bool(int((overrides or {}).get("bw_scenario", 0)))
+    check_lab(root, drill)
     dest.mkdir(parents=True, exist_ok=False)
     mod = root / "mods/mp_bots"
     for suffix in LOGS:
@@ -119,7 +147,7 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
            "+set", "net_port", str(port), "+set", "sv_lanonly", "1",
            "+set", "fs_game", "mods/mp_bots", "+exec", cfg.name,
            "+set", "ui_gametype", mode, "+set", "g_gametype", mode, *launch]
-    report = dict(map=name, mode=mode, bots=bots, speed=speed, sentinel=sentinel,
+    report = dict(map=name, mode=mode, bots=bots, speed=speed, sentinel=sentinel, drill=drill,
                   mod_sha256=sha256((mod / "z_svr_bots.iwd").read_bytes()).hexdigest(),
                   start=time.time(), port=port, cpu_s=0, peak_working_set=0, peak_private=0,
                   status="time_limit", samples=0)
@@ -192,16 +220,19 @@ def main() -> None:
     parser.add_argument("--bots", type=int, default=12)
     parser.add_argument("--speed", type=int, default=4)
     parser.add_argument("--port", type=int, default=29812)
+    parser.add_argument("--scenario", action="store_true", help="Dedicated non-combat objective drill")
+    parser.add_argument("--no-drop", action="store_true", help="Skip the scripted loss of the carrier")
     args = parser.parse_args()
     roots = [r.resolve() for r in args.root]
     if len(set(roots)) != len(roots):
         parser.error("Use a separate private copy for every worker")
-    tasks = [(m, g) for m in args.maps for g in args.modes]
+    tasks = [(m, g) for m in args.maps for g in args.modes if not args.scenario or g not in ("war", "dm")]
+    overrides = scenario_settings(not args.no_drop) if args.scenario else None
 
     def worker(i: int) -> None:
         for name, mode in tasks[i::len(roots)]:
             data = play(roots[i], args.port + i, name, mode, args.output / name / mode,
-                        bots=args.bots, speed=args.speed)
+                        bots=6 if args.scenario else args.bots, speed=args.speed, overrides=overrides)
             print(name, mode, data["status"], flush=True)
 
     with ThreadPoolExecutor(max_workers=len(roots)) as pool:

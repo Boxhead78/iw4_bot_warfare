@@ -1,0 +1,372 @@
+// Supplement to the combat matrix. This private LAN package replaces target
+// selection and strategy with scripted orders. Navigation, use times, pickups,
+// scores, triggers and round rules are still the game's own. Never ship this.
+#include maps\mp\bots\_bot_utility;
+
+init()
+{
+	if ( !getdvarint( "bw_scenario" ) || !getdvarint( "sv_lanonly" ) || getdvar( "sv_hostname" ) != "Private test" )
+		return;
+
+	level thread scenario();
+}
+
+record( action, detail )
+{
+	scripts\mp\bw_observer::emit( "scenario", action + "|" + detail );
+}
+
+actor( team, index )
+{
+	players = [];
+	foreach ( p in level.players )
+	{
+		if ( p is_bot() && isalive( p ) && isdefined( p.bot ) && p.team == team )
+			players[ players.size ] = p;
+	}
+	if ( !players.size )
+		return undefined;
+	return players[ index % players.size ];
+}
+
+send( pos, radius )
+{
+	if ( !isdefined( self ) || !isalive( self ) )
+		return;
+	self.bot_lock_goal = true;
+	self SetPriorityObjective();
+	self SetScriptGoal( pos, radius );
+}
+
+release()
+{
+	if ( !isdefined( self ) || !isalive( self ) )
+		return;
+	self ClearScriptGoal();
+	self ClearPriorityObjective();
+	self.bot_lock_goal = false;
+}
+
+scenario()
+{
+	level endon( "game_ended" );
+	mode = getdvar( "g_gametype" );
+	if ( mode == "war" || mode == "dm" )
+		return;
+	wait 10;
+	foreach ( p in level.players )
+	{
+		if ( !p is_bot() )
+			return;
+	}
+
+	// Reserve actors for their turn. An idle defender roaming into a bomb
+	// pickup or a flag trigger would invalidate the scripted handoff.
+	foreach ( p in level.players )
+	{
+		if ( isalive( p ) && isdefined( p.bot ) )
+		{
+			p SetScriptGoal( p.origin, 55 );
+			p.bw_staging = p.origin;
+		}
+	}
+
+	attack = game[ "attackers" ];
+	defend = game[ "defenders" ];
+	if ( !isdefined( actor( attack, 0 ) ) || !isdefined( actor( defend, 0 ) ) )
+	{
+		record( "missing", "team" );
+		return;
+	}
+
+	record( "start", attack );
+	switch ( mode )
+	{
+		case "sd":
+		case "sab":
+		case "dd":
+			bombTest( mode, attack, defend );
+			break;
+		case "ctf":
+		case "oneflag":
+			flagTest( attack, defend );
+			break;
+		case "dom":
+			controlTest( attack, defend );
+			break;
+		case "gtnw":
+			occupy( level.nukesite, attack, 0 );
+			break;
+		case "arena":
+			while ( !isdefined( level.arenaflag ) || !isdefined( level.arenaflag.trigger ) )
+				wait 0.25;
+			occupy( level.arenaflag, attack, 0 );
+			break;
+		case "koth":
+			radioTest( attack, defend );
+			break;
+	}
+}
+
+occupy( obj, team, index )
+{
+	level endon( "game_ended" );
+	p = actor( team, index );
+	if ( !isdefined( p ) )
+		return;
+
+	record( "approach", team + "|" + obj.trigger.origin );
+	while ( isalive( p ) && isdefined( obj ) && isdefined( obj.trigger ) && obj.ownerteam != team )
+	{
+		if ( p istouching( obj.trigger ) )
+			p send( p.origin, 55 );
+		else if ( !p HasScriptGoal() || distancesquared( p GetScriptGoal(), obj.trigger.origin ) > 45 * 45 )
+			p send( obj.trigger.origin, 20 );
+		wait 2;
+	}
+
+	if ( isdefined( obj ) && obj.ownerteam == team )
+		record( "owned", team + "|" + obj.trigger.origin );
+}
+
+controlTest( attack, defend )
+{
+	for ( side = 0; side < 2; side++ )
+	{
+		team = attack;
+		if ( side )
+			team = defend;
+		for ( i = 0; i < level.domflags.size; i++ )
+			thread occupy( level.domflags[ i ], team, i );
+
+		for ( ;; )
+		{
+			wait 0.5;
+			held = 0;
+			foreach ( f in level.domflags )
+			{
+				if ( f.ownerteam == team )
+					held++;
+			}
+			if ( held == level.domflags.size )
+				break;
+		}
+
+		record( "all_flags", team );
+		// Move off the triggers so the opposing team can retake them.
+		foreach ( p in level.players )
+		{
+			if ( p.team == team && isalive( p ) && isdefined( p.bw_staging ) )
+				p send( p.bw_staging, 48 );
+		}
+	}
+}
+
+radioTest( attack, defend )
+{
+	while ( !isdefined( level.radio ) || !isdefined( level.radio.gameobject ) )
+		wait 0.25;
+
+	radio = level.radio;
+	obj = radio.gameobject;
+	occupy( obj, attack, 0 );
+	if ( !isdefined( level.radio ) || level.radio != radio || obj.ownerteam != attack )
+		return;
+
+	p = actor( attack, 0 );
+	q = actor( defend, 0 );
+	if ( !isdefined( p ) || !isdefined( q ) )
+		return;
+
+	p send( q.origin, 135 );
+	q send( radio.origin, 36 );
+	record( "destroy_attempt", radio.origin );
+	while ( isdefined( level.radio ) && level.radio == radio && isdefined( radio.gameobject ) && radio.gameobject.ownerteam == attack )
+		wait 0.2;
+
+	record( "radio_removed", radio.origin );
+	while ( !isdefined( level.radio ) || !isdefined( level.radio.gameobject ) )
+		wait 0.2;
+	record( "radio_next", level.radio.origin );
+}
+
+take( item, team )
+{
+	last = 0;
+	i = 0;
+	while ( !isdefined( item.carrier ) )
+	{
+		if ( gettime() > last )
+		{
+			p = actor( team, i );
+			if ( !isdefined( p ) )
+				return undefined;
+
+			p send( item.trigger.origin, 12 );
+			record( "pickup_order", p getentitynumber() + "|" + item.trigger.origin );
+			i++;
+			last = gettime() + 17000;
+		}
+		wait 0.15;
+	}
+
+	p = item.carrier;
+	p release();
+	record( "pickup", p getentitynumber() + "|" + p.team );
+	return p;
+}
+
+// Trigger the stock death/drop path only in a dedicated non-combat drill.
+// No attacker or kill award. This must not contribute to any balance metric.
+testDrop( item, p, dest )
+{
+	if ( !isdefined( p ) || !p is_bot() || !getdvarint( "bw_drop_test" ) )
+		return;
+
+	start = p.origin;
+	p send( dest, 60 );
+	until = gettime() + 7000;
+	while ( gettime() < until && isalive( p ) && distancesquared( p.origin, start ) < 265 * 265 )
+		wait 0.1;
+
+	if ( isalive( p ) && isdefined( item.carrier ) && item.carrier == p )
+	{
+		record( "drop_test", p getentitynumber() + "|" + p.origin );
+		p suicide();
+		wait 1;
+	}
+}
+
+flagTest( attack, defend )
+{
+	flag = level.teamflags[ defend ];
+	base = level.capzones[ attack ];
+	p = take( flag, attack );
+	if ( !isdefined( p ) )
+		return;
+	if ( !game[ "roundsPlayed" ] && getdvarint( "bw_drop_test" ) )
+	{
+		testDrop( flag, p, base.trigger.origin );
+		q = actor( defend, 0 );
+		q send( flag.trigger.origin, 16 );
+		while ( !flag maps\mp\gametypes\_gameobjects::ishome() )
+			wait 0.2;
+		record( "returned", flag.trigger.origin );
+		p = take( flag, attack );
+	}
+
+	if ( !isdefined( p ) )
+		return;
+	record( "transport", base.trigger.origin );
+	while ( isalive( p ) && isdefined( flag.carrier ) && flag.carrier == p )
+	{
+		if ( !p HasScriptGoal() || distancesquared( p GetScriptGoal(), base.trigger.origin ) > 45 * 45 )
+			p send( base.trigger.origin, 18 );
+		wait 2;
+	}
+}
+
+useObjective( mode, site, isDefuse )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	self release();
+	if ( mode == "dd" )
+	{
+		action = "plant";
+		if ( isDefuse )
+			action = "defuse";
+		self maps\mp\bots\_bot_script::bot_dem_use_site( site, action );
+	}
+	else if ( isDefuse )
+		self maps\mp\bots\_bot_script::bot_try_defuse_bomb( mode, site, false );
+	else
+		self maps\mp\bots\_bot_script::bot_try_plant_bomb( mode, site, false, false );
+}
+
+isArmed( mode, zone )
+{
+	if ( mode == "dd" )
+		return isdefined( zone.bombplanted ) && zone.bombplanted;
+	return level.bombplanted;
+}
+
+attempt( mode, zone, p, defusing )
+{
+	if ( !isdefined( p ) || !isdefined( zone ) || !isdefined( zone.trigger ) )
+	{
+		record( "missing", "actor_or_site" );
+		return false;
+	}
+	record( "use_order", p getentitynumber() + "|" + defusing + "|" + zone.trigger.origin );
+	retry = 0;
+	while ( isalive( p ) && isArmed( mode, zone ) == defusing )
+	{
+		if ( gettime() > retry && !p.bot_lock_goal )
+		{
+			p thread useObjective( mode, zone, defusing );
+			retry = gettime() + 2000;
+		}
+		wait 0.15;
+	}
+
+	return isArmed( mode, zone ) != defusing;
+}
+
+bombTest( mode, attack, defend )
+{
+	p = actor( attack, 0 );
+	q = actor( defend, 0 );
+	if ( mode == "dd" )
+	{
+		zone = level.bombzones[ 0 ];
+		if ( !attempt( mode, zone, p, false ) )
+			return;
+		wait 1;
+		if ( !attempt( mode, zone, q, true ) )
+			return;
+		wait 3.5;
+		thread attempt( mode, level.bombzones[ 1 ], actor( attack, 1 ), false );
+		attempt( mode, zone, p, false );
+		return;
+	}
+
+	if ( mode == "sd" )
+	{
+		zone = level.bombzones[ game[ "roundsPlayed" ] % level.bombzones.size ];
+		item = level.sdbomb;
+	}
+	else
+	{
+		item = level.sabbomb;
+		zone = level.bombzones[ defend ];
+	}
+
+	p = take( item, attack );
+	if ( !game[ "roundsPlayed" ] && getdvarint( "bw_drop_test" ) )
+	{
+		testDrop( item, p, zone.trigger.origin );
+		p = take( item, attack );
+	}
+
+	if ( !attempt( mode, zone, p, false ) )
+		return;
+	if ( mode == "sd" && game[ "roundsPlayed" ] > 0 )
+		return;
+
+	wait 1;
+	if ( mode == "sd" )
+	{
+		while ( !isdefined( level.defuseobject ) )
+			wait 0.1;
+		attempt( mode, level.defuseobject, q, true );
+	}
+	else if ( attempt( mode, zone, q, true ) )
+	{
+		wait 3.5;
+		p = take( item, defend );
+		if ( isdefined( p ) )
+			attempt( mode, level.bombzones[ level.otherteam[ p.team ] ], p, false );
+	}
+}

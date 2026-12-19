@@ -27,6 +27,21 @@ connected()
 		player thread spawns();
 		player thread events();
 		player thread hold();
+		if ( level.gametype == "sd" || level.gametype == "sab" || level.gametype == "dd" )
+		{
+			player thread bombAction( "bomb_planted" );
+			player thread bombAction( "bomb_defused" );
+		}
+	}
+}
+
+bombAction( event )
+{
+	self endon( "disconnect" );
+	for ( ;; )
+	{
+		self waittill( event );
+		emit( event, self getentitynumber() + "|" + self.team + "|" + self.origin );
 	}
 }
 
