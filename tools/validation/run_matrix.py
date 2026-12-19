@@ -12,6 +12,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -36,7 +37,7 @@ LIMITS = {
     "dd": dict(timelimit=1, roundlimit=2, roundswitch=1, bombtimer=20,
                planttime=3, defusetime=3),
     "sab": dict(timelimit=2, bombtimer=25, playerrespawndelay=6, planttime=3, defusetime=3),
-    "ctf": dict(timelimit=2, scorelimit=1, halftime=1, playerrespawndelay=3,
+    "ctf": dict(timelimit=2, scorelimit=2, halftime=1, playerrespawndelay=3,
                 waverespawndelay=6, returntime=17),
     "oneflag": dict(timelimit=1.5, roundlimit=2, roundswitch=1, winlimit=2,
                     playerrespawndelay=6),
@@ -55,7 +56,7 @@ def scenario_settings(drop: bool = True) -> dict:
         "bots_play_airstreak_avoidance": 0, "bots_play_jumpdrop": 0,
         "scr_ctf_scorelimit": 2, "scr_ctf_timelimit": 4, "scr_ctf_returntime": 20,
         "scr_ctf_halftime": 1, "scr_oneflag_timelimit": 2, "scr_oneflag_returntime": 20,
-        "scr_sd_timelimit": 2, "scr_sd_bombtimer": 36, "scr_sd_planttime": 2,
+        "scr_sd_timelimit": 2, "scr_sd_bombtimer": 46, "scr_sd_planttime": 2,
         "scr_sd_defusetime": 2, "scr_sd_multibomb": 0,
         # A non-zero Sabotage score limit enables proximity scoring. A team
         # could win before either side actually finishes a plant.
@@ -63,7 +64,7 @@ def scenario_settings(drop: bool = True) -> dict:
         "scr_sab_defusetime": 2, "scr_sab_planttime": 2,
         "scr_dd_timelimit": 1.5, "scr_dd_bombtimer": 32, "scr_dd_defusetime": 2,
         "scr_dd_planttime": 2, "scr_dd_addtime": 0.5, "scr_dd_winlimit": 2,
-        "scr_dom_timelimit": 2.5, "scr_dom_scorelimit": 90,
+        "scr_dom_timelimit": 2.5, "scr_dom_scorelimit": 138,
         "scr_koth_timelimit": 2, "scr_koth_scorelimit": 38, "koth_delayPlayer": 1,
         "koth_autodestroytime": 45, "koth_captureTime": 5, "koth_destroyTime": 5,
         "koth_delaySpawn": 2, "koth_delayBeforeCapture": 2,
@@ -106,6 +107,18 @@ def check_lab(root: Path, drill: bool = False, walking: bool = False) -> None:
             raise ValueError("Scenario and combat packages cannot be interchanged")
 
 
+def worker_cpus(selection, allowed):
+    """Optional logical processor list for this disposable server only."""
+    if not selection:
+        return []
+    if not re.fullmatch(r"[0-9]+(,[0-9]+)*", selection):
+        raise ValueError("BW_TEST_CPUS must be a comma-separated list of logical processors")
+    requested = sorted(set(map(int, selection.split(","))))
+    if not set(requested).issubset(allowed):
+        raise ValueError("Requested processors are not available to this worker")
+    return requested
+
+
 def write_config(file: Path, values: dict) -> None:
     body = []
     for key, value in values.items():
@@ -126,6 +139,8 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
     drill = bool(int((overrides or {}).get("bw_scenario", 0)))
     walking = bool(int((overrides or {}).get("bw_walk_test", 0)))
     check_lab(root, drill, walking)
+    selection = os.environ.get("BW_TEST_CPUS")
+    cpus = worker_cpus(selection, psutil.Process().cpu_affinity()) if selection else []
     dest.mkdir(parents=True, exist_ok=False)
     mod = root / "mods/mp_bots"
     for suffix in LOGS:
@@ -180,8 +195,11 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
                 creationflags=subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS,
             )
         report["pid"] = proc.pid
-        (dest / "launch.json").write_text(json.dumps(report), encoding="utf-8")
         monitor = psutil.Process(proc.pid)
+        if cpus:
+            monitor.cpu_affinity(cpus)
+            report["logical_processors"] = monitor.cpu_affinity()
+        (dest / "launch.json").write_text(json.dumps(report), encoding="utf-8")
         while time.monotonic() - start < limit:
             if proc.poll() is not None:
                 report.update(status="exited", exit_code=proc.returncode)

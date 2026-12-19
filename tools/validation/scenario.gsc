@@ -539,15 +539,52 @@ flagTest( attack, defend )
 	p = take( flag, attack );
 	if ( !isdefined( p ) )
 		return;
-	if ( !game[ "roundsPlayed" ] && getdvarint( "bw_drop_test" ) )
+	// CTF changes sides at half-time without advancing roundsPlayed.
+	// Keep the second half for an uninterrupted scoring run.
+	first = !game[ "roundsPlayed" ] && ( !isdefined( game[ "switchedsides" ] ) || !game[ "switchedsides" ] );
+	if ( first && getdvarint( "bw_drop_test" ) )
 	{
-		testDrop( flag, p, base.trigger.origin );
-		q = actor( defend, 0 );
-		q send( flag.trigger.origin, 16 );
-		while ( !flag maps\mp\gametypes\_gameobjects::ishome() )
-			wait 0.2;
-		record( "returned", flag.trigger.origin );
-		p = take( flag, attack );
+		// Hold secondary attackers during the defensive turn. Otherwise a
+		// backup runner can immediately take the dropped flag, particularly
+		// in One-Flag where a defender must actually recover it.
+		for ( turn = 0; turn < 2; turn++ )
+		{
+			foreach ( other in level.players )
+			{
+				if ( other.team == attack && other != p && isalive( other ) && isdefined( other.bot ) )
+					other.bot.stop_move = true;
+			}
+			testDrop( flag, p, base.trigger.origin );
+			stop = gettime() + 47000;
+			next = 0;
+			index = 0;
+			while ( !flag maps\mp\gametypes\_gameobjects::ishome() && !isdefined( flag.carrier ) && gettime() < stop )
+			{
+				if ( gettime() >= next )
+				{
+					q = actor( defend, index );
+					if ( isdefined( q ) )
+						q send( flag.trigger.origin, 16 );
+					next = gettime() + 11000;
+					index++;
+				}
+				wait 0.2;
+			}
+			foreach ( other in level.players )
+			{
+				if ( other.team == attack && isdefined( other.bot ) )
+					other.bot.stop_move = false;
+			}
+			if ( flag maps\mp\gametypes\_gameobjects::ishome() )
+			{
+				record( "returned", flag.trigger.origin );
+				p = take( flag, attack );
+				break;
+			}
+			p = flag.carrier;
+			if ( !isdefined( p ) || p.team != attack )
+				return;
+		}
 	}
 
 	if ( !isdefined( p ) )

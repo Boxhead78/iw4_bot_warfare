@@ -39,6 +39,13 @@ class PrivateTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             port_adapters.apply_layout(source.replace(b"defuse_axis", b"missing"), changes)
 
+    def test_optional_private_worker_cpu_selection(self):
+        self.assertEqual(run_matrix.worker_cpus(None, [1, 3]), [])
+        self.assertEqual(run_matrix.worker_cpus("3,1,1", [1, 3]), [1, 3])
+        for value in ("-1", "3,2", "0-3", "x", "1,"):
+            with self.assertRaises(ValueError):
+                run_matrix.worker_cpus(value, [1, 3])
+
     def test_completion_remains_visible_after_heavy_logging(self):
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
             path = Path(temp) / "audit.log"
