@@ -17,7 +17,7 @@ SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
     "_menu", "_wp_editor", "waypoints/_custom_map",
 )) + tuple("scripts/mp/" + name + ".gsc" for name in (
     "bots", "bots_adapter_iw4x", "bots_chat", "bots_menu", "bots_wp_editor",
-    "bw_port_objectives", "final_killcam",
+    "bw_port_objectives", "bw_spawn_layout", "final_killcam",
 ))
 PROBES = {"observer", "geometry", "objectives", "traverse", "profile", "scenario"}
 
