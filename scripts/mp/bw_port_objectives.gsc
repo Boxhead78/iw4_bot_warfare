@@ -78,6 +78,10 @@ placeNeutralGoals( map, mode )
 {
 	switch ( map )
 	{
+		case "mp_bog_sh":
+			if ( mode == "gtnw" )
+				moveNukeZone( ( 3944, 1400, -11 ), ( 4214, 1400, -9 ) );
+			break;
 		case "mp_ad_bo2frost":
 			if ( mode == "dom" )
 			{
@@ -118,6 +122,25 @@ placeNeutralGoals( map, mode )
 				moveFlag( "_b", ( -788, 1000, 1673 ), ( -40, 120, 1667 ) );
 			break;
 	}
+}
+
+// Only replace a measured radius. A brush has its own baked collision.
+moveNukeZone( from, to )
+{
+	zone = getent( "gtnw_zone", "targetname" );
+	if ( isdefined( zone ) )
+	{
+		if ( zone.classname != "trigger_radius" || distancesquared( zone.origin, from ) > 4 )
+			return;
+		zone delete();
+	}
+	else
+	{
+		bomb = getent( "sab_bomb", "targetname" );
+		if ( !isdefined( bomb ) || distancesquared( bomb.origin, from ) > 16 )
+			return;
+	}
+	makeZone( "gtnw_zone", to, 140 );
 }
 
 moveFlag( label, from, to )
