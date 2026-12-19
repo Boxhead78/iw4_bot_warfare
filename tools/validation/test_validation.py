@@ -19,6 +19,19 @@ import traversal
 
 
 class PrivateTest(unittest.TestCase):
+    def test_completion_remains_visible_after_heavy_logging(self):
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
+            path = Path(temp) / "audit.log"
+            path.write_bytes(b"x" * 6500 + b"\nmap|war|123|walk_")
+            marker, _ = run_matrix.latest(path, 0)
+            with path.open("ab") as out:
+                out.write(b"done|188\n" + b"x" * 76000)
+            offset, body = run_matrix.latest(path, marker)
+            self.assertIn("|walk_done|188", body)
+            self.assertEqual(offset, path.stat().st_size)
+            path.write_bytes(b"map|war|0|init|ready\n")
+            self.assertIn("|init|", run_matrix.latest(path, offset)[1])
+
     def test_ctf_overtime_pickup_is_not_a_delivery(self):
         def score(event, n):
             return event + "|" + "|".join(["0"] * 11 + [str(n), "0", "0"])

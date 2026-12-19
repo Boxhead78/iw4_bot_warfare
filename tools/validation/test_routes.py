@@ -7,6 +7,7 @@ from placement import Survey, layout, parse_entities, project, read_sight, start
 from routes import Network
 from steps import segments, read_steps
 from hazards import anchored_component, read_contacts, scan_points
+from refine import collect, suggest, write_candidate
 
 
 class PlacementTest(unittest.TestCase):
@@ -69,6 +70,24 @@ class PlacementTest(unittest.TestCase):
         self.assertEqual(len(Network(source).nodes), 4)
         with self.assertRaises(ValueError):
             anchored_component(source, source, hazard, anchors)
+
+    def test_only_directed_repeated_failures_are_bypassed(self):
+        source = self.root / "source.csv"
+        source.write_text("4\n0 0 0,1 2,stand,,,\n128 0 0,0 2,stand,,,\n"
+                          "64 120 0,0 1 3,stand,,,\n64 240 0,2,stand,,,\n", encoding="ascii")
+        dest = self.root / "revised.csv"
+        net = Network(source)
+        failed = "mp_test|war|101|link|3|0|1|no_progress|4200|(0, 0, 0)|(1, 0, 0)".split("|")
+        outside = "mp_test|war|151|link|4|0|2|no_progress|4100|(85, 0, 0)|(80, 0, 0)".split("|")
+        reverse = "mp_test|war|259|link|2|1|0|ok|800|(128, 0, 0)|(10, 0, 0)".split("|")
+        good, bad, slow, entry = collect(net, [failed, failed, outside, reverse])
+        self.assertEqual((bad[0, 1], good[1, 0], entry[2]), (2, 1, 1))
+        revised, pending = write_candidate(source, dest, suggest(net, good, bad, slow), avoid=[(2, 3)])
+        self.assertEqual(set(revised), {(0, 1)})
+        self.assertEqual(pending, {(2, 3): "unsafe"})
+        self.assertEqual(Network(dest).connected(), (4, 4))
+        self.assertEqual(Network(dest).nodes[0].links, (2,))
+        self.assertIn(0, Network(dest).nodes[1].links)
 
     def test_side_and_mode_selection(self):
         groups = {"mp_sd_spawn_attacker": [(1, 2, 3)], "mp_dd_spawn_attacker_start": [(0, 0, 0)],

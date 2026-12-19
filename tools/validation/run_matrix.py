@@ -70,12 +70,13 @@ def scenario_settings(drop: bool = True) -> dict:
     }
 
 
-def tail(file: Path, size: int = 1024) -> str:
-    if not file.exists():
-        return ""
+def latest(file: Path, previous: int):
+    """Keep enough overlap for records split between two reads of a growing log."""
     with file.open("rb") as stream:
-        stream.seek(max(0, file.stat().st_size - size))
-        return stream.read(size).decode("ascii", "ignore")
+        if file.stat().st_size >= previous:
+            stream.seek(max(0, previous - 4096))
+        lines = stream.read().decode("ascii", "ignore")
+        return stream.tell(), lines
 
 
 def check_lab(root: Path, drill: bool = False, walking: bool = False) -> None:
@@ -184,10 +185,12 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
             except psutil.NoSuchProcess:
                 continue
             if audit.exists():
-                if size != audit.stat().st_size:
-                    size = audit.stat().st_size
+                # Several thousand bytes of movement may follow a completion
+                # marker in one poll. Read every new record, including partial lines.
+                current, last = latest(audit, size)
+                if current != size:
+                    size = current
                     changed = time.monotonic()
-                last = tail(audit, 4096)
                 if walking and "|walk_done|" in last:
                     report["status"] = "walked"
                     break

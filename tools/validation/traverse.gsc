@@ -4,6 +4,8 @@
 
 beginStep()
 {
+	if ( !isdefined( self.bw_walking ) || !self.bw_walking )
+		return;
 	self.bw_link_from = self.bot.last_next_wp;
 	self.bw_link_to = self.bot.next_wp;
 	self.bw_link_origin = self.origin;
@@ -12,7 +14,7 @@ beginStep()
 
 endStep( result )
 {
-	if ( !isdefined( self.bw_link_time ) || !getdvarint( "bw_walk_test" ) )
+	if ( !isdefined( self.bw_link_time ) || !self.bw_walking )
 		return;
 
 	row = self getentitynumber() + "|" + self.bw_link_from + "|" + self.bw_link_to + "|" + result;
@@ -75,6 +77,7 @@ visit()
 		fields = strtok( level.bw_routes[ i ], " " );
 		dest = ( int( fields[ 1 ] ), int( fields[ 2 ] ), int( fields[ 3 ] ) );
 		radius = int( fields[ 4 ] );
+		self.bw_walking = true;
 		self.bot_lock_goal = true;
 		self SetPriorityObjective();
 		self SetScriptGoal( dest, 24 );
@@ -119,6 +122,8 @@ visit()
 		row += "|" + travel + "|" + ( gettime() - start ) + "|" + from + "|" + self.origin + "|" + dest;
 		scripts\mp\bw_observer::emit( "walk", row );
 		level.bw_finished++;
+		self.bw_walking = false;
+		self.bw_link_time = undefined;
 		self ClearScriptGoal();
 		self ClearPriorityObjective();
 		self.bot_lock_goal = false;
