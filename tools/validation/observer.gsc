@@ -274,5 +274,7 @@ sample( event )
 	line += "|" + level.bw_audit_spawns + "|" + level.bw_audit_steps + "|" + level.bw_audit_distance;
 	line += "|" + level.bw_audit_shots + "|" + level.bw_audit_hits + "|" + level.bw_audit_peak;
 	line += "|" + a + "|" + b + "|" + score;
+	if ( event == "end" && isdefined( level.bw_dm_checked ) )
+		emit( "spawn_review", level.bw_dm_checked + "|" + level.bw_dm_changed + "|" + level.bw_dm_choices );
 	emit( event, line );
 }

@@ -256,6 +256,9 @@ def check_run(folder: Path) -> tuple[dict, list, Counter]:
     drill = config.get("drill", False)
     trial = Counter(r[4] for r in seen["scenario"])
     exposure = spawn_exposure(rows)
+    # DM also runs the callback for spawn previews. These are decisions,
+    # not a count of physical spawns. Exposure above is measured in play.
+    reviews = [r for r in seen["spawn_review"] if len(r) >= 6]
     result = dict(map=name, mode=mode, first_mode=raw[0][1] if raw else "-", drill=int(drill),
                   status=config["status"], ready=len(seen["ready"]), players=peak(4),
                   requested=config["bots"], allies=peak(6), axis=peak(7), waypoints=peak(8),
@@ -263,6 +266,7 @@ def check_run(folder: Path) -> tuple[dict, list, Counter]:
                   respawn_samples=exposure["respawns"], respawn_visible=exposure["in_sight"],
                   respawn_close=exposure["in_close_sight"], respawn_lost_4s=exposure["lost_in_4s"],
                   respawn_lost_nearby=exposure["lost_near_spawn"],
+                  dm_checks=sum(int(r[4]) for r in reviews), dm_reselections=sum(int(r[5]) for r in reviews),
                   steps=total(10), distance=total(11), cells=stat["cells"], goals=stat["goals"],
                   replans=stat["replans"], stuck=stat["stuck"], orders=stat["orders"],
                   role_types=stat["role_types"], sites=len(keys), captures=obs,
