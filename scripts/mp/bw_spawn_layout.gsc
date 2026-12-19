@@ -52,32 +52,40 @@ init()
 	mode = getdvar( "g_gametype" );
 	switch ( getdvar( "mapname" ) )
 	{
+		case "mp_abandon":
+			adjust( "mp_tdm_spawn_allies_start", ( 636, -1883, -62 ), ( 612, -1835, -53 ) );
+			break;
+
 		case "mp_backlot":
 			adjust( "mp_dm_spawn", ( -790, -1055, 92 ), ( -790, -983, 75 ) );
 			adjust( "mp_dom_spawn", ( -782, -1043, 92 ), ( -806, -995, 75 ) );
-			adjust( "mp_tdm_spawn", ( -790, -1051, 92 ), ( -814, -1003, 83 ) );
+			adjust( "mp_tdm_spawn", ( -790, -1051, 92 ), ( -814, -955, 74 ) );
 			break;
 
 		case "mp_bloc":
-			adjust( "mp_ctf_spawn_allies", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
-			adjust( "mp_ctf_spawn_axis", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
+			adjust( "mp_ctf_spawn_allies", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
+			adjust( "mp_ctf_spawn_axis", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
 			adjust( "mp_dd_spawn_defender_a", ( 80, -4512, 184 ), ( 128, -4536, 159 ) );
-			adjust( "mp_dm_spawn", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
-			adjust( "mp_dom_spawn", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
-			adjust( "mp_sab_spawn_allies", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
-			adjust( "mp_sab_spawn_axis", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
-			adjust( "mp_tdm_spawn", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
+			adjust( "mp_dm_spawn", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
+			adjust( "mp_dom_spawn", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
+			adjust( "mp_sab_spawn_allies", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
+			adjust( "mp_sab_spawn_axis", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
+			adjust( "mp_tdm_spawn", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
 			break;
 
 		case "mp_bloc_sh":
-			adjust( "mp_ctf_spawn_allies", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
-			adjust( "mp_ctf_spawn_axis", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
+			adjust( "mp_ctf_spawn_allies", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
+			adjust( "mp_ctf_spawn_axis", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
 			adjust( "mp_dd_spawn_defender_a", ( 80, -4512, 184 ), ( 128, -4536, 159 ) );
-			adjust( "mp_dm_spawn", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
-			adjust( "mp_dom_spawn", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
-			adjust( "mp_sab_spawn_allies", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
-			adjust( "mp_sab_spawn_axis", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
-			adjust( "mp_tdm_spawn", ( 952, -6912, 40 ), ( 952, -6936, 30 ) );
+			adjust( "mp_dm_spawn", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
+			adjust( "mp_dom_spawn", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
+			adjust( "mp_sab_spawn_allies", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
+			adjust( "mp_sab_spawn_axis", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
+			adjust( "mp_tdm_spawn", ( 952, -6912, 40 ), ( 928, -6888, 42 ) );
+			break;
+
+		case "mp_bo2plaza":
+			adjust( "mp_tdm_spawn", ( -1376, 831, -90 ), ( -1376, 807, -77 ) );
 			break;
 
 		case "mp_bog_sh":
@@ -104,6 +112,10 @@ init()
 			}
 			break;
 
+		case "mp_box_hjacked":
+			adjust( "mp_dm_spawn", ( 2320, 366, 512 ), ( 2296, 390, 519 ) );
+			break;
+
 		case "mp_bravo":
 			adjust( "mp_ctf_spawn_axis", ( -539, 742, 932 ), ( -539, 694, 937 ) );
 			adjust( "mp_dd_spawn_defender", ( -538, 744, 934 ), ( -538, 696, 933 ) );
@@ -114,10 +126,10 @@ init()
 			break;
 
 		case "mp_carentan":
-			adjust( "mp_dm_spawn", ( 746, 1812, -142 ), ( 698, 1860, -133 ) );
+			adjust( "mp_dm_spawn", ( 746, 1812, -142 ), ( 698, 1884, -134 ) );
 			adjust( "mp_dm_spawn", ( 949, 702, 10 ), ( 949, 750, 11 ) );
-			adjust( "mp_dom_spawn", ( -177, 1858, 20 ), ( -153, 1858, 19 ) );
-			adjust( "mp_tdm_spawn", ( 746, 1812, -142 ), ( 698, 1860, -133 ) );
+			adjust( "mp_dom_spawn", ( -177, 1858, 20 ), ( -201, 1834, 14 ) );
+			adjust( "mp_tdm_spawn", ( 746, 1812, -142 ), ( 698, 1884, -134 ) );
 			break;
 
 		case "mp_cargoship":
@@ -163,15 +175,15 @@ init()
 			break;
 
 		case "mp_citystreets":
-			adjust( "mp_ctf_spawn_axis", ( 2120, -520, -88 ), ( 2096, -544, -85 ) );
+			adjust( "mp_ctf_spawn_axis", ( 2120, -520, -88 ), ( 2228, -462, -86 ) );
 			adjust( "mp_ctf_spawn_axis", ( 3696, -648, 16 ), ( 3720, -648, 7 ) );
 			adjust( "mp_ctf_spawn_axis", ( 4048, -1800, 32 ), ( 4048, -1728, -17 ) );
-			adjust( "mp_dm_spawn", ( 2118, -518, -84 ), ( 2094, -542, -85 ) );
-			adjust( "mp_dom_spawn", ( 2122, -520, -76 ), ( 2098, -544, -85 ) );
-			adjust( "mp_sab_spawn_axis", ( 2120, -520, -88 ), ( 2096, -544, -85 ) );
+			adjust( "mp_dm_spawn", ( 2118, -518, -84 ), ( 2228, -462, -86 ) );
+			adjust( "mp_dom_spawn", ( 2122, -520, -76 ), ( 2228, -462, -86 ) );
+			adjust( "mp_sab_spawn_axis", ( 2120, -520, -88 ), ( 2228, -462, -86 ) );
 			adjust( "mp_sab_spawn_axis", ( 3696, -648, 16 ), ( 3720, -648, 7 ) );
 			adjust( "mp_sab_spawn_axis", ( 4048, -1800, 32 ), ( 4048, -1728, -17 ) );
-			adjust( "mp_tdm_spawn", ( 2118, -518, -92 ), ( 2094, -542, -85 ) );
+			adjust( "mp_tdm_spawn", ( 2118, -518, -92 ), ( 2228, -462, -86 ) );
 			break;
 
 		case "mp_complex":
@@ -183,8 +195,8 @@ init()
 			adjust( "mp_ctf_spawn_allies", ( 2184, 416, 12 ), ( 2184, 320, -13 ) );
 			adjust( "mp_dm_spawn", ( 2184, 416, 4 ), ( 2184, 320, -13 ) );
 			adjust( "mp_dom_spawn", ( 2184, 416, -4 ), ( 2184, 320, -13 ) );
-			adjust( "mp_sab_spawn_allies", ( 2184, 416, 20 ), ( 2208, 392, 35 ) );
-			adjust( "mp_tdm_spawn", ( 2184, 416, 28 ), ( 2208, 392, 35 ) );
+			adjust( "mp_sab_spawn_allies", ( 2184, 416, 20 ), ( 2160, 416, 50 ) );
+			adjust( "mp_tdm_spawn", ( 2184, 416, 28 ), ( 2160, 416, 50 ) );
 			break;
 
 		case "mp_dome":
@@ -230,7 +242,7 @@ init()
 			break;
 
 		case "mp_firingrange":
-			adjust( "mp_dom_spawn_flag_c", ( -36, 1392, -12 ), ( -12, 1464, -37 ) );
+			adjust( "mp_dom_spawn_flag_c", ( -36, 1392, -12 ), ( 36, 1488, -45 ) );
 			adjust( "mp_sab_spawn_axis", ( -26, 1385, -20 ), ( -50, 1313, -43 ) );
 			if ( mode == "dm" )
 			{
@@ -244,7 +256,7 @@ init()
 				allowExtra( "mp_ctf_spawn_axis", ( 1310, 1528, -10 ) );
 				allowExtra( "mp_dd_spawn_defender_start", ( 1680, 2148, -1 ) );
 				allowExtra( "mp_dom_spawn", ( -289, 251, -49 ) );
-				allowExtra( "mp_dom_spawn_flag_c", ( -12, 1464, -37 ) );
+				allowExtra( "mp_dom_spawn_flag_c", ( 36, 1488, -45 ) );
 				allowExtra( "mp_sab_spawn_axis", ( -1068, 1746, -20 ) );
 			}
 			break;
@@ -253,11 +265,16 @@ init()
 			adjust( "mp_dd_spawn_attacker_start", ( -152, -2776, -196 ), ( -224, -2776, -218 ) );
 			break;
 
+		case "mp_highrise":
+			adjust( "mp_ctf_spawn_allies", ( -1560, 5184, 2776 ), ( -1608, 5184, 2786 ) );
+			adjust( "mp_sab_spawn_allies", ( -1560, 5184, 2776 ), ( -1608, 5184, 2786 ) );
+			break;
+
 		case "mp_invasion":
-			adjust( "mp_ctf_spawn_allies", ( -470, -3706, 309 ), ( -494, -3706, 298 ) );
-			adjust( "mp_dm_spawn", ( -468, -3714, 308 ), ( -492, -3714, 297 ) );
-			adjust( "mp_sab_spawn_allies", ( -470, -3698, 309 ), ( -494, -3698, 298 ) );
-			adjust( "mp_tdm_spawn", ( -468, -3712, 308 ), ( -492, -3712, 297 ) );
+			adjust( "mp_ctf_spawn_allies", ( -470, -3706, 309 ), ( -542, -3754, 285 ) );
+			adjust( "mp_dm_spawn", ( -468, -3714, 308 ), ( -540, -3762, 283 ) );
+			adjust( "mp_sab_spawn_allies", ( -470, -3698, 309 ), ( -446, -3674, 286 ) );
+			adjust( "mp_tdm_spawn", ( -468, -3712, 308 ), ( -564, -3712, 284 ) );
 			break;
 
 		case "mp_killhouse":
@@ -299,14 +316,17 @@ init()
 			break;
 
 		case "mp_overgrown":
-			adjust( "mp_ctf_spawn_allies", ( -832, -3712, -80 ), ( -808, -3688, -97 ) );
-			adjust( "mp_dm_spawn", ( -830, -3714, -106 ), ( -806, -3690, -97 ) );
-			adjust( "mp_dm_spawn", ( -504, -2216, -128 ), ( -528, -2240, -125 ) );
-			adjust( "mp_dom_spawn", ( -830, -3714, -106 ), ( -806, -3690, -97 ) );
-			adjust( "mp_dom_spawn", ( -504, -2216, -128 ), ( -528, -2240, -125 ) );
-			adjust( "mp_sab_spawn_allies", ( -832, -3712, -80 ), ( -808, -3688, -97 ) );
-			adjust( "mp_tdm_spawn", ( -830, -3714, -106 ), ( -806, -3690, -97 ) );
-			adjust( "mp_tdm_spawn", ( -504, -2216, -128 ), ( -528, -2240, -125 ) );
+			adjust( "mp_ctf_spawn_allies", ( -832, -3712, -80 ), ( -832, -3664, -98 ) );
+			adjust( "mp_dm_spawn", ( -830, -3714, -106 ), ( -758, -3666, -98 ) );
+			adjust( "mp_dm_spawn", ( -504, -2216, -128 ), ( -552, -2288, -126 ) );
+			adjust( "mp_dom_spawn", ( -830, -3714, -106 ), ( -758, -3666, -98 ) );
+			adjust( "mp_dom_spawn", ( -504, -2216, -128 ), ( -552, -2288, -126 ) );
+			adjust( "mp_sab_spawn_allies", ( -832, -3712, -80 ), ( -832, -3664, -98 ) );
+			adjust( "mp_tdm_spawn", ( -830, -3714, -106 ), ( -758, -3666, -98 ) );
+			adjust( "mp_tdm_spawn", ( -504, -2216, -128 ), ( -552, -2288, -126 ) );
+			adjust( "mp_dm_spawn", ( 1124, -4080, -112 ), ( 1124, -4152, -110 ) );
+			adjust( "mp_dom_spawn", ( 1124, -4080, -112 ), ( 1124, -4152, -110 ) );
+			adjust( "mp_tdm_spawn", ( 1124, -4080, -112 ), ( 1124, -4152, -110 ) );
 			break;
 
 		case "mp_paris":
@@ -315,7 +335,7 @@ init()
 			break;
 
 		case "mp_pipeline":
-			adjust( "mp_tdm_spawn", ( -857, 1291, 26 ), ( -857, 1315, 11 ) );
+			adjust( "mp_tdm_spawn", ( -857, 1291, 26 ), ( -857, 1251, 8 ) );
 			break;
 
 		case "mp_plaza2":
@@ -328,6 +348,11 @@ init()
 			adjust( "mp_dom_spawn", ( -4492, 768, -184 ), ( -4540, 840, -181 ) );
 			adjust( "mp_sab_spawn_allies", ( -4492, 768, -184 ), ( -4540, 840, -181 ) );
 			adjust( "mp_tdm_spawn", ( -4492, 768, -184 ), ( -4540, 840, -181 ) );
+			adjust( "mp_ctf_spawn_allies", ( -3844, -72, -128 ), ( -3868, -72, -126 ) );
+			adjust( "mp_dm_spawn", ( -3844, -72, -128 ), ( -3868, -72, -126 ) );
+			adjust( "mp_dom_spawn", ( -3844, -72, -128 ), ( -3868, -72, -126 ) );
+			adjust( "mp_sab_spawn_allies", ( -3844, -72, -128 ), ( -3868, -72, -126 ) );
+			adjust( "mp_tdm_spawn", ( -3844, -72, -128 ), ( -3868, -72, -126 ) );
 			break;
 
 		case "mp_rust":
@@ -358,18 +383,19 @@ init()
 			break;
 
 		case "mp_shipment_long":
-			adjust( "mp_ctf_spawn_axis", ( -80, 608, 240 ), ( -56, 656, 212 ) );
-			adjust( "mp_ctf_spawn_axis", ( 144, 708, 240 ), ( 144, 660, 212 ) );
-			adjust( "mp_dd_spawn_attacker", ( -614, 160, 219 ), ( -566, 160, 212 ) );
-			adjust( "mp_dd_spawn_attacker", ( -96, -492, 221 ), ( -72, -516, 212 ) );
-			adjust( "mp_dd_spawn_defender", ( 134, 706, 240 ), ( 110, 682, 212 ) );
+			adjust( "mp_ctf_spawn_axis", ( -80, 608, 240 ), ( -56, 704, 211 ) );
+			adjust( "mp_ctf_spawn_axis", ( 144, 708, 240 ), ( 120, 660, 211 ) );
+			adjust( "mp_dd_spawn_attacker", ( -614, 160, 219 ), ( -518, 160, 202 ) );
+			adjust( "mp_dd_spawn_attacker", ( -96, -492, 221 ), ( -72, -564, 211 ) );
+			adjust( "mp_dd_spawn_defender", ( 134, 706, 240 ), ( 134, 658, 211 ) );
 			adjust( "mp_dd_spawn_defender", ( 397, 734, 220 ), ( 397, 710, 203 ) );
 			adjust( "mp_dd_spawn_defender", ( 676, 10, 221 ), ( 676, -62, 205 ) );
-			adjust( "mp_sab_spawn_axis", ( -64, 612, 240 ), ( -40, 636, 212 ) );
-			adjust( "mp_sab_spawn_axis", ( 150, 720, 240 ), ( 126, 672, 212 ) );
-			adjust( "mp_tdm_spawn_axis", ( -64, 610, 212 ), ( -40, 634, 211 ) );
-			adjust( "mp_tdm_spawn_axis", ( 160, 714, 212 ), ( 136, 666, 212 ) );
+			adjust( "mp_sab_spawn_axis", ( -64, 612, 240 ), ( -146, 630, 211 ) );
+			adjust( "mp_sab_spawn_axis", ( 150, 720, 240 ), ( 102, 672, 211 ) );
+			adjust( "mp_tdm_spawn_axis", ( -64, 610, 212 ), ( -146, 630, 211 ) );
+			adjust( "mp_tdm_spawn_axis", ( 160, 714, 212 ), ( 112, 666, 211 ) );
 			adjust( "mp_tdm_spawn_axis_start", ( 670, 386, 250 ), ( 640, 446, 233 ) );
+			adjust( "mp_tdm_spawn_allies", ( -164, -458, 212 ), ( -176, -464, 204 ) );
 			if ( mode == "dm" )
 			{
 				allowExtra( "mp_cha_spawn_allies_start", ( -2182, 81, 200 ) );
@@ -383,7 +409,7 @@ init()
 				allowExtra( "mp_tdm_spawn", ( -996, -415, 220 ) );
 				allowExtra( "mp_tdm_spawn", ( 982, -415, 220 ) );
 				allowExtra( "mp_tdm_spawn", ( 2112, -487, 200 ) );
-				allowExtra( "mp_tdm_spawn_axis", ( 136, 666, 212 ) );
+				allowExtra( "mp_tdm_spawn_axis", ( 112, 666, 211 ) );
 			}
 			break;
 
