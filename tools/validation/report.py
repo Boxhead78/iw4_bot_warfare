@@ -28,7 +28,7 @@ def audit(path: Path) -> list[list[str]]:
     return rows
 
 
-def events(path: Path, name: str, mode: str):
+def events(path: Path, name: str, mode: str, *, with_team=False):
     """Bot names are never decoded. Ignore the next map even when it has the same mode."""
     if not path.exists():
         return
@@ -41,9 +41,10 @@ def events(path: Path, name: str, mode: str):
             if len(p) != 13:
                 continue
             try:
-                yield (int(p[2][2:]), int(p[5][3:]), p[8][5:].decode("ascii"),
-                       p[9][7:].decode("ascii"), p[10][6:].decode("ascii"),
-                       p[11][7:].decode("ascii", "ignore"), p[12][4:].decode("ascii", "ignore"))
+                event = (int(p[2][2:]), int(p[5][3:]), p[8][5:].decode("ascii"),
+                         p[9][7:].decode("ascii"), p[10][6:].decode("ascii"),
+                         p[11][7:].decode("ascii", "ignore"), p[12][4:].decode("ascii", "ignore"))
+                yield event + (p[7][5:].decode("ascii", "ignore"),) if with_team else event
             except ValueError:
                 continue
 
@@ -234,6 +235,17 @@ def check_run(folder: Path) -> tuple[dict, list, Counter]:
     changed = set(states["switched"]) >= {"yes", "no"}
     team_flags = states["flag_allies"] + states["flag_axis"]
     carries = team_flags if mode in ("ctf", "oneflag") else states["bomb"]
+    armed = False
+    loose_bombs = 0
+    for r in rows:
+        if r[3] == "init" or r[3] == "bomb_defused":
+            armed = False
+        elif r[3] == "bomb_planted":
+            armed = True
+        elif r[3:5] == ["state", "planted"] and len(r) >= 6:
+            armed = r[5] == "yes"
+        elif r[3:6] == ["state", "bomb", "dropped"] and not armed:
+            loose_bombs += 1
     control = [set(states[k]) & team for k in ("dom_a", "dom_b", "dom_c")]
     taken = sum(bool(c) for c in control)
     recaptured = sum(c == team for c in control)
@@ -256,7 +268,7 @@ def check_run(folder: Path) -> tuple[dict, list, Counter]:
                   role_types=stat["role_types"], sites=len(keys), captures=obs,
                   dom_held=taken, dom_retake=recaptured,
                   radios=len(set(states["radio_origin"])), radio_taken=len(team & set(states["radio"])),
-                  carries=carries.count("carried"), drops=carries.count("dropped"),
+                  carries=carries.count("carried"), drops=team_flags.count("dropped") + loose_bombs,
                   pickup_orders=trial["pickup_order"], scripted_drop=trial["drop_test"],
                   flag_return=trial["returned"], flag_transport=trial["transport"],
                   radio_removed=trial["radio_removed"], radio_next=trial["radio_next"],

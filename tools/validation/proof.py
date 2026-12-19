@@ -42,6 +42,7 @@ def confirmed(rows, mode):
         scoring = False
         entered_overtime = False
         initial_score = None
+        armed = False
         for r in current:
             tag, key = r[3:5]
             value = r[5] if len(r) >= 6 else None
@@ -58,13 +59,16 @@ def confirmed(rows, mode):
                             proof.add("recovery")
                         if len(r) > 6:
                             actors.add(r[6])
-                    elif value == "dropped":
+                    elif value == "dropped" and not (key == "bomb" and armed):
                         proof.add("drop")
                         dropped.add(key)
                         waiting.add(key)
                     elif value == "home" and key in dropped:
                         proof.add("return")
                         dropped.discard(key)
+                        waiting.discard(key)
+                if key == "planted":
+                    armed = value == "yes"
                 if key == "switched":
                     switched.add(value)
                 if key in ("dom_a", "dom_b", "dom_c") and value in TEAMS:
@@ -90,10 +94,16 @@ def confirmed(rows, mode):
                     proof.add("drop")
                     waiting.add("item")
             elif tag == "bomb_planted":
+                # The carry object is also detached during a plant. This is
+                # not a lost bomb, nor is a defuser picking one up a recovery.
+                armed = True
+                waiting.clear()
+                dropped.clear()
                 observed["plant"] += 1
                 if key in attempts:
                     plants.add(attempts[key])
             elif tag == "bomb_defused":
+                armed = False
                 observed["defuse"] += 1
                 proof.add("defuse")
             elif tag == "objective" and value == "captured":

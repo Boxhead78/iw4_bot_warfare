@@ -76,6 +76,15 @@ class PrivateTest(unittest.TestCase):
         data.append("site|site_2|(2, 0, 0)")
         self.assertNotIn("objects", observed())
 
+    def test_plant_detach_does_not_prove_a_lost_bomb(self):
+        events = ["state|bomb|carried|1", "bomb_planted|1|axis", "state|bomb|dropped",
+                  "bomb_defused|2|allies", "state|bomb|carried|2"]
+        def proof_set(rows):
+            return proof.confirmed([("mp_x|sab|650|" + r).split("|") for r in rows], "sab")[0]
+        self.assertFalse({"drop", "recovery"} & proof_set(events))
+        loose = ["state|bomb|carried|4", "state|bomb|dropped"]
+        self.assertTrue({"drop", "recovery"} <= proof_set(loose + events))
+
     def test_radio_timeout_does_not_count_as_destruction(self):
         events = ["radio_count|1", "radio_open|p", "radio_captured|p|axis",
                   "radio_stopped|p|timer", "radio_cycle_end|p"]
