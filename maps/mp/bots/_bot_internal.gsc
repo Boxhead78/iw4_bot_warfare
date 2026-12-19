@@ -546,7 +546,7 @@ resetBotVars()
 	self.bot.stop_move = false;
 	map = getdvar( "mapname" );
 	self.bot.edge_map = "";
-	if ( map == "mp_aground_ss" || map == "mp_restrepo_ss" || map == "mp_box_hjacked" || map == "mp_bo2carrier" || map == "mp_bo2yemen" )
+	if ( map == "mp_aground_ss" || map == "mp_restrepo_ss" || map == "mp_box_hjacked" || map == "mp_bo2carrier" || map == "mp_bo2yemen" || map == "mp_summit" )
 		self.bot.edge_map = map;
 	self.bot.greedy_path = false;
 	if ( !isdefined( self.pers[ "bots" ][ "route_epoch" ] ) )
@@ -1930,6 +1930,20 @@ botStepIsRisky( point )
 		if ( point[ 0 ] > 710 && point[ 1 ] > 1260 )
 			return true;
 	}
+
+	if ( self.bot.edge_map == "mp_summit" )
+	{
+		// The snow beyond both lips has collision but slopes into a void.
+		if ( point[ 1 ] > 2540 && point[ 0 ] > 880 )
+			return true;
+		if ( point[ 1 ] > 2770 && point[ 0 ] > 812 )
+			return true;
+		if ( point[ 0 ] < -825 && point[ 1 ] > -240 && point[ 1 ] < -24 )
+			return true;
+	}
+	if ( self.bot.edge_map == "mp_box_hjacked" && point[ 1 ] > 915 && point[ 0 ] > 1350 &&
+		point[ 0 ] < 2000 && point[ 2 ] > 413 )
+		return true;
 
 	if ( self.bot.edge_map == "mp_bo2carrier" && point[ 0 ] > -4180 && point[ 0 ] < -3830 &&
 		point[ 1 ] > 834 && point[ 1 ] < 1180 && point[ 2 ] > -55 )

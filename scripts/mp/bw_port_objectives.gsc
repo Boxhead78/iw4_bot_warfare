@@ -10,6 +10,9 @@ init()
 	if ( map == "mp_crash_tropical" && ( mode == "sd" || mode == "dd" ) )
 		removeDuplicateSite();
 
+	if ( map == "mp_summit" )
+		level thread watchCliff();
+
 	placeNeutralGoals( map, mode );
 
 	if ( mode == "gtnw" && !isdefined( getent( "gtnw_zone", "targetname" ) ) )
@@ -69,6 +72,32 @@ init()
 			setupBase( "allies" );
 			setupBase( "axis" );
 			break;
+	}
+}
+
+// This Summit revision has no lower kill plane at the cable station.
+// Its lowest reachable floor is above -280. Falling through the distant
+// scenery used to leave a live player under the world for the whole round.
+// Use the normal death callback so lives, dropped items and team rules apply.
+watchCliff()
+{
+	level endon( "game_ended" );
+	for ( ;; )
+	{
+		wait 0.25;
+		if ( !isdefined( level.players ) )
+			continue;
+
+		foreach ( player in level.players )
+		{
+			if ( !isdefined( player ) || !isalive( player ) || player.sessionstate != "playing" )
+				continue;
+			if ( player.origin[ 2 ] >= -730 || player isonground() )
+				continue;
+			velocity = player getvelocity();
+			if ( velocity[ 2 ] < -320 )
+				player suicide();
+		}
 	}
 }
 

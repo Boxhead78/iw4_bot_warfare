@@ -85,6 +85,13 @@ visit()
 		from = self.origin;
 		best = distance( from, dest );
 		// Allow an actual detour around multistorey corridors and long outdoor flanks.
+		// A missing map boundary can produce unbounded distances. Stop the
+		// trial instead of waiting for a lost actor to return from the void.
+		if ( best > 50000 )
+		{
+			scripts\mp\bw_observer::emit( "walk_outside", self getentitynumber() + "|" + from );
+			return;
+		}
 		deadline = start + 22000 + int( best * 13 );
 		previous = from;
 		travel = 0;

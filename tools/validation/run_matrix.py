@@ -202,6 +202,9 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
                 if current != size:
                     size = current
                     changed = time.monotonic()
+                if walking and "|walk_outside|" in last:
+                    report["status"] = "out_of_bounds"
+                    break
                 if walking and "|walk_done|" in last:
                     report["status"] = "walked"
                     break
