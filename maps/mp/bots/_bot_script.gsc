@@ -1796,7 +1796,8 @@ onKillcam()
 	{
 		self waittill( "begin_killcam" );
 		
-		self thread doKillcamStuff();
+		if ( !level.gameEnded && !level.showingFinalKillcam )
+			self thread doKillcamStuff();
 	}
 }
 

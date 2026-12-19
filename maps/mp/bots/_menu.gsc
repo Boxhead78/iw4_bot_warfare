@@ -191,6 +191,8 @@ watchPlayerOpenMenu()
 	for ( ;; )
 	{
 		self waittill( "bots_open_menu" );
+		if ( level.gameEnded || level.showingFinalKillcam )
+			continue;
 		
 		if ( !self.menuopen )
 		{

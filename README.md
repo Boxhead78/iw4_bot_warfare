@@ -129,8 +129,8 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 | bots_test_mode                   | Writes structured bot events and periodic state snapshots to `scriptdata/bot_ai_test.log`.     | 0          |
 | bots_test_log_interval           | Seconds between state snapshots while `bots_test_mode` is enabled (clamped to 0.5-10).        | 2          |
 | bots_test_log_reset              | Clears the AI test log once on the next map start and then automatically returns to `0`.       | 0          |
-| scr_finalkillcam_addon           | Shows the latest valid kill after each round and delays outcome/halftime HUD until it finishes. | 1          |
-| scr_finalkillcam_time            | Minimum visible duration of the round-end killcam in seconds (clamped to 2-10).                 | 5          |
+| scr_finalkillcam_addon           | Use one synchronized IW4x round replay, including objective wins, halftime and overtime.        | 1          |
+| scr_finalkillcam_time            | Requested seconds of replay (2-10). The engine may retain less footage for an old kill.       | 5          |
 
 ### AI test log
 
