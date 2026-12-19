@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Launcher,
-    [ValidateRange(1, 20000)][int]$Iterations = 500
+    [ValidateRange(1, 20000)][int]$Iterations = 500,
+    [switch]$WithoutNukeMode
 )
 $ErrorActionPreference = 'Stop'
 $entry = (Resolve-Path -LiteralPath $Launcher).Path
@@ -18,7 +19,7 @@ function Get-PreviewFingerprint {
 }
 
 $prior = (Get-PreviewFingerprint) -join ','
-$firstPlan = . $entry -Preview
+$firstPlan = . $entry -Preview -DisableGtnw:$WithoutNukeMode
 $pool = $eligible
 if ($firstPlan.EligibleMaps -ne $pool.Count) { throw 'Preview count mismatch.' }
 $covered = @{}
@@ -34,7 +35,8 @@ for ($index = 0; $index -lt $Iterations; $index++) {
     foreach ($pair in $candidate.Entries) {
         $mapId = $pair.Map
         $code = $pair.Mode
-        if (!$pool.ContainsKey($mapId) -or $code -notin $pool[$mapId] -or $code -eq 'gtnw') {
+        if (!$pool.ContainsKey($mapId) -or $code -notin $pool[$mapId] -or
+            ($WithoutNukeMode -and $code -eq 'gtnw')) {
             throw 'Unexpected pair in the default rotation.'
         }
         if ($distinct.ContainsKey($mapId)) { throw "Duplicate map $mapId." }
@@ -54,6 +56,13 @@ for ($index = 0; $index -lt $Iterations; $index++) {
     $minPairs = [Math]::Min($minPairs, $parts.Count)
 }
 
+$possible = @($pool.Values | ForEach-Object { $_ } | Sort-Object -Unique)
+foreach ($key in $possible) {
+    $start = New-MapRotation -Eligible $pool -Map '' -Mode $key
+    if ($start.FirstMode -ne $key -or !$start.Rotation.StartsWith("gametype $key map ")) {
+        throw "Failed to select opening mode $key."
+    }
+}
 # Prefix collisions and missing pairs. Even a synthetic partial manifest must be safe.
 $small = @{mp_shipment_long=@('war'); mp_shipment=@('sd'); mp_bloc=@('dm'); mp_bloc_sh=@('dom')}
 $shortPlan = New-MapRotation -Eligible $small -Map 'mp_shipment' -Mode 'sd'
@@ -67,6 +76,7 @@ if ($prior -ne ((Get-PreviewFingerprint) -join ',')) { throw 'Preview changed lo
     Runtime = $PSVersionTable.PSVersion.ToString()
     Trials = $Iterations
     Available = $pool.Count
+    AvailableModes = $possible.Count
     Covered = $covered.Count
     OpeningModes = $opened.Count
     MinimumPairs = $minPairs

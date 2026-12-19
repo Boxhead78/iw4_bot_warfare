@@ -3,7 +3,7 @@
 param(
     [switch]$Preview,
     [switch]$PassThru,
-    [switch]$EnableGtnw,
+    [switch]$DisableGtnw,
     [string]$FirstMap,
     [string]$FirstMode
 )
@@ -139,7 +139,7 @@ foreach ($row in Import-Csv -LiteralPath (Join-Path $raw 'bw_maps.csv')) {
     foreach ($g in $allowed) {
         if ($g -cnotin $modes) { throw "Invalid mode for $($row.Map)." }
     }
-    if (!$EnableGtnw) { $allowed = @($allowed | Where-Object { $_ -ne 'gtnw' }) }
+    if ($DisableGtnw) { $allowed = @($allowed | Where-Object { $_ -ne 'gtnw' }) }
     if ($allowed.Count -and (Test-PlayableMap $row)) {
         $eligible[$row.Map] = $allowed
     }

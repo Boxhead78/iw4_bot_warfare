@@ -16,6 +16,7 @@ import replays
 import stage_ports
 import report
 import run_matrix
+import soak
 import traversal
 
 
@@ -79,6 +80,14 @@ class ReplayChecks(unittest.TestCase):
 
 
 class PrivateTest(unittest.TestCase):
+    def test_soak_rejects_truncated_or_duplicate_rotation(self):
+        body = 'set sv_maprotation "gametype dd map mp_abandon gametype gtnw map mp_creek"\n'
+        self.assertEqual(soak.read_plan(body), [("dd", "mp_abandon"), ("gtnw", "mp_creek")])
+        for value in (body.replace(" map mp_creek", " map"), body.replace("mp_creek", "mp_abandon"),
+                      body.replace(" gtnw ", " invalid ")):
+            with self.assertRaises(ValueError):
+                soak.read_plan(value)
+
     def test_sub_base_passage_is_limited_to_the_surveyed_layout(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "mp_subbase_wp.csv"
