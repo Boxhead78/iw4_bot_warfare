@@ -1,0 +1,115 @@
+"""Build a Bot Warfare package outside the checkout, without touching an installation."""
+
+from __future__ import annotations
+
+import argparse
+from hashlib import sha256
+from pathlib import Path
+import re
+import zipfile
+
+ROOT = Path(__file__).resolve().parents[1]
+MAIN = "maps/mp/bots/_bot.gsc"
+INTERNAL = "maps/mp/bots/_bot_internal.gsc"
+SCRIPT = "maps/mp/bots/_bot_script.gsc"
+SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
+    "_bot", "_bot_chat", "_bot_internal", "_bot_script", "_bot_utility",
+    "_menu", "_wp_editor", "waypoints/_custom_map",
+)) + tuple("scripts/mp/" + name + ".gsc" for name in (
+    "bots", "bots_adapter_iw4x", "bots_chat", "bots_menu", "bots_wp_editor",
+    "bw_port_objectives", "final_killcam",
+))
+PROBES = {"observer", "geometry", "objectives", "traverse", "profile"}
+
+
+def replace_once(data: dict[str, bytes], path: str, marker: bytes, code: bytes) -> None:
+    if data[path].count(marker) != 1:
+        raise ValueError(f"Expected one instrumentation point in {path}: {marker!r}")
+    data[path] = data[path].replace(marker, code)
+
+
+def instrument(data: dict[str, bytes], probes: set[str]) -> None:
+    """Only for an isolated, private LAN server with synthetic bot names."""
+    if not probes <= PROBES:
+        raise ValueError("Unsupported validation probe")
+    for probe in sorted(probes | {"observer"}):
+        data[f"scripts/mp/bw_{probe}.gsc"] = (
+            ROOT / "tools/validation" / (probe + ".gsc")
+        ).read_bytes()
+    for marker, callback in (
+        (b"self thread doFiringThread();", rb"self scripts\mp\bw_observer::shot();"),
+        (b'if ( eAttacker BotAiRateAllowed( "hit", 250 ) )',
+         rb"eAttacker scripts\mp\bw_observer::hit( sMeansOfDeath );"),
+    ):
+        replace_once(data, MAIN, marker, callback + b"\n\t\t\t" + marker)
+    if "traverse" in probes:
+        # Keep the actual movement code. Remove competing combat and strategy
+        # threads exclusively in the deliberately non-combat walk test.
+        replace_once(data, INTERNAL, b"self thread target();", b"wait 0.05;")
+        replace_once(data, SCRIPT, b"self thread start_bot_threads();", b"wait 0.05;")
+    if "profile" in probes:
+        marker = b"self.bot.astar = AStarSearch( self.origin, goal, team, pathGreedy, self.bot.route_seed );"
+        replace_once(data, INTERNAL, marker, b"bwBegin = getsystemmilliseconds();\n\t" + marker +
+                     b"\n\tscripts\\mp\\bw_profile::count( 0, bwBegin );")
+        marker = b"self target_loop();"
+        replace_once(data, INTERNAL, marker, b"bwBegin = getsystemmilliseconds();\n\t\t" + marker +
+                     b"\n\t\tscripts\\mp\\bw_profile::count( 1, bwBegin );")
+
+
+def build(output: Path, base: Path | None = None, adapters: Path | None = None,
+          probes: tuple[str, ...] = (), baseline: bool = False) -> str:
+    if output.exists() or output.resolve().is_relative_to(ROOT):
+        raise ValueError("Use a new staging file outside the repository")
+    if baseline and (not base or not probes):
+        raise ValueError("Baseline mode requires an existing package and test probes")
+    data: dict[str, bytes] = {}
+    if base:
+        with zipfile.ZipFile(base) as archive:
+            for info in archive.infolist():
+                key = info.filename
+                if info.is_dir():
+                    continue
+                if (key in data or ".." in Path(key).parts or key.startswith(("/", "\\"))
+                        or ":" in key or "\\" in key):
+                    raise ValueError(f"Invalid or duplicate package entry {key!r}")
+                if any(key == f"scripts/mp/bw_{name}.gsc" for name in PROBES):
+                    raise ValueError("Refusing to use a test package as a production base")
+                # Retain unrelated local files, including optional local scripts.
+                data[key] = archive.read(info)
+    if not baseline:
+        for name in SOURCES:
+            data[name] = (ROOT / name).read_bytes()
+    if adapters:
+        for path in sorted((adapters / "maps/mp").glob("*.ents")):
+            if not re.fullmatch(r"mp_[a-z0-9_]+\.d3dbsp\.ents", path.name) or path.is_symlink():
+                raise ValueError(f"Invalid local adapter {path.name}")
+            data["maps/mp/" + path.name] = path.read_bytes()
+    if probes:
+        instrument(data, set(probes))
+
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name in sorted(data):
+            info = zipfile.ZipInfo(name)
+            info.compress_type = zipfile.ZIP_DEFLATED
+            archive.writestr(info, data[name], compresslevel=6)
+    with zipfile.ZipFile(output) as archive:
+        if archive.testzip() or any(archive.read(k) != v for k, v in data.items()):
+            raise ValueError("Package verification failed")
+    return sha256(output.read_bytes()).hexdigest()
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--base", type=Path, help="Local clean play package to update")
+    parser.add_argument("--adapters", type=Path, help="Local output directory from port_adapters.py")
+    parser.add_argument("--probe", action="append", choices=sorted(PROBES), default=[])
+    parser.add_argument("--baseline", action="store_true", help="Measure the original package")
+    args = parser.parse_args()
+    digest = build(args.output, args.base, args.adapters, tuple(args.probe), args.baseline)
+    print("Private validation package" if args.probe else "Play package", digest)
+
+
+if __name__ == "__main__":
+    main()

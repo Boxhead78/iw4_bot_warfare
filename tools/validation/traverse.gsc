@@ -1,0 +1,100 @@
+// Empty LAN test server only. Exercises real Bot Warfare movement from the
+// game's spawn points without teleportation, damage or competing objectives.
+#include maps\mp\bots\_bot_utility;
+
+init()
+{
+	if ( !getdvarint( "bw_walk_test" ) || !getdvarint( "sv_lanonly" ) )
+		return;
+
+	level thread routeQueue();
+}
+
+routeQueue()
+{
+	level endon( "game_ended" );
+	wait 11;
+	input = fileread( "scriptdata/walk.txt" );
+	level.bw_routes = strtok( input, ";" );
+	level.bw_next = 0;
+	level.bw_finished = 0;
+	scripts\mp\bw_observer::emit( "walk_count", level.bw_routes.size );
+	foreach ( player in level.players )
+	{
+		if ( player is_bot() )
+			player thread visit();
+		wait 0.05;
+	}
+
+	while ( level.bw_finished < level.bw_routes.size )
+		wait 0.5;
+	scripts\mp\bw_observer::emit( "walk_done", level.bw_finished );
+}
+
+visit()
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	while ( level.bw_next < level.bw_routes.size )
+	{
+		if ( !isalive( self ) || !isdefined( self.bot ) || self BotIsFrozen() )
+		{
+			wait 0.5;
+			continue;
+		}
+
+		i = level.bw_next;
+		level.bw_next++;
+		fields = strtok( level.bw_routes[ i ], " " );
+		dest = ( int( fields[ 1 ] ), int( fields[ 2 ] ), int( fields[ 3 ] ) );
+		radius = int( fields[ 4 ] );
+		self.bot_lock_goal = true;
+		self SetPriorityObjective();
+		self SetScriptGoal( dest, 24 );
+		start = gettime();
+		from = self.origin;
+		best = distance( from, dest );
+		// Allow an actual detour around multistorey corridors and long outdoor flanks.
+		deadline = start + 22000 + int( best * 13 );
+		previous = from;
+		travel = 0;
+		lastMove = start;
+		reached = false;
+		while ( gettime() < deadline && isalive( self ) )
+		{
+			gap = distance( self.origin, dest );
+			if ( gap < best )
+				best = gap;
+			if ( gap <= radius && abs( dest[ 2 ] - self.origin[ 2 ] ) < 62 )
+			{
+				reached = true;
+				break;
+			}
+
+			if ( distance( previous, self.origin ) > 24 )
+			{
+				travel += int( distance( previous, self.origin ) );
+				previous = self.origin;
+				lastMove = gettime();
+			}
+			else if ( gettime() > lastMove + 8500 )
+				break;
+
+			if ( !self HasScriptGoal() )
+				self SetScriptGoal( dest, 24 );
+			wait 0.15;
+		}
+
+		status = "miss";
+		if ( reached )
+			status = "reached";
+		row = fields[ 0 ] + "|" + status + "|" + self getentitynumber() + "|" + int( best ) + "|" + int( distance( from, dest ) );
+		row += "|" + travel + "|" + ( gettime() - start ) + "|" + from + "|" + self.origin + "|" + dest;
+		scripts\mp\bw_observer::emit( "walk", row );
+		level.bw_finished++;
+		self ClearScriptGoal();
+		self ClearPriorityObjective();
+		self.bot_lock_goal = false;
+		wait 0.2;
+	}
+}

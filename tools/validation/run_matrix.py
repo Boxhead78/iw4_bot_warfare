@@ -1,0 +1,212 @@
+"""Run real IW4x bot matches on prepared, isolated Windows server copies.
+
+Requires Python 3.10+ and psutil. The copies need the maps, navigation CSVs, a
+dedicated copy of the test package built with --probe objectives --probe profile,
+and synthetic bot names. No network download, RCON or player profiles are needed.
+This runner never operates on the client's or the live server's configuration.
+"""
+
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import time
+import zipfile
+
+import psutil
+
+MODES = ("war", "dm", "dom", "koth", "sab", "sd", "dd", "arena", "oneflag", "ctf")
+VALID = MODES + ("gtnw",)
+LOGS = ("scriptdata/audit.log", "scriptdata/bot_ai_test.log",
+        "logs/console_mp.log", "logs/games_mp.log")
+# Shortened test rounds. Never write these values to serverbots.cfg.
+LIMITS = {
+    "war": dict(scorelimit=1600, timelimit=2),
+    "dm": dict(scorelimit=650, timelimit=1.5),
+    "dom": dict(scorelimit=42, timelimit=2),
+    "koth": dict(scorelimit=30, timelimit=2.5),
+    "sd": dict(timelimit=1.5, roundlimit=2, winlimit=2, roundswitch=1,
+               bombtimer=25, planttime=3, defusetime=3),
+    "dd": dict(timelimit=1, roundlimit=2, roundswitch=1, bombtimer=20,
+               planttime=3, defusetime=3),
+    "sab": dict(timelimit=2, bombtimer=25, playerrespawndelay=6, planttime=3, defusetime=3),
+    "ctf": dict(timelimit=2, scorelimit=1, halftime=1, playerrespawndelay=3,
+                waverespawndelay=6, returntime=17),
+    "oneflag": dict(timelimit=1.5, roundlimit=2, roundswitch=1, winlimit=2,
+                    playerrespawndelay=6),
+    "arena": dict(timelimit=1.5, roundlimit=2, winlimit=2, roundswitch=1),
+    "gtnw": dict(timelimit=2, scorelimit=40),
+}
+
+
+def tail(file: Path, size: int = 1024) -> str:
+    if not file.exists():
+        return ""
+    with file.open("rb") as stream:
+        stream.seek(max(0, file.stat().st_size - size))
+        return stream.read(size).decode("ascii", "ignore")
+
+
+def check_lab(root: Path) -> None:
+    if (root / "Start-Server.ps1").exists() or not (root / "ready.txt").is_file():
+        raise ValueError(f"Expected a marked private server copy: {root}")
+    if not (root / "iw4x.exe").is_file():
+        raise FileNotFoundError(root / "iw4x.exe")
+    package = root / "mods/mp_bots/z_svr_bots.iwd"
+    with zipfile.ZipFile(package) as archive:
+        if "scripts/mp/bw_observer.gsc" not in archive.namelist():
+            raise ValueError("Missing validation observer")
+        if "scripts/mp/bw_traverse.gsc" in archive.namelist():
+            raise ValueError("Cannot run combat trials with the walk-only package")
+
+
+def write_config(file: Path, values: dict) -> None:
+    body = []
+    for key, value in values.items():
+        if not re.fullmatch(r"[a-zA-Z0-9_]+", key) or any(c in str(value) for c in '"\r\n;'):
+            raise ValueError(f"Invalid DVAR: {key}")
+        body.append(f'set {key} "{value}"\n')
+    with file.open("x", encoding="ascii") as output:
+        output.writelines(body)
+
+
+def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
+         bots: int = 12, speed: int = 4, limit: int = 480,
+         config: dict | None = None, overrides: dict | None = None) -> dict:
+    if mode not in VALID or not re.fullmatch("mp_[a-z0-9_]+", name):
+        raise ValueError("Unknown mode or invalid map identifier")
+    if not 1 <= speed <= 6 or not 2 <= bots <= 18:
+        raise ValueError("Invalid test speed or roster size")
+    check_lab(root)
+    dest.mkdir(parents=True, exist_ok=False)
+    mod = root / "mods/mp_bots"
+    for suffix in LOGS:
+        path = mod / suffix
+        if path.exists():
+            if path.is_symlink() or path.stat().st_nlink != 1:
+                raise ValueError("Lab logs must not be shared with another installation")
+            path.rename(dest / ("previous_" + path.name))
+    sentinel = "mp_terminal" if name == "mp_rust" else "mp_rust"
+    values = {k.lower(): v for k, v in (config or {}).items() if
+              k.lower().startswith(("scr_", "bots_", "bg_"))
+              and not re.search("password|guid|token|key", k, re.I)}
+    values.update({"scr_" + mode + "_" + k: v for k, v in LIMITS[mode].items()})
+    values.update({k.lower(): v for k, v in (overrides or {}).items()})
+    values.update(
+        sv_hostname="Private test", sv_lanonly=1, g_log="logs/games_mp.log", logfile=2,
+        g_logsync=1, com_logfilter=0, sv_randommaprotation=0, party_enable=0,
+        g_allowvote=0, sv_voice=0, sv_randombotnames=0, sv_maxclients=18, party_maxplayers=18,
+        bots_manage_fill=bots, bots_manage_fill_mode=0, bots_manage_fill_watchplayers=0,
+        bots_main_waitforhosttime=0, bots_test_mode=1, bots_test_log_reset=0,
+        bots_main_chat=0, bots_test_log_interval=2, bots_skill=9, sv_pure=0,
+        scr_game_matchstarttime=3, scr_game_roundstarttime=2, scr_finalkillcam_addon=1,
+        g_gametype=mode, ui_gametype=mode, sv_maprotation=f"gametype war map {sentinel}",
+    )
+    if speed == 1:
+        values["sv_maprotation"] = f"gametype {mode} map {name} " + values["sv_maprotation"]
+        launch = ["+map_rotate"]
+    else:
+        launch = ["+devmap", name, "+wait", "10", "+timescale", str(speed)]
+    cfg = root / "userraw/bw_validation.cfg"
+    write_config(cfg, values)
+    cmd = [str(root / "iw4x.exe"), "-dedicated", "-stdout", "+set", "net_ip", "127.0.0.1",
+           "+set", "net_port", str(port), "+set", "sv_lanonly", "1",
+           "+set", "fs_game", "mods/mp_bots", "+exec", cfg.name,
+           "+set", "ui_gametype", mode, "+set", "g_gametype", mode, *launch]
+    report = dict(map=name, mode=mode, bots=bots, speed=speed, sentinel=sentinel,
+                  mod_sha256=sha256((mod / "z_svr_bots.iwd").read_bytes()).hexdigest(),
+                  start=time.time(), port=port, cpu_s=0, peak_working_set=0, peak_private=0,
+                  status="time_limit", samples=0)
+    wp = mod / f"scriptdata/waypoints/{name}_wp.csv"
+    if wp.is_file():
+        report["waypoint_sha256"] = sha256(wp.read_bytes()).hexdigest()
+    audit = mod / LOGS[0]
+    start = changed = time.monotonic()
+    size = 0
+    proc = None
+    try:
+        with (dest / "stdout.txt").open("xb") as out, (dest / "stderr.txt").open("xb") as err:
+            proc = subprocess.Popen(
+                cmd, cwd=root, stdin=subprocess.PIPE, stdout=out, stderr=err,
+                creationflags=subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS,
+            )
+        report["pid"] = proc.pid
+        (dest / "launch.json").write_text(json.dumps(report), encoding="utf-8")
+        monitor = psutil.Process(proc.pid)
+        while time.monotonic() - start < limit:
+            if proc.poll() is not None:
+                report.update(status="exited", exit_code=proc.returncode)
+                break
+            try:
+                cpu = monitor.cpu_times()
+                mem = monitor.memory_info()
+                report["cpu_s"] = round(cpu.user + cpu.system, 3)
+                report["peak_working_set"] = max(report["peak_working_set"], mem.rss)
+                report["peak_private"] = max(report["peak_private"], getattr(mem, "private", 0))
+                report["samples"] += 1
+            except psutil.NoSuchProcess:
+                continue
+            if audit.exists():
+                if size != audit.stat().st_size:
+                    size = audit.stat().st_size
+                    changed = time.monotonic()
+                if re.search(rf"^{sentinel}\|war\|\d+\|ready\|", tail(audit, 4096), re.M):
+                    report["status"] = "rotated"
+                    break
+            if time.monotonic() - changed > (55 if size else 95):
+                report["status"] = "stalled"
+                break
+            time.sleep(0.75)
+    finally:
+        report["wall_s"] = round(time.monotonic() - start, 3)
+        if proc and proc.poll() is None:
+            try:
+                proc.stdin.write(b"quit\n")
+                proc.stdin.flush()
+                proc.wait(timeout=1)
+            except (subprocess.TimeoutExpired, BrokenPipeError, OSError):
+                if proc.poll() is None:
+                    proc.terminate()
+                    proc.wait(timeout=15)
+        for suffix in LOGS:
+            path = mod / suffix
+            if path.exists():
+                path.rename(dest / path.name)
+        cfg.rename(dest / cfg.name)
+        (dest / "run.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    return report
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, action="append", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--maps", nargs="+", required=True)
+    parser.add_argument("--modes", nargs="+", default=MODES, choices=VALID)
+    parser.add_argument("--bots", type=int, default=12)
+    parser.add_argument("--speed", type=int, default=4)
+    parser.add_argument("--port", type=int, default=29812)
+    args = parser.parse_args()
+    roots = [r.resolve() for r in args.root]
+    if len(set(roots)) != len(roots):
+        parser.error("Use a separate private copy for every worker")
+    tasks = [(m, g) for m in args.maps for g in args.modes]
+
+    def worker(i: int) -> None:
+        for name, mode in tasks[i::len(roots)]:
+            data = play(roots[i], args.port + i, name, mode, args.output / name / mode,
+                        bots=args.bots, speed=args.speed)
+            print(name, mode, data["status"], flush=True)
+
+    with ThreadPoolExecutor(max_workers=len(roots)) as pool:
+        list(pool.map(worker, range(len(roots))))
+
+
+if __name__ == "__main__":
+    main()
