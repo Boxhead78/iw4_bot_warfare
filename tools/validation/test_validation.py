@@ -10,6 +10,7 @@ import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import build
+import campaign
 import port_adapters
 import proof
 import replays
@@ -80,6 +81,16 @@ class ReplayChecks(unittest.TestCase):
 
 
 class PrivateTest(unittest.TestCase):
+    def test_require_the_post_repair_drill_and_actual_nuke(self):
+        combat = dict(map="mp_example", mode="gtnw", drill=False, camera_done=1, kills=1,
+                      shots=12, orders=8, spawns=25, requested=12, issues="", proof="objects score control")
+        drill = dict(combat, drill=True, nuke_launched=0, proof="score control")
+        faults, _ = campaign.proof_for_pair(combat, drill, None)
+        self.assertEqual(set(faults.split()), {"objects", "zone_nuke"})
+        drill.update(nuke_launched=1, proof="objects score control")
+        self.assertEqual(campaign.proof_for_pair(combat, drill, None)[0], "")
+        self.assertIn("missing_drill", campaign.proof_for_pair(combat, None, None)[0])
+
     def test_soak_rejects_truncated_or_duplicate_rotation(self):
         body = 'set sv_maprotation "gametype dd map mp_abandon gametype gtnw map mp_creek"\n'
         self.assertEqual(soak.read_plan(body), [("dd", "mp_abandon"), ("gtnw", "mp_creek")])
