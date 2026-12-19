@@ -31,6 +31,14 @@ class Node:
     kind: str
     angles: tuple | None
     target: tuple | None
+    jump: tuple | None = None
+
+    def jump_link(self, nodes, links):
+        if self.jump is not None:
+            for other in links:
+                if math.dist(nodes[other].pos, self.jump[:3]) <= 2:
+                    return other
+        return None
 
 
 class Network:
@@ -43,9 +51,14 @@ class Network:
                 if not row:
                     continue
                 pos, links, kind, ang, target = (row + ["", ""])[:5]
+                jump = None
+                if len(row) >= 6 and row[5].startswith("jump:"):
+                    jump = tuple(map(int, row[5].split(":")[1:]))
+                    if len(jump) != 4 or not 30 <= jump[3] <= 160:
+                        raise ValueError(f"Invalid jump for waypoint {len(self.nodes)} in {path}")
                 self.nodes.append(Node(vector(pos), tuple(map(int, links.split())), kind,
                                        vector(ang) if ang.strip() else None,
-                                       vector(target) if target.strip() else None))
+                                       vector(target) if target.strip() else None, jump))
         if not size or len(self.nodes) != size:
             raise ValueError(f"Node count mismatch in {path}")
         self.reverse = [[] for _ in self.nodes]
@@ -66,6 +79,8 @@ class Network:
                     raise ValueError(f"Invalid link {i} -> {j} in {path}")
                 cost = math.dist(node.pos, self.nodes[j].pos)
                 self.reverse[j].append((i, cost))
+            if node.jump and node.jump_link(self.nodes, node.links) is None:
+                self.errors["missing_landing"] += 1
         self.road = [i for i, node in enumerate(self.nodes)
                      if len(node.links) > 1 and node.kind not in ("tube", "claymore", "javelin", "grenade")]
         if not self.road:
@@ -160,7 +175,7 @@ class Network:
                      for node in self.nodes)
         return dict(points=len(self.nodes), links=sum(len(v) for v in self.reverse),
                     forward=forward, reverse=reverse, issues=sum(self.errors.values()),
-                    camps=angles, **dict(kinds))
+                    camps=angles, jumps=sum(n.jump is not None for n in self.nodes), **dict(kinds))
 
     def routes(self, survey: Survey):
         initial = {}

@@ -7498,6 +7498,37 @@ doWalk( goal, dist, isScriptGoal )
 	}
 }
 
+// Some short ridges pass the horizontal hull sweep but slide the player
+// off when walked. Use a single normal jump on an authored directed link.
+// A blocked takeoff falls back to the usual mantle and route recovery.
+botRouteJump( goal, start )
+{
+	if ( self.bot.prone_route || self.bot.climbing || self.bot.isfrozen || self.bot.stop_move ||
+		self isonladder() || self ismantling() || self isusingremote() || self inLastStand() )
+		return false;
+	if ( self getstance() != "stand" )
+	{
+		self stand();
+		return false;
+	}
+	if ( !self isonground() || self.bot.mantle_active_until > gettime() )
+		return false;
+	gap = goal - self.origin;
+	if ( abs( gap[ 2 ] ) > 50 || distancesquared2D( goal, self.origin ) > start.jump_range * start.jump_range )
+		return false;
+	dir = vectornormalize( ( gap[ 0 ], gap[ 1 ], 0 ) );
+	if ( vectordot( dir, self getvelocity() ) < 65 && ( gap[ 2 ] < 12 || lengthsquared( gap ) > 82 * 82 ) )
+		return false;
+	top = self.origin + ( 0, 0, 34 );
+	if ( distancesquared( top, playerphysicstrace( self.origin, top, false, self ) ) > 6 * 6 )
+		return false;
+	if ( !bullettracepassed( top + ( 0, 0, 45 ), goal + ( 0, 0, 68 ), false, self ) )
+		return false;
+	self thread jump();
+	self BotAiWrite( "movement", "route_jump", "start", "from=" + self.bot.last_next_wp + ",to=" + self.bot.next_wp );
+	return true;
+}
+
 /*
 	Will move towards the given goal. Will try to not get stuck by crouching, then jumping and then strafing around objects.
 */
@@ -7517,7 +7548,16 @@ movetowards( goal )
 	{
 		after = level.waypoints[ self.bot.second_next_wp ].origin;
 		precision = distancesquared( goal, after ) < 96 * 96 || abs( after[ 2 ] - goal[ 2 ] ) > 38 ||
-			level.waypoints[ self.bot.next_wp ].type == "climb";
+			level.waypoints[ self.bot.next_wp ].type == "climb" ||
+			isdefined( level.waypoints[ self.bot.next_wp ].jump_landing );
+	}
+
+	launch = undefined;
+	if ( self.bot.next_wp >= 0 && self.bot.last_next_wp >= 0 && isdefined( level.waypoints[ self.bot.last_next_wp ].jump_landing ) )
+	{
+		prev = level.waypoints[ self.bot.last_next_wp ];
+		if ( distancesquared( prev.jump_landing, goal ) <= 4 && distancesquared( prev.origin, self.origin ) < 64 * 64 )
+			launch = prev;
 	}
 
 	lastOri = self.origin;
@@ -7541,12 +7581,31 @@ movetowards( goal )
 		tempGoalDist = 19 * 19;
 	progress = gettime();
 	closest = distance( self.origin, goal );
-	mantleBlocking = self botTryMantleNavigation( goal );
+	// Give a planned takeoff a chance before a low step triggers the
+	// independent mantle alignment. Normal recovery takes over on timeout.
+	jumpUntil = 0;
+	if ( isdefined( launch ) )
+	{
+		self stand();
+		tempGoalDist = 19 * 19;
+		precision = true;
+	}
+	mantleBlocking = !isdefined( launch ) && self botTryMantleNavigation( goal );
 
 	while ( distancesquared( self.origin, goal ) > tempGoalDist || mantleBlocking )
 	{
 		self botSetMoveTo( goal );
-		
+		if ( isdefined( launch ) )
+		{
+			if ( time > 900 )
+				launch = undefined;
+			else if ( self botRouteJump( goal, launch ) )
+			{
+				jumpUntil = time + 630;
+				launch = undefined;
+			}
+		}
+
 		if ( time > 3000 )
 		{
 			time = 0;
@@ -7645,7 +7704,7 @@ movetowards( goal )
 			return;
 		}
 
-		mantleBlocking = self botTryMantleNavigation( goal );
+		mantleBlocking = !isdefined( launch ) && time >= jumpUntil && self botTryMantleNavigation( goal );
 
 		if ( stucks >= 2 )
 		{

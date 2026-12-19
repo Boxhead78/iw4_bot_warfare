@@ -3754,6 +3754,26 @@ parseTokensIntoWaypoint( tokens )
 		}
 	}
 
+	// Optional last column, jump:x:y:z:range. Target coordinates survive
+	// editor renumbering. A removed or relocated link simply stops matching.
+	if ( tokens.size > 3 )
+	{
+		last = tokens[ tokens.size - 1 ];
+		if ( isdefined( last ) && last.size >= 12 && getsubstr( last, 0, 5 ) == "jump:" )
+		{
+			jumpData = strtok( last, ":" );
+			if ( jumpData.size == 5 )
+			{
+				range = int( jumpData[ 4 ] );
+				if ( range >= 30 && range <= 160 )
+				{
+					waypoint.jump_landing = ( int( jumpData[ 1 ] ), int( jumpData[ 2 ] ), int( jumpData[ 3 ] ) );
+					waypoint.jump_range = range;
+				}
+			}
+		}
+	}
+
 	return waypoint;
 }
 

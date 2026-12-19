@@ -478,6 +478,19 @@ watchSaveWaypointsCommand()
 				str += ",";
 			}
 			
+			if ( isdefined( wp.jump_landing ) && isdefined( wp.jump_range ) )
+			{
+				landing = wp.jump_landing;
+				foreach ( child in wp.children )
+				{
+					if ( isdefined( level.waypoints[ child ] ) && distancesquared( level.waypoints[ child ].origin, landing ) <= 4 )
+					{
+						str += "jump:" + landing[ 0 ] + ":" + landing[ 1 ] + ":" + landing[ 2 ] + ":" + wp.jump_range;
+						break;
+					}
+				}
+			}
+
 			println( str );
 			BotBuiltinFileWrite( filename, str + "\n", "append" );
 		}

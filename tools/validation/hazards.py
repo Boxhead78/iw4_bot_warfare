@@ -81,6 +81,8 @@ def anchored_component(source: Path, dest: Path, unsafe, anchors):
     for i in mapping:
         data = old[i + 1].split(",")
         data[1] = " ".join(str(mapping[j]) for j in sorted(graph[i]))
+        if net.nodes[i].jump and net.nodes[i].jump_link(net.nodes, graph[i]) is None:
+            data[5] = ""
         if len(graph[i]) == 1 and data[2] == "crouch" and not data[3]:
             data[2] = "stand"
         lines.append(",".join(data))

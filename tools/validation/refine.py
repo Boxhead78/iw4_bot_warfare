@@ -115,6 +115,8 @@ def write_candidate(source: Path, dest: Path, proposals, *, extra=(), avoid=(), 
         row = lines[i + 1].split(",")
         if set(net.nodes[i].links) != edges[i]:
             row[1] = " ".join(map(str, sorted(edges[i])))
+            if net.nodes[i].jump and net.nodes[i].jump_link(net.nodes, edges[i]) is None:
+                row[5] = ""
             if len(edges[i]) == 1 and row[2] == "crouch" and not row[3]:
                 row[2] = "stand"
         out.append(",".join(row))

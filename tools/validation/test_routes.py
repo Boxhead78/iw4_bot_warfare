@@ -33,6 +33,24 @@ class PlacementTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 Network(path)
 
+    def test_jumps_are_directional_and_require_a_matching_landing(self):
+        source = self.root / "ridge.csv"
+        body = ("3\n0 0 0,1 2,stand,,,jump:110:30:-18:100\n"
+                "110.1 30 -18,0 2,stand,,,\n0 65 0,0 1,stand,,,\n")
+        source.write_text(body, encoding="ascii")
+        net = Network(source)
+        self.assertEqual(net.nodes[0].jump_link(net.nodes, (1, 2)), 1)
+        self.assertIsNone(net.nodes[1].jump)
+        self.assertEqual(net.summary()["jumps"], 1)
+        dest = self.root / "alternate.csv"
+        write_candidate(source, dest, {}, avoid=[(0, 1)])
+        self.assertEqual(Network(dest).summary()["jumps"], 0)
+        source.write_text(body.replace("110.1", "99"), encoding="ascii")
+        self.assertEqual(Network(source).errors["missing_landing"], 1)
+        source.write_text(body.replace(":100", ":250"), encoding="ascii")
+        with self.assertRaises(ValueError):
+            Network(source)
+
     def test_slope_and_player_step_are_independent(self):
         source = self.root / "sample.csv"
         source.write_text("2\n0 0 0,1,stand,,,\n30 0 10,0,stand,,,\n", encoding="ascii")
