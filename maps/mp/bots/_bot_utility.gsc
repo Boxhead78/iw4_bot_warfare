@@ -5306,7 +5306,11 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 	
 	if ( !bullettracepassed( goal + ( 0, 0, 15 ), level.waypoints[ goalWp ].origin + ( 0, 0, 15 ), false, undefined ) )
 	{
-		_goalwp = getNearestWaypointWithSight( goal );
+		// Some authored markers sit just inside a floor or a solid bomb model.
+		// A trace starting there can select a distant, unrelated floor.
+		near = level.waypoints[ goalWp ].origin;
+		if ( distancesquared( near, goal ) > 52 * 52 || abs( goal[ 2 ] - near[ 2 ] ) > 42 )
+			_goalwp = getNearestWaypointWithSight( goal );
 	}
 	
 	if ( isdefined( _goalwp ) )

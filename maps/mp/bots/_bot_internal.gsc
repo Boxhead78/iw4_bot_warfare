@@ -7233,6 +7233,23 @@ doWalkScriptNotify()
 	}
 }
 
+// A close objective may be on the other side of a wall or a gap. Test
+// the shortcut itself, including the floor at its midpoint.
+botHasShortApproach( goal )
+{
+	if ( abs( goal[ 2 ] - self.origin[ 2 ] ) > 38 || distancesquared2D( goal, self.origin ) > 275 * 275 )
+		return false;
+
+	offset = ( 0, 0, 15 );
+	reached = playerphysicstrace( self.origin + offset, goal + offset, false, self );
+	if ( distancesquared( reached, goal + offset ) > 8 * 8 )
+		return false;
+
+	mid = ( self.origin + goal ) * 0.5;
+	foot = playerphysicstrace( mid + ( 0, 0, 22 ), mid - ( 0, 0, 65 ), false, self );
+	return foot[ 2 ] > mid[ 2 ] - 38;
+}
+
 /*
 	Will walk to the given goal when dist near. Uses AStar path finding with the level's nodes.
 */
@@ -7255,15 +7272,17 @@ doWalk( goal, dist, isScriptGoal )
 	current = self initAStar( goal );
 	
 	// skip waypoints we already completed to prevent rubber banding
-	if ( current > 0 && self.bot.astar[ current ] == self.bot.last_next_wp && self.bot.astar[ current - 1 ] == self.bot.last_second_next_wp )
+	if ( current > 0 && self.bot.astar[ current ] == self.bot.last_next_wp && self.bot.astar[ current - 1 ] == self.bot.last_second_next_wp &&
+		self botHasShortApproach( level.waypoints[ self.bot.astar[ current - 1 ] ].origin ) )
 	{
 		current = self removeAStar();
 	}
 	
 	if ( current >= 0 )
 	{
-		// check if a waypoint is closer than the goal
-		if ( distancesquared( self.origin, level.waypoints[ self.bot.astar[ current ] ].origin ) < distancesquared( self.origin, goal ) || distancesquared( level.waypoints[ self.bot.astar[ current ] ].origin, playerphysicstrace( self.origin + ( 0, 0, 32 ), level.waypoints[ self.bot.astar[ current ] ].origin, false, self ) ) > 1.0 )
+		// Keep the detour whenever a direct approach is obstructed.
+		if ( distancesquared( self.origin, level.waypoints[ self.bot.astar[ current ] ].origin ) < distancesquared( self.origin, goal ) ||
+			!self botHasShortApproach( goal ) )
 		{
 			while ( current >= 0 )
 			{

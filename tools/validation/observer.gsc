@@ -87,8 +87,19 @@ hit( cause )
 
 ended()
 {
-	level waittill( "game_ended" );
+	level waittill( "game_ended", winner );
 	sample( "end" );
+	result = "draw";
+	if ( isdefined( winner ) && isstring( winner ) )
+		result = winner;
+	else if ( isdefined( winner ) && isplayer( winner ) )
+		result = "player_" + winner getentitynumber();
+
+	emit( "winner", result );
+	// Round points are awarded by the game type after the first notification.
+	wait 0.4;
+	if ( isdefined( game[ "roundsWon" ] ) && isdefined( game[ "roundsWon" ][ "allies" ] ) && isdefined( game[ "roundsWon" ][ "axis" ] ) )
+		emit( "rounds", game[ "roundsWon" ][ "allies" ] + "|" + game[ "roundsWon" ][ "axis" ] );
 }
 
 monitor()
@@ -101,6 +112,11 @@ monitor()
 		for ( i = 0; i < 10; i++ )
 		{
 			wait 0.5;
+			if ( isdefined( level.nukeincoming ) && !isdefined( level.bw_nuke_seen ) )
+			{
+				level.bw_nuke_seen = true;
+				emit( "nuke", "incoming" );
+			}
 			foreach ( player in level.players )
 			{
 				if ( !isalive( player ) )
