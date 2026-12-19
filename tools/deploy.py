@@ -1,0 +1,295 @@
+"""Install a verified Bot Warfare release into two local IW4x copies, with rollback."""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import uuid
+import zipfile
+
+import psutil
+
+import build
+from port_adapters import PORTS, make_local_adapter
+from stage_ports import ROOT, SUFFIXES, digest, is_link, read_catalog, rotation
+
+MOD = "mods/mp_bots"
+PACKAGE = MOD + "/z_svr_bots.iwd"
+SERVER_FILES = ("Start-Server.ps1", "userraw/bw_settings.cfg", "userraw/bw_maps.csv")
+
+
+def protected(root: Path, relative: str, *, writable=False):
+    """Reject arbitrary paths, alternate streams, symlinks, junctions and shared destinations."""
+    items = relative.split("/")
+    if not all(re.fullmatch(r"[a-zA-Z0-9._-]+", key) and key not in (".", "..") for key in items):
+        raise ValueError(f"Invalid installation path {relative}")
+    path = root
+    for part in items:
+        path /= part
+        if os.path.lexists(path) and is_link(path):
+            raise ValueError(f"Refusing a linked path: {path}")
+    if not path.resolve().is_relative_to(root.resolve()):
+        raise ValueError(f"Path outside installation: {relative}")
+    if path.exists() and (not path.is_file() or (writable and path.stat().st_nlink != 1)):
+        raise ValueError(f"Unexpected or shared destination: {path}")
+    return path
+
+
+def ensure_idle(roots):
+    if set(roots) != {"client", "server"} or len(set(roots.values())) != 2:
+        raise ValueError("Provide two separate installations")
+    games = set()
+    for path in roots.values():
+        if not path.is_dir() or is_link(path) or not (path / "iw4x.exe").is_file():
+            raise ValueError(f"Missing game or unexpected root {path}")
+        games.add((path / "iw4x.exe").resolve())
+    for proc in psutil.process_iter(["name", "exe"]):
+        if (proc.info["name"] or "").lower() == "iw4x.exe" and proc.info["exe"]:
+            if Path(proc.info["exe"]).resolve() in games:
+                raise RuntimeError("The selected game or server is in use")
+
+
+def version(path):
+    return digest(path) if path.is_file() else None
+
+
+def copy_checked(source: Path, dest: Path, expected: str, previous=None):
+    """Write on the same volume and verify before publishing the replacement."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    temp = dest.with_name(dest.name + "." + uuid.uuid4().hex + ".tmp")
+    try:
+        with source.open("rb") as src, temp.open("xb") as out:
+            shutil.copyfileobj(src, out, length=1048576)
+            out.flush()
+            os.fsync(out.fileno())
+        if digest(temp) != expected:
+            raise OSError(f"Source changed while preparing {dest.name}")
+        if version(dest) != previous:
+            raise OSError(f"Destination changed after backup: {dest}")
+        if previous is None and os.name == "nt":
+            temp.rename(dest)
+        else:
+            temp.replace(dest)
+    finally:
+        if temp.is_file() and not is_link(temp):
+            temp.unlink()
+
+
+def verify_port(src: Path, row):
+    hashes = dict(row["sha256"])
+    hashes[src.name + ".arena"] = row["metadata_sha256"]
+    if "clean_archive_sha256" in row:
+        hashes[src.name + ".iwd"] = row["clean_archive_sha256"]
+    if not src.is_dir() or is_link(src) or {p.name for p in src.iterdir()} != set(hashes):
+        raise ValueError(f"Unexpected port contents: {src}")
+    for name in hashes:
+        if version(protected(src, name)) != hashes[name]:
+            raise ValueError(f"Unexpected release file: {name}")
+    return hashes
+
+
+def check_target(role, rel):
+    if role == "server" and rel in SERVER_FILES:
+        return
+    if rel == PACKAGE or re.fullmatch(MOD + r"/scriptdata/waypoints/mp_[a-z0-9_]+_wp\.csv", rel):
+        return
+    parts = rel.split("/")
+    if (len(parts) == 3 and parts[0] == "usermaps" and re.fullmatch(r"mp_[a-z0-9_]+", parts[1])
+            and parts[2] in {parts[1] + s for s in SUFFIXES}):
+        return
+    raise ValueError(f"Unmanaged installation path: {rel}")
+
+
+def prepare(client, server, staging, work, baseline=None):
+    if any(is_link(p) for p in (client, server, staging)):
+        raise ValueError("Use direct installation and staging directories")
+    roots = dict(client=client.resolve(strict=True), server=server.resolve(strict=True))
+    ensure_idle(roots)
+    staging = staging.resolve(strict=True)
+    work = work.resolve()
+    if any(path.anchor != work.anchor for path in roots.values()):
+        raise ValueError("Prepare recovery data on the installation volume")
+    if any(work.is_relative_to(p) or p.is_relative_to(work) for p in [ROOT, staging, *roots.values()]):
+        raise ValueError("Use a new private transaction directory separate from the game and project")
+    work.mkdir(parents=True, exist_ok=False)
+    initial = {}
+    if baseline:
+        initial = {(role, rel): sha for role, rel, sha in json.loads(baseline.read_text())}
+    catalog = read_catalog()
+    plans = rotation()
+    if not plans:
+        raise ValueError("Empty approved rotation")
+    entries = []
+    adapters = work / "adapters"
+    adapters.mkdir()
+    new_maps = []
+    private = {}
+    for name, (kind, modes) in plans.items():
+        csv = name + "_wp.csv"
+        if kind == "stock":
+            for root in roots.values():
+                if not protected(root, f"{MOD}/scriptdata/waypoints/{csv}").is_file():
+                    raise ValueError(f"Missing stock navigation: {name}")
+            continue
+        new_maps.append(name)
+        src = staging / "usermaps" / name
+        hashes = verify_port(src, catalog[name])
+        data = (src / (name + ".arena")).read_text(encoding="ascii")
+        enabled = re.findall(r'(?im)^\s*gametype\s+"([^"]+)"', data)
+        if len(enabled) != 1 or set(enabled[0].split()) != set(modes):
+            raise ValueError(f"Staging and approved rotation differ: {name}")
+        for role, root in roots.items():
+            dest = root / "usermaps" / name
+            if dest.exists() and (is_link(dest) or not dest.is_dir() or any(dest.iterdir())):
+                raise ValueError(f"Port folder already in use: {dest}")
+            for file, sha in hashes.items():
+                entries.append((role, f"usermaps/{name}/{file}", src / file, sha))
+            wp = ROOT / "scriptdata/waypoints" / csv
+            entries.append((role, f"{MOD}/scriptdata/waypoints/{csv}", wp, digest(wp)))
+        if name in PORTS:
+            data = make_local_adapter(src / (name + ".ff"), server / "Unlinker.exe", work / "read" / name)
+            if data is not None:
+                key = "maps/mp/" + name + ".d3dbsp.ents"
+                path = adapters / key
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+                private[key] = data
+    for role, root in roots.items():
+        dest = work / "packages" / role / "z_svr_bots.iwd"
+        original = protected(root, PACKAGE, writable=True)
+        checksum = build.build(dest, original, adapters)
+        with zipfile.ZipFile(dest) as z:
+            if any(z.read(name) != (ROOT / name).read_bytes() for name in build.SOURCES):
+                raise ValueError("Package source mismatch")
+            if any(z.read(name) != body for name, body in private.items()):
+                raise ValueError("Package adapter mismatch")
+        entries.append((role, PACKAGE, dest, checksum))
+    for rel in SERVER_FILES:
+        src = ROOT / "server" / Path(rel).name
+        entries.append(("server", rel, src, digest(src)))
+    records = []
+    needed = Counter()
+    seen = set()
+    for role, rel, source, sha in entries:
+        check_target(role, rel)
+        if (role, rel.lower()) in seen:
+            raise ValueError(f"Duplicate destination {rel}")
+        seen.add((role, rel.lower()))
+        target = protected(roots[role], rel, writable=True)
+        old = version(target)
+        if baseline and initial.get((role, rel)) != old:
+            raise ValueError(f"Destination changed since baseline: {role}/{rel}")
+        if old == sha:
+            records.append(dict(role=role, file=rel, before=old, after=sha, source=str(source)))
+            continue
+        if old:
+            saved = protected(work, "originals/" + role + "/" + rel)
+            copy_checked(target, saved, old)
+        needed[target.anchor] += source.stat().st_size
+        records.append(dict(role=role, file=rel, before=old, after=sha, source=str(source)))
+    for drive, size in needed.items():
+        if shutil.disk_usage(drive).free < size + 512 * 1024**2:
+            raise OSError("Insufficient space for verified installation")
+    document = dict(roots={k: str(v) for k, v in roots.items()}, maps=new_maps, files=records)
+    (work / "plan.json").write_text(json.dumps(document, indent=2), encoding="utf-8")
+    changed = sum(row["before"] != row["after"] for row in records)
+    print("Verified backup ready.", len(new_maps), "ports,", changed, "file changes.")
+
+
+def change(work, action):
+    if action not in ("apply", "check", "restore"):
+        raise ValueError("Unknown transaction action")
+    work = work.resolve(strict=True)
+    doc = json.loads(protected(work, "plan.json").read_text(encoding="utf-8"))
+    roots = {k: Path(v) for k, v in doc["roots"].items()}
+    if set(roots) != {"client", "server"} or any(
+        p.resolve(strict=True) != p or p.anchor != work.anchor for p in roots.values()
+    ):
+        raise ValueError("Unexpected installation roots")
+    if action != "check":
+        ensure_idle(roots)
+    records = doc["files"]
+    ready = []
+    for item in records:
+        role, rel, before, after = (item[k] for k in ("role", "file", "before", "after"))
+        check_target(role, rel)
+        dest = protected(roots[role], rel, writable=True)
+        live = version(dest)
+        if action == "check" or before == after:
+            if live != after:
+                raise ValueError(f"Installation mismatch: {dest}")
+            continue
+        if before and version(protected(work, f"originals/{role}/{rel}")) != before:
+            raise ValueError(f"Invalid recovery copy: {rel}")
+        if action == "restore" and live == before:
+            continue
+        if action == "apply" and live == after:
+            continue
+        if live != (before if action == "apply" else after):
+            raise ValueError(f"Refusing to overwrite an independent change: {dest}")
+        recovered = None
+        if before is None:
+            saved = protected(work, f"withdrawn/{role}/{rel}", writable=True)
+            if saved.exists():
+                if action == "restore" or version(saved) != after:
+                    raise ValueError(f"Recovery conflict: {rel}")
+                recovered = saved
+        if action == "apply" and recovered is None and version(Path(item["source"])) != after:
+            raise ValueError(f"Staging changed: {rel}")
+        ready.append((item, dest, recovered))
+    if action == "check":
+        print("Verified", len(records), "installed files.")
+        return
+    if action == "restore":
+        ready.reverse()
+    ensure_idle(roots)
+    with protected(work, "journal.jsonl", writable=True).open("a", encoding="utf-8") as journal:
+        for item, dest, recovered in ready:
+            role, rel, before, after = (item[k] for k in ("role", "file", "before", "after"))
+            dest = protected(roots[role], rel, writable=True)
+            if recovered is not None:
+                if dest.exists() or version(recovered) != after:
+                    raise ValueError(f"Recovery conflict: {rel}")
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                recovered.rename(dest)
+            elif action == "apply":
+                copy_checked(Path(item["source"]), dest, after, before)
+            elif before:
+                copy_checked(work / "originals" / role / rel, dest, before, after)
+            else:
+                # Quarantine only new files still matching this exact release.
+                saved = protected(work, f"withdrawn/{role}/{rel}")
+                if saved.exists() or version(dest) != after:
+                    raise ValueError(f"Restore conflict: {rel}")
+                saved.parent.mkdir(parents=True, exist_ok=True)
+                if dest.anchor != saved.anchor:
+                    raise ValueError("Use a recovery directory on the installation volume")
+                dest.rename(saved)
+            if version(dest) != (after if action == "apply" else before):
+                raise OSError(f"Installed file verification failed: {dest}")
+            journal.write(json.dumps([action, role, rel]) + "\n")
+            journal.flush()
+    print(action, "completed for", len(ready), "files.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("prepare", "apply", "check", "restore"))
+    parser.add_argument("work", type=Path)
+    for arg in ("client", "server", "staging", "baseline"):
+        parser.add_argument("--" + arg, type=Path)
+    args = parser.parse_args()
+    if args.action == "prepare":
+        if not all((args.client, args.server, args.staging)):
+            parser.error("Provide --client, --server and --staging")
+        prepare(args.client, args.server, args.staging, args.work, args.baseline)
+    else:
+        change(args.work, args.action)
+
+
+if __name__ == "__main__":
+    main()

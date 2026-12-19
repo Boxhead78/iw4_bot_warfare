@@ -1,0 +1,119 @@
+"""Verify two-copy transactions using disposable files and a synthetic local mod."""
+from __future__ import annotations
+
+from contextlib import redirect_stdout
+import io
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import deploy
+
+
+class InstallTest(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(dir=Path.cwd())
+        self.addCleanup(temp.cleanup)
+        base = Path(temp.name).resolve()
+        self.recovery = base / "recovery"
+        self.client = base / "client"
+        self.server = base / "server"
+        self.staging = base / "staging"
+        self.staging.mkdir()
+        self.roots = [self.client, self.server]
+        for root in self.roots:
+            path = root / deploy.PACKAGE
+            path.parent.mkdir(parents=True)
+            with zipfile.ZipFile(path, "x") as z:
+                z.writestr("retained.txt", root.name)
+            (root / "iw4x.exe").write_bytes(b"test")
+            route = root / deploy.MOD / "scriptdata/waypoints/mp_test_wp.csv"
+            route.parent.mkdir(parents=True)
+            route.write_text("test")
+        (self.server / "Start-Server.ps1").write_text("original")
+        (self.server / "userraw").mkdir()
+        self.originals = self.contents()
+        self.data = base / "source"
+        (self.data / "server").mkdir(parents=True)
+        for file in deploy.SERVER_FILES:
+            (self.data / "server" / Path(file).name).write_text("new script")
+        patchers = [
+            patch.object(deploy, "ROOT", self.data),
+            patch.object(deploy.build, "SOURCES", ()),
+            patch.object(deploy, "rotation", return_value={"mp_test": ("stock", ["war"])}),
+        ]
+        for item in patchers:
+            item.start()
+            self.addCleanup(item.stop)
+        console = redirect_stdout(io.StringIO())
+        console.__enter__()
+        self.addCleanup(console.__exit__, None, None, None)
+
+    def contents(self):
+        return {p: p.read_bytes() for root in self.roots for p in root.rglob("*") if p.is_file()}
+
+    def prepare(self, baseline=None):
+        deploy.prepare(self.client, self.server, self.staging, self.recovery, baseline)
+
+    def test_apply_and_restore_are_repeatable(self):
+        self.prepare()
+        self.assertEqual(self.originals, self.contents())
+        for _ in range(2):
+            for op in ("apply", "check", "apply"):
+                deploy.change(self.recovery, op)
+            for root in self.roots:
+                with zipfile.ZipFile(root / deploy.PACKAGE) as z:
+                    self.assertEqual(z.read("retained.txt").decode(), root.name)
+            self.assertEqual((self.server / "Start-Server.ps1").read_text(), "new script")
+            for op in ("restore", "restore"):
+                deploy.change(self.recovery, op)
+            self.assertEqual(self.originals, self.contents())
+
+    def test_preflight_has_no_side_effects_on_drift(self):
+        self.prepare()
+        (self.server / "userraw/bw_maps.csv").write_text("another edit")
+        prior = self.contents()
+        with self.assertRaises(ValueError):
+            deploy.change(self.recovery, "apply")
+        self.assertEqual(prior, self.contents())
+
+    def test_restore_keeps_independent_changes(self):
+        self.prepare()
+        deploy.change(self.recovery, "apply")
+        (self.server / "Start-Server.ps1").write_text("changed after install")
+        prior = self.contents()
+        for op in ("check", "restore"):
+            with self.assertRaises(ValueError):
+                deploy.change(self.recovery, op)
+            self.assertEqual(prior, self.contents())
+
+    def test_rollback_rejects_tampered_backup_and_inputs(self):
+        self.prepare()
+        saved = self.recovery / "originals/server/Start-Server.ps1"
+        saved.write_text("not the backup")
+        with self.assertRaises(ValueError):
+            deploy.change(self.recovery, "apply")
+        self.assertEqual(self.contents(), self.originals)
+
+    def test_baseline_and_hard_link_guards(self):
+        baseline = self.staging / "baseline.json"
+        baseline.write_text(json.dumps([["server", "Start-Server.ps1", "mismatch"]]))
+        with self.assertRaises(ValueError):
+            self.prepare(baseline)
+        self.assertEqual(self.contents(), self.originals)
+        (self.staging / "linked").hardlink_to(self.server / "Start-Server.ps1")
+        with self.assertRaises(ValueError):
+            deploy.protected(self.server, "Start-Server.ps1", writable=True)
+
+    def test_paths_are_scoped(self):
+        for name in ("../private.txt", "a////b", "c:/a", "x:secret", "/x", "x\\y"):
+            with self.assertRaises(ValueError):
+                deploy.protected(self.client, name)
+        for name in ("Start-Server.ps1", "userraw/serverbots.cfg", "usermaps/mp_a/mp_b.ff"):
+            with self.assertRaises(ValueError):
+                deploy.check_target("client", name)
