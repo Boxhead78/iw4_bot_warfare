@@ -700,6 +700,10 @@ bombTest( mode, attack, defend )
 		zone = level.bombzones[ defend ];
 	}
 
+	// A defender can rotate to the site while the carrier crosses the map.
+	// Keep them outside the use area and let the normal defuse routine take over.
+	if ( mode == "sab" || !game[ "roundsPlayed" ] )
+		q SetScriptGoal( zone.trigger.origin, 405 );
 	p = take( item, attack );
 	if ( !game[ "roundsPlayed" ] && getdvarint( "bw_drop_test" ) )
 	{

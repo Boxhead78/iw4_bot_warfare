@@ -5543,19 +5543,26 @@ AStarSearch( start, goal, team, greedy_path, route_seed )
 	}
 	
 	_goalwp = undefined;
-	
-	if ( !bullettracepassed( goal + ( 0, 0, 15 ), level.waypoints[ goalWp ].origin + ( 0, 0, 15 ), false, undefined ) )
+	near = level.waypoints[ goalWp ].origin;
+	if ( !bullettracepassed( goal + ( 0, 0, 15 ), near + ( 0, 0, 15 ), false, undefined ) )
 	{
 		// Some authored markers sit just inside a floor or a solid bomb model.
 		// A trace starting there can select a distant, unrelated floor.
-		near = level.waypoints[ goalWp ].origin;
 		if ( distancesquared( near, goal ) > 52 * 52 || abs( goal[ 2 ] - near[ 2 ] ) > 42 )
 			_goalwp = getNearestWaypointWithSight( goal );
 	}
 	
 	if ( isdefined( _goalwp ) )
 	{
-		goalWp = _goalwp;
+		// A low ray from a bomb or flag inside a prop can emerge through a gap
+		// below it. A distant visible node would leave the bot trying to walk
+		// through that prop for the entire final leg (Pipeline's rail yard).
+		distant = distancesquared( level.waypoints[ _goalwp ].origin, goal ) > 265 * 265;
+		local = distancesquared( near, goal ) <= 164 * 164 && abs( near[ 2 ] - goal[ 2 ] ) < 49;
+		if ( !distant || !local )
+			goalWp = _goalwp;
+		else if ( self BotAiRateAllowed( "route_endpoint", 3500 ) )
+			self BotAiWrite( "movement", "route_endpoint", "nearby", "chosen=" + goalWp + ",distant=" + _goalwp );
 	}
 	
 	
