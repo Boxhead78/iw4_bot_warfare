@@ -78,6 +78,7 @@ def proof_for_pair(row, drill, radios):
 def export(index, waypoints, output):
     spec = json.loads(index.read_text(encoding="utf-8"))
     maps, table, sample, view = [], [], [], []
+    initial_games, exercises = [], []
     used = set()
 
     def source(relative):
@@ -101,8 +102,18 @@ def export(index, waypoints, output):
             validate_primary(initial, mode)
             if initial["map"] != name:
                 raise ValueError("Mismatched initial match")
+            initial_games.append(fields(initial, "map mode first_mode ready players allies axis rounds "
+                                        "waypoints spawns steps distance cells orders shots hits kills "
+                                        "captures carries plants defuses score_allies score_axis score_players "
+                                        "switched winners camera_done camera_skips errors rotation game_s speed "
+                                        "mod_sha256 waypoint_sha256"))
             current = initial
             drill = checks(source(spec_case["drill"])) if "drill" in spec_case else None
+            if drill:
+                exercises.append(fields(drill, "map mode first_mode ready players allies axis rounds "
+                                        "waypoints spawns steps distance captures carries plants defuses "
+                                        "destroyed zone_taken nuke_launched switched winners errors rotation "
+                                        "proof game_s speed mod_sha256 waypoint_sha256"))
             radio = circuit(source(spec_case["circuit"]), name) if mode == "koth" else None
             extra = spec_case.get("sample", [])
             for relative in extra:
@@ -147,7 +158,8 @@ def export(index, waypoints, output):
     if set(spec) != {r["map"] for r in sample} or set(VALID) != {r["mode"] for r in sample}:
         raise ValueError("The sample does not cover every map and mode")
     output.mkdir(parents=True, exist_ok=True)
-    for filename, rows in (("matches", table), ("sample", sample), ("replays", view), ("bw_maps", maps)):
+    for filename, rows in (("matches", table), ("sample", sample), ("replays", view), ("bw_maps", maps),
+                           ("initial", initial_games), ("drills", exercises)):
         write_csv(rows, output / f"{filename}.csv")
     blocked = [r for r in table if r["review"]]
     print("Pairs", len(table), "sample", len(sample), "radios", sum(r["hq_cleared"] for r in table),

@@ -58,6 +58,23 @@ class ReleaseTest(unittest.TestCase):
         results = rows("matches")
         self.assertEqual(Counter(map(key, results)), requested)
         self.assertTrue(all(v == 1 for v in requested.values()))
+        original, drills = rows("initial"), rows("drills")
+        self.assertEqual(Counter(map(key, original)), requested)
+        self.assertEqual(Counter(map(key, drills)), Counter(
+            pair for pair in requested if pair[1] not in ("war", "dm")
+        ))
+        for r in original + drills:
+            with self.subTest(source=key(r)):
+                self.assertEqual(r["first_mode"], r["mode"])
+                self.assertEqual((r["errors"], r["rotation"]), ("0", "1"))
+                self.assertEqual(r["ready"], r["rounds"])
+                self.assertGreater(int(r["waypoints"]), 0)
+                self.assertGreater(int(r["distance"]), 0)
+                if "proof" in r:
+                    self.assertLessEqual(required(r["mode"]), set(r["proof"].split()))
+                else:
+                    self.assertGreater(int(r["kills"]), 0)
+                    self.assertGreater(int(r["shots"]), 0)
         for row in results:
             with self.subTest(pair=key(row)):
                 mode = row["mode"]
@@ -139,6 +156,15 @@ class ReleaseTest(unittest.TestCase):
                 self.assertEqual(int(row["repeat_failures"]), 0)
                 self.assertEqual(int(row["unique_positions"]), int(row["first_exits"])
                                  + int(row["corrected_positions"]) + int(row["rechecked_vertical_drops"]))
+
+    def test_nuke_specialists_have_a_single_slot_and_an_earned_chain(self):
+        games = rows("rewards")
+        for row in games:
+            self.assertIn(row["specialist"], ("0", "1"))
+        earned = [r for r in games if r["chance"] == "36" and r["nuke_by_specialist"] == "1"
+                  and r["in_reward_plan"] == "1" and r["recent_crate"] == "0"
+                  and int(r["nuke_life_kills"]) >= 25 and int(r["nuke_incoming"])]
+        self.assertTrue(earned)
 
 
 if __name__ == "__main__":
