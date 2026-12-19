@@ -9,6 +9,7 @@ import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from proof import required
+from intervals import blocks, RATES
 from routes import Network
 from run_matrix import VALID
 from stage_ports import ROOT, digest, read_catalog, rotation
@@ -24,6 +25,33 @@ def key(row):
 
 
 class ReleaseTest(unittest.TestCase):
+    def test_comparison_totals_use_complete_pairs(self):
+        source = rows("balance_matches")
+        groups = blocks(source)
+        pairs = [p for group in groups for p in group]
+        self.assertEqual(len(source), len(pairs) * 2)
+        intervals = {r["metric"]: r for r in rows("balance_intervals")}
+        for r in rows("balance"):
+            version, scope = r["version"], r["scope"]
+            relevant = [p[version] for p in pairs if scope in ("all", p[version]["mode"])]
+            self.assertEqual(len(relevant), int(r["matches"]))
+            for metric, numerator, denominator, scale in RATES:
+                num = sum(int(t[numerator]) for t in relevant)
+                base = sum(int(t[denominator]) for t in relevant)
+                self.assertEqual((num, base), (int(r[numerator]), int(r[denominator])))
+                if base:
+                    self.assertEqual(round(scale * num / base, 3), float(r[metric]))
+                    if scope == "all":
+                        self.assertEqual(float(r[metric]), float(intervals[metric][version]))
+                else:
+                    self.assertEqual(r[metric], "")
+
+    def test_incomplete_or_duplicate_balance_pair_is_rejected(self):
+        trial = dict(map="mp_test", mode="war", trial="1", version="before")
+        for source in ([], [trial], [trial, trial]):
+            with self.assertRaises(ValueError):
+                blocks(source)
+
     def test_allowed_pairs_have_gameplay_and_mode_evidence(self):
         plan = rotation()
         requested = Counter((name, mode) for name, (_, modes) in plan.items() for mode in modes)
