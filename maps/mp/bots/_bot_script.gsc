@@ -4882,6 +4882,16 @@ bot_get_enemy_air_streak()
 		}
 	}
 
+	if ( isdefined( level.littlebird ) )
+	{
+		foreach ( bird in level.littlebird )
+		{
+			if ( isdefined( bird ) && isdefined( bird.bw_type ) && !isdefined( bird.bw_leaving ) &&
+				isdefined( bird.owner ) && self bot_is_enemy_air_owner( bird.owner ) )
+				return bird;
+		}
+	}
+
 	if ( isdefined( standardChopper ) )
 	{
 		return standardChopper;
@@ -7626,6 +7636,13 @@ bot_uav_think_loop()
 				kind = "gunfire";
 			}
 		}
+		else if ( !jammed && isdefined( self.bw_tracks ) && isdefined( self.bw_tracks[player getentitynumber()] ) &&
+			self.bw_tracks[player getentitynumber()].until > now )
+		{
+			// A contact is a time-stamped position, not a live aim target.
+			pos = self.bw_tracks[player getentitynumber()].pos;
+			kind = "uav";
+		}
 		else if ( sweep && isreallyalive( player ) && !player _hasperk( "specialty_coldblooded" ) )
 		{
 			pos = player.origin;
@@ -8450,6 +8467,9 @@ bot_can_hack_capture_crate( crate )
 */
 bot_hack_capture_unreachable_crate( crate )
 {
+	if ( isdefined( crate ) && isdefined( crate.bw_type ) )
+		return false;
+
 	if ( !self bot_can_hack_capture_crate( crate ) )
 	{
 		return false;
@@ -8527,6 +8547,9 @@ bot_find_best_crate()
 		{
 			continue;
 		}
+
+		if ( isdefined( crate.bw_type ) && !self maps\mp\bots\_bw_field::canTake( crate ) )
+			continue;
 
 		if ( isdefined( crate.bot_looter ) && isalive( crate.bot_looter ) && crate.bot_looter != self )
 		{
@@ -9997,6 +10020,10 @@ bot_killstreak_think_loop( data )
 	if ( !isdefined( self.pers[ "killstreaks" ][ 0 ] ) )
 	{
 		data.last_reward = undefined;
+		if ( isdefined( level.bw_strikes ) && self scripts\mp\bw_strikes::ready() && !self BotIsFrozen() &&
+			!self HasPriorityObjective() && !self HasBotJavelinLocation() && !self hasThreat() && !self inLastStand() &&
+			( !isdefined( self.bot.last_hit_at ) || gettime() - self.bot.last_hit_at > 1000 ) )
+			self scripts\mp\bw_strikes::deploy();
 		return;
 	}
 

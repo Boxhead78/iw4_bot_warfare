@@ -662,6 +662,9 @@ bot_prepare_port_rotation()
 */
 onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, timeOffset )
 {
+	if ( isdefined( self.bw_armor ) )
+		iDamage = self maps\mp\bots\_bw_field::absorb( eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, sHitLoc );
+
 	checkMarker = false;
 	if ( iDamage > 0 && isdefined( eAttacker ) && isplayer( eAttacker ) && eAttacker != self && eAttacker is_bot() )
 	{
@@ -701,6 +704,7 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 onPlayerKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc, timeOffset, deathAnimDuration )
 {
 	scripts\mp\final_killcam::record_kill( self, eInflictor, eAttacker, sMeansOfDeath, sWeapon, timeOffset );
+	scripts\mp\bw_strikes::record( self, eInflictor, eAttacker, sMeansOfDeath, sWeapon );
 
 	if ( isdefined( eAttacker ) && isplayer( eAttacker ) && eAttacker is_bot() )
 	{

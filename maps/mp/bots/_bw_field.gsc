@@ -1,0 +1,571 @@
+// Field equipment uses stock IW4x materials, weapon IDs and the stock
+// damage callback. Placement and capture are authoritative on the server.
+#include maps\mp\_utility;
+#include maps\mp\bots\_bot_utility;
+
+setup()
+{
+	scripts\mp\bw_strikes::register( "ims", "assault", 5, "I.M.S.", "Four proximity charges", "", ::place );
+	scripts\mp\bw_strikes::register( "jugger", "assault", 15, "Juggernaut", "Armor and an M240", "", ::place );
+	scripts\mp\bw_strikes::register( "vest", "support", 5, "Ballistic Vests", "Supply armor to your team", "", ::place );
+	scripts\mp\bw_strikes::register( "trap", "support", 5, "Airdrop Trap", "Booby-trapped supply crate", "", ::place );
+	scripts\mp\bw_strikes::register( "sam", "support", 8, "SAM Turret", "Engage hostile aircraft", "", ::place );
+	scripts\mp\bw_strikes::register( "reconarmor", "support", 18, "Recon Juggernaut", "Armor, shield and radar", "", ::place );
+	precachemodel( "projectile_m67fraggrenade" );
+	precachemodel( "projectile_stinger_missile" );
+	precachemodel( "sentry_minigun_folded" );
+	precachemodel( "com_plasticcase_friendly" );
+	precachemodel( "com_plasticcase_enemy" );
+}
+
+hostile( owner, player )
+{
+	return isdefined( owner ) && isdefined( player ) && player != owner && player.sessionstate == "playing" &&
+		isReallyAlive( player ) && ( !level.teambased || owner.team != player.team );
+}
+
+hasOwner( device )
+{
+	return isdefined( device.owner ) && device.owner.team == device.team && device.owner.team != "spectator";
+}
+
+sky( pos )
+{
+	start = pos + ( 0, 0, 32 );
+	cast = bullettrace( start, start + ( 0, 0, 4096 ), false, undefined );
+	return cast["fraction"] > 0.99 || cast["surfacetype"] == "sky";
+}
+
+floorPoint( point, ignore )
+{
+	hit = bullettrace( point, point - ( 0, 0, 126 ), false, ignore );
+	if ( hit["fraction"] >= 1 || hit["fraction"] <= 0.02 || hit["normal"][2] < 0.82 )
+		return undefined;
+	return hit["position"] + ( 0, 0, 2 );
+}
+
+site( outdoors )
+{
+	facing = self getplayerangles();
+	heading = ( 0, facing[1], 0 );
+	eye = self geteye();
+	start = self.origin + ( 0, 0, 38 );
+	for ( i = 0; i < 5; i++ )
+	{
+		yaw = 0;
+		if ( i )
+		{
+			yaw = 24 * int( ( i + 1 ) / 2 );
+			if ( i % 2 )
+				yaw *= -1;
+		}
+		candidate = start + anglestoforward( heading + ( 0, yaw, 0 ) ) * 72;
+		if ( !bullettracepassed( eye, candidate, true, self ) )
+			continue;
+		pos = floorPoint( candidate, self );
+		if ( !isdefined( pos ) || abs( pos[2] - self.origin[2] ) > 39 || ( outdoors && !sky( pos ) ) )
+			continue;
+		if ( !clearance( pos, self ) )
+			continue;
+		return pos;
+	}
+	return undefined;
+}
+
+clearance( pos, ignore )
+{
+	for ( i = 0; i < 4; i++ )
+	{
+		edge = pos + anglestoforward( ( 0, 45 + i * 90, 0 ) ) * 21;
+		if ( !bullettracepassed( pos + (0,0,20), edge + (0,0,20), true, ignore ) )
+			return false;
+		test = floorPoint( edge + (0,0,19), ignore );
+		if ( !isdefined( test ) || abs( test[2] - pos[2] ) > 13 )
+			return false;
+	}
+	foreach ( player in level.players )
+	{
+		if ( player != ignore && isalive( player ) && distancesquared( pos, player.origin ) < 1764 )
+			return false;
+	}
+	foreach ( name in strtok( "bw_emplacement,care_package", "," ) )
+	{
+		foreach ( item in getentarray( name, "targetname" ) )
+		{
+			if ( distancesquared( item.origin, pos ) < 4900 )
+				return false;
+		}
+	}
+	return true;
+}
+
+place( id )
+{
+	outdoors = ( id != "ims" && id != "vest" );
+	pos = self site( outdoors );
+	if ( !isdefined( pos ) )
+	{
+		if ( !self istestclient() )
+		{
+			if ( outdoors )
+				self iprintln( "Find flat ground with open sky ahead." );
+			else
+				self iprintln( "Find clear, level ground ahead." );
+		}
+		return false;
+	}
+	yaw = ( self getplayerangles() )[1];
+	if ( id == "ims" || id == "sam" )
+	{
+		device = self create( id, pos, yaw, "sentry_minigun_folded", 380, 65 );
+		if ( id == "ims" )
+			device thread mines();
+		else
+			device thread antiAir();
+	}
+	else
+		self supply( id, pos, yaw );
+	return true;
+}
+
+create( id, pos, yaw, model, hp, duration )
+{
+	device = spawn( "script_model", pos );
+	device setmodel( model );
+	device.angles = ( 0, yaw, 0 );
+	device.owner = self;
+	device.team = self.team;
+	device.lifeId = self.pers["deaths"];
+	if ( isdefined( self.bw_using ) )
+		device.lifeId = self.bw_using.life;
+	device.targetname = "bw_emplacement";
+	device.bw_type = id;
+	device.bw_hp = hp;
+	device.bw_expires = gettime() + int( duration * 1000 );
+	device.health = 100000;
+	device setcandamage( true );
+	device thread hits();
+	device thread lifetime();
+	device thread onEnd();
+	level notify( "bw_device", device );
+	return device;
+}
+
+onEnd()
+{
+	self endon( "death" );
+	level waittill( "game_ended" );
+	if ( isdefined( self ) )
+		self dispose( false );
+}
+
+lifetime()
+{
+	self endon( "death" );
+	while ( hasOwner( self ) && gettime() < self.bw_expires && !level.gameEnded )
+	{
+		if ( self.owner isemped() )
+		{
+			self dispose( true );
+			return;
+		}
+		wait 0.25;
+	}
+	self dispose( false );
+}
+
+hits()
+{
+	self endon( "death" );
+	for ( ;; )
+	{
+		self waittill( "damage", damage, attacker, dir, point, cause );
+		self.health = 100000;
+		if ( !isdefined( attacker ) || !isplayer( attacker ) || !hostile( self.owner, attacker ) )
+			continue;
+		if ( cause == "MOD_MELEE" )
+			damage = self.bw_hp;
+		else if ( attacker _hasperk( "specialty_armorpiercing" ) )
+			damage *= 1.5;
+		self.bw_hp -= damage;
+		attacker maps\mp\gametypes\_damagefeedback::updateDamageFeedback( "" );
+		if ( self.bw_hp > 0 )
+			continue;
+		if ( self.bw_type != "supply" && self.bw_type != "vest" )
+			attacker notify( "destroyed_killstreak" );
+		self dispose( true );
+		return;
+	}
+}
+
+dispose( fx )
+{
+	if ( isdefined( self.bw_disposed ) )
+		return;
+	self.bw_disposed = true;
+	if ( isdefined( self.bw_session ) )
+		maps\mp\bots\_bw_remote::release( self.bw_session );
+	if ( fx && !level.gameEnded )
+	{
+		playfx( level._effect["sentry_explode_mp"], self.origin );
+		self playsound( "sentry_explode" );
+	}
+	if ( isdefined( self.bw_parts ) )
+	{
+		foreach ( part in self.bw_parts )
+		{
+			if ( isdefined( part ) )
+				part delete();
+		}
+	}
+	self notify( "bw_removed" );
+	self delete();
+}
+
+part( model, offset, angles )
+{
+	part = spawn( "script_model", self.origin );
+	part setmodel( model );
+	part linkto( self, "tag_origin", offset, angles );
+	self.bw_parts[self.bw_parts.size] = part;
+	return part;
+}
+
+// Keep hostile target selection constrained to the device's own view.
+contact( eye, radius, respectCold )
+{
+	candidate = undefined;
+	best = radius * radius;
+	foreach ( other in level.players )
+	{
+		if ( !hostile( self.owner, other ) || ( respectCold && other _hasperk( "specialty_coldblooded" ) ) )
+			continue;
+		dist = distancesquared( other.origin, eye );
+		if ( dist >= best || !bullettracepassed( eye, other geteye(), false, self ) )
+			continue;
+		candidate = other;
+		best = dist;
+	}
+	return candidate;
+}
+
+// Instant shots must keep the actual emplacement and its earned life.
+// Only the first server trace hit is eligible. No penetration or aim snap.
+fireRound( eye, direction, range, weapon, power )
+{
+	if ( !hasOwner( self ) || level.gameEnded )
+		return;
+	self playsound( "sentry_minigun_fire" );
+	if ( isdefined( level._effect["coop_muzzleflash_40mm"] ) )
+		playfx( level._effect["coop_muzzleflash_40mm"], eye, direction );
+	trace = bullettrace( eye, eye + direction * range, true, self );
+	target = trace["entity"];
+	if ( !isdefined( target ) || !isplayer( target ) || !hostile( self.owner, target ) )
+		return;
+	if ( isdefined( target.spawntime ) && gettime() - target.spawntime < 3000 )
+		return;
+	target thread [[ level.callbackplayerdamage ]]( self, self.owner, power, 0, "MOD_RIFLE_BULLET",
+		weapon, trace["position"], direction, "none", 0 );
+}
+
+blast( owner, origin, range, peak, source, weapon )
+{
+	if ( !isdefined( owner ) || level.gameEnded )
+		return;
+	cause = "MOD_EXPLOSIVE";
+	if ( !isdefined( weapon ) )
+		weapon = "sentry_minigun_mp";
+	else
+		cause = "MOD_PROJECTILE_SPLASH";
+	playfx( level._effect["sentry_explode_mp"], origin );
+	foreach ( enemy in level.players )
+	{
+		if ( !hostile( owner, enemy ) )
+			continue;
+		point = enemy.origin + ( 0, 0, 28 );
+		dist = distance( origin, point );
+		if ( dist >= range || !bullettracepassed( origin, point, false, source ) )
+			continue;
+		damage = int( peak * ( 1 - dist / range ) );
+		if ( damage > 0 )
+			enemy thread [[ level.callbackplayerdamage ]]( source, owner, damage, 0, cause, weapon, point, vectornormalize( point - origin ), "none", 0 );
+	}
+}
+
+mines()
+{
+	self endon( "death" );
+	self.bw_parts = [];
+	for ( i = 0; i < 4; i++ )
+		self part( "projectile_m67fraggrenade", anglestoforward( (0,i * 90,0) ) * 8 + (0,0,20), (0,0,0) );
+	wait 1.25;
+	for ( i = 0; i < 4; i++ )
+	{
+		eye = self.origin + ( 0, 0, 31 );
+		target = self contact( eye, 280, false );
+		while ( !isdefined( target ) )
+		{
+			wait 0.2;
+			target = self contact( eye, 280, false );
+		}
+		self playsound( "sentry_gun_beep" );
+		wait 0.35;
+		if ( !hostile( self.owner, target ) || !bullettracepassed( eye, target geteye(), false, self ) || distance( target.origin, eye ) > 320 )
+		{
+			i--;
+			continue;
+		}
+		item = self.bw_parts[i];
+		item unlink();
+		point = target.origin + (0,0,18);
+		up = bullettrace( eye, eye + (0,0,86), false, self );
+		high = eye + ( up["position"] - eye ) * 0.85;
+		item moveto( high, 0.24 );
+		wait 0.25;
+		cast = bullettrace( high, point, false, self );
+		item moveto( cast["position"], 0.33 );
+		wait 0.35;
+		item delete();
+		self playsound( "sentry_explode" );
+		blast( self.owner, cast["position"], 165, 190, self );
+		wait 1.35;
+	}
+	self dispose( false );
+}
+
+airTarget( pos )
+{
+	target = self.owner maps\mp\bots\_bot_script::bot_get_enemy_air_streak();
+	if ( isdefined( target ) && bullettracepassed( pos, target.origin, false, self ) )
+		return target;
+	if ( !isdefined( level.uavmodels ) )
+		return undefined;
+	list = level.uavmodels;
+	if ( level.teambased )
+		list = level.uavmodels[level.otherteam[self.team]];
+	if ( isdefined( list ) )
+	{
+		foreach ( uav in list )
+		{
+			if ( isdefined( uav ) && isdefined( uav.owner ) && uav.owner != self.owner && uav.health > 0 )
+				return uav;
+		}
+	}
+	return undefined;
+}
+
+antiAir()
+{
+	self endon( "death" );
+	self.bw_parts = [];
+	self part( "projectile_stinger_missile", (0,0,35), (-45,0,0) );
+	wait 1;
+	shoot = self.origin + ( 0, 0, 60 );
+	for ( ;; )
+	{
+		target = self airTarget( shoot );
+		if ( !isdefined( target ) )
+		{
+			wait 0.8;
+			continue;
+		}
+		self playsound( "sentry_gun_beep" );
+		wait 0.6;
+		if ( !isdefined( target ) || !hasOwner( self ) )
+			continue;
+		missile = magicbullet( "stinger_mp", shoot, target.origin, self.owner );
+		if ( isdefined( missile ) )
+		{
+			missile.lifeId = self.lifeId;
+			missile missile_settargetent( target );
+			level notify( "stinger_fired", self.owner, missile, target );
+			self notify( "bw_intercept", target );
+		}
+		wait 6;
+	}
+}
+
+supply( id, pos, yaw )
+{
+	height = 680;
+	if ( id == "vest" )
+		height = 0;
+	model = "com_plasticcase_friendly";
+	if ( id == "trap" )
+		model = "com_plasticcase_enemy";
+	crate = self create( id, pos + (0,0,height), yaw, model, 500, 48 );
+	crate.targetname = "care_package";
+	crate.doingphysics = true;
+	crate.bw_used = [];
+	crate thread land( pos, height );
+	return crate;
+}
+
+land( pos, height )
+{
+	self endon( "death" );
+	if ( height )
+	{
+		self moveto( pos, 2.5, 1.65, 0.1 );
+		wait 2.5;
+	}
+	self playsound( "sentry_gun_plant" );
+	self.doingphysics = false;
+	self setcursorhint( "HINT_NOICON" );
+	self sethintstring( &"MP_CAPTURING_CRATE" );
+	self makeusable();
+	self thread collect();
+}
+
+canTake( crate )
+{
+	if ( !isdefined( crate.bw_type ) )
+		return true;
+	if ( !hasOwner( crate ) || !isReallyAlive( self ) || self.sessionstate != "playing" ||
+		self isUsingRemote() || self isDefusing() || self isPlanting() || self inLastStand() )
+		return false;
+	if ( crate.bw_type == "trap" )
+		return hostile( crate.owner, self );
+	if ( crate.bw_type == "supply" )
+		return true;
+	if ( isdefined( self.bw_armor ) )
+		return false;
+	if ( crate.bw_type == "vest" )
+		return ( self == crate.owner || ( level.teambased && self.team == crate.team ) ) &&
+			!isdefined( crate.bw_used[self getentitynumber()] );
+	return !self isFlagCarrier() && !self isBombCarrier() && !self isUsingTurret();
+}
+
+collect()
+{
+	self endon( "death" );
+	for ( ;; )
+	{
+		wait 0.1;
+		foreach ( player in level.players )
+		{
+			if ( distancesquared( self.origin, player.origin ) > 8100 || !player canTake( self ) ||
+				!player usebuttonpressed() || !bullettracepassed( player geteye(), self.origin + (0,0,18), false, self ) )
+				continue;
+			need = 7;
+			if ( player == self.owner || self.bw_type == "vest" )
+				need = 4;
+			for ( i = 0; i < need; i++ )
+			{
+				wait 0.1;
+				if ( !isdefined( player ) || !player canTake( self ) || !player usebuttonpressed() ||
+					distancesquared( self.origin, player.origin ) > 8100 )
+					break;
+			}
+			if ( i < need )
+				break;
+			self grant( player );
+			break;
+		}
+	}
+}
+
+grant( player )
+{
+	if ( !player canTake( self ) )
+		return;
+	id = self.bw_type;
+	if ( id == "vest" )
+	{
+		self.bw_used[player getentitynumber()] = true;
+		player armor( id );
+	}
+	else if ( id == "trap" )
+	{
+		self playsound( "sentry_gun_beep" );
+		wait 0.3;
+		blast( self.owner, self.origin + (0,0,18), 206, 225, self );
+	}
+	else if ( id == "supply" )
+	{
+		options = strtok( "uav,counter_uav,predator_missile,precision_airstrike", "," );
+		weapon = options[randomint( options.size )];
+		player maps\mp\killstreaks\_killstreaks::giveKillstreak( weapon, false, false, self.owner );
+	}
+	else
+		player armor( id );
+	if ( isdefined( player ) )
+		player notify( "bw_collected", id );
+	if ( id != "vest" )
+		self dispose( id == "trap" );
+}
+
+armor( id )
+{
+	self.bw_armor = id;
+	self.bw_absorb = 50;
+	if ( !self istestclient() )
+		self iprintlnbold( level.bw_defs[id].label );
+	if ( id == "vest" )
+		return;
+	self.bw_absorb = 550;
+	primary = "m240_mp";
+	if ( id == "reconarmor" )
+	{
+		self.bw_absorb = 425;
+		primary = "riotshield_mp";
+	}
+	foreach ( gun in self getweaponslistprimaries() )
+		self takeweapon( gun );
+	self giveweapon( primary );
+	self giveweapon( "usp_mp" );
+	self givemaxammo( primary );
+	self givemaxammo( "usp_mp" );
+	self.primaryweapon = primary;
+	self.secondaryweapon = "usp_mp";
+	self.pers["primaryWeapon"] = getbaseweaponname( primary );
+	self switchtoweapon( primary );
+	if ( id == "jugger" && !self _hasperk( "specialty_scavenger" ) && getdvarint( "scr_game_perks" ) )
+		self maps\mp\perks\_perks::giveperk( "specialty_scavenger" );
+	self thread heavy( id );
+}
+
+heavy( id )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	self endon( "changed_kit" );
+	level endon( "game_ended" );
+	nextPing = 0;
+	while ( isdefined( self.bw_armor ) && self.bw_armor == id && isReallyAlive( self ) )
+	{
+		self setmovespeedscale( 0.63 );
+		if ( id == "reconarmor" && gettime() >= nextPing && !self isEMPed() )
+		{
+			nextPing = gettime() + 4000;
+			self maps\mp\bots\_bw_intel::pulse( self.origin, 900, false, 1850 );
+		}
+		wait 0.35;
+	}
+	if ( isalive( self ) )
+		self maps\mp\gametypes\_weapons::updateMoveSpeedScale( "primary" );
+}
+
+// The extra pool cannot regenerate. World damage, nuke and melee retain
+// their game rules.
+absorb( attacker, damage, flags, cause, weapon, location )
+{
+	if ( !isdefined( self.bw_armor ) || damage <= 1 || !isdefined( attacker ) || !isplayer( attacker ) ||
+		!hostile( attacker, self ) || weapon == "nuke_mp" || cause == "MOD_MELEE" ||
+		cause == "MOD_FALLING" || location == "shield" || ( flags & level.iDFLAGS_STUN ) )
+		return damage;
+	scale = 0.86;
+	if ( self.bw_armor == "vest" )
+		scale = 0.36;
+	taken = int( damage * scale );
+	if ( taken > self.bw_absorb )
+		taken = self.bw_absorb;
+	self.bw_absorb -= taken;
+	if ( self.bw_absorb <= 0 )
+	{
+		self.bw_armor = undefined;
+		if ( !self istestclient() )
+			self iprintln( "Armor depleted" );
+	}
+	return damage - taken;
+}

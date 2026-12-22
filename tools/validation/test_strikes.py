@@ -1,0 +1,103 @@
+"""Static contract checks. The LAN probes exercise the actual GSC VM."""
+from collections import Counter
+from pathlib import Path
+import re
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import build
+
+STRIKES = (ROOT / "scripts/mp/bw_strikes.gsc").read_text(encoding="ascii")
+MODULES = {p.name: p.read_text(encoding="ascii")
+           for p in (ROOT / "maps/mp/bots").glob("_bw_*.gsc")}
+ALL = "\n".join([STRIKES, *MODULES.values()])
+REGISTRY = re.compile(
+    r'register\( "(\w+)", "(\w+)", (\d+), "([^"]+)", "([^"]+)", "(\w*)"(?:, ::(\w+))? \);')
+ASSAULT = {
+    "uav": 3, "airdrop": 4, "ims": 5, "predator": 5, "sentry": 5, "precision": 6,
+    "heli": 7, "strafe": 9, "overwatch": 9, "reaper": 9, "assaultdrone": 10,
+    "ac130": 12, "pave": 12, "jugger": 15, "osprey": 17,
+}
+SUPPORT = {
+    "radar": 4, "counter": 5, "vest": 5, "trap": 5, "sam": 8, "recon": 10,
+    "advanced": 12, "remote": 12, "bomber": 14, "emp": 18, "reconarmor": 18,
+    "escort": 18,
+}
+
+
+class StrikeTests(unittest.TestCase):
+    def test_rewards_are_unique_and_have_one_backend(self):
+        groups = {}
+        ids = []
+        for source in [STRIKES, *MODULES.values()]:
+            for key, group, cost, label, detail, native, action in REGISTRY.findall(source):
+                groups.setdefault(group, {})[key] = int(cost)
+                ids.append(key)
+                self.assertNotEqual(bool(native), bool(action), key)
+                if action:
+                    self.assertRegex(source, rf"(?m)^{action}\( id \)")
+                self.assertLessEqual(len(label), 24)
+                self.assertLessEqual(len(detail), 40)
+        self.assertEqual(groups, {"assault": ASSAULT, "support": SUPPORT, "bonus": {"moab": 25}})
+        self.assertTrue(all(n == 1 for n in Counter(ids).values()))
+        perks = re.findall(r'perk\( "(\w+)", "[^"]+" \);', STRIKES)
+        self.assertEqual(len(set(perks)), len(perks))
+        self.assertFalse(set(perks) & set(ids))
+        self.assertGreaterEqual(len(perks), 8)
+        self.assertNotIn("hardline", perks)
+
+    def test_class_defaults_are_coherent(self):
+        defaults = re.findall(r'return strtok\( "([a-z0-9_,]+)", "," \);', STRIKES)
+        perks = re.findall(r'perk\( "(\w+)", "[^"]+" \);', STRIKES)
+        self.assertGreaterEqual(len(defaults), 3)
+        for group, raw in zip((ASSAULT, SUPPORT, perks), defaults[:3]):
+            picks = raw.split(",")
+            self.assertEqual(len(set(picks)), 3)
+            self.assertTrue(set(picks).issubset(group))
+            if isinstance(group, dict):
+                self.assertEqual(len({group[k] for k in picks}), 3)
+
+    def test_optional_modules_are_staged_and_reachable(self):
+        for module in ("_bw_field", "_bw_intel", "_bw_air", "_bw_remote"):
+            self.assertIn(f"maps/mp/bots/{module}.gsc", build.SOURCES)
+            self.assertIn(f"{module}::setup();", STRIKES)
+        self.assertIn('setdvar( "bots_pointstreak_chance", 24 )', STRIKES)
+        self.assertIn('["streak_specialist"]', STRIKES)
+        for forbidden in ("bw_arsenal_test", "bw_exercise", "setplayerdata(", "setorigin(",
+                          'setdvar( "bots_streak_chance"', "tryusenuke(", "endgame("):
+            self.assertNotIn(forbidden, ALL.lower())
+
+    def test_tests_are_only_injected_into_requested_builds(self):
+        clean = {name: (ROOT / name).read_bytes() for name in build.SOURCES}
+        original = clean.copy()
+        build.instrument(clean, {"equipment"})
+        self.assertNotIn("scripts/mp/bw_equipment.gsc", original)
+        self.assertIn("scripts/mp/bw_equipment.gsc", clean)
+        self.assertIn(b"bw_arsenal_test", clean["maps/mp/bots/_bw_remote.gsc"])
+        self.assertNotIn(b"bw_arsenal_test", original["maps/mp/bots/_bw_remote.gsc"])
+        self.assertNotIn(b"bw_exercise", b"\n".join(original.values()))
+
+    def test_remote_view_and_scope_have_release_paths(self):
+        remote = MODULES["_bw_remote.gsc"]
+        for pair in [
+            ("setUsingRemote(", "clearUsingRemote("),
+            ("freezecontrolsallowlook( 1 )", "freezecontrolsallowlook( 0 )"),
+            ("playerlinkweaponviewtodelta(", "player unlink()"),
+            ("setmovespeedscale( 0 )", "updateMoveSpeedScale("),
+            ("BotFreezeControls( true )", "BotFreezeControls( s.frozen )"),
+        ]:
+            for marker in pair:
+                self.assertIn(marker, remote)
+        self.assertIn("::release( self.bw_session )", MODULES["_bw_field.gsc"])
+        self.assertIn("self thread clear();", MODULES["_bw_intel.gsc"])
+        self.assertNotIn("newhudelem(", ALL.lower())
+        for source in [STRIKES, *MODULES.values()]:
+            if "newclienthudelem(" in source:
+                self.assertIn(".archived = false", source)
+                self.assertIn("destroy();", source)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -14,11 +14,11 @@ INTERNAL = "maps/mp/bots/_bot_internal.gsc"
 SCRIPT = "maps/mp/bots/_bot_script.gsc"
 SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
     "_bot", "_bot_chat", "_bot_internal", "_bot_script", "_bot_utility",
-    "_menu", "_wp_editor", "waypoints/_custom_map",
+    "_menu", "_wp_editor", "waypoints/_custom_map", "_bw_field", "_bw_intel", "_bw_air", "_bw_remote",
 )) + tuple("scripts/mp/" + name + ".gsc" for name in (
     "bots", "bots_adapter_iw4x", "bots_chat", "bots_menu", "bots_wp_editor",
     "bw_port_objectives", "bw_spawn_layout", "bw_spawn_safety", "final_killcam",
-    "bw_arsenal",
+    "bw_arsenal", "bw_strikes",
 ))
 MENU = "ui_mp/scriptmenus/bw_arsenal.menu"
 MENU_IWD = "bw_arsenal.iwd"
@@ -76,6 +76,12 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
         marker = b"self target_loop();"
         replace_once(data, INTERNAL, marker, b"bwBegin = getsystemmilliseconds();\n\t\t" + marker +
                      b"\n\t\tscripts\\mp\\bw_profile::count( 1, bwBegin );")
+    if "equipment" in probes and "maps/mp/bots/_bw_remote.gsc" in data:
+        # Exercise the player branch with a synthetic client. This option and
+        # every input simulation are absent from normal client/server builds.
+        marker = b"session.bot = self istestclient() && self is_bot();"
+        replace_once(data, "maps/mp/bots/_bw_remote.gsc", marker,
+                     marker + b'\n\tif ( getdvarint( "sv_lanonly" ) && getdvarint( "bw_arsenal_test" ) == 5 ) session.bot = false;')
 
 
 def build(output: Path, base: Path | None = None, adapters: Path | None = None,
