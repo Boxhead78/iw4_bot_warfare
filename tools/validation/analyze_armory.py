@@ -19,7 +19,7 @@ FIELDS = {
     "leftover": 10, "catalog": 8, "done": 6, "late_outcome": 7, "art": 7, "locked": 8,
     "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8,
-    "packet_start": 6, "packet": 9,
+    "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
     "starter": 7, "strike_level": 10, "strike_done": 6,
 }
 
@@ -114,6 +114,21 @@ def summarize(run, audit, *, require_match=False):
             variants = Counter(r[8] for r in rows["variant"] if r[5] in PROFILES)
             if variants != Counter(p.rsplit("/", 1)[-1] for p in weapon_files()):
                 failures["variant_coverage"] += 1
+    if probe == 9:
+        paired("missing_stat_variant", [r[8] for r in rows["variant"]], [r[5] for r in rows["stat_variant"]])
+    for row in rows["stat_variant"] + rows["bw_stat_weapon"]:
+        name, normal = row[5:7]
+        parts = name.split("_")
+        if len(parts) == 5 and parts[3].startswith("bw"):
+            expected = "_".join([parts[0], *(a for a in parts[1:3] if a != "none"), "mp"])
+        else:
+            expected = name
+        if normal != expected:
+            failures["stat_weapon"] += 1
+        if row[3] == "stat_variant":
+            mounts = expected.split("_")[1:-1]
+            if row[7:10] != [str(max(1, len(mounts))), *(mounts + ["none"] * (2 - len(mounts)))]:
+                failures["stat_attachments"] += 1
     if probe == 14 or rows["profile_cycle"]:
         from arsenal_profiles import weapon_files
         tested = {r[5] for r in rows["profile_cycle"]}
@@ -230,6 +245,7 @@ def summarize(run, audit, *, require_match=False):
         "exits": len(rows["replay_exit"]), "issues": len(rows["issue"]), "locked": len(rows["locked"]),
         "icons": len(rows["art"]), "unique_variants": len({r[8] for r in rows["variant"]}),
         "weapon_types": len({r[5] for r in rows["variant"]}),
+        "stat_variants": len(rows["stat_variant"]), "profile_kills": len(rows["bw_stat_weapon"]),
         "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
         "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),
         "class_transfers": len(rows["packet"]),

@@ -33,6 +33,7 @@ exercise()
 	self thread events( "bw_remote" );
 	self thread events( "bw_tagged" );
 	self thread events( "bw_counterfire" );
+	self thread events( "bw_stat_weapon" );
 	self thread events( "bw_profile" );
 	self thread downed();
 	if ( getdvarint( "bw_arsenal_test" ) == 18 )
@@ -567,6 +568,12 @@ variant( gun, a, b )
 	self giveweapon( name );
 	self switchtoweapon( name );
 	wait 0.15;
+	normal = maps\mp\bots\_bw_profiles::statWeapon( name );
+	parts = maps\mp\_utility::getWeaponAttachments( normal );
+	item = "none";
+	if ( parts.size == 2 )
+		item = parts[1];
+	self audit( "stat_variant", name + "|" + normal + "|" + parts.size + "|" + parts[0] + "|" + item );
 	self audit( "variant", gun + "|" + a + "|" + b + "|" + name + "|" + self hasweapon( name ) +
 		"|" + weaponclass( name ) + "|" + weaponclipsize( name ) );
 }

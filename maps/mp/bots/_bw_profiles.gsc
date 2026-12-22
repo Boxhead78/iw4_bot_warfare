@@ -164,6 +164,50 @@ weapon( id, normal )
 	return parts[0] + "_" + first + "_" + second + "_bw" + id + "_mp";
 }
 
+// IW4 match data expects two to four tokens ending in "mp". Its Bling
+// challenge counts attachment tokens, including literal "none" entries.
+// Use the actual mounted variant for stats only. Damage, the replay and
+// the weapon in hand keep the independent handling definition.
+statWeapon( name )
+{
+	if ( !isdefined( name ) || !isstring( name ) || !issubstr( name, "_bw" ) )
+		return name;
+	parts = strtok( name, "_" );
+	if ( parts.size != 5 || parts[4] != "mp" || parts[3].size <= 2 || getsubstr( parts[3], 0, 2 ) != "bw" )
+		return name;
+	id = getsubstr( parts[3], 2 );
+	if ( profileLevel( id ) <= 1 || parts[0] != base( id ) ||
+		!supports( id, parts[1] ) || !supports( id, parts[2] ) )
+		return name;
+	normal = maps\mp\gametypes\_class::buildWeaponName( parts[0], parts[1], parts[2] );
+	if ( weapon( id, normal ) != name )
+		return name;
+	return normal;
+}
+
+// Stock deaths can use a previous hit instead of the fatal shot. Keep
+// its damage and attribution intact when normalizing these weapon names.
+statDeath( attacker, name )
+{
+	if ( isdefined( self.useLastStandParams ) && isdefined( self.lastStandParams ) &&
+		isdefined( self.lastStandParams.sWeapon ) )
+		self.lastStandParams.sWeapon = statWeapon( self.lastStandParams.sWeapon );
+	if ( ( !isdefined( attacker ) || !isplayer( attacker ) || attacker == self ) &&
+		isdefined( self.attackers ) && isdefined( self.attackerData ) )
+	{
+		foreach ( other in self.attackers )
+		{
+			if ( isdefined( other ) && isdefined( other.guid ) && isdefined( self.attackerData[other.guid] ) &&
+				isdefined( self.attackerData[other.guid].weapon ) )
+				self.attackerData[other.guid].weapon = statWeapon( self.attackerData[other.guid].weapon );
+		}
+	}
+	normal = statWeapon( name );
+	if ( isdefined( normal ) && normal != name )
+		self notify( "bw_stat_weapon", name, normal );
+	return normal;
+}
+
 watch()
 {
 	self endon( "disconnect" );

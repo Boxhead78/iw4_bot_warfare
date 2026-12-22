@@ -37,6 +37,17 @@ class AuditTests(unittest.TestCase):
         self.assertIn("class_coverage", probe(8, rows))
         self.assertNotIn("catalog_incomplete", probe(8, rows + ["done|0|0"]))
 
+    def test_stat_names_preserve_real_attachment_count_and_parent(self):
+        rows = [MATCH[0], "stat_variant|0|m4_mp|m4_mp|1|none|none",
+                "stat_variant|0|scar_none_none_bwscar556_mp|scar_mp|1|none|none",
+                "stat_variant|0|tmp_fmj_none_bwmp932_mp|tmp_fmj_mp|1|fmj|none",
+                "stat_variant|0|scar_fmj_reflex_bwscar30_mp|scar_fmj_reflex_mp|2|fmj|reflex",
+                "bw_stat_weapon|0|famas_silencer_none_bwfamasauto_mp|famas_silencer_mp"]
+        self.assertEqual(run(rows, False)["failures"], {})
+        rows[2] = rows[2].replace("|1|none", "|2|none")
+        rows[-1] = rows[-1].replace("|famas_silencer_mp", "|famas_mp")
+        self.assertEqual(run(rows, False)["failures"], {"stat_weapon": 1, "stat_attachments": 1})
+
     def test_isolate_rotation_and_preserve_rounds(self):
         report = run(MATCH * 2 + ["chat|0|ignore_this_name"], extra=[
             "mp_terminal|war|0|init|ready", "mp_rust|war|0|device|1|sam|23"])

@@ -725,6 +725,7 @@ onPlayerKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sH
 	
 	if ( isdefined( level.prevcallbackplayerkilled ) && level.prevcallbackplayerkilled != ::onPlayerKilled )
 	{
+		sWeapon = self maps\mp\bots\_bw_profiles::statDeath( eAttacker, sWeapon );
 		self [[ level.prevcallbackplayerkilled ]]( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc, timeOffset, deathAnimDuration );
 	}
 }
