@@ -22,6 +22,21 @@ def run(rows, match=True, extra=None):
 
 
 class AuditTests(unittest.TestCase):
+    def test_do_not_accept_a_truncated_fifth_hud_check(self):
+        rows = [r[:-2] if r.startswith("leftover") else r for r in MATCH]
+        self.assertIn("truncated_record", run(rows)["failures"])
+
+    def test_catalogue_probes_require_the_whole_roster_and_variant_set(self):
+        def probe(n, rows):
+            return summarize(dict(RUN, equipment=n), ["mp_rust|war|500|" + r for r in rows])["failures"]
+        rows = [MATCH[0], "catalog|0|m4|1|weapon_m4_short", "variant|0|m4|none|none|m4_mp|1|rifle|30"]
+        errors = probe(9, rows + rows[-1:])
+        for failure in ("catalog_coverage", "catalog_slot", "badge_coverage", "catalog_incomplete",
+                        "base_coverage", "duplicate_variant", "variant_coverage"):
+            self.assertIn(failure, errors)
+        self.assertIn("class_coverage", probe(8, rows))
+        self.assertNotIn("catalog_incomplete", probe(8, rows + ["done|0|0"]))
+
     def test_isolate_rotation_and_preserve_rounds(self):
         report = run(MATCH * 2 + ["chat|0|ignore_this_name"], extra=[
             "mp_terminal|war|0|init|ready", "mp_rust|war|0|device|1|sam|23"])

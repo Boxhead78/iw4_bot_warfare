@@ -22,7 +22,7 @@ HEADER = "// Bot Warfare | class editor v1\n"
 ORDER = "pabscdxyz"
 CLASSES = (0, 0, 0, 0, 0, 1, 3, 5, 7, 9, 10, 10, 10, 10, 10)
 TITLES = {"mw1": "Modern Warfare", "bo1": "Black Ops", "bo2": "Black Ops II", "mw3": "Modern Warfare 3"}
-SECONDARY = set("glock beretta usp deserteagle coltanaconda deserteaglegold rpg stinger javelin "
+SECONDARY = set("glock tmp mp932 beretta393 beretta usp deserteagle coltanaconda deserteaglegold rpg stinger javelin "
                 "model1887 striker aa12 m1014 spas12".split())
 BADGES = {
     "uav": "uav radar advanced recon", "carepackage": "airdrop trap",
@@ -320,9 +320,9 @@ def mount_groups():
         "riotshield rpg stinger javelin peacekeeper m40a3 dragunov": "",
         "beretta usp": "fmj silencer akimbo tactical xmags",
         "deserteagle coltanaconda deserteaglegold": "fmj akimbo tactical",
-        "glock": "reflex silencer fmj akimbo eotech xmags",
+        "glock tmp beretta393": "reflex silencer fmj akimbo eotech xmags",
         "mp5k uzi p90 kriss ump45": "rof reflex silencer acog fmj akimbo eotech thermal xmags",
-        "ak47 m16 m4 masada famas fal scar": "gl reflex silencer acog fmj shotgun eotech heartbeat thermal xmags",
+        "ak47 m16 m4 masada famas fal scar tavor": "gl reflex silencer acog fmj shotgun eotech heartbeat thermal xmags",
         "barrett wa2000 m21": "silencer acog fmj heartbeat thermal xmags",
         "model1887": "akimbo fmj",
         "striker aa12 m1014 spas12": "reflex silencer grip fmj eotech xmags",
@@ -333,8 +333,9 @@ def mount_groups():
     for kind, (names, options) in enumerate(rows.items()):
         yield f"bw_fit_{kind}", names.split(), options.split()
     for i, fixed in enumerate((True, False)):
-        keys = [k for k, v in arsenal_profiles.PROFILES.items() if (v.platform == "m21") == fixed]
+        keys = [k for k, v in arsenal_profiles.PROFILES.items() if k not in SECONDARY and (v.platform == "m21") == fixed]
         yield f"bw_profile_fit_{i}", keys, ([*arsenal_profiles.OPTICS] if not fixed else []) + ["silencer", "fmj", "xmags"]
+    yield "bw_profile_fit_2", ["mp932"], ["reflex", "eotech", "silencer", "fmj", "xmags"]
 
 
 def gun_level(gun, levels):
@@ -348,6 +349,10 @@ def weapons(title, guns, labels, levels):
     body = []
     layouts = {gun: name for name, keys, options in mount_groups() for gun in keys if options}
     page = 'localvarint("bwPage")'
+    view = 'localvarint("bwView")'
+    base = 'localvarstring("bwBase")'
+    profile = 'localvarint("bwCustom")'
+    initial = ""
     for i, gun in enumerate(guns):
         info = arsenal_profiles.PROFILES.get(gun)
         belongs = "Secondary" if gun in SECONDARY else "Primary"
@@ -356,9 +361,20 @@ def weapons(title, guns, labels, levels):
         if gun in SECONDARY:
             allowed += f' && {PERK} != "specialty_onemanarmy"'
         active = f'{page} == {i//12}'
-        highlight = f'localvarint("bwView") == {i}'
+        highlight = f'{view} == {i}'
         y = 81 + 25*(i % 12)
-        focus = f'setLocalVarInt bwView {i};'
+        focus = (f'setLocalVarInt bwView {i}; setLocalVarString bwBase ( "{parent(gun)}" ); '
+                 f'setLocalVarInt bwCustom {int(bool(info))}; setLocalVarInt bwNeed ( {required} ); '
+                 f'setLocalVarString bwSide ( "{belongs}" ); ')
+        if info:
+            firing = "Semi-auto, fixed optic" if gun == "m14ebr" else "Full auto"
+            focus += (f'setLocalVarString bwFire ( "{firing}" ); '
+                      f'setLocalVarString bwPlatform ( "{labels[info.platform]}" ); '
+                      f'setLocalVarInt bwMag {info.magazine}; setLocalVarInt bwRPM {round(60000 / info.interval)}; '
+                      f'setLocalVarInt bwNear {info.near}; setLocalVarInt bwFar {info.far}; '
+                      f'setLocalVarInt bwAim {info.ads}; ')
+        if i == 0:
+            initial = focus
         select = put("gun", gun) + put("base", parent(gun)) + put("caption", labels[gun]) + put("first", "none")
         if gun in layouts:
             select += f'close "self"; open "{layouts[gun]}";'
@@ -367,30 +383,52 @@ def weapons(title, guns, labels, levels):
         body += [
             button("bw_pick_" + gun, 34, y, 262, labels[gun], branch(allowed, select, 'play "mouse_over";'), focus, active),
             label(225, y, 63, '"LV " + string(' + required + ')', ".29", MUTED, active + f" && !( {allowed} )", expr=True),
-            label(327, 82, 270, labels[gun], ".47", WHITE, highlight, height=30),
-            image(327, 125, 263, 79, art(gun), highlight),
-            label(327, 221, 271, f'"{belongs}    /    Level " + string({required})', ".34", ACCENT, highlight, expr=True),
-            label(327, 353, 267, "Select to equip", ".34", ACCENT, highlight + f" && ( {allowed} )"),
-            label(327, 353, 267, '"Locked    /    Level " + string(' + required + ')', ".34", MUTED,
-                  highlight + f" && {RANK} + 1 < {required}", expr=True),
+            label(327, 78, 270, labels[gun], ".47", WHITE, highlight, height=30),
+            label(327, 367, 267, "Choose attachments" if gun in layouts else "Select to equip",
+                  ".34", ACCENT, highlight + f" && ( {allowed} )"),
         ]
-        if gun in SECONDARY:
-            body.append(label(327, 381, 267, "One Man Army reserves this slot.", ".32", MUTED,
-                              highlight + f' && {PERK} == "specialty_onemanarmy"'))
-        if info:
-            firing = "Semi-auto    /    Fixed optic" if gun == "m14ebr" else "Full auto"
-            body.append(label(327, 254, 273, firing, ".34", WHITE, highlight))
-            body.append(label(327, 281, 270, f"{info.magazine} rounds    /    {round(60000 / info.interval)} RPM",
-                              ".34", MUTED, highlight))
-            body.append(label(327, 308, 270, "IW4x platform    /    " + labels[info.platform], ".30", MUTED, highlight))
-        else:
-            desc = "Choose compatible attachments" if gun in layouts else "Standard configuration"
-            body.append(label(327, 253, 270, desc, ".32", MUTED, highlight))
-    if len(guns) > 12:
-        for i, name in enumerate(("More weapons  >", "<  Previous weapons")):
-            body.append(button(f"bw_page_{i}", 34, 384, 261, name, f"setLocalVarInt bwPage {1-i}; focusFirst;",
-                               test=f"{page} == {i}", color=ACCENT))
-    return screen("bw_" + title, TITLES[title].upper(), body, "setLocalVarInt bwPage 0; setLocalVarInt bwView 0;",
+    body += [
+        image(327, 119, 263, 79, f'tablelookup("mp/statstable.csv", 4, {base}, 6)'),
+        label(327, 206, 271, 'localvarstring("bwSide") + "    /    Level " + string(localvarint("bwNeed"))',
+              ".34", ACCENT, expr=True),
+        rule(327, 232, 262), rule(327, 357, 262),
+        label(327, 367, 267, '"Locked    /    Level " + string(localvarint("bwNeed"))',
+              ".34", MUTED, RANK + ' + 1 < localvarint("bwNeed")', expr=True),
+        label(327, 389, 267, "One Man Army reserves this slot.", ".30", MUTED,
+              f'localvarstring("bwSide") == "Secondary" && {PERK} == "specialty_onemanarmy"'),
+    ]
+    # Only use the native bars for the weapons they describe. A profile
+    # instead exposes actual clip, fire, damage and ADS values from the IWD.
+    for j, field in enumerate(("ACCURACY", "DAMAGE", "RANGE", "FIRE_RATE", "MOBILITY")):
+        y = 241 + 22*j
+        value = f'tablelookup("mp/statstable.csv", 4, {base}, {22+j})'
+        available = f'!{profile} && {value} != ""'
+        body += [
+            label(327, y, 124, "@MPUI_" + field, ".30", WHITE, available),
+            rule(453, y+7, 136, 6, ".28 .31 .31 .9", available),
+            (f'itemDef {{ {rect(453,y+7,136,6)} decoration style 1 backcolor {ACCENT} .98 '
+             f'exp rect w ( min( 136, int({value}) * 1.36 ) ) {visible(available)} }}'),
+        ]
+    stats = [
+        ('localvarstring("bwFire") + "    /    " + string(localvarint("bwMag")) + " rounds"', WHITE),
+        ('"Rate of fire    " + string(localvarint("bwRPM")) + " RPM"', WHITE),
+        ('"Damage    " + string(localvarint("bwNear")) + "  -  " + string(localvarint("bwFar"))', WHITE),
+        ('"Aim down sights    " + string(localvarint("bwAim")) + " ms"', WHITE),
+        ('"IW4x platform    " + localvarstring("bwPlatform")', MUTED),
+    ]
+    for j, (expr, color) in enumerate(stats):
+        body.append(label(327, 241 + 22*j, 273, expr, ".31", color, profile, expr=True))
+    pages = (len(guns) + 11) // 12
+    if pages > 1:
+        for i in range(pages):
+            for delta, caption, x in [(-1, "< Previous", 34), (1, "Next >", 180)]:
+                if not 0 <= i + delta < pages:
+                    continue
+                change = f"setLocalVarInt bwPage {i + delta}; focusFirst;"
+                body.append(button(f"bw_page_{i}_{x}", x, 384, 115, caption, change,
+                                   test=f"{page} == {i}", color=ACCENT))
+        body.append(label(142, 384, 45, f'string({page} + 1) + " / {pages}"', ".31", MUTED, expr=True))
+    return screen("bw_" + title, TITLES[title].upper(), body, "setLocalVarInt bwPage 0; " + initial,
                   "Weapon unlocks follow your level. Attachments follow weapon challenges.")
 
 

@@ -16,7 +16,7 @@ FIELDS = {
     "arms": 10, "issue": 11, "variant": 12, "bw_equipped": 7, "bw_point": 7,
     "device": 7, "removed": 6, "bw_remote": 7, "bw_deployed": 6, "bw_reward": 6,
     "bw_collected": 6, "bw_perk": 6, "meter": 8, "replay_begin": 6, "replay_exit": 9,
-    "leftover": 9, "late_outcome": 7, "art": 7, "locked": 8,
+    "leftover": 10, "catalog": 8, "done": 6, "late_outcome": 7, "art": 7, "locked": 8,
     "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8,
     "packet_start": 6, "packet": 9,
@@ -90,6 +90,30 @@ def summarize(run, audit, *, require_match=False):
     # Accept both current run manifests and older evidence with only the
     # audit events. Explicit probe IDs prevent a missing probe from passing.
     probe = int(run.get("equipment", 0))
+    if probe in (8, 9):
+        from arsenal_menu import SECONDARY, catalog
+        _, names, _, _, choices, _ = catalog()
+        if Counter(r[5] for r in rows["catalog"]) != Counter(names.keys()):
+            failures["catalog_coverage"] += 1
+        for row in rows["catalog"]:
+            if row[6] != str(int(row[5] in SECONDARY)) or not row[7]:
+                failures["catalog_slot"] += 1
+        if Counter(r[5] for r in rows["art"]) != Counter([*choices, "moab"]):
+            failures["badge_coverage"] += 1
+        if len(set(by_slot("done"))) != run["bots"] or len(rows["done"]) != run["bots"]:
+            failures["catalog_incomplete"] += 1
+        if probe == 8:
+            if {r[5] for r in rows["issue"] + rows["locked"]} != set(names):
+                failures["class_coverage"] += 1
+        else:
+            from arsenal_profiles import PROFILES, weapon_files
+            if Counter(r[5] for r in rows["variant"] if r[6:8] == ["none", "none"]) != Counter(names.keys()):
+                failures["base_coverage"] += 1
+            if len({r[8] for r in rows["variant"]}) != len(rows["variant"]):
+                failures["duplicate_variant"] += 1
+            variants = Counter(r[8] for r in rows["variant"] if r[5] in PROFILES)
+            if variants != Counter(p.rsplit("/", 1)[-1] for p in weapon_files()):
+                failures["variant_coverage"] += 1
     if probe == 14 or rows["profile_cycle"]:
         from arsenal_profiles import weapon_files
         tested = {r[5] for r in rows["profile_cycle"]}

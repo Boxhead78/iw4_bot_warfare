@@ -449,10 +449,10 @@ entries( title )
 {
 	switch ( title )
 	{
-		case "mw1": return strtok( "ak47classic,m16,m4,m14ebr,ak74u,p90,uzi,rpd,m40a3,dragunov,barrett,m21,m1014,beretta,usp,deserteagle,deserteaglegold,rpg", "," );
-		case "bo1": return strtok( "ak47classic,famasauto,augrifle,m14ebr,m16,fal,mp5k,ak74u,dragunov,wa2000,spas12,aug,famas,rpg", "," );
-		case "bo2": return strtok( "peacekeeper,scar30,vectorfast,falauto,scar,fal,kriss,riotshield,rpg", "," );
-		case "mw3": return strtok( "m4,acr68,m14ebr,m16,ak47,masada,ump45,p90,sa80,barrett,dragunov,riotshield,spas12,aa12,striker,model1887,usp,coltanaconda,deserteagle,glock,javelin,stinger,rpg", "," );
+		case "mw1": return strtok( "ak47classic,m16,m4,m14ebr,mp5compact,ak74u,p90,uzi,rpd,m40a3,dragunov,barrett,m21,m1014,beretta,usp,deserteagle,deserteaglegold,rpg", "," );
+		case "bo1": return strtok( "ak47classic,famasauto,augrifle,m4commando,m14ebr,m16,fal,mp5k,uzi,ak74u,dragunov,wa2000,spas12,aug,famas,rpg", "," );
+		case "bo2": return strtok( "peacekeeper,scar30,vectorfast,falauto,tavorcqb,scar,tavor,fal,kriss,riotshield,beretta393,rpg", "," );
+		case "mw3": return strtok( "m4,acr68,m14ebr,m16,scar556,ak47,masada,mp5compact,ump45,p90,sa80,barrett,dragunov,riotshield,spas12,aa12,striker,model1887,usp,coltanaconda,deserteagle,glock,tmp,mp932,javelin,stinger,rpg", "," );
 	}
 	return [];
 }
@@ -502,6 +502,14 @@ gunName( gun )
 		case "famasauto": return "FAMAS Auto";
 		case "augrifle": return "AUG 30";
 		case "m14ebr": return "M14 EBR";
+		case "tmp": return "TMP";
+		case "tavor": return "TAR-21";
+		case "beretta393": return "M93 Raffica";
+		case "mp5compact": return "MP5 Compact";
+		case "m4commando": return "M4 Commando";
+		case "scar556": return "SCAR 5.56";
+		case "tavorcqb": return "Tavor CQB";
+		case "mp932": return "MP9 32";
 		case "falauto": return "FAL Auto";
 		case "scar30": return "SCAR-H 30";
 		case "vectorfast": return "Vector 36";

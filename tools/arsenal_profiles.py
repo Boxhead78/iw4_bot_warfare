@@ -51,10 +51,22 @@ PROFILES = {
                      "masadahb_open", "magpul", "masada", 30, 88, 36, 23, 970, 2020, 249, 2030, 2570, 1520, 0.86, 0.95),
     "m14ebr": Profile("m21", "M14 EBR", "m14_ebr", "m14ebr_tan", "m14ebr", "m14sniper", "m14ebr",
                       20, 132, 53, 38, 1180, 2550, 310, 2490, 3120, 1830, 1.72, 0.92),
+    "mp5compact": Profile("mp5k", "MP5 Compact", "mp5k", "mp5k", "mp5_grip", "mp5", "mp5k",
+                          30, 75, 35, 18, 535, 1170, 187, 2170, 2780, 1610, 0.96, 1.0),
+    "m4commando": Profile("m4", "M4 Commando", "m4", "m4", "m4", "m4carbine", "m4carbine",
+                          30, 80, 35, 22, 820, 1750, 224, 2060, 2470, 1550, 1.14, 0.96),
+    "scar556": Profile("scar", "SCAR 5.56", "scar_h", "scar_h", "scar_h", "scar", "scar_h",
+                       30, 82, 34, 24, 990, 2100, 239, 2270, 2810, 1620, 0.98, 0.95),
+    "tavorcqb": Profile("tavor", "Tavor CQB", "tavor", "tavor", "tavor_hb_open", "tavor", "tavor",
+                        30, 79, 35, 22, 790, 1640, 219, 2360, 3030, 1700, 1.07, 0.97),
+    "mp932": Profile("tmp", "MP9 32", "mp9", "mp9", "tmp", "pp2000", "mp9",
+                     32, 68, 27, 16, 395, 965, 169, 1820, 2210, 1340, 1.24, 1.0),
 }
 CAMO = ("woodland", "desert", "arctic", "digital", "red_urban", "red_tiger", "blue_tiger", "orange_fall")
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech"}
 EXTRAS = {
+    "mp5k": "", "tmp": "", "m4": "heartbeat m203 shotgun sight_off",
+    "tavor": "heartbeat m203 shotgun tavor_scope",
     "famas": "heartbeat m203 shotgun sight_off tape",
     "aug": "heartbeat foregrip steyr_scope",
     "fal": "heartbeat m203 shotgun",
@@ -69,17 +81,20 @@ def hide_tags(gun: str, optics: str | None, quiet: bool) -> str:
     # Each weapon model is a set of independently visible parts. Align
     # the attachment with the matching optic animation and folding sights.
     hidden = set(EXTRAS[gun].split()) | {"thermal_scope", "acog_2"}
+    if gun == "tmp":
+        hidden.clear()
     if gun != "m21":
         hidden.update(("red_dot", "eotech"))
     if not quiet:
         hidden.add("silencer")
     if optics:
-        hidden.discard(OPTICS[optics])
+        mount = "tavor_scope" if (gun, optics) == ("tavor", "reflex") else OPTICS[optics]
+        hidden.discard(mount)
         hidden.discard("sight_off")
         if gun == "masada":
             hidden.discard("front_sight_off")
             hidden.update(("front_sight_on", "rear_sight"))
-        elif gun != "m21" and (gun, optics) != ("aug", "eotech"):
+        elif gun not in {"m21", "tmp"} and (gun, optics) != ("aug", "eotech"):
             hidden.add("sight_on")
     return "\n".join("tag_" + tag for tag in sorted(hidden))
 
@@ -87,9 +102,13 @@ def hide_tags(gun: str, optics: str | None, quiet: bool) -> str:
 def animations(info: Profile, optics: str | None) -> dict:
     weapon = info.platform
     family = "viewmodel_" + info.animation + "_"
-    aim = family + "ads"
+    aim = "viewmodel_tavor_ads" if weapon == "tavor" else family + "ads"
     if optics:
-        if weapon in {"masada", "kriss", "scar"} or (weapon, optics) == ("fal", "acog"):
+        if weapon == "tavor":
+            aim = "viewmodel_tavor_" + ("mars" if optics == "reflex" else optics) + "_ads"
+        elif weapon == "mp5k" and optics != "reflex":
+            aim = "viewmodel_mp5_" + optics + "_ads"
+        elif weapon in {"masada", "kriss", "scar"} or (weapon, optics) == ("fal", "acog"):
             aim = "viewmodel_" + ("masada" if weapon == "masada" else info.animation) + "_ads_" + optics
         else:
             mount = "scope" if (weapon, optics) == ("aug", "acog") else optics
@@ -105,7 +124,7 @@ def animations(info: Profile, optics: str | None) -> dict:
     }
     if weapon in {"aug", "m21"}:
         names["firstRaise"] = "pullout_first"
-    if weapon in {"kriss", "scar", "masada"}:
+    if weapon in {"kriss", "scar", "masada", "m4", "mp5k", "tavor"}:
         names["firstRaise"] = "first_time_pullout"
     result = {key + "Anim": family + name for key, name in names.items()}
     result.update(adsUpAnim=aim + "_up", adsDownAnim=aim + "_down",
@@ -128,16 +147,16 @@ def models(info: Profile) -> dict:
 def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     """Materialize one complete profile. Keep optic, timing and audio changes together."""
     gun = info.platform
-    smg = gun == "kriss"
+    smg = gun in {"kriss", "mp5k", "tmp"}
     quiet = "silencer" in attachments
     optic = next((a for a in attachments if a in OPTICS), None)
     if gun == "m21":
         optic = "acog"
     shot = info.sound
     if quiet:
-        shot = {"kriss": "fnp90silenced", "m21": "snipersilenced",
+        shot = {"kriss": "fnp90silenced", "mp5k": "mp5sd", "tmp": "mp5sd", "m21": "snipersilenced",
                 "masada": "magpulsilenced"}.get(gun, "m4silenced")
-    reload_sound = {"kriss": "mp5", "m21": "m14sniper"}.get(gun, "m4carbine")
+    reload_sound = {"kriss": "mp5", "mp5k": "mp5", "tmp": "mp5", "m21": "m14sniper"}.get(gun, "m4carbine")
     flash = "muzzleflashes/" + ("m4m203_silencer" if quiet else "rifle_flash_")
     magazine = info.magazine * 3 // 2 if "xmags" in attachments else info.magazine
     w = dict(displayName=info.label, playerAnimType="autorifle", weaponType="bullet",
@@ -187,8 +206,12 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     if "fmj" in attachments:
         w.update(impactType="bullet_explode", penetrateMultiplier=1.48, tracerType="fmj_tracer")
     if smg:
-        w.update(hipSpreadStandMin=2.7, hipSpreadDuckedMin=2.3, hipSpreadProneMin=1.8, hipSpreadMax=6.9,
+        w.update(viewShellEjectEffect="shellejects/pistol_view", worldShellEjectEffect="shellejects/pistol",
+                 hipSpreadStandMin=2.7, hipSpreadDuckedMin=2.3, hipSpreadProneMin=1.8, hipSpreadMax=6.9,
                  sprintOutTime=204, hipSpreadFireAdd=0.62, sprintInTime=178)
+    if gun == "tmp":
+        w.update(raiseTime=440, dropTime=330, firstRaiseTime=510, quickRaiseTime=230, quickDropTime=185,
+                 lowAmmoWarningThreshold=0.20, penetrateType="small")
     for position, scale in (("ads", 1), ("hip", 1.3)):
         for field, magnitude in {
             "GunKickPitchMin": 35, "GunKickPitchMax": 67, "GunKickYawMin": -34, "GunKickYawMax": 38,
@@ -213,7 +236,7 @@ def variants(info: Profile):
     """Match the server's normalized attachment tokens and preserve stat lookup."""
     options = ["fmj", "silencer", "xmags"]
     if info.platform != "m21":
-        options.extend(OPTICS)
+        options.extend(k for k in OPTICS if info.platform != "tmp" or k != "acog")
     for n in range(3):
         for selected in combinations(sorted(options), n):
             if sum(a in OPTICS for a in selected) > 1:

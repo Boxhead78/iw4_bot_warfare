@@ -13,8 +13,10 @@ import arsenal_profiles as guns
 import build
 
 LEVELS = {"famasauto": 6, "vectorfast": 15, "scar30": 23, "falauto": 31,
-          "augrifle": 39, "acr68": 51, "m14ebr": 59}
-PARENTS = {"famas": 1, "kriss": 12, "scar": 8, "fal": 28, "aug": 32, "masada": 48, "m21": 56}
+          "augrifle": 39, "acr68": 51, "m14ebr": 59, "mp5compact": 10, "m4commando": 18,
+          "scar556": 26, "tavorcqb": 34, "mp932": 60}
+PARENTS = {"famas": 1, "kriss": 12, "scar": 8, "fal": 28, "aug": 32, "masada": 48, "m21": 56,
+           "mp5k": 1, "m4": 1, "tavor": 20, "tmp": 58}
 PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
 LINK = (ROOT / "maps/mp/bots/_bw_classlink.gsc").read_text(encoding="ascii")
 UI = ui.files()
@@ -29,7 +31,6 @@ class ProfileTests(unittest.TestCase):
             parent = guns.PROFILES[key].platform
             self.assertGreater(level, PARENTS[parent])
             self.assertIn(f'case "{key}": return "{parent}";', PROFILE)
-            self.assertIn(f'case "{parent}": return "{key}";', PROFILE)
             self.assertIn(ui.gun_level(key, levels).encode(), UI[ui.FRONT])
         self.assertIn("getrankinfominxp( required - 1 )", PROFILE)
         self.assertIn('self scripts\\mp\\bw_arsenal::canEquip( id, index )', PROFILE)
@@ -37,7 +38,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 121)
+        self.assertEqual(len(files), 212)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -70,28 +71,50 @@ class ProfileTests(unittest.TestCase):
         self.assertLess(PROFILE.index("!self hasweapon( replacement"), PROFILE.index("self takeweapon( old"))
         self.assertIn("if ( old != issued )", PROFILE)
         self.assertIn("self setspawnweapon( replacement )", PROFILE)
+        self.assertIn("self.secondaryweapon = replacement;", PROFILE)
+        self.assertIn("self issueSlot( index, 1, self.secondaryweapon", PROFILE)
 
     def test_map_preload_covers_the_exact_shared_weapon_namespace(self):
         setup, body = PROFILE.split("\npreload()\n", 1)
         self.assertIn("preload();", setup)
         preload = body.split("\noptic( item )")[0]
         self.assertEqual(preload.count("precacheitem( weapon("), 3)
-        parents, options = re.findall(r'strtok\( "([\w,]+)", "," \)', preload)
+        options, = re.findall(r'strtok\( "([\w,]+)", "," \)', preload)
         options = options.split(",")
         self.assertEqual(options, sorted(set(options)))
-        self.assertEqual(set(parents.split(",")), {v.platform for v in guns.PROFILES.values()})
+        keys = re.search(r'ids\(\)\n\{\n\s*return strtok\( "([\w,]+)"', PROFILE)[1].split(",")
+        self.assertEqual(Counter(keys), Counter(guns.PROFILES.keys()))
         expected = set()
-        for parent in parents.split(","):
-            key = next(k for k, v in guns.PROFILES.items() if v.platform == parent)
+        for key in keys:
+            parent = guns.PROFILES[key].platform
             for count in range(3):
                 for values in itertools.combinations(options, count):
                     sights = len(set(values) & guns.OPTICS.keys())
+                    if parent == "tmp" and "acog" in values:
+                        continue
                     if sights <= int(parent != "m21"):
                         expected.add("weapons/mp/" + guns.weapon_name(key, values))
         self.assertEqual(expected, set(guns.weapon_files()))
 
 
 class MenuTests(unittest.TestCase):
+    def test_every_group_has_complete_paging_and_separate_stat_readouts(self):
+        front = UI[ui.FRONT].decode("ascii")
+        for group, items in ui.catalog()[0].items():
+            screen = front.split(f'menuDef {{ name "bw_{group}"', 1)[1].split("menuDef", 1)[0]
+            self.assertIn("bwPlatform", screen)
+            self.assertIn("bwRPM", screen)
+            self.assertIn("@MPUI_ACCURACY", screen)
+            self.assertIn("@MPUI_MOBILITY", screen)
+            self.assertLessEqual(screen.count("itemDef"), 230)
+            for i, key in enumerate(items):
+                line = next(s for s in screen.splitlines() if s.startswith(f'itemDef {{ name "bw_pick_{key}"'))
+                self.assertIn(f'localvarint("bwPage") == {i//12}', line)
+                self.assertIn(f"setLocalVarInt bwCustom {int(key in guns.PROFILES)};", line)
+            for page in range((len(items) - 1) // 12):
+                self.assertIn(f'"bw_page_{page}_180"', screen)
+                self.assertIn(f'"bw_page_{page + 1}_34"', screen)
+
     def test_strike_progression_is_playable_at_every_level(self):
         _, _, _, _, choices, preferred = ui.catalog()
         starters = ui.starter_lists()
@@ -131,8 +154,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (45, 37))
-        self.assertEqual(sum(map(len, groups.values())), 64)
+        self.assertEqual((len(names), len(rewards)), (53, 37))
+        self.assertEqual(sum(map(len, groups.values())), 74)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():

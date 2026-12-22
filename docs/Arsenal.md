@@ -63,8 +63,8 @@ experience, saved classes, unlock tokens or bindings.
 
 ## Weapon coverage
 
-The four groups contain **45 distinct choices**. They share 38 weapons already
-mounted by IW4x. Seven new configurations use their existing models and motion
+The four groups contain **53 distinct choices**. They share 41 weapons already
+mounted by IW4x. Twelve new configurations use their existing models and motion
 sets by name. A weapon listed in two groups has the same unlock and challenge
 history in both. The labels identify the IW4x configuration you will actually
 receive. Some are related weapon families from the same series. These are
@@ -73,10 +73,10 @@ titles are outside this release.
 
 | Group | IW4x choices |
 | --- | --- |
-| Modern Warfare (18) | AK-47 Classic, M16A4, M4A1, M14 EBR, AK-74u, P90, Mini-Uzi, RPD, M40A3, Dragunov, Barrett .50cal, M21 EBR, M1014, M9, USP .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
-| Black Ops (14) | AK-47 Classic, FAMAS Auto, AUG 30, M14 EBR, M16A4, FAL, MP5K, AK-74u, Dragunov, WA2000, SPAS-12, AUG HBAR, FAMAS (burst), RPG-7 |
-| Black Ops II (9) | Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, SCAR-H, FAL, Vector, Riot Shield, RPG-7 |
-| Modern Warfare 3 (23) | M4A1, ACR 6.8, M14 EBR, M16A4, AK-47, ACR, UMP45, P90, L86 LSW, Barrett .50cal, Dragunov, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, Javelin, Stinger, RPG-7 |
+| Modern Warfare (19) | AK-47 Classic, M16A4, M4A1, M14 EBR, MP5 Compact, AK-74u, P90, Mini-Uzi, RPD, M40A3, Dragunov, Barrett .50cal, M21 EBR, M1014, M9, USP .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
+| Black Ops (16) | AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Mini-Uzi, AK-74u, Dragunov, WA2000, SPAS-12, AUG HBAR, FAMAS (burst), RPG-7 |
+| Black Ops II (12) | Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Riot Shield, M93 Raffica, RPG-7 |
+| Modern Warfare 3 (27) | M4A1, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, Barrett .50cal, Dragunov, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Javelin, Stinger, RPG-7 |
 
 ### Progression
 
@@ -90,24 +90,32 @@ corresponding MW2 platform.
 | Level | Weapon | Mounted platform or source |
 | ---: | --- | --- |
 | 6 | FAMAS Auto | FAMAS, full auto |
+| 10 | MP5 Compact | MP5K, lighter handling |
 | 15 | Vector 36 | Vector, 36 rounds |
+| 18 | M4 Commando | M4A1, close-range handling |
 | 23 | SCAR-H 30 | SCAR-H, 30 rounds |
+| 26 | SCAR 5.56 | SCAR-H, lighter round |
 | 31 | FAL Auto | FAL, full auto |
+| 34 | Tavor CQB | TAR-21, compact configuration |
 | 39 | AUG 30 | AUG HBAR, rifle handling |
 | 49 | AK-74u | IW4x |
 | 51 | ACR 6.8 | ACR, heavier round |
 | 55 | Peacekeeper | IW4x |
 | 59 | M14 EBR | M21 EBR, semi-auto, fixed optic |
+| 60 | MP9 32 | TMP, secondary weapon, 32 rounds |
 | 61 | M40A3 | IW4x |
 | 63 | Dragunov | IW4x |
 | 70 | AK-47 Classic, Gold Desert Eagle | IW4x |
 
-These seven configurations use original text definitions for damage falloff,
+These twelve configurations use original text definitions for damage falloff,
 rate of fire, recoil, handling, clip size and reload timing. Red Dot, ACOG
-and Holographic sights are available except on the fixed-optic M14. Silencer,
+and Holographic sights are available except on the fixed-optic M14. The MP9 32
+does not take an ACOG. Silencer,
 FMJ and Extended Mags are available subject to the original challenges. All
-121 combinations are registered before map start so remote players can use
-them as soon as the server selects them.
+212 combinations are registered before map start so remote players can use
+them as soon as the server selects them. The lobby shows the original IW4x
+stat bars for the mounted weapons. For the new configurations, it shows the
+definition values for damage, rate of fire, magazine size and aim time.
 
 ## Scoring and rewards
 
@@ -197,7 +205,7 @@ be targeted without abandoning a critical objective.
 | Server variable | Default | Effect |
 | --- | ---: | --- |
 | `bw_arsenal` | 1 | In-match menu and weapon overlays |
-| `bw_weapon_profiles` | 1 | Register and issue the seven handling profiles |
+| `bw_weapon_profiles` | 1 | Register and issue the twelve handling profiles |
 | `bw_save_classes` | 1 | Store private symbolic class choices on the server |
 | `bots_weapon_profile_chance` | 32 | Percentage chance for an eligible class using a compatible platform |
 | `bw_pointstreaks` | 1 | Enable package rules when the mode allows streaks |

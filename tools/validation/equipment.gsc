@@ -763,9 +763,9 @@ profileTrial()
 	idx = self getentitynumber();
 	total = getdvarint( "bots_manage_fill" );
 	position = 0;
-	foreach ( gun in strtok( "famas,aug,fal,m21,scar,kriss,masada", "," ) )
+	foreach ( id in maps\mp\bots\_bw_profiles::ids() )
 	{
-		id = maps\mp\bots\_bw_profiles::profile( gun );
+		gun = maps\mp\bots\_bw_profiles::base( id );
 		options = strtok( "none,acog,eotech,reflex,fmj,silencer,xmags", "," );
 		for ( a = 0; a < options.size; a++ )
 		{
@@ -908,6 +908,11 @@ boundary( gun, index )
 	self maps\mp\gametypes\_class::giveLoadout( self.team, self.class, false );
 	wait 1.4;
 	equipped = self hasweapon( name );
+	if ( equipped && slot && parent != gun )
+	{
+		self switchtoweapon( name );
+		wait 1.1;
+	}
 	drawn = self getcurrentweapon() == name;
 	used = 0;
 	if ( parent != gun )

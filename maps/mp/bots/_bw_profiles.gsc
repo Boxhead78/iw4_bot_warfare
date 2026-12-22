@@ -18,9 +18,9 @@ setup()
 // Use the same lexical order and optic exclusions as the shared IWD.
 preload()
 {
-	foreach ( parent in strtok( "famas,kriss,scar,fal,aug,masada,m21", "," ) )
+	foreach ( id in ids() )
 	{
-		id = profile( parent );
+		parent = base( id );
 		precacheitem( weapon( id, parent + "_mp" ) );
 		parts = strtok( "acog,eotech,fmj,reflex,silencer,xmags", "," );
 		for ( i = 0; i < parts.size; i++ )
@@ -54,6 +54,11 @@ base( id )
 		case "vectorfast": return "kriss";
 		case "acr68": return "masada";
 		case "m14ebr": return "m21";
+		case "mp5compact": return "mp5k";
+		case "m4commando": return "m4";
+		case "scar556": return "scar";
+		case "tavorcqb": return "tavor";
+		case "mp932": return "tmp";
 	}
 	return id;
 }
@@ -71,6 +76,11 @@ profileLevel( id )
 		case "augrifle": return 39;
 		case "acr68": return 51;
 		case "m14ebr": return 59;
+		case "mp5compact": return 10;
+		case "m4commando": return 18;
+		case "scar556": return 26;
+		case "tavorcqb": return 34;
+		case "mp932": return 60;
 	}
 	return 1;
 }
@@ -110,9 +120,9 @@ promotions()
 		now = maps\mp\gametypes\_rank::getrankforxp( self getplayerdata( "experience" ) ) + 1;
 		if ( now > last && getdvarint( "bw_weapon_profiles" ) && getdvarint( "bw_arsenal" ) && !level.gameEnded )
 		{
-			foreach ( parent in strtok( "famas,kriss,scar,fal,aug,masada,m21", "," ) )
+			foreach ( id in ids() )
 			{
-				id = profile( parent );
+				parent = base( id );
 				required = unlockLevel( id );
 				if ( last < required && required <= now && self isitemunlocked( parent ) )
 					self iprintln( "^2Arsenal  ^7" + scripts\mp\bw_arsenal::gunName( id ) + " unlocked  /  Level " + required );
@@ -124,26 +134,16 @@ promotions()
 	}
 }
 
-profile( gun )
+ids()
 {
-	switch ( gun )
-	{
-		case "famas": return "famasauto";
-		case "aug": return "augrifle";
-		case "fal": return "falauto";
-		case "scar": return "scar30";
-		case "kriss": return "vectorfast";
-		case "masada": return "acr68";
-		case "m21": return "m14ebr";
-	}
-	return undefined;
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932", "," );
 }
 
 supports( id, item )
 {
 	if ( base( id ) == id || item == "none" || item == "fmj" || item == "xmags" || item == "silencer" )
 		return true;
-	return id != "m14ebr" && optic( item );
+	return id != "m14ebr" && ( id != "mp932" || item != "acog" ) && optic( item );
 }
 
 // Token zero identifies the parent for stats and pickups. Reserve the next
@@ -179,28 +179,44 @@ botChoice( index, gun )
 {
 	if ( !getdvarint( "bots_loadout_iw4x" ) || !self is_bot() )
 		return undefined;
-	id = profile( gun );
-	if ( !isdefined( id ) || !self scripts\mp\bw_arsenal::canEquip( id, index ) )
-		return undefined;
 	roll = "bw_profile_" + index + "_" + gun;
 	if ( !isdefined( self.pers[roll] ) )
 		self.pers[roll] = randomint( 100 );
-	if ( self.pers[roll] < getdvarint( "bots_weapon_profile_chance" ) )
-		return id;
-	return undefined;
+	if ( self.pers[roll] >= getdvarint( "bots_weapon_profile_chance" ) )
+		return undefined;
+	choices = [];
+	foreach ( id in ids() )
+	{
+		if ( base( id ) == gun && self scripts\mp\bw_arsenal::canEquip( id, index ) )
+			choices[choices.size] = id;
+	}
+	if ( !choices.size )
+		return undefined;
+	pick = roll + "_pick";
+	if ( !isdefined( self.pers[pick] ) || self.pers[pick] >= choices.size )
+		self.pers[pick] = randomint( choices.size );
+	return choices[self.pers[pick]];
 }
 
 issue()
 {
 	if ( !getdvarint( "bw_arsenal" ) || !getdvarint( "bw_weapon_profiles" ) ||
 		!isdefined( self.primaryweapon ) || !isdefined( self.loadoutPrimaryCamo ) ||
-		!isdefined( self.team ) || self.team == "spectator" || !self hasweapon( self.primaryweapon ) )
+		!isdefined( self.team ) || self.team == "spectator" )
 		return;
 	index = self scripts\mp\bw_arsenal::activeClass();
 	if ( index < 0 )
 		return;
-	old = self.primaryweapon;
-	choice = self scripts\mp\bw_arsenal::selection( index, 0 );
+	self issueSlot( index, 0, self.primaryweapon, self.loadoutPrimaryCamo );
+	if ( isdefined( self.secondaryweapon ) && !self _hasperk( "specialty_onemanarmy" ) )
+		self issueSlot( index, 1, self.secondaryweapon, 0 );
+}
+
+issueSlot( index, slot, old, camo )
+{
+	if ( old == "none" || old == "" || !self hasweapon( old ) )
+		return;
+	choice = self scripts\mp\bw_arsenal::selection( index, slot );
 	if ( isdefined( choice ) )
 	{
 		id = choice.gun;
@@ -208,7 +224,7 @@ issue()
 		if ( base( id ) == id || !self scripts\mp\bw_arsenal::canEquip( id, index ) )
 			return;
 		issued = maps\mp\gametypes\_class::buildWeaponName( base( id ), choice.attachment,
-			self scripts\mp\bw_arsenal::readSecond( index, 0 ) );
+			self scripts\mp\bw_arsenal::readSecond( index, slot ) );
 		if ( old != issued )
 			return;
 	}
@@ -216,7 +232,7 @@ issue()
 		id = self botChoice( index, getBaseWeaponName( old ) );
 	else
 		return;
-	if ( !isdefined( id ) )
+	if ( !isdefined( id ) || scripts\mp\bw_arsenal::weaponSlot( id ) != slot )
 		return;
 	replacement = weapon( id, old );
 	if ( !isdefined( replacement ) || weaponclipsize( replacement ) < 1 ||
@@ -225,15 +241,20 @@ issue()
 
 	// Give and verify before removing the stock weapon. Never replace a
 	// class with an empty slot if a server is missing the shared IWD.
-	self giveweapon( replacement, self.loadoutPrimaryCamo );
+	self giveweapon( replacement, camo );
 	if ( !self hasweapon( replacement ) )
 		return;
 	self takeweapon( old );
 	if ( self _hasperk( "specialty_extraammo" ) )
 		self givemaxammo( replacement );
-	self.primaryweapon = replacement;
-	self.isSniper = false;
-	self setspawnweapon( replacement );
-	self maps\mp\gametypes\_weapons::updateMoveSpeedScale( "primary" );
+	if ( slot )
+		self.secondaryweapon = replacement;
+	else
+	{
+		self.primaryweapon = replacement;
+		self.isSniper = false;
+		self setspawnweapon( replacement );
+		self maps\mp\gametypes\_weapons::updateMoveSpeedScale( "primary" );
+	}
 	self notify( "bw_profile", id, replacement );
 }
