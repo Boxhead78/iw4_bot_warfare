@@ -19,6 +19,7 @@ FIELDS = {
     "leftover": 9, "late_outcome": 7, "art": 7, "locked": 8,
     "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8,
+    "packet_start": 6, "packet": 9,
 }
 
 
@@ -134,6 +135,17 @@ def summarize(run, audit, *, require_match=False):
         for row in rows["class_spawn"]:
             if row[5:8] != ["scar_none_none_bwscar30_mp", "deserteaglegold_mp", "scar_none_none_bwscar30_mp"]:
                 failures["editor_spawn"] += 1
+    if probe == 17 or rows["packet"] or rows["packet_start"]:
+        tests = ["complete", "duplicate", "incomplete", "misdirected", "empty", "next"]
+        phases = defaultdict(list)
+        for row in rows["packet"]:
+            phases[row[4]].append(row[5])
+            expected = ["scar30", "radar", "0"] if row[5] == "next" else ["famasauto", "uav", "0"]
+            if row[6:9] != expected:
+                failures["packet_result"] += 1
+        if len(phases) != run["bots"] or any(seq != tests for seq in phases.values()):
+            failures["packet_coverage"] += 1
+        paired("packet_roster", by_slot("packet_start"), phases.keys())
     for row in rows["art"]:
         if not row[6]:
             failures["missing_icon"] += 1
@@ -180,6 +192,7 @@ def summarize(run, audit, *, require_match=False):
         "weapon_types": len({r[5] for r in rows["variant"]}),
         "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
         "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),
+        "class_transfers": len(rows["packet"]),
         "failures": dict(sorted(failures.items())),
     }
     return result

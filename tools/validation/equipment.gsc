@@ -35,6 +35,11 @@ exercise()
 	self thread events( "bw_counterfire" );
 	self thread events( "bw_profile" );
 	self thread downed();
+	if ( getdvarint( "bw_arsenal_test" ) == 17 )
+	{
+		self packetTrial();
+		return;
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 16 )
 	{
 		self classTrial();
@@ -999,4 +1004,50 @@ auditKit( index, test, old )
 		kind = level.bw_defs[k[0]].kind;
 	self audit( "editor", test + "|" + first + "|" + second + "|" + kind + "|" +
 		( old == self scripts\mp\bw_arsenal::baseSlot( index, 0 ) ) );
+}
+
+// Start a transfer for every test client at the same instant. Actual IW4x
+// clients send a menu response per field within a single frame.
+packetTrial()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	index = self scripts\mp\bw_arsenal::activeClass();
+	if ( index < 0 || !self istestclient() )
+		return;
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 69 ) );
+	while ( gettime() < 10500 )
+		wait 0.05;
+	self audit( "packet_start", index );
+	self packet( index, "p_famasauto,a_none,b_none,s_none,c_none,d_none,x_uav,y_predator,z_ac130,apply", "complete" );
+	self packet( index, "p_m4,p_scar30,a_none,b_none,s_none,c_none,d_none,x_none,y_none,z_none,apply", "duplicate" );
+	self packet( index, "p_m4,a_none,b_none,apply", "incomplete" );
+	self packet( index, "p_m4,a_none,b_none,s_none,c_none,d_none,x_none,y_none,z_none,apply", "misdirected" );
+	self packet( index, "empty", "empty" );
+	self packet( index, "p_scar30,a_none,b_none,s_none,c_none,d_none,x_radar,y_counter,z_emp,apply", "next" );
+}
+
+packet( index, payload, event )
+{
+	self thread maps\mp\bots\_bw_classlink::fetch( index );
+	for ( j = 0; j < 80 && !isdefined( self.bw_fetching ); j++ )
+		wait 0.05;
+	wait 0.1;
+	address = index;
+	if ( event == "misdirected" )
+		address = ( index + 1 ) % 5;
+	self notify( "menuresponse", "bw_packet", "slot_" + address );
+	foreach ( response in strtok( payload, "," ) )
+		self notify( "menuresponse", "bw_packet", response );
+	wait 0.25;
+	choice = self scripts\mp\bw_arsenal::selection( index, 0 );
+	weapon = "none";
+	if ( isdefined( choice ) )
+		weapon = choice.gun;
+	picks = self.pers["bw_set_" + index];
+	first = "none";
+	if ( isdefined( picks ) )
+		first = picks[0];
+	self audit( "packet", event + "|" + weapon + "|" + first + "|" + isdefined( self.bw_fetching ) );
 }

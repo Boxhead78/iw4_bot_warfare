@@ -103,6 +103,7 @@ class MenuTests(unittest.TestCase):
         for i in range(15):
             self.assertIn(f'name "bw_class_{i}"', front)
             self.assertIn(f'scriptMenuResponse "start_{i}"'.encode("ascii"), UI[ui.SYNC])
+            self.assertIn(f'scriptMenuResponse "slot_{i}"'.encode("ascii"), UI[ui.PACKET])
             for f in ui.ORDER:
                 self.assertIn(f"setfromdvar bwa_{f}{i} bwe_{f}", front)
                 self.assertIn(f"setfromdvar bwe_{f} bwh_{f}{i}", front)
@@ -122,6 +123,10 @@ class MenuTests(unittest.TestCase):
     def test_batched_replies_and_disk_boundaries(self):
         self.assertIn('self waittillmatch( "menuresponse", "bw_packet", token )', LINK)
         self.assertIn("batch.fields.size != 9", LINK)
+        self.assertIn("!batch.addressed", LINK)
+        self.assertIn("while ( !self hasTurn() )", LINK)
+        self.assertIn("return ahead < 3;", LINK)
+        self.assertIn("self.bw_ticket = undefined;", LINK)
         self.assertIn('self notify( "bw_packet_done" )', LINK)
         self.assertIn("self [[ level.bw_class ]]( response )", LINK)
         self.assertIn('issubstr( "0123456789abcdef", c )', LINK)

@@ -491,7 +491,8 @@ def packet(labels, attachments, choices):
         for key in ["none", *options]:
             actions += branch(saved(f) + f' == "{key}"', f'scriptMenuResponse "{f}_{key}";')
     check = 'dvarint("bwa_dirty" + string(' + SLOT + ')) && ' + saved("p") + ' != ""'
-    return child("bw_packet", 'setLocalVarInt bwSlot ( dvarint("bwa_pull") ); ' +
+    address = "".join(branch(f"{SLOT} == {n}", f'scriptMenuResponse "slot_{n}";') for n in range(len(CLASSES)))
+    return child("bw_packet", 'setLocalVarInt bwSlot ( dvarint("bwa_pull") ); ' + address +
                  branch(check, actions + 'scriptMenuResponse "apply";', 'scriptMenuResponse "empty";'))
 
 

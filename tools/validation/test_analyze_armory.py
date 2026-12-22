@@ -65,10 +65,21 @@ class AuditTests(unittest.TestCase):
         self.assertIn("invalid_key", run(MATCH + ["bw_reward|0|untrusted text"])["failures"])
 
     def test_controlled_exercises_cannot_pass_without_the_requested_work(self):
-        for probe, key in ((14, "profile_coverage"), (15, "level_coverage"), (16, "editor_coverage")):
+        for probe, key in ((14, "profile_coverage"), (15, "level_coverage"), (16, "editor_coverage"),
+                           (17, "packet_coverage")):
             data = ["mp_rust|war|500|" + event for event in MATCH]
             failures = summarize(dict(RUN, equipment=probe), data)["failures"]
             self.assertIn(key, failures)
+
+    def test_class_transfer_rejects_misaddressed_replies_and_leaked_listeners(self):
+        data = [MATCH[0], "packet_start|0|1"]
+        data += [f"packet|0|{step}|famasauto|uav|0"
+                 for step in ("complete", "duplicate", "incomplete", "misdirected", "empty")]
+        data.append("packet|0|next|scar30|radar|0")
+        self.assertEqual(run(data, False)["failures"], {})
+        data[-1] = "packet|0|next|scar30|radar|1"
+        data[-3] = "packet|0|misdirected|m4|none|0"
+        self.assertEqual(run(data, False)["failures"], {"packet_result": 2})
 
     def test_profile_handling_and_level_changes_check_each_field(self):
         rows = [MATCH[0], "profile_cycle|0|famas_none_none_bwfamasauto_mp|1|1|1|1|0|1",

@@ -20,6 +20,7 @@ setup()
 {
 	if ( getdvar( "bw_save_classes" ) == "" )
 		setdvar( "bw_save_classes", 1 );
+	level.bw_ticket = 0;
 	level.bw_fields = [];
 	for ( i = 0; i < 9; i++ )
 		level.bw_fields[i] = [];
@@ -73,7 +74,6 @@ pickClass( response )
 		index = level.classMap[response];
 		if ( self classAvailable( index ) && !isdefined( self.bw_requested[index] ) )
 		{
-			self.bw_requested[index] = 1;
 			self fetch( index );
 		}
 	}
@@ -105,6 +105,8 @@ matchField( batch, slot, token )
 		batch.done = true;
 	else if ( slot == -2 )
 		batch.empty = true;
+	else if ( slot == -3 )
+		batch.addressed = true;
 	else
 	{
 		if ( isdefined( batch.fields[slot] ) )
@@ -113,16 +115,44 @@ matchField( batch, slot, token )
 	}
 }
 
+// IW4 has a fixed pool of script variables. Queue the short transactions
+// in arrival order, counting only players still present on this map.
+// A disconnect automatically releases a place, including during a timeout.
+hasTurn()
+{
+	ahead = 0;
+	foreach ( player in level.players )
+	{
+		if ( isdefined( player.bw_ticket ) && player.bw_ticket < self.bw_ticket )
+			ahead++;
+	}
+	return ahead < 3;
+}
+
 fetch( index )
 {
 	self endon( "disconnect" );
 	level endon( "game_ended" );
-	if ( isdefined( self.bw_fetching ) || ( isdefined( self.bw_fetched ) && gettime() - self.bw_fetched < 300 ) )
+	if ( isdefined( self.bw_waiting[index] ) )
 	{
-		while ( isdefined( self.bw_fetching ) )
+		while ( isdefined( self.bw_waiting[index] ) )
 			wait 0.05;
 		return;
 	}
+	self.bw_waiting[index] = true;
+	while ( isdefined( self.bw_ticket ) || ( isdefined( self.bw_fetched ) && gettime() - self.bw_fetched < 300 ) )
+		wait 0.05;
+	level.bw_ticket++;
+	self.bw_ticket = level.bw_ticket;
+	while ( !self hasTurn() )
+		wait 0.05;
+	self collect( index );
+	self.bw_ticket = undefined;
+	self.bw_waiting[index] = undefined;
+}
+
+collect( index )
+{
 	self.bw_fetching = true;
 	self.bw_fetched = gettime();
 	batch = spawnstruct();
@@ -130,8 +160,10 @@ fetch( index )
 	batch.done = false;
 	batch.empty = false;
 	batch.invalid = false;
+	batch.addressed = false;
 	self thread matchField( batch, -1, "apply" );
 	self thread matchField( batch, -2, "empty" );
+	self thread matchField( batch, -3, "slot_" + index );
 	for ( i = 0; i < 9; i++ )
 	{
 		foreach ( token in level.bw_fields[i] )
@@ -143,11 +175,14 @@ fetch( index )
 		wait 0.05;
 	self notify( "bw_packet_done" );
 	self.bw_fetching = undefined;
-	if ( batch.empty )
-		return;
-	if ( !batch.done || batch.invalid || batch.fields.size != 9 )
+	if ( batch.empty && !batch.done && !batch.fields.size && batch.addressed )
 	{
-		self.bw_requested[index] = undefined;
+		self.bw_requested[index] = 1;
+		return;
+	}
+	self.bw_requested[index] = undefined;
+	if ( !batch.addressed || !batch.done || batch.empty || batch.invalid || batch.fields.size != 9 )
+	{
 		return;
 	}
 	self receive( "start_" + index );
