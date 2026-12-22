@@ -1,0 +1,69 @@
+"""Guard the equipment audit summary against false passes."""
+import json
+import unittest
+
+from analyze_armory import summarize
+
+
+RUN = {"map": "mp_rust", "mode": "war", "bots": 1, "speed": 4,
+       "sentinel": "mp_terminal", "status": "rotated"}
+MATCH = [
+    "arms|0|m4_mp|1|usp_mp|1|m4_mp", "opponent_kill|0|1|m4_mp",
+    "bw_equipped|0|assault|0", "bw_point|0|direct|1",
+    "device|0|sam|125", "bw_remote|0|start|recon", "removed|0|sam",
+    "bw_remote|0|release|recon", "winner|axis", "leftover|0|0|0|0|0|0",
+    "replay_begin|0|1", "late_outcome|0|150|0", "replay_exit|0|0|-1|0|-1",
+]
+
+
+def run(rows, match=True, extra=None):
+    data = ["mp_rust|war|500|" + event for event in rows]
+    return summarize(RUN, data + (extra or []), require_match=match)
+
+
+class AuditTests(unittest.TestCase):
+    def test_isolate_rotation_and_preserve_rounds(self):
+        report = run(MATCH * 2 + ["chat|0|ignore_this_name"], extra=[
+            "mp_terminal|war|0|init|ready", "mp_rust|war|0|device|1|sam|23"])
+        self.assertEqual(report["failures"], {})
+        self.assertEqual(report["round_results"], 2)
+        self.assertEqual(report["packages"], {"assault": 1})
+        self.assertEqual(report["replays"], 2)
+        self.assertNotIn("ignore_this_name", json.dumps(report))
+
+    def test_devices_and_sessions_must_match_by_owner_and_kind(self):
+        failures = run(["device|1|sam|50", "removed|2|sam",
+                        "bw_remote|1|start|reaper", "bw_remote|1|release|recon"], False)["failures"]
+        self.assertEqual(failures["device_lifecycle"], 2)
+        self.assertEqual(failures["remote_lifecycle"], 2)
+
+    def test_report_individual_hud_leaks(self):
+        for i in range(5):
+            dirty = ["0"] * 5
+            dirty[i] = "1"
+            record = ["leftover|0|" + "|".join(dirty) if r.startswith("leftover") else r for r in MATCH]
+            self.assertEqual(run(record)["failures"], {"visible_at_replay": 1})
+        failures = run(MATCH[:-3] + ["replay_begin|0|1", "late_outcome|0|150|1",
+                                    "replay_exit|0|1|-1|0|-1"])["failures"]
+        self.assertEqual(failures, {"late_hud": 1, "camera_exit": 1})
+
+    def test_distinguish_issued_weapons_and_unissued_reservations(self):
+        data = ["arms|0|m4_mp|1|usp_mp|1|m4_mp", "locked|0|usp|none|specialty_onemanarmy",
+                "variant|0|m4|none|none|m4_mp|1|rifle|30",
+                "issue|0|m4|none|m4_mp|m4_mp|1|1"]
+        self.assertEqual(run(data, False)["failures"], {})
+        bad = ["issue|0|m4|none|m4_mp|m16_mp|1|1", "issue|0|m4|none|m4_mp|m4_mp|1|0",
+               "variant|0|m4|none|none|m4_mp|1|rifle|0", "arms|0|m4_mp|0|usp_mp|1|m4_mp"]
+        self.assertEqual(run(data + bad, False)["failures"], {"class_issue": 2, "variant": 1, "inventory": 1})
+
+    def test_invalid_or_empty_input_is_not_a_pass(self):
+        self.assertIn("empty_inventory", run([], False)["failures"])
+        self.assertIn("truncated_record", run(["arms|0|m4_mp"], False)["failures"])
+        self.assertIn("missing_leftover", run([r for r in MATCH if not r.startswith("leftover")])["failures"])
+        self.assertIn("bad_record", run(MATCH, extra=["mp_creek|war|0|winner|axis"])["failures"])
+        self.assertIn("rotation", summarize(dict(RUN, status="time_limit"), [])["failures"])
+        self.assertIn("invalid_key", run(MATCH + ["bw_reward|0|untrusted text"])["failures"])
+
+
+if __name__ == "__main__":
+    unittest.main()

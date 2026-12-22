@@ -119,6 +119,10 @@ watchReplays()
 		self waittill( "begin_killcam" );
 		if ( !isdefined( level.gameEnded ) || !level.gameEnded )
 			continue;
+		if ( getdvarint( "bw_arsenal_test" ) && getdvarint( "sv_lanonly" ) )
+			emit( "leftover", self getentitynumber() + "|" + isdefined( self.bw_meter ) + "|" +
+				isdefined( self.bw_prompt ) + "|" + isdefined( self.bw_scope ) + "|" +
+				isdefined( self.bw_remote ) + "|" + isdefined( self.bw_panel ) );
 		emit( "replay_begin", self getentitynumber() + "|" + self maps\mp\bots\_bot_utility::is_bot() );
 		self thread watchReplayExit( gettime() );
 		if ( getdvarint( "bw_hud_test" ) && getdvarint( "sv_lanonly" ) && self maps\mp\bots\_bot_utility::is_bot() )

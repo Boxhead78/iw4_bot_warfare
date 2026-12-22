@@ -425,7 +425,7 @@ canTake( crate )
 		self isUsingRemote() || self isDefusing() || self isPlanting() || self inLastStand() )
 		return false;
 	if ( crate.bw_type == "trap" )
-		return hostile( crate.owner, self );
+		return hostile( crate.owner, self ) && ( !self istestclient() || !self _hasperk( "specialty_detectexplosive" ) );
 	if ( crate.bw_type == "supply" )
 		return true;
 	if ( isdefined( self.bw_armor ) )
@@ -568,4 +568,60 @@ absorb( attacker, damage, flags, cause, weapon, location )
 			self iprintln( "Armor depleted" );
 	}
 	return damage - taken;
+}
+
+// Use the same aim, reaction, smoke and action priorities as other bot
+// targets. Never lure bots off an objective to chase a moving drone.
+botCounter()
+{
+	if ( !getdvarint( "bots_play_fire" ) || self.pers["bots"]["skill"]["base"] <= 1 ||
+		self BotIsFrozen() || self hasThreat() || self HasScriptEnemy() || self isUsingRemote() ||
+		self.bot_lock_goal || self.bot.air_escape_active || self.bot.air_attack_active || self inLastStand() ||
+		self isUsingTurret() || self isEMPed() || self isStunned() || self isArtShocked() ||
+		self maps\mp\bots\_bot_script::bot_has_critical_objective_need() )
+		return false;
+	eye = self geteye();
+	forward = anglestoforward( self getplayerangles() );
+	best = 10000;
+	chosen = undefined;
+	aim = (0,0,16);
+	factor = self BotGetDecisionFactor();
+	foreach ( item in getentarray( "bw_emplacement", "targetname" ) )
+	{
+		if ( !isdefined( item.bw_type ) || item.bw_type == "reaper" || !hasOwner( item ) || !hostile( item.owner, self ) )
+			continue;
+		offset = (0,0,16);
+		if ( item.bw_type == "recon" )
+			offset = (0,0,1);
+		if ( item.bw_type == "remote" )
+			offset = (0,0,27);
+		pos = item.origin + offset;
+		dist = distance( eye, pos );
+		if ( dist > 570 + 720 * factor || dist >= best ||
+			vectordot( forward, vectornormalize( pos - eye ) ) < 0.67 - factor * 0.31 ||
+			!SmokeTrace( eye, pos, level.smokeradius ) || !bullettracepassed( eye, pos, false, item ) )
+			continue;
+		best = dist;
+		chosen = item;
+		aim = offset;
+	}
+	if ( !isdefined( chosen ) || randomint( 100 ) >= 36 + int( factor * 60 ) ||
+		!self BotTryClaimAction( "support", 3800, 500, "visible_equipment" ) )
+		return false;
+	self SetScriptEnemy( chosen, aim );
+	self notify( "bw_counterfire", chosen.bw_type, chosen getentitynumber() );
+	for ( i = 0; i < 15; i++ )
+	{
+		wait 0.2;
+		if ( !isdefined( chosen ) || !self HasScriptEnemy() || self.bot.script_target != chosen ||
+			self isUsingRemote() || self HasPriorityObjective() || self inLastStand() ||
+			( self hasThreat() && isplayer( self getThreat() ) ) ||
+			!SmokeTrace( self geteye(), chosen.origin + aim, level.smokeradius ) ||
+			!bullettracepassed( self geteye(), chosen.origin + aim, false, chosen ) )
+			break;
+	}
+	if ( !self HasScriptEnemy() || ( isdefined( chosen ) && self.bot.script_target == chosen ) )
+		self ClearScriptEnemy();
+	self BotReleaseAction( "support", "equipment_complete" );
+	return true;
 }

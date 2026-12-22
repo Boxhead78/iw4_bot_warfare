@@ -115,6 +115,8 @@ start( id )
 	session.nextFire = gettime() + 850;
 	session.nextScan = 0;
 	session.nextMove = 0;
+	session.nextRoute = 0;
+	session.recent = [];
 	session.turn = 0;
 	session.heading = ( 0, angles[1], 0 );
 	if ( id == "reaper" )
@@ -322,6 +324,65 @@ drive( s, now )
 	s.eye = eye;
 }
 
+// Scout junctions on the same local route graph as infantry. Use only a
+// visible leg and reject steps that a ground unit cannot climb. Memory
+// discourages cycling between two adjacent nodes.
+patrol( s, now )
+{
+	if ( s.turn > now || !isdefined( level.waypoints ) || !level.waypoints.size )
+		return false;
+	if ( isdefined( s.leg ) && distancesquared( s.unit.origin, s.leg ) < 4096 )
+	{
+		s.leg = undefined;
+		s.nextRoute = 0;
+	}
+	if ( s.nextRoute <= now )
+	{
+		s.nextRoute = now + 1050;
+		s.leg = undefined;
+		index = getNearestWaypoint( s.unit.origin );
+		if ( !isdefined( index ) || !isdefined( level.waypoints[index] ) )
+			return false;
+		node = level.waypoints[index];
+		s.recent[index] = now + 6500;
+		best = -10000;
+		front = anglestoforward( ( 0, s.heading[1], 0 ) );
+		foreach ( child in node.children )
+		{
+			if ( !isdefined( level.waypoints[child] ) )
+				continue;
+			wp = level.waypoints[child];
+			point = wp.origin + (0,0,3);
+			if ( s.id == "recon" )
+				point += (0,0,123);
+			else if ( abs( point[2] - s.unit.origin[2] ) > 45 )
+				continue;
+			delta = point - s.unit.origin;
+			if ( length( delta ) < 48 || !bullettracepassed( s.eye, point + (0,0,s.height), false, s.unit ) )
+				continue;
+			score = vectordot( front, vectornormalize( delta ) ) * 150 + wp.children.size * 11 + randomint( 45 );
+			if ( isdefined( s.recent[child] ) && s.recent[child] > now )
+				score -= 250;
+			if ( score > best )
+			{
+				s.leg = point;
+				best = score;
+			}
+		}
+	}
+	if ( !isdefined( s.leg ) )
+		return false;
+	facing = vectortoangles( s.leg - s.unit.origin );
+	pitch = 4;
+	if ( s.id == "recon" )
+		pitch = max( -34, min( 30, angleclamp180( facing[0] ) ) );
+	yaw = angleclamp180( facing[1] - s.heading[1] );
+	s.heading = ( pitch, angleclamp180( s.heading[1] + max( -6, min( 6, yaw ) ) ), 0 );
+	if ( abs( yaw ) < 42 )
+		s.keys["go"] = 1;
+	return true;
+}
+
 autopilot( s, now )
 {
 	s.keys["fire"] = 0;
@@ -356,6 +417,11 @@ autopilot( s, now )
 	if ( !isdefined( s.focus ) || !maps\mp\bots\_bw_field::hostile( s.user, s.focus ) ||
 		!bullettracepassed( s.eye, s.focus geteye(), false, unit ) )
 	{
+		if ( ( s.id == "assaultdrone" || s.id == "recon" ) && patrol( s, now ) )
+		{
+			s.user BotBuiltinBotAngles( s.heading );
+			return;
+		}
 		turn = 2.4;
 		pitch = 4;
 		if ( s.id == "reaper" )

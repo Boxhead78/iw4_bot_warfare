@@ -1,4 +1,4 @@
-// A match-local layer over IW4x custom classes. The normal class code still
+// A session-local layer over IW4x custom classes. The normal class code still
 // issues the weapons, builds variants, applies camo, perks and movement speed.
 // Never write player stats, client bindings or customClasses.
 init()
@@ -45,15 +45,18 @@ hint()
 	if ( isalive( self ) && !level.gameEnded )
 	{
 		self.pers["bw_hint"] = true;
-		self iprintln( "Arsenal   [{+actionslot 1}]   or type ^2!arsenal^7 in chat" );
+		self iprintln( "Arsenal    [{+actionslot 1}]    ^2!arsenal    !streaks    !rewards" );
 	}
 }
 
 chat( message, mode )
 {
-	if ( !isdefined( message ) || ( tolower( message ) != "!arsenal" && tolower( message ) != "!streaks" ) )
+	if ( !isdefined( message ) )
 		return true;
-	self thread openArsenal( tolower( message ) == "!streaks" );
+	message = tolower( message );
+	if ( message != "!arsenal" && message != "!streaks" && message != "!rewards" )
+		return true;
+	self thread openArsenal( message == "!streaks", message == "!rewards" );
 	return false;
 }
 
@@ -108,7 +111,7 @@ canOpen()
 		!isdefined( self.lastStand ) && !self maps\mp\_utility::isUsingRemote();
 }
 
-openArsenal( strikes )
+openArsenal( strikes, rewards )
 {
 	if ( isdefined( self.bw_panel ) )
 	{
@@ -131,6 +134,8 @@ openArsenal( strikes )
 	self.bw_panel = panel;
 	if ( strikes && isdefined( level.bw_strikes ) )
 		panel.page = "packages";
+	if ( isdefined( rewards ) && rewards && isdefined( level.bw_strikes ) )
+		panel.page = "rewards";
 	self showPage();
 }
 
@@ -196,12 +201,16 @@ respond( reply )
 	else if ( command == "reset" )
 	{
 		self.pers["bw_arm_" + panel.index] = undefined;
+		self keep( panel.index, "gun0" );
+		self keep( panel.index, "gun1" );
 		panel.page = "home";
 	}
 	else if ( panel.page == "home" )
 	{
 		panel.offset = 0;
 		if ( command == "packages" )
+			panel.page = command;
+		else if ( command == "rewards" )
 			panel.page = command;
 		else
 		{
@@ -243,7 +252,8 @@ respond( reply )
 	}
 	else if ( isdefined( level.bw_strikes ) )
 		self [[ level.bw_strikes.select ]]( command );
-	self showPage();
+	if ( isdefined( self.bw_panel ) )
+		self showPage();
 }
 
 option( key, label, title, detail, art )
@@ -263,7 +273,7 @@ showPage()
 {
 	panel = self.bw_panel;
 	panel.options = [];
-	panel.note = "Changes apply to this class at the next loadout. Your saved classes stay intact.";
+	panel.note = "Applies at next loadout. Selections last until server restart. Your MW2 classes stay intact.";
 	panel.heading = "ARSENAL";
 	panel.context = "CUSTOM CLASS  " + ( panel.index + 1 );
 	panel.current = "Primary    " + gunName( self readWeapon( panel.index, 0 ) );
@@ -277,7 +287,11 @@ showPage()
 				self option( title, titleName( title ), "IW4x weapons", list.size + " available weapon platforms", icon( list[0] ) );
 			}
 			if ( isdefined( level.bw_strikes ) )
+			{
 				self option( "packages", "Strike packages", "Pointstreaks", "Select rewards for this class" );
+				if ( self [[ level.bw_strikes.hasRewards ]]() )
+					self option( "rewards", "Ready rewards", "Earned rewards", "Choose which one to use" );
+			}
 			self option( "reset", "Restore class weapons", "Original class", "Remove both arsenal choices" );
 			self option( "exit", "Return to game", "Resume", "Keep current selections" );
 			break;
@@ -336,8 +350,9 @@ pages( count )
 render()
 {
 	panel = self.bw_panel;
+	badges = ( panel.page == "strike_options" || panel.page == "rewards" );
 	self setclientdvars( "bw_page", panel.heading, "bw_note", panel.note, "bw_context", panel.context,
-		"bw_current", panel.current, "bw_next", panel.next );
+		"bw_current", panel.current, "bw_next", panel.next, "bw_badge", int( badges ) );
 	for ( i = 0; i < 10; i++ )
 	{
 		if ( i < panel.options.size )
@@ -461,12 +476,14 @@ weaponSlot( gun )
 	return -1;
 }
 
-canEquip( gun )
+canEquip( gun, index )
 {
 	slot = weaponSlot( gun );
 	if ( slot < 0 || icon( gun ) == "" || !self isitemunlocked( gun ) )
 		return false;
-	return !slot || self getplayerdata( "customClasses", self activeClass(), "perks", 1 ) != "specialty_onemanarmy";
+	if ( !isdefined( index ) )
+		index = self activeClass();
+	return index >= 0 && ( !slot || self getplayerdata( "customClasses", index, "perks", 1 ) != "specialty_onemanarmy" );
 }
 
 canBling( index, gun )
@@ -490,9 +507,9 @@ attachmentList( gun, first )
 	return result;
 }
 
-chooseWeapon( index, gun, att, second )
+chooseWeapon( index, gun, att, second, restoring )
 {
-	if ( index < 0 || index != self activeClass() || !self canEquip( gun ) )
+	if ( index < 0 || ( !isdefined( restoring ) && index != self activeClass() ) || !self canEquip( gun, index ) )
 		return false;
 	if ( second != "none" )
 	{
@@ -515,7 +532,11 @@ chooseWeapon( index, gun, att, second )
 		chosen.gun = gun;
 		chosen.attachment = att;
 		chosen.second = second;
-		self.pers["bw_arm_" + index][weaponSlot( gun )] = chosen;
+		slot = weaponSlot( gun );
+		chosen.base = self baseSlot( index, slot );
+		self.pers["bw_arm_" + index][slot] = chosen;
+		if ( !isdefined( restoring ) )
+			self keep( index, "gun" + slot, gun + "," + att + "," + second + "," + chosen.base );
 		return true;
 	}
 	return false;
@@ -523,12 +544,87 @@ chooseWeapon( index, gun, att, second )
 
 selection( index, slot )
 {
+	if ( getdvarint( "bw_arsenal" ) == 0 )
+		return undefined;
+	if ( !isdefined( self.pers["bw_checked_" + index + "_" + slot] ) )
+	{
+		self.pers["bw_checked_" + index + "_" + slot] = 1;
+		self restoreWeapon( index, slot );
+	}
 	if ( !isdefined( self.pers["bw_arm_" + index] ) || !isdefined( self.pers["bw_arm_" + index][slot] ) )
 		return undefined;
 	choice = self.pers["bw_arm_" + index][slot];
+	if ( choice.base != self baseSlot( index, slot ) )
+	{
+		self.pers["bw_arm_" + index][slot] = undefined;
+		self keep( index, "gun" + slot );
+		return undefined;
+	}
 	if ( !self isitemunlocked( choice.gun ) || ( slot && self getplayerdata( "customClasses", index, "perks", 1 ) == "specialty_onemanarmy" ) )
 		return undefined;
 	return choice;
+}
+
+// IW4x's in-memory storage survives a map load. Never serialize it to a
+// file or clear the shared store. Only store selections, never rewards,
+// streak counts, loadout snapshots or class unlocks.
+sessionKey( index, part )
+{
+	if ( self istestclient() || index < 0 || index >= 15 || !getdvarint( "bw_arsenal" ) )
+		return undefined;
+	guid = self getguid();
+	if ( !isdefined( guid ) || guid == "" || guid == "0" || guid == "0000000000000000" )
+		return undefined;
+	return "bw.armory.v1." + guid + "." + index + "." + part;
+}
+
+keep( index, part, value )
+{
+	key = self sessionKey( index, part );
+	if ( !isdefined( key ) )
+		return;
+	if ( isdefined( value ) )
+		storageset( key, value );
+	else if ( storagehas( key ) )
+		storageremove( key );
+}
+
+recall( index, part )
+{
+	key = self sessionKey( index, part );
+	if ( !isdefined( key ) || !storagehas( key ) )
+		return undefined;
+	return strtok( storageget( key ), "," );
+}
+
+baseSlot( index, slot )
+{
+	return self getplayerdata( "customClasses", index, "weaponSetups", slot, "weapon" ) + "/" +
+		self getplayerdata( "customClasses", index, "weaponSetups", slot, "attachment", 0 ) + "/" +
+		self getplayerdata( "customClasses", index, "weaponSetups", slot, "attachment", 1 );
+}
+
+restoreWeapon( index, slot )
+{
+	data = self recall( index, "gun" + slot );
+	if ( !isdefined( data ) || data.size != 4 )
+		return;
+	if ( data[3] != self baseSlot( index, slot ) )
+	{
+		// Editing that weapon in Create-a-Class supersedes the overlay.
+		self keep( index, "gun" + slot );
+		return;
+	}
+	foreach ( title in strtok( "mw1,bo1,bo2,mw3", "," ) )
+	{
+		foreach ( gun in weaponList( title ) )
+		{
+			if ( gun != data[0] || weaponSlot( gun ) != slot )
+				continue;
+			self chooseWeapon( index, gun, data[1], data[2], true );
+			return;
+		}
+	}
 }
 
 readWeapon( index, slot )

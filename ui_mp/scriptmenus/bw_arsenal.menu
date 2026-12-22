@@ -20,7 +20,11 @@
 	} \
 	itemDef { \
 		rect -9 -118 274 98 2 2 decoration style 3 forecolor 1 1 1 1 \
-		visible when (dvarInt("bw_focus") == ID && dvarString(ART) != ""); exp material (dvarString(ART)) \
+		visible when (dvarInt("bw_focus") == ID && !dvarInt("bw_badge") && dvarString(ART) != ""); exp material (dvarString(ART)) \
+	} \
+	itemDef { \
+		rect 77 -119 98 98 2 2 decoration style 3 forecolor 1 1 1 1 \
+		visible when (dvarInt("bw_focus") == ID && dvarInt("bw_badge") && dvarString(ART) != ""); exp material (dvarString(ART)) \
 	} \
 	itemDef { \
 		rect -9 0 280 26 2 2 decoration textalign 12 textfont 6 textscale 0.43 forecolor 0.79 0.90 0.51 1 \

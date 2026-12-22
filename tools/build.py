@@ -82,6 +82,18 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
         marker = b"session.bot = self istestclient() && self is_bot();"
         replace_once(data, "maps/mp/bots/_bw_remote.gsc", marker,
                      marker + b'\n\tif ( getdvarint( "sv_lanonly" ) && getdvarint( "bw_arsenal_test" ) == 5 ) session.bot = false;')
+        marker = b'if ( self istestclient() || index < 0 || index >= 15 || !getdvarint( "bw_arsenal" ) )'
+        replace_once(data, "scripts/mp/bw_arsenal.gsc", marker,
+                     b'if ( self istestclient() && getdvarint( "sv_lanonly" ) && getdvarint( "bw_arsenal_test" ) == 7 )\n'
+                     b'\t\treturn "bw.test.slot." + self getentitynumber() + "." + index + "." + part;\n\t' + marker)
+        marker = b"player thread watchKits();"
+        replace_once(data, "scripts/mp/bw_strikes.gsc", marker,
+                     marker + b'\n\t\tif ( player istestclient() && getdvarint( "sv_lanonly" ) && '
+                     b'getdvarint( "bw_arsenal_meter" ) ) player thread display();')
+        marker = b"self.bw_lastMeter = key;"
+        replace_once(data, "scripts/mp/bw_strikes.gsc", marker,
+                     marker + b"\n\t" + rb'self scripts\mp\bw_equipment::audit( "meter", title + "|" + '
+                     b'state.points + "|" + target + "|" + label );')
 
 
 def build(output: Path, base: Path | None = None, adapters: Path | None = None,

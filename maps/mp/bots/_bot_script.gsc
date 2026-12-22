@@ -7810,6 +7810,9 @@ bot_turret_attack( enemy )
 */
 bot_turret_think_loop()
 {
+	if ( isdefined( level.bw_strikes ) && self maps\mp\bots\_bw_field::botCounter() )
+		return;
+
 	myTeam = self.pers[ "team" ];
 	turretsKeys = getarraykeys( level.turrets );
 	
@@ -10023,7 +10026,21 @@ bot_killstreak_think_loop( data )
 		if ( isdefined( level.bw_strikes ) && self scripts\mp\bw_strikes::ready() && !self BotIsFrozen() &&
 			!self HasPriorityObjective() && !self HasBotJavelinLocation() && !self hasThreat() && !self inLastStand() &&
 			( !isdefined( self.bot.last_hit_at ) || gettime() - self.bot.last_hit_at > 1000 ) )
+		{
+			choices = self.pers["bw_ready"];
+			entry = choices[choices.size - 1];
+			if ( entry.id == "remote" || entry.id == "assaultdrone" || entry.id == "reaper" || entry.id == "recon" )
+			{
+				if ( !isdefined( data.bw_choice ) || data.bw_choice != entry )
+				{
+					data.bw_choice = entry;
+					data.cover_attempted = false;
+				}
+				if ( self bot_move_to_killstreak_cover( entry.id, self.deaths, data ) )
+					return;
+			}
 			self scripts\mp\bw_strikes::deploy();
+		}
 		return;
 	}
 

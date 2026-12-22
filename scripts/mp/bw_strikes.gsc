@@ -15,6 +15,7 @@ init()
 	level.bw_strikes = spawnstruct();
 	level.bw_strikes.draw = ::draw;
 	level.bw_strikes.select = ::selectReward;
+	level.bw_strikes.hasRewards = ::hasRewards;
 	level.bw_defs = [];
 	register( "uav", "assault", 3, "UAV", "Scan for moving enemies", "uav" );
 	register( "airdrop", "assault", 4, "Care Package", "Mark a drop zone", "airdrop" );
@@ -45,6 +46,7 @@ init()
 	maps\mp\bots\_bw_air::setup();
 	maps\mp\bots\_bw_remote::setup();
 	level thread connections();
+	level thread shutdown();
 }
 
 register( id, kind, cost, label, detail, native, action )
@@ -132,6 +134,11 @@ kit( ids )
 draw()
 {
 	p = self.bw_panel;
+	if ( p.page == "rewards" )
+	{
+		self drawRewards();
+		return;
+	}
 	current = self.pers["bw_set_" + p.index];
 	p.heading = "STRIKE PACKAGES";
 	if ( p.page == "packages" )
@@ -209,7 +216,7 @@ draw()
 			if ( pick == d.id )
 				name = "[+]  " + name;
 		}
-		self scripts\mp\bw_arsenal::option( d.id, name, d.label, d.detail );
+		self scripts\mp\bw_arsenal::option( d.id, name, d.label, d.detail, rewardIcon( d ) );
 	}
 	if ( p.offset > 0 )
 		self scripts\mp\bw_arsenal::option( "earlier", "< Previous", "Previous page", "Show earlier rewards" );
@@ -220,11 +227,31 @@ draw()
 selectReward( cmd )
 {
 	p = self.bw_panel;
+	if ( p.page == "rewards" )
+	{
+		if ( cmd == "earlier" )
+			p.offset -= 8;
+		else if ( cmd == "later" )
+			p.offset += 8;
+		else
+		{
+			for ( i = 0; i < p.items.size; i++ )
+			{
+				if ( cmd != "use_" + i )
+					continue;
+				self scripts\mp\bw_arsenal::closeArsenal();
+				self thread chooseReady( p.items[i] );
+				break;
+			}
+		}
+		return;
+	}
 	if ( p.page == "packages" )
 	{
 		if ( cmd == "classic" )
 		{
 			self.pers["bw_set_" + p.index] = undefined;
+			self scripts\mp\bw_arsenal::keep( p.index, "package" );
 			p.page = "home";
 			return;
 		}
@@ -246,6 +273,7 @@ selectReward( cmd )
 		if ( isdefined( kit( p.picks ) ) )
 		{
 			self.pers["bw_set_" + p.index] = p.picks;
+			self scripts\mp\bw_arsenal::keep( p.index, "package", p.picks[0] + "," + p.picks[1] + "," + p.picks[2] );
 			p.page = "packages";
 			p.offset = 0;
 		}
@@ -305,6 +333,8 @@ watchTeam( event )
 			self.pers["bw_ready"] = [];
 			self.pers["bw_counter"] = undefined;
 			self.bw_live = undefined;
+			self hidePrompt();
+			self hideProgress();
 			self maps\mp\bots\_bw_intel::clear();
 		}
 	}
@@ -388,6 +418,8 @@ pickRewards( kind )
 
 beginKit()
 {
+	self notify( "bw_kit_monitor" );
+	self hideProgress();
 	self.bw_armor = undefined;
 	self.bw_live = undefined;
 	if ( !enabled() || !isdefined( self.team ) || self.team == "spectator" )
@@ -397,6 +429,13 @@ beginKit()
 		self.pers["bw_ready"] = [];
 	index = self scripts\mp\bw_arsenal::activeClass();
 	set = undefined;
+	if ( index >= 0 && !isdefined( self.pers["bw_recalled_" + index] ) )
+	{
+		self.pers["bw_recalled_" + index] = 1;
+		data = self scripts\mp\bw_arsenal::recall( index, "package" );
+		if ( isdefined( data ) && isdefined( kit( data ) ) )
+			self.pers["bw_set_" + index] = data;
+	}
 	if ( index >= 0 && isdefined( self.pers["bw_set_" + index] ) )
 		set = kit( self.pers["bw_set_" + index] );
 	else if ( self istestclient() && self is_bot() )
@@ -437,7 +476,6 @@ beginKit()
 				self maps\mp\perks\_perks::givePerk( name );
 		}
 	}
-	self notify( "bw_kit_monitor" );
 	if ( state.bonus && self _hasperk( "specialty_rollover" ) )
 		self thread trackAssists( state );
 	self notify( "bw_equipped", set.kind, state.points );
@@ -507,6 +545,8 @@ record( victim, source, attacker, cause, weapon )
 	if ( !isdefined( level.bw_strikes ) )
 		return;
 	victim.bw_armor = undefined;
+	victim hidePrompt();
+	victim hideProgress();
 	victim maps\mp\bots\_bw_intel::clear();
 	victim resetLife();
 	if ( isdefined( victim.useLastStandParams ) && isdefined( victim.lastStandParams ) )
@@ -576,24 +616,33 @@ score( reason )
 		state.points = 0;
 }
 
+// Both the preview and the grant skip perks already on the equipped class.
+remainingPerks()
+{
+	priority = [];
+	foreach ( id in self.bw_live.ids )
+	{
+		if ( !self _hasperk( "specialty_" + id ) )
+			priority[priority.size] = id;
+	}
+	foreach ( d in level.bw_defs )
+	{
+		if ( d.kind != "specialist" || self _hasperk( "specialty_" + d.id ) )
+			continue;
+		if ( d.id != self.bw_live.ids[0] && d.id != self.bw_live.ids[1] && d.id != self.bw_live.ids[2] )
+			priority[priority.size] = d.id;
+	}
+	return priority;
+}
+
 specialist( count )
 {
 	if ( !getdvarint( "scr_game_perks" ) )
 		return;
-	priority = [];
-	foreach ( id in self.bw_live.ids )
-		priority[priority.size] = id;
-	foreach ( d in level.bw_defs )
-	{
-		if ( d.kind == "specialist" )
-			priority[priority.size] = d.id;
-	}
 	state = self.pers["bw_counter"];
-	foreach ( id in priority )
+	foreach ( id in self remainingPerks() )
 	{
 		name = "specialty_" + id;
-		if ( self _hasperk( name ) )
-			continue;
 		self maps\mp\perks\_perks::givePerk( name );
 		state.perks[state.perks.size] = name;
 		self notify( "bw_perk", id, count );
@@ -616,6 +665,7 @@ reward( id, value )
 	if ( def.native != "" )
 	{
 		self maps\mp\killstreaks\_killstreaks::tryGiveKillstreak( def.native, value );
+		self.pers["killstreaks"][0].bw_rewardId = id;
 		if ( id == "osprey" )
 			self.pers["killstreaks"][0].bw_osprey = true;
 	}
@@ -651,16 +701,27 @@ ready()
 		!isdefined( self.pers["killstreaks"][0] );
 }
 
-deploy()
+deploy( chosen )
 {
-	if ( !self ready() || !enabled() || !isReallyAlive( self ) || level.gameEnded ||
+	if ( ( !isdefined( chosen ) && !self ready() ) || !enabled() || !isReallyAlive( self ) || level.gameEnded ||
+		self.sessionstate != "playing" || self inLastStand() || self isonladder() || self ismantling() ||
 		self isUsingRemote() || self isEMPed() || self isUsingTurret() || !self isOnGround() ||
-		isdefined( self.selectingLocation ) || ( level.inGracePeriod && getGametypeNumLives() ) || isdefined( self.bw_using ) ||
+		isdefined( self.selectingLocation ) || ( level.killstreakRoundDelay && getGametypeNumLives() ) || isdefined( self.bw_using ) ||
 		isdefined( self.bw_panel ) || ( isdefined( self.menuopen ) && self.menuopen ) ||
 		self isDefusing() || self isPlanting() || self isFlagCarrier() || self isBombCarrier() )
 		return false;
 	queue = self.pers["bw_ready"];
-	entry = queue[queue.size - 1];
+	if ( !isdefined( queue ) || !queue.size )
+		return false;
+	slot = queue.size - 1;
+	if ( isdefined( chosen ) )
+	{
+		while ( slot >= 0 && queue[slot] != chosen )
+			slot--;
+		if ( slot < 0 )
+			return false;
+	}
+	entry = queue[slot];
 	id = entry.id;
 	if ( !available( id ) || !isdefined( level.bw_defs[id].action ) )
 		return false;
@@ -669,6 +730,8 @@ deploy()
 	self.bw_using = undefined;
 	if ( !ok )
 		return false;
+	for ( i = slot; i < queue.size - 1; i++ )
+		queue[i] = queue[i + 1];
 	queue[queue.size - 1] = undefined;
 	self.pers["bw_ready"] = queue;
 	self notify( "bw_deployed", id );
@@ -678,12 +741,130 @@ deploy()
 display()
 {
 	self endon( "disconnect" );
+	level endon( "game_ended" );
 	while ( !level.gameEnded )
 	{
 		self updatePrompt();
 		wait 0.25;
 	}
 	self hidePrompt();
+	self hideProgress();
+}
+
+shutdown()
+{
+	level waittill( "game_ended" );
+	foreach ( player in level.players )
+	{
+		player hidePrompt();
+		player hideProgress();
+	}
+}
+
+hideProgress()
+{
+	if ( !isdefined( self.bw_meter ) )
+		return;
+	foreach ( piece in self.bw_meter )
+		piece destroy();
+	self.bw_meter = undefined;
+	self.bw_lastMeter = undefined;
+}
+
+meterPart( x, y, color )
+{
+	hud = newclienthudelem( self );
+	hud.horzalign = "right";
+	hud.vertalign = "bottom";
+	hud.alignx = "right";
+	hud.aligny = "bottom";
+	hud.x = x;
+	hud.y = y;
+	hud.font = "objective";
+	hud.fontscale = 1.22;
+	hud.color = color;
+	hud.hidewheninmenu = true;
+	hud.archived = false;
+	self.bw_meter[self.bw_meter.size] = hud;
+	return hud;
+}
+
+progress()
+{
+	state = self.pers["bw_counter"];
+	set = self.bw_live;
+	if ( !isdefined( state ) || !isdefined( set ) || level.hardcoreMode || !enabled() )
+	{
+		self hideProgress();
+		return;
+	}
+	key = state.key + "/" + state.points + "/" + state.bonus;
+	if ( isdefined( self.bw_lastMeter ) && self.bw_lastMeter == key )
+		return;
+	self hideProgress();
+	target = 100;
+	color = (0.95,0.77,0.41);
+	title = "ASSAULT";
+	if ( set.kind == "support" )
+	{
+		color = (0.53,0.85,1);
+		title = "SUPPORT";
+	}
+	label = "";
+	if ( set.kind == "specialist" )
+	{
+		title = "SPECIALIST";
+		color = (0.78,0.95,0.48);
+		target = 8 - state.bonus;
+		label = "Specialist Bonus";
+		remaining = self remainingPerks();
+		for ( i = 0; i < set.ids.size && remaining.size; i++ )
+		{
+			threshold = ( i + 1 ) * 2 - state.bonus;
+			if ( threshold > state.points )
+			{
+				target = threshold;
+				label = level.bw_defs[remaining[0]].label;
+				break;
+			}
+		}
+	}
+	else
+	{
+		foreach ( id in set.ids )
+		{
+			threshold = level.bw_defs[id].cost - state.bonus;
+			if ( threshold > state.points && threshold < target )
+			{
+				target = threshold;
+				label = level.bw_defs[id].label;
+			}
+		}
+	}
+	if ( label == "" )
+		return;
+	self.bw_meter = [];
+	self.bw_lastMeter = key;
+	name = self meterPart( -20, -150, color );
+	name settext( title );
+	goal = self meterPart( -20, -134, (0.89,0.92,0.91) );
+	goal settext( label );
+	count = self meterPart( -132, -150, color );
+	count setvalue( state.points );
+	cost = self meterPart( -105, -150, (0.85,0.87,0.9) );
+	cost setvalue( target );
+	divider = self meterPart( -121, -150, (0.65,0.68,0.71) );
+	divider settext( "/" );
+	bar = self meterPart( -20, -131, (0.23,0.27,0.29) );
+	bar.sort = 1;
+	bar setshader( "white", 132, 2 );
+	if ( state.points )
+	{
+		width = int( 132 * state.points / target );
+		fill = self meterPart( -152 + width, -131, color );
+		fill.sort = 2;
+		fill setshader( "white", width, 2 );
+	}
 }
 
 hidePrompt()
@@ -696,9 +877,17 @@ hidePrompt()
 
 updatePrompt()
 {
-	if ( !self ready() || !isReallyAlive( self ) || self.sessionstate != "playing" ||
+	if ( !isReallyAlive( self ) || self.sessionstate != "playing" ||
 		self isUsingRemote() || isdefined( self.bw_panel ) || isdefined( self.killcam ) && self.killcam ||
-		( isdefined( self.menuopen ) && self.menuopen ) || level.gameEnded )
+		( isdefined( self.menuopen ) && self.menuopen ) || level.gameEnded ||
+		( isdefined( level.showingFinalKillcam ) && level.showingFinalKillcam ) )
+	{
+		self hidePrompt();
+		self hideProgress();
+		return;
+	}
+	self progress();
+	if ( !self ready() )
 	{
 		self hidePrompt();
 		return;
@@ -762,4 +951,139 @@ detonate( owner, team )
 		enemy thread maps\mp\gametypes\_damage::finishPlayerDamageWrapper( owner, owner, 100000, 0, "MOD_EXPLOSIVE", "nuke_mp", enemy.origin, (0,0,1), "none", 0, 0 );
 	}
 	level notify( "bw_moab_ended" );
+}
+
+rewardIcon( def )
+{
+	if ( def.native != "" )
+		return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( def.native );
+	if ( def.kind == "specialist" )
+		return tablelookup( "mp/perkTable.csv", 1, "specialty_" + def.id, 3 );
+	// Use a mounted pictogram for the equipment category.
+	switch ( def.id )
+	{
+		case "moab": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "nuke" );
+		case "strafe": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "precision_airstrike" );
+		case "overwatch": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "helicopter" );
+		case "escort": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "airdrop_mega" );
+		case "trap": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "airdrop" );
+		case "advanced":
+		case "recon": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "uav" );
+		case "reaper": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "predator_missile" );
+		case "vest":
+		case "jugger":
+		case "reconarmor": return tablelookup( "mp/perkTable.csv", 1, "specialty_blastshield", 3 );
+		case "ims":
+		case "sam":
+		case "assaultdrone":
+		case "remote": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "airdrop_sentry_minigun" );
+	}
+	return "";
+}
+
+hasRewards()
+{
+	if ( isdefined( self.pers["bw_ready"] ) && self.pers["bw_ready"].size )
+		return true;
+	if ( isdefined( self.pers["killstreaks"] ) )
+	{
+		foreach ( item in self.pers["killstreaks"] )
+		{
+			if ( isdefined( item.bw_rewardId ) )
+				return true;
+		}
+	}
+	return false;
+}
+
+// Only package rewards belong in this list. Ordinary MW2 items, care
+// package prizes and their ownership remain in the native queue.
+drawRewards()
+{
+	p = self.bw_panel;
+	p.heading = "READY REWARDS";
+	p.current = "Choose an earned reward";
+	p.next = "ESC to go back";
+	p.note = "Select a native reward for the normal key. Deploy a custom reward immediately.";
+	p.items = [];
+	if ( isdefined( self.pers["bw_ready"] ) )
+	{
+		for ( i = self.pers["bw_ready"].size - 1; i >= 0; i-- )
+			p.items[p.items.size] = self.pers["bw_ready"][i];
+	}
+	if ( isdefined( self.pers["killstreaks"] ) )
+	{
+		foreach ( item in self.pers["killstreaks"] )
+		{
+			if ( isdefined( item.bw_rewardId ) )
+				p.items[p.items.size] = item;
+		}
+	}
+	if ( !p.items.size )
+	{
+		p.current = "No package rewards ready";
+		self scripts\mp\bw_arsenal::option( "back", "Back", "Arsenal", "Return to class setup" );
+		return;
+	}
+	if ( p.offset >= p.items.size )
+		p.offset = 0;
+	for ( i = p.offset; i < p.offset + 8 && i < p.items.size; i++ )
+	{
+		item = p.items[i];
+		if ( isdefined( item.bw_rewardId ) )
+		{
+			d = level.bw_defs[item.bw_rewardId];
+			label = "Select    " + d.label;
+		}
+		else
+		{
+			d = level.bw_defs[item.id];
+			label = "Deploy    " + d.label;
+		}
+		self scripts\mp\bw_arsenal::option( "use_" + i, label, d.label, d.detail, rewardIcon( d ) );
+	}
+	if ( p.offset > 0 )
+		self scripts\mp\bw_arsenal::option( "earlier", "< Previous", "Previous page", "Show earlier rewards" );
+	if ( p.offset + 8 < p.items.size )
+		self scripts\mp\bw_arsenal::option( "later", "More >", "Next page", "Show more rewards" );
+}
+
+chooseReady( item )
+{
+	self endon( "disconnect" );
+	self endon( "death" );
+	self endon( "joined_team" );
+	level endon( "game_ended" );
+	wait 0.15;
+	if ( !enabled() || !isReallyAlive( self ) || self.sessionstate != "playing" ||
+		self isUsingRemote() || self isUsingTurret() || isdefined( self.selectingLocation ) ||
+		isdefined( self.bw_panel ) || isdefined( self.bw_using ) || isKillstreakWeapon( self getcurrentweapon() ) )
+		return;
+	if ( !isdefined( item.bw_rewardId ) )
+	{
+		if ( !self deploy( item ) && !self istestclient() )
+			self iprintln( "Reward retained. Try again when clear." );
+		return;
+	}
+	list = self.pers["killstreaks"];
+	if ( !isdefined( list ) )
+		return;
+	for ( i = 0; i < list.size; i++ )
+	{
+		// The contents may have changed between opening the menu and
+		// selecting an item. Never activate whatever now occupies that slot.
+		if ( list[i] != item || list[i].kID != item.kID )
+			continue;
+		while ( i > 0 )
+		{
+			list[i] = list[i - 1];
+			i--;
+		}
+		list[0] = item;
+		self.pers["killstreaks"] = list;
+		self maps\mp\killstreaks\_killstreaks::giveOwnedKillstreakItem( true );
+		if ( !self istestclient() )
+			self iprintln( level.bw_defs[item.bw_rewardId].label + "    [{+actionslot 4}]" );
+		return;
+	}
 }

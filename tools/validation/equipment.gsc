@@ -32,7 +32,35 @@ exercise()
 	self thread events( "bw_air" );
 	self thread events( "bw_remote" );
 	self thread events( "bw_tagged" );
-	if ( getdvarint( "bw_arsenal_test" ) == 4 || getdvarint( "bw_arsenal_test" ) == 5 )
+	self thread events( "bw_counterfire" );
+	self thread downed();
+	if ( getdvarint( "bw_arsenal_test" ) == 12 )
+	{
+		self scoring();
+		return;
+	}
+	if ( getdvarint( "bw_arsenal_test" ) == 13 )
+	{
+		self protection();
+		return;
+	}
+	if ( getdvarint( "bw_arsenal_test" ) == 8 || getdvarint( "bw_arsenal_test" ) == 9 )
+	{
+		self catalog();
+		return;
+	}
+	if ( getdvarint( "bw_arsenal_test" ) == 7 )
+	{
+		self storageTrial();
+		return;
+	}
+	if ( getdvarint( "bw_arsenal_test" ) == 6 )
+	{
+		self rewardMenu();
+		return;
+	}
+	if ( getdvarint( "bw_arsenal_test" ) == 4 || getdvarint( "bw_arsenal_test" ) == 5 ||
+		getdvarint( "bw_arsenal_test" ) == 10 || getdvarint( "bw_arsenal_test" ) == 11 )
 	{
 		self fieldTrial();
 		return;
@@ -110,6 +138,16 @@ intercept()
 	}
 }
 
+downed()
+{
+	self endon( "disconnect" );
+	for ( ;; )
+	{
+		self waittill( "destroyed_killstreak" );
+		self audit( "downed", self.pers["deaths"] );
+	}
+}
+
 removed( index, id )
 {
 	self waittill( "bw_removed" );
@@ -120,13 +158,16 @@ fieldTrial()
 {
 	self waittill( "spawned_player" );
 	wait 0.6;
-	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	if ( getdvarint( "bw_arsenal_test" ) != 11 )
+		self maps\mp\bots\_bot_utility::BotFreezeControls( true );
 	choices = strtok( getdvar( "bw_exercise" ), "," );
 	idx = self getentitynumber();
 	if ( idx >= choices.size || !isdefined( level.bw_defs[choices[idx]] ) )
 		return;
 	id = choices[idx];
 	self scripts\mp\bw_strikes::reward( id, level.bw_defs[id].cost );
+	if ( getdvarint( "bw_arsenal_test" ) == 11 )
+		return;
 	while ( gettime() < 8500 )
 		wait 0.1;
 	self audit( "calling", id );
@@ -146,6 +187,11 @@ fieldTrial()
 	self audit( "called", id + "|" + i + "|" + self.pers["bw_ready"].size );
 	if ( i == 12 )
 		return;
+	if ( getdvarint( "bw_arsenal_test" ) == 10 )
+	{
+		self counterFire( choices.size );
+		return;
+	}
 	if ( isdefined( self.bw_remote ) )
 	{
 		self thread remoteAudit( self.bw_remote );
@@ -192,6 +238,65 @@ fieldTrial()
 			self audit( "result", id + "|" + isalive( enemy ) + "|" + isdefined( device ) );
 			break;
 		}
+	}
+}
+
+counterFire( reserved )
+{
+	wait 0.1;
+	if ( !isdefined( self.bw_sample ) )
+		return;
+	device = self.bw_sample;
+	id = device.bw_type;
+	foreach ( other in level.players )
+	{
+		if ( other getentitynumber() < reserved || isdefined( other.bw_actor ) ||
+			!maps\mp\bots\_bw_field::hostile( self, other ) )
+			continue;
+		other.bw_actor = true;
+		where = self.origin;
+		foreach ( wp in level.waypoints )
+		{
+			d = distancesquared( wp.origin, device.origin );
+			if ( d < 140000 || d > 470000 || !bullettracepassed( wp.origin + (0,0,50), device.origin + (0,0,20), true, device ) )
+				continue;
+			where = wp.origin;
+			break;
+		}
+		other setorigin( where + (0,0,4) );
+		other takeallweapons();
+		other giveweapon( "m240_mp" );
+		other switchtoweapon( "m240_mp" );
+		wait 2.4;
+		if ( !isdefined( device ) || !isdefined( other ) )
+			return;
+		offset = 19;
+		traces = 0;
+		for ( height = 4; height < 46; height += 4 )
+		{
+			point = device.origin + (0,0,height);
+			eye = other geteye();
+			hit = bullettrace( eye, point + vectornormalize( point - eye ) * 32, true, other );
+			if ( isdefined( hit["entity"] ) && hit["entity"] == device )
+			{
+				offset = height;
+				traces++;
+			}
+		}
+		self audit( "collision", id + "|" + traces + "|" + int( distance( where, device.origin ) ) );
+		other maps\mp\bots\_bot_utility::BotBuiltinBotAngles( vectortoangles( device.origin + ( 0, 0, offset ) - other geteye() ) );
+		other maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+ads" );
+		wait 0.6;
+		ammo = other getweaponammoclip( "m240_mp" );
+		other maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+fire" );
+		wait 3.2;
+		other maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-fire" );
+		other maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-ads" );
+		left = 0;
+		if ( isdefined( device ) )
+			left = device.bw_hp;
+		self audit( "counterfire", id + "|" + ( ammo - other getweaponammoclip( "m240_mp" ) ) + "|" + left );
+		break;
 	}
 }
 
@@ -341,6 +446,168 @@ drill()
 		self audit( "moab_done", level.gameEnded + "|" + ( level.empPlayer == self ) );
 }
 
+catalog()
+{
+	self waittill( "spawned_player" );
+	wait 0.6;
+	self endon( "death" );
+	index = self scripts\mp\bw_arsenal::activeClass();
+	if ( index < 0 )
+		return;
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 8500 )
+		wait 0.1;
+	id = self getentitynumber();
+	if ( !id )
+	{
+		foreach ( def in level.bw_defs )
+			self audit( "art", def.id + "|" + scripts\mp\bw_strikes::rewardIcon( def ) );
+	}
+	guns = [];
+	known = [];
+	foreach ( title in strtok( "mw1,bo1,bo2,mw3", "," ) )
+	{
+		foreach ( gun in scripts\mp\bw_arsenal::weaponList( title ) )
+		{
+			if ( isdefined( known[gun] ) )
+				continue;
+			known[gun] = 1;
+			guns[guns.size] = gun;
+		}
+	}
+	for ( i = id; i < guns.size; i += getdvarint( "bots_manage_fill" ) )
+	{
+		gun = guns[i];
+		slot = scripts\mp\bw_arsenal::weaponSlot( gun );
+		old = self scripts\mp\bw_arsenal::baseSlot( index, slot );
+		self audit( "catalog", gun + "|" + slot + "|" + scripts\mp\bw_arsenal::icon( gun ) );
+		if ( getdvarint( "bw_arsenal_test" ) == 9 )
+		{
+			self combinations( gun );
+			continue;
+		}
+		foreach ( att in self scripts\mp\bw_arsenal::attachmentList( gun ) )
+		{
+			if ( !self scripts\mp\bw_arsenal::chooseWeapon( index, gun, att, "none" ) )
+			{
+				self audit( "locked", gun + "|" + att + "|" + self getplayerdata( "customClasses", index, "perks", 1 ) );
+				continue;
+			}
+			expected = maps\mp\gametypes\_class::buildWeaponName( gun, att, "none" );
+			self maps\mp\gametypes\_class::giveLoadout( self.team, self.class, false );
+			wait 0.2;
+			actual = self.primaryweapon;
+			if ( slot )
+				actual = self.secondaryweapon;
+			self audit( "issue", gun + "|" + att + "|" + expected + "|" + actual + "|" +
+				self hasweapon( expected ) + "|" + ( old == self scripts\mp\bw_arsenal::baseSlot( index, slot ) ) );
+		}
+		self.pers["bw_arm_" + index] = undefined;
+	}
+	self audit( "done", id );
+}
+
+// Physical registration test on synthetic inventory, independent of
+// progression. Mode 8 separately exercises the class/unlock checks.
+combinations( gun )
+{
+	attachments = maps\mp\bots\_bot_script::getAttachmentsForGun( gun );
+	self variant( gun, "none", "none" );
+	for ( a = 0; a < attachments.size; a++ )
+	{
+		if ( attachments[a] == "none" )
+			continue;
+		self variant( gun, attachments[a], "none" );
+		for ( b = a + 1; b < attachments.size; b++ )
+		{
+			if ( attachments[b] == "none" || !maps\mp\bots\_bot_script::isValidAttachmentCombo( attachments[a], attachments[b] ) )
+				continue;
+			self variant( gun, attachments[a], attachments[b] );
+		}
+	}
+}
+
+variant( gun, a, b )
+{
+	name = maps\mp\gametypes\_class::buildWeaponName( gun, a, b );
+	self takeallweapons();
+	self giveweapon( name );
+	self switchtoweapon( name );
+	wait 0.15;
+	self audit( "variant", gun + "|" + a + "|" + b + "|" + name + "|" + self hasweapon( name ) +
+		"|" + weaponclass( name ) + "|" + weaponclipsize( name ) );
+}
+
+storageTrial()
+{
+	self waittill( "spawned_player" );
+	wait 0.3;
+	if ( self getentitynumber() >= 3 )
+		return;
+	previous = self scripts\mp\bw_arsenal::recall( 14, "rotation" );
+	if ( isdefined( previous ) )
+	{
+		self audit( "rotation", previous[0] + "|" + getdvar( "mapname" ) );
+		self scripts\mp\bw_arsenal::keep( 14, "rotation" );
+		return;
+	}
+	self scripts\mp\bw_arsenal::keep( 14, "rotation", getdvar( "mapname" ) );
+	index = self scripts\mp\bw_arsenal::activeClass();
+	if ( index < 0 )
+		return;
+	base = self scripts\mp\bw_arsenal::baseSlot( index, 0 );
+	self scripts\mp\bw_arsenal::openArsenal( true );
+	self scripts\mp\bw_strikes::selectReward( "support" );
+	self scripts\mp\bw_strikes::selectReward( "apply" );
+	self scripts\mp\bw_arsenal::closeArsenal();
+	ok = self scripts\mp\bw_arsenal::chooseWeapon( index, "ak47classic", "none", "none" );
+	self audit( "stored", index + "|" + ok + "|" + isdefined( self scripts\mp\bw_arsenal::recall( index, "package" ) ) );
+	self.pers["bw_checked_" + index + "_0"] = undefined;
+	self.pers["bw_arm_" + index] = undefined;
+	self.pers["bw_recalled_" + index] = undefined;
+	self.pers["bw_set_" + index] = undefined;
+	self scripts\mp\bw_strikes::beginKit();
+	if ( isdefined( self.bw_live ) )
+		self audit( "recalled", self.bw_live.kind + "|" + self scripts\mp\bw_arsenal::readWeapon( index, 0 ) );
+	self scripts\mp\bw_arsenal::keep( index, "gun0", "ak47classic,none,none,different" );
+	self.pers["bw_checked_" + index + "_0"] = undefined;
+	self.pers["bw_arm_" + index] = undefined;
+	original = self scripts\mp\bw_arsenal::readWeapon( index, 0 );
+	self scripts\mp\bw_arsenal::keep( index, "package" );
+	self audit( "forget", ( base == self scripts\mp\bw_arsenal::baseSlot( index, 0 ) ) + "|" +
+		isdefined( self scripts\mp\bw_arsenal::recall( index, "gun0" ) ) + "|" + isdefined( self scripts\mp\bw_arsenal::recall( index, "package" ) ) );
+}
+
+rewardMenu()
+{
+	self waittill( "spawned_player" );
+	wait 0.6;
+	if ( self getentitynumber() > 2 || self scripts\mp\bw_arsenal::activeClass() < 0 )
+		return;
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	self thread scripts\mp\bw_arsenal::watchResponses();
+	foreach ( id in strtok( "radar,counter,advanced,vest", "," ) )
+		self scripts\mp\bw_strikes::reward( id, level.bw_defs[id].cost );
+	while ( gettime() < 8500 )
+		wait 0.1;
+	self scripts\mp\bw_arsenal::openArsenal( false, true );
+	wait 0.1;
+	if ( !isdefined( self.bw_panel ) || self.bw_panel.items.size != 4 )
+		return;
+	self audit( "queue", self.bw_panel.items.size + "|" + self.pers["killstreaks"][0].streakName );
+	stale = self.bw_panel.items[1];
+	self notify( "menuresponse", "bw_arsenal", "bw_pick3" );
+	wait 0.6;
+	self audit( "reorder", self.pers["killstreaks"][0].streakName + "|" + self.pers["killstreaks"][1].streakName );
+	self scripts\mp\bw_arsenal::openArsenal( false, true );
+	wait 0.1;
+	self notify( "menuresponse", "bw_arsenal", "bw_pick1" );
+	wait 0.6;
+	self thread scripts\mp\bw_strikes::chooseReady( stale );
+	wait 0.3;
+	self audit( "stale", self.pers["bw_ready"].size + "|" + self.pers["bw_ready"][0].id + "|" + self.pers["killstreaks"].size );
+}
+
 inventory()
 {
 	self endon( "disconnect" );
@@ -352,5 +619,101 @@ inventory()
 			continue;
 		self audit( "arms", self.primaryweapon + "|" + self hasweapon( self.primaryweapon ) + "|" +
 			self.secondaryweapon + "|" + self hasweapon( self.secondaryweapon ) + "|" + self getcurrentweapon() );
+	}
+}
+
+// Synthetic score inputs exercise the same callbacks without writing stats.
+scoring()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 8500 )
+		wait 0.1;
+	idx = self getentitynumber();
+	index = self scripts\mp\bw_arsenal::activeClass();
+	if ( idx > 5 || index < 0 )
+		return;
+	kinds = strtok( "assault,support,specialist", "," );
+	kind = kinds[idx % 3];
+	self maps\mp\perks\_perks::givePerk( "specialty_hardline" );
+	self maps\mp\perks\_perks::givePerk( "specialty_rollover" );
+	self maps\mp\perks\_perks::givePerk( "specialty_fastreload" );
+	self.pers["bw_set_" + index] = scripts\mp\bw_strikes::defaultList( kind );
+	self scripts\mp\bw_strikes::beginKit();
+	state = self.pers["bw_counter"];
+	if ( !isdefined( state ) )
+		return;
+	self audit( "hardline", kind + "|" + state.bonus + "|" + self.assists );
+	if ( kind == "specialist" )
+	{
+		remaining = self scripts\mp\bw_strikes::remainingPerks();
+		self audit( "preview", remaining[0] );
+	}
+	self notify( "bomb_planted" );
+	wait 0.1;
+	self notify( "bomb_defused" );
+	wait 0.1;
+	self audit( "bombs", kind + "|" + state.points + "|" + state.direct );
+	self.assists++;
+	wait 0.35;
+	self audit( "half", kind + "|" + state.points + "|" + state.half );
+	self.assists++;
+	wait 0.35;
+	self audit( "pair", kind + "|" + state.points + "|" + state.half );
+	foreach ( enemy in level.players )
+	{
+		if ( !maps\mp\bots\_bw_field::hostile( self, enemy ) || enemy getentitynumber() <= 5 )
+			continue;
+		source = spawnstruct();
+		source.lifeId = self.pers["deaths"] - 1;
+		scripts\mp\bw_strikes::record( enemy, source, self, "MOD_RIFLE_BULLET", "cobra_20mm_mp" );
+		scripts\mp\bw_strikes::record( enemy, self, self, "MOD_EXPLOSIVE", "nuke_mp" );
+		self audit( "previous", kind + "|" + state.points + "|" + state.direct );
+		source.lifeId = self.pers["deaths"];
+		scripts\mp\bw_strikes::record( enemy, source, self, "MOD_RIFLE_BULLET", "sentry_minigun_mp" );
+		self audit( "chain", kind + "|" + state.points + "|" + state.direct );
+		for ( i = 0; i < 23; i++ )
+			scripts\mp\bw_strikes::record( enemy, self, self, "MOD_RIFLE_BULLET", "m4_mp" );
+		self audit( "before_bonus", kind + "|" + state.direct + "|" + self.pers["bw_ready"].size );
+		scripts\mp\bw_strikes::record( enemy, self, self, "MOD_MELEE", "m4_mp" );
+		self audit( "bonus", kind + "|" + state.direct + "|" + self.pers["bw_ready"].size );
+		break;
+	}
+}
+
+// Exercise live damage hooks and bounds with an isolated, seated target.
+protection()
+{
+	self waittill( "spawned_player" );
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 8500 )
+		wait 0.1;
+	idx = self getentitynumber();
+	if ( idx > 5 )
+		return;
+	kits = strtok( "vest,jugger,reconarmor", "," );
+	id = kits[idx % 3];
+	self maps\mp\bots\_bw_field::armor( id );
+	wait 1;
+	foreach ( other in level.players )
+	{
+		if ( !maps\mp\bots\_bw_field::hostile( self, other ) )
+			continue;
+		hp = self.health;
+		before = self.bw_absorb;
+		melee = self maps\mp\bots\_bw_field::absorb( other, 50, 0, "MOD_MELEE", "m4_mp", "none" );
+		fall = self maps\mp\bots\_bw_field::absorb( other, 50, 0, "MOD_FALLING", "none", "none" );
+		shield = self maps\mp\bots\_bw_field::absorb( other, 50, 0, "MOD_RIFLE_BULLET", "m4_mp", "shield" );
+		self audit( "bypass", id + "|" + melee + "|" + fall + "|" + shield + "|" + ( before == self.bw_absorb ) );
+		self thread [[ level.callbackplayerdamage ]]( other, other, 50, 0, "MOD_RIFLE_BULLET", "m4_mp",
+			self.origin + (0,0,45), (1,0,0), "none", 0 );
+		wait 0.15;
+		self audit( "protected", id + "|" + before + "|" + self.bw_absorb + "|" + ( hp - self.health ) );
+		wait 3.5;
+		left = self.bw_absorb;
+		finalDamage = self maps\mp\bots\_bw_field::absorb( other, 1000, 0, "MOD_RIFLE_BULLET", "m4_mp", "none" );
+		self audit( "depleted", id + "|" + left + "|" + finalDamage + "|" + isdefined( self.bw_armor ) );
+		break;
 	}
 }
