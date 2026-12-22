@@ -80,10 +80,14 @@ titles are outside this release.
 
 ### Progression
 
-The weapon menu uses your one-based MW2 level. The server checks its experience
+New profile and package unlocks use the normal in-game award queue after a
+rank change. A large rank jump produces one summary. The weapon menu uses
+your one-based MW2 level. The server checks its experience
 threshold, the original weapon and every selected attachment again. Original
 challenge unlocks, Bling compatibility and camo continue to come from the parent
-weapon. A rank reset can make a previous choice unavailable. The class then
+weapon. Profile kills use the underlying gun and its actual attachments for
+stock challenges. The Bling challenge requires two attachments. A rank reset
+can make a previous choice unavailable. The class then
 uses its regular loadout. Unlocks on a modified server cannot precede the
 corresponding MW2 platform.
 
@@ -205,6 +209,7 @@ be targeted without abandoning a critical objective.
 | Server variable | Default | Effect |
 | --- | ---: | --- |
 | `bw_arsenal` | 1 | In-match menu and weapon overlays |
+| `bw_arsenal_hints` | 0 | Show the optional shortcut reminder after spawning |
 | `bw_weapon_profiles` | 1 | Register and issue the twelve handling profiles |
 | `bw_save_classes` | 1 | Store private symbolic class choices on the server |
 | `bots_weapon_profile_chance` | 32 | Percentage chance for an eligible class using a compatible platform |

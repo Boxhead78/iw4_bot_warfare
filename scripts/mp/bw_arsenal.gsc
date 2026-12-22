@@ -40,7 +40,8 @@ connections()
 		player thread watchExit( "joined_team" );
 		player thread watchExit( "joined_spectators" );
 		player thread watchExit( "changed_kit" );
-		player thread hint();
+		if ( getdvarint( "bw_arsenal_hints" ) )
+			player thread hint();
 	}
 }
 
@@ -53,6 +54,35 @@ classStatus()
 		self waittill( "spawned_player" );
 		self setclientdvar( "bwa_playing", int( self activeClass() >= 0 ) );
 	}
+}
+
+// Use the original challenge and promotion queue. This shares its menu
+// visibility, death handling and final replay cleanup. No extra HUD layer.
+notice( title, detail, badge, unlock )
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	if ( self istestclient() || level.gameEnded || isdefined( self.bw_replay ) )
+		return;
+	// Rank and challenge awards are registered just after the XP update.
+	if ( isdefined( unlock ) && unlock )
+		wait 0.4;
+	if ( level.gameEnded || isdefined( self.bw_replay ) || self.sessionstate == "spectator" )
+		return;
+	if ( !isdefined( self.notifyTitle ) || !isdefined( self.splashQueue[0] ) )
+	{
+		self iprintln( title + "   " + detail );
+		return;
+	}
+	card = spawnstruct();
+	card.titleText = title;
+	card.notifyText = detail;
+	card.duration = 1.65;
+	card.type = "bw_package";
+	card.glowColor = (0.32, 0.42, 0.12);
+	if ( isdefined( badge ) && badge != "" )
+		card.iconName = badge;
+	self thread maps\mp\gametypes\_hud_message::notifyMessage( card );
 }
 
 hint()

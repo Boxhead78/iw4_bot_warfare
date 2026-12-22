@@ -117,7 +117,16 @@ promotions()
 	for ( ;; )
 	{
 		self waittill( "update_rank" );
+		waittillframeend;
 		now = maps\mp\gametypes\_rank::getrankforxp( self getplayerdata( "experience" ) ) + 1;
+		// A restored profile can cross many levels in one update. Avoid
+		// queuing a whole prestige of announcements during live play.
+		if ( now > last + 2 && !level.gameEnded )
+		{
+			self thread scripts\mp\bw_arsenal::notice( "Arsenal updated", "Level " + now + "   /   Create a Class", undefined, true );
+			last = now;
+			continue;
+		}
 		if ( now > last && getdvarint( "bw_weapon_profiles" ) && getdvarint( "bw_arsenal" ) && !level.gameEnded )
 		{
 			foreach ( id in ids() )
@@ -125,7 +134,7 @@ promotions()
 				parent = base( id );
 				required = unlockLevel( id );
 				if ( last < required && required <= now && self isitemunlocked( parent ) )
-					self iprintln( "^2Arsenal  ^7" + scripts\mp\bw_arsenal::gunName( id ) + " unlocked  /  Level " + required );
+					self thread scripts\mp\bw_arsenal::notice( "Weapon unlocked", scripts\mp\bw_arsenal::gunName( id ) + "   /   Level " + required, undefined, true );
 			}
 		}
 		if ( now > last && !level.gameEnded )

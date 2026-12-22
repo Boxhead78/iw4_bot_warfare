@@ -917,8 +917,15 @@ boundary( gun, index )
 	equipped = self hasweapon( name );
 	if ( equipped && slot && parent != gun )
 	{
+		// Lowering an equipped heavy rifle can outlast the secondary raise.
+		// Wait for the actual transition and report the time, including a
+		// timeout if it never completes. Never credit just having the gun.
+		fromWeapon = self getcurrentweapon();
+		start = gettime();
 		self switchtoweapon( name );
-		wait 1.1;
+		while ( gettime() - start < 2500 && self getcurrentweapon() != name )
+			wait 0.05;
+		self audit( "draw_time", gun + "|" + fromWeapon + "|" + ( gettime() - start ) + "|" + self getcurrentweapon() );
 	}
 	drawn = self getcurrentweapon() == name;
 	used = 0;

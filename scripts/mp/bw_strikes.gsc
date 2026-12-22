@@ -45,6 +45,12 @@ init()
 	maps\mp\bots\_bw_intel::setup();
 	maps\mp\bots\_bw_air::setup();
 	maps\mp\bots\_bw_remote::setup();
+	foreach ( offer in level.bw_defs )
+	{
+		badge = rewardIcon( offer );
+		if ( isdefined( badge ) && badge != "" )
+			precacheshader( badge );
+	}
 	level thread connections();
 	level thread shutdown();
 }
@@ -179,12 +185,22 @@ promotions( last, now )
 	if ( !isdefined( level.bw_strikes ) || !enabled() || !getdvarint( "bw_arsenal" ) )
 		return;
 	if ( last < 4 && now >= 4 )
-		self iprintln( "^2Arsenal  ^7Strike packages unlocked  /  Level 4" );
+		self thread scripts\mp\bw_arsenal::notice( "Strike packages unlocked", "Create a Class   /   Level 4", rewardIcon( level.bw_defs["uav"] ), true );
 	foreach ( d in level.bw_defs )
 	{
 		needed = packageLevel( d.id );
-		if ( needed > 4 && last < needed && needed <= now && d.kind != "specialist" )
-			self iprintln( "^2Strike packages  ^7" + d.label + " unlocked  /  Level " + needed );
+		if ( needed <= 4 || last >= needed || needed > now )
+			continue;
+		title = "Assault reward unlocked";
+		if ( d.kind == "support" )
+			title = "Support reward unlocked";
+		if ( d.kind == "specialist" )
+		{
+			if ( !getdvarint( "scr_game_perks" ) )
+				continue;
+			title = "Specialist perk unlocked";
+		}
+		self thread scripts\mp\bw_arsenal::notice( title, d.label + "   /   Level " + needed, rewardIcon( d ), true );
 	}
 }
 
@@ -743,12 +759,12 @@ specialist( count )
 		if ( count < 8 )
 		{
 			if ( !self istestclient() )
-				self iprintlnbold( "Specialist  +  " + level.bw_defs[id].label );
+				self thread scripts\mp\bw_arsenal::notice( "Specialist", level.bw_defs[id].label, rewardIcon( level.bw_defs[id] ) );
 			break;
 		}
 	}
 	if ( count == 8 && !self istestclient() )
-		self iprintlnbold( "Specialist Bonus" );
+		self thread scripts\mp\bw_arsenal::notice( "Specialist Bonus", "All bonus perks active" );
 }
 
 reward( id, value )
@@ -772,7 +788,7 @@ reward( id, value )
 		pending[pending.size] = entry;
 		self.pers["bw_ready"] = pending;
 		if ( !self istestclient() )
-			self iprintlnbold( def.label + " ready" );
+			self thread scripts\mp\bw_arsenal::notice( def.label + " ready", "Change Class   /   Ready rewards", rewardIcon( def ) );
 	}
 	self notify( "bw_reward", id, value );
 }

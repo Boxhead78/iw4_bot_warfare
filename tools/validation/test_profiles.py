@@ -66,6 +66,20 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(float(values["penetrateMultiplier"]) > 1, "fmj" in chosen)
             self.assertEqual("tag_silencer" in values["hideTags"], "silencer" not in chosen)
 
+    def test_unlocks_and_extra_rewards_use_the_native_notice_queue(self):
+        menu = (ROOT / "scripts/mp/bw_arsenal.gsc").read_text(encoding="ascii")
+        strikes = (ROOT / "scripts/mp/bw_strikes.gsc").read_text(encoding="ascii")
+        block = menu.split("\nnotice( title", 1)[1].split("\nhint()", 1)[0]
+        self.assertIn("maps\\mp\\gametypes\\_hud_message::notifyMessage( card )", block)
+        self.assertIn('level endon( "game_ended" )', block)
+        self.assertIn("isdefined( self.bw_replay )", block)
+        self.assertNotIn("newclienthudelem", block.lower())
+        self.assertIn('::notice( "Weapon unlocked"', PROFILE)
+        self.assertIn('::notice( def.label + " ready"', strikes)
+        self.assertIn('::notice( "Specialist Bonus"', strikes)
+        self.assertIn("precacheshader( badge )", strikes)
+        self.assertIn("now > last + 2", PROFILE)
+
     def test_kit_switch_is_reversible(self):
         self.assertLess(PROFILE.index("self giveweapon( replacement"), PROFILE.index("self takeweapon( old"))
         self.assertLess(PROFILE.index("!self hasweapon( replacement"), PROFILE.index("self takeweapon( old"))
