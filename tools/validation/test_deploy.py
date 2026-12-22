@@ -82,6 +82,32 @@ class InstallTest(unittest.TestCase):
             deploy.change(self.recovery, "apply")
         self.assertEqual(prior, self.contents())
 
+    def test_existing_install_preserves_maps_and_exports_only_menu(self):
+        deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True)
+        plan = json.loads((self.recovery / "plan.json").read_text())
+        self.assertEqual({(item["role"], item["file"]) for item in plan["files"]}, {
+            (role, path) for role in ("client", "server") for path in (deploy.PACKAGE, deploy.MENU_PACKAGE)
+        })
+        deploy.change(self.recovery, "apply")
+        deploy.change(self.recovery, "check")
+        for root in self.roots:
+            with zipfile.ZipFile(root / deploy.MENU_PACKAGE) as archive:
+                self.assertEqual(archive.namelist(), [deploy.build.MENU])
+            with zipfile.ZipFile(root / deploy.PACKAGE) as archive:
+                self.assertEqual(archive.read("retained.txt"), root.name.encode())
+        self.assertEqual((self.server / "Start-Server.ps1").read_bytes(),
+                         self.originals[self.server / "Start-Server.ps1"])
+        deploy.change(self.recovery, "restore")
+        self.assertEqual(self.originals, self.contents())
+
+    def test_protects_unrelated_package_in_the_menu_slot(self):
+        with zipfile.ZipFile(self.client / deploy.MENU_PACKAGE, "x") as archive:
+            archive.writestr("other.menu", "another mod")
+        before = self.contents()
+        with self.assertRaisesRegex(ValueError, "unrelated"):
+            deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True)
+        self.assertEqual(before, self.contents())
+
     def test_restore_keeps_independent_changes(self):
         self.prepare()
         deploy.change(self.recovery, "apply")

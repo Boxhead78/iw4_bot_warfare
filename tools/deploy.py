@@ -19,6 +19,7 @@ from stage_ports import ROOT, SUFFIXES, digest, is_link, read_catalog, rotation
 
 MOD = "mods/mp_bots"
 PACKAGE = MOD + "/z_svr_bots.iwd"
+MENU_PACKAGE = MOD + "/" + build.MENU_IWD
 SERVER_FILES = ("Start-Server.ps1", "userraw/bw_settings.cfg", "userraw/bw_maps.csv")
 
 
@@ -95,7 +96,7 @@ def verify_port(src: Path, row):
 def check_target(role, rel):
     if role == "server" and rel in SERVER_FILES:
         return
-    if rel == PACKAGE or re.fullmatch(MOD + r"/scriptdata/waypoints/mp_[a-z0-9_]+_wp\.csv", rel):
+    if rel in (PACKAGE, MENU_PACKAGE) or re.fullmatch(MOD + r"/scriptdata/waypoints/mp_[a-z0-9_]+_wp\.csv", rel):
         return
     parts = rel.split("/")
     if (len(parts) == 3 and parts[0] == "usermaps" and re.fullmatch(r"mp_[a-z0-9_]+", parts[1])
@@ -104,24 +105,27 @@ def check_target(role, rel):
     raise ValueError(f"Unmanaged installation path: {rel}")
 
 
-def prepare(client, server, staging, work, baseline=None):
-    if any(is_link(p) for p in (client, server, staging)):
+def prepare(client, server, staging, work, baseline=None, *, packages_only=False):
+    if (staging is None) != packages_only:
+        raise ValueError("Provide either map staging or packages-only mode")
+    if any(is_link(p) for p in (client, server, staging, work) if p is not None and p.exists()):
         raise ValueError("Use direct installation and staging directories")
     roots = dict(client=client.resolve(strict=True), server=server.resolve(strict=True))
     ensure_idle(roots)
-    staging = staging.resolve(strict=True)
+    if staging is not None:
+        staging = staging.resolve(strict=True)
     work = work.resolve()
     if any(path.anchor != work.anchor for path in roots.values()):
         raise ValueError("Prepare recovery data on the installation volume")
-    if any(work.is_relative_to(p) or p.is_relative_to(work) for p in [ROOT, staging, *roots.values()]):
+    if any(work.is_relative_to(p) or p.is_relative_to(work) for p in [ROOT, staging, *roots.values()] if p is not None):
         raise ValueError("Use a new private transaction directory separate from the game and project")
     work.mkdir(parents=True, exist_ok=False)
     initial = {}
     if baseline:
         initial = {(role, rel): sha for role, rel, sha in json.loads(baseline.read_text())}
-    catalog = read_catalog()
-    plans = rotation()
-    if not plans:
+    catalog = {} if packages_only else read_catalog()
+    plans = {} if packages_only else rotation()
+    if not plans and not packages_only:
         raise ValueError("Empty approved rotation")
     entries = []
     adapters = work / "adapters"
@@ -158,17 +162,28 @@ def prepare(client, server, staging, work, baseline=None):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(data)
                 private[key] = data
+    menu = work / "packages" / build.MENU_IWD
+    menu_sha = build.build_menu(menu)
     for role, root in roots.items():
         dest = work / "packages" / role / "z_svr_bots.iwd"
         original = protected(root, PACKAGE, writable=True)
+        original_sha = digest(original)
+        previous = protected(root, MENU_PACKAGE, writable=True)
+        if previous.exists():
+            with zipfile.ZipFile(previous) as archive:
+                if archive.namelist() != [build.MENU]:
+                    raise ValueError("An unrelated client mod uses the menu file name")
+        entries.append((role, MENU_PACKAGE, menu, menu_sha))
         checksum = build.build(dest, original, adapters)
+        if digest(original) != original_sha:
+            raise ValueError(f"Original package changed while building: {role}")
         with zipfile.ZipFile(dest) as z:
             if any(z.read(name) != (ROOT / name).read_bytes() for name in build.SOURCES):
                 raise ValueError("Package source mismatch")
             if any(z.read(name) != body for name, body in private.items()):
                 raise ValueError("Package adapter mismatch")
         entries.append((role, PACKAGE, dest, checksum))
-    for rel in SERVER_FILES:
+    for rel in (() if packages_only else SERVER_FILES):
         src = ROOT / "server" / Path(rel).name
         entries.append(("server", rel, src, digest(src)))
     records = []
@@ -280,13 +295,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "apply", "check", "restore"))
     parser.add_argument("work", type=Path)
+    parser.add_argument("--packages-only", action="store_true", help="Update the two IWDs in each existing installation")
     for arg in ("client", "server", "staging", "baseline"):
         parser.add_argument("--" + arg, type=Path)
     args = parser.parse_args()
     if args.action == "prepare":
-        if not all((args.client, args.server, args.staging)):
-            parser.error("Provide --client, --server and --staging")
-        prepare(args.client, args.server, args.staging, args.work, args.baseline)
+        if not all((args.client, args.server)) or bool(args.staging) == args.packages_only:
+            parser.error("Provide --client, --server and either --staging or --packages-only")
+        prepare(args.client, args.server, args.staging, args.work, args.baseline, packages_only=args.packages_only)
     else:
         change(args.work, args.action)
 

@@ -18,8 +18,11 @@ SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
 )) + tuple("scripts/mp/" + name + ".gsc" for name in (
     "bots", "bots_adapter_iw4x", "bots_chat", "bots_menu", "bots_wp_editor",
     "bw_port_objectives", "bw_spawn_layout", "bw_spawn_safety", "final_killcam",
+    "bw_arsenal",
 ))
-PROBES = {"observer", "geometry", "objectives", "traverse", "profile", "scenario"}
+MENU = "ui_mp/scriptmenus/bw_arsenal.menu"
+MENU_IWD = "bw_arsenal.iwd"
+PROBES = {"observer", "geometry", "objectives", "traverse", "profile", "scenario", "equipment"}
 
 
 def replace_once(data: dict[str, bytes], path: str, marker: bytes, code: bytes) -> None:
@@ -33,6 +36,8 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
     if not probes <= PROBES:
         raise ValueError("Unsupported validation probe")
     for probe in sorted(probes | {"observer"}):
+        if f"scripts/mp/bw_{probe}.gsc" in data:
+            raise ValueError(f"Probe conflicts with an existing script: {probe}")
         data[f"scripts/mp/bw_{probe}.gsc"] = (
             ROOT / "tools/validation" / (probe + ".gsc")
         ).read_bytes()
@@ -116,6 +121,20 @@ def build(output: Path, base: Path | None = None, adapters: Path | None = None,
     return sha256(output.read_bytes()).hexdigest()
 
 
+def build_menu(output: Path) -> str:
+    """Only client-visible UI. Do not put private scripts in a downloadable IWD."""
+    if output.name != MENU_IWD or output.exists() or output.resolve().is_relative_to(ROOT):
+        raise ValueError(f"Use a new {MENU_IWD} outside the repository")
+    source = (ROOT / MENU).read_bytes().replace(b"\r\n", b"\n")
+    output.parent.mkdir(exist_ok=True, parents=True)
+    with zipfile.ZipFile(output, "x") as archive:
+        archive.writestr(zipfile.ZipInfo(MENU), source, compress_type=zipfile.ZIP_DEFLATED)
+    with zipfile.ZipFile(output) as archive:
+        if archive.namelist() != [MENU] or archive.read(MENU) != source:
+            raise ValueError("Menu verification failed")
+    return sha256(output.read_bytes()).hexdigest()
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path)
@@ -123,7 +142,13 @@ def main() -> None:
     parser.add_argument("--adapters", type=Path, help="Local output directory from port_adapters.py")
     parser.add_argument("--probe", action="append", choices=sorted(PROBES), default=[])
     parser.add_argument("--baseline", action="store_true", help="Measure the original package")
+    parser.add_argument("--menu", action="store_true", help="Build just the shared arsenal menu")
     args = parser.parse_args()
+    if args.menu:
+        if args.probe or args.baseline or args.base or args.adapters:
+            parser.error("--menu does not accept a game archive, adapters or probes")
+        print("Menu package", build_menu(args.output))
+        return
     digest = build(args.output, args.base, args.adapters, tuple(args.probe), args.baseline)
     print("Private validation package" if args.probe else "Play package", digest)
 

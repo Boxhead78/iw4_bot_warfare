@@ -6,10 +6,33 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
+import build
 SOURCE = (ROOT / "maps/mp/bots/_bot_script.gsc").read_text(encoding="latin-1")
 ROLES = SOURCE.split("switch ( combatClass )", 1)[1].split("// Copycat is", 1)[0]
 POOLS = re.compile(r'bot_combat_class_weapon\( "([^"]+)", slot, (true|false) \)')
 EXTRAS = {"ak74u", "peacekeeper", "ak47classic", "m40a3", "dragunov", "deserteaglegold"}
+PANEL = (ROOT / "scripts/mp/bw_arsenal.gsc").read_text(encoding="ascii")
+
+
+class PanelTests(unittest.TestCase):
+    def test_menu_private_boundaries(self):
+        self.assertNotIn(build.MENU, build.SOURCES)
+        self.assertIn("scripts/mp/bw_arsenal.gsc", build.SOURCES)
+        self.assertFalse(set(build.SOURCES) & {f"scripts/mp/bw_{p}.gsc" for p in build.PROBES})
+        self.assertNotIn("setplayerdata(", PANEL.lower())
+        menu = (ROOT / build.MENU).read_text(encoding="ascii")
+        self.assertEqual(re.findall(r'"bw_pick(\d)"', menu), list("0123456789"))
+        self.assertNotIn("exec ", menu.lower())
+
+    def test_arsenal_has_named_choices_without_duplicates(self):
+        groups = dict(re.findall(r'case "(\w+)": return strtok\( "([^"]+)", "," \);', PANEL))
+        self.assertEqual(set(groups), {"mw1", "bo1", "bo2", "mw3"})
+        names = PANEL.split("\ngunName( gun )", 1)[1].split("\nattachmentName", 1)[0]
+        keys = set(re.findall(r'case "(\w+)": return ', names))
+        self.assertTrue(EXTRAS <= keys)
+        self.assertEqual(set(",".join(groups.values()).split(",")), keys)
+        for group in groups.values():
+            self.assertEqual(len(group.split(",")), len(set(group.split(","))))
 
 
 class RoleTests(unittest.TestCase):
