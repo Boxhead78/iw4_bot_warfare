@@ -8,6 +8,8 @@ from pathlib import Path
 import re
 import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 KEY = re.compile(r"[a-z0-9_]{1,48}")
 PACKAGES = {"assault", "support", "specialist"}
 FIELDS = {
@@ -15,6 +17,8 @@ FIELDS = {
     "device": 7, "removed": 6, "bw_remote": 7, "bw_deployed": 6, "bw_reward": 6,
     "bw_collected": 6, "bw_perk": 6, "meter": 8, "replay_begin": 6, "replay_exit": 9,
     "leftover": 9, "late_outcome": 7, "art": 7, "locked": 8,
+    "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
+    "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8,
 }
 
 
@@ -81,6 +85,55 @@ def summarize(run, audit, *, require_match=False):
     for row in rows["variant"]:
         if row[9] != "1" or row[10] in ("", "none", "non-player") or not row[11].isdigit() or int(row[11]) < 1:
             failures["variant"] += 1
+    # Accept both current run manifests and older evidence with only the
+    # audit events. Explicit probe IDs prevent a missing probe from passing.
+    probe = int(run.get("equipment", 0))
+    if probe == 14 or rows["profile_cycle"]:
+        from arsenal_profiles import weapon_files
+        tested = {r[5] for r in rows["profile_cycle"]}
+        expected = {p.split("/")[-1] for p in weapon_files()}
+        if tested != expected or len(tested) != len(rows["profile_cycle"]):
+            failures["profile_coverage"] += 1
+        for row in rows["profile_cycle"]:
+            if (row[6:10] != ["1"] * 4 or not row[10].isdigit() or int(row[10]) < 1 or row[11] != "1"):
+                failures["profile_handling"] += 1
+        if len(set(by_slot("profile_done"))) != run["bots"]:
+            failures["profile_incomplete"] += 1
+    if probe == 15 or rows["boundary"] or rows["bad_level"]:
+        from arsenal_menu import catalog
+        from arsenal_profiles import PROFILES
+        _, names, _, levels, _, _ = catalog()
+        tested = {r[5] for r in rows["boundary"]}
+        if tested != set(names) or len(tested) != len(rows["boundary"]) or rows["bad_level"]:
+            failures["level_coverage"] += 1
+        for row in rows["boundary"]:
+            idx = row[5]
+            if (not row[6].isdigit() or not 1 <= int(row[6]) <= 70 or row[6] != row[7]
+                    or row[8:12] != ["0", "1", "1", "0"]):
+                failures["level_gate"] += 1
+            if idx in PROFILES and (row[6] != str(levels[idx]) or row[12] != "1"
+                                    or not row[13].isdigit() or int(row[13]) < 1):
+                failures["profile_issue"] += 1
+        if len(set(by_slot("level_done"))) != run["bots"]:
+            failures["level_incomplete"] += 1
+    if probe == 16 or rows["editor"]:
+        standard = ["scar30", "deserteaglegold", "support"]
+        empty = ["none", "none", "classic"]
+        values = {k: standard for k in ("chosen", "reject", "partial", "overflow", "order")}
+        values.update(assault=["m4", "usp", "assault"], specialist=["famasauto", "none", "specialist"],
+                      clear=empty, under=empty)
+        expected = Counter({k: 8 if k == "reject" else 1 for k in values})
+        per_player = defaultdict(Counter)
+        for row in rows["editor"]:
+            per_player[row[4]][row[5]] += 1
+            if values.get(row[5]) != row[6:9] or row[9] != "1":
+                failures["editor_transaction"] += 1
+        if len(per_player) != run["bots"] or any(count != expected for count in per_player.values()):
+            failures["editor_coverage"] += 1
+        paired("missing_editor_spawn", per_player.keys(), by_slot("class_spawn"))
+        for row in rows["class_spawn"]:
+            if row[5:8] != ["scar_none_none_bwscar30_mp", "deserteaglegold_mp", "scar_none_none_bwscar30_mp"]:
+                failures["editor_spawn"] += 1
     for row in rows["art"]:
         if not row[6]:
             failures["missing_icon"] += 1
@@ -125,6 +178,8 @@ def summarize(run, audit, *, require_match=False):
         "exits": len(rows["replay_exit"]), "issues": len(rows["issue"]), "locked": len(rows["locked"]),
         "icons": len(rows["art"]), "unique_variants": len({r[8] for r in rows["variant"]}),
         "weapon_types": len({r[5] for r in rows["variant"]}),
+        "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
+        "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),
         "failures": dict(sorted(failures.items())),
     }
     return result

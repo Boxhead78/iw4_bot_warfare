@@ -8,7 +8,12 @@ init()
 	if ( !getdvarint( "bw_arsenal" ) )
 		return;
 
+	maps\mp\bots\_bw_profiles::setup();
 	precachemenu( "bw_arsenal" );
+	precachemenu( "bw_sync" );
+	precachemenu( "bw_packet" );
+	level thread maps\mp\bots\_bw_classlink::install();
+	precachemenu( "bw_live" );
 	replacefunc( maps\mp\gametypes\_class::cac_getWeapon, ::readWeapon );
 	replacefunc( maps\mp\gametypes\_class::cac_getWeaponAttachment, ::readFirst );
 	replacefunc( maps\mp\gametypes\_class::cac_getWeaponAttachmentTwo, ::readSecond );
@@ -22,15 +27,31 @@ connections()
 	for ( ;; )
 	{
 		level waittill( "connected", player );
+		player thread maps\mp\bots\_bw_profiles::watch();
 		if ( player istestclient() )
 			continue;
+		player thread maps\mp\bots\_bw_profiles::promotions();
 		player thread watchInput();
 		player thread watchResponses();
+		player setclientdvars( "bwa_connected", "1", "bwa_playing", "0" );
+		player thread classStatus();
+		player thread maps\mp\bots\_bw_classlink::restore();
 		player thread watchExit( "death" );
 		player thread watchExit( "joined_team" );
 		player thread watchExit( "joined_spectators" );
 		player thread watchExit( "changed_kit" );
 		player thread hint();
+	}
+}
+
+classStatus()
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	for ( ;; )
+	{
+		self waittill( "spawned_player" );
+		self setclientdvar( "bwa_playing", int( self activeClass() >= 0 ) );
 	}
 }
 
@@ -75,7 +96,11 @@ closeAll()
 {
 	level waittill( "game_ended" );
 	foreach ( player in level.players )
+	{
 		player closeArsenal();
+		if ( !player istestclient() )
+			player setclientdvars( "bwa_connected", "0", "bwa_playing", "0" );
+	}
 }
 
 watchExit( reason )
@@ -85,6 +110,8 @@ watchExit( reason )
 	{
 		self waittill( reason );
 		self closeArsenal();
+		if ( reason != "changed_kit" )
+			self setclientdvar( "bwa_playing", "0" );
 	}
 }
 
@@ -145,6 +172,16 @@ watchResponses()
 	for ( ;; )
 	{
 		self waittill( "menuresponse", menu, reply );
+		if ( menu == "bw_sync" )
+		{
+			self maps\mp\bots\_bw_classlink::request( reply );
+			continue;
+		}
+		if ( menu == "bw_live" )
+		{
+			self thread maps\mp\bots\_bw_classlink::openLive( reply );
+			continue;
+		}
 		if ( menu != "bw_arsenal" || !isdefined( self.bw_panel ) )
 			continue;
 		if ( !self canOpen() || self activeClass() != self.bw_panel.index )
@@ -203,6 +240,7 @@ respond( reply )
 		self.pers["bw_arm_" + panel.index] = undefined;
 		self keep( panel.index, "gun0" );
 		self keep( panel.index, "gun1" );
+		self maps\mp\bots\_bw_classlink::mirror( panel.index );
 		panel.page = "home";
 	}
 	else if ( panel.page == "home" )
@@ -246,6 +284,7 @@ respond( reply )
 		}
 		if ( self chooseWeapon( panel.index, panel.gun, first, second ) )
 		{
+			self maps\mp\bots\_bw_classlink::mirror( panel.index );
 			panel.page = "home";
 			panel.offset = 0;
 		}
@@ -273,10 +312,10 @@ showPage()
 {
 	panel = self.bw_panel;
 	panel.options = [];
-	panel.note = "Applies at next loadout. Selections last until server restart. Your MW2 classes stay intact.";
+	panel.note = "Applies at next loadout. Your saved MW2 class stays intact.";
 	panel.heading = "ARSENAL";
 	panel.context = "CUSTOM CLASS  " + ( panel.index + 1 );
-	panel.current = "Primary    " + gunName( self readWeapon( panel.index, 0 ) );
+	panel.current = "Primary    " + gunName( self displayWeapon( panel.index ) );
 	panel.next = "Secondary    " + gunName( self readWeapon( panel.index, 1 ) );
 	switch ( panel.page )
 	{
@@ -306,7 +345,22 @@ showPage()
 					section = "Secondary weapon";
 				label = gunName( gun );
 				detail = "IW4x model and handling";
-				if ( !self canEquip( gun ) )
+				if ( maps\mp\bots\_bw_profiles::base( gun ) != gun )
+				{
+					section = "Custom profile";
+					detail = "IW4x model, new handling";
+					if ( gun == "m14ebr" )
+						detail = "Fixed optic. Semi-automatic.";
+				}
+				required = maps\mp\bots\_bw_profiles::unlockLevel( gun );
+				if ( required > 1 )
+					section += "   /   Level " + required;
+				if ( !self maps\mp\bots\_bw_profiles::reached( gun ) )
+				{
+					label += "    [Lv " + required + "]";
+					detail = "Unlock at level " + required;
+				}
+				else if ( !self canEquip( gun ) )
 				{
 					label += "    [locked]";
 					detail = "Requires unlock or class change";
@@ -379,16 +433,26 @@ titleName( title )
 	return "";
 }
 
-// The engine, attachment rules and models come from the mounted game.
-// These are shared platforms, never renamed stand-ins for missing guns.
+// List only mounted platforms and the optional raw handling profiles.
 weaponList( title )
+{
+	result = [];
+	foreach ( id in entries( title ) )
+	{
+		if ( getdvarint( "bw_weapon_profiles" ) || maps\mp\bots\_bw_profiles::base( id ) == id )
+			result[result.size] = id;
+	}
+	return result;
+}
+
+entries( title )
 {
 	switch ( title )
 	{
-		case "mw1": return strtok( "ak47classic,m16,m4,ak74u,p90,uzi,rpd,m40a3,dragunov,barrett,m21,m1014,beretta,usp,deserteagle,deserteaglegold,rpg", "," );
-		case "bo1": return strtok( "ak47classic,m16,fal,mp5k,ak74u,dragunov,wa2000,spas12,aug,famas,rpg", "," );
-		case "bo2": return strtok( "peacekeeper,scar,fal,kriss,riotshield,rpg", "," );
-		case "mw3": return strtok( "m4,m16,ak47,masada,ump45,p90,sa80,barrett,dragunov,riotshield,spas12,aa12,striker,model1887,usp,coltanaconda,deserteagle,glock,javelin,stinger,rpg", "," );
+		case "mw1": return strtok( "ak47classic,m16,m4,m14ebr,ak74u,p90,uzi,rpd,m40a3,dragunov,barrett,m21,m1014,beretta,usp,deserteagle,deserteaglegold,rpg", "," );
+		case "bo1": return strtok( "ak47classic,famasauto,augrifle,m14ebr,m16,fal,mp5k,ak74u,dragunov,wa2000,spas12,aug,famas,rpg", "," );
+		case "bo2": return strtok( "peacekeeper,scar30,vectorfast,falauto,scar,fal,kriss,riotshield,rpg", "," );
+		case "mw3": return strtok( "m4,acr68,m14ebr,m16,ak47,masada,ump45,p90,sa80,barrett,dragunov,riotshield,spas12,aa12,striker,model1887,usp,coltanaconda,deserteagle,glock,javelin,stinger,rpg", "," );
 	}
 	return [];
 }
@@ -435,6 +499,13 @@ gunName( gun )
 		case "aug": return "AUG HBAR";
 		case "famas": return "FAMAS (burst)";
 		case "fal": return "FAL";
+		case "famasauto": return "FAMAS Auto";
+		case "augrifle": return "AUG 30";
+		case "m14ebr": return "M14 EBR";
+		case "falauto": return "FAL Auto";
+		case "scar30": return "SCAR-H 30";
+		case "vectorfast": return "Vector 36";
+		case "acr68": return "ACR 6.8";
 	}
 	return gun;
 }
@@ -464,11 +535,13 @@ attachmentName( att )
 
 icon( gun )
 {
+	gun = maps\mp\bots\_bw_profiles::base( gun );
 	return tablelookup( "mp/statstable.csv", 4, gun, 6 );
 }
 
 weaponSlot( gun )
 {
+	gun = maps\mp\bots\_bw_profiles::base( gun );
 	if ( maps\mp\gametypes\_class::isValidPrimary( gun ) )
 		return 0;
 	if ( maps\mp\gametypes\_class::isValidSecondary( gun ) )
@@ -479,7 +552,10 @@ weaponSlot( gun )
 canEquip( gun, index )
 {
 	slot = weaponSlot( gun );
-	if ( slot < 0 || icon( gun ) == "" || !self isitemunlocked( gun ) )
+	parent = maps\mp\bots\_bw_profiles::base( gun );
+	if ( !self maps\mp\bots\_bw_profiles::reached( gun ) || ( parent != gun && !getdvarint( "bw_weapon_profiles" ) ) )
+		return false;
+	if ( slot < 0 || icon( gun ) == "" || !self isitemunlocked( parent ) )
 		return false;
 	if ( !isdefined( index ) )
 		index = self activeClass();
@@ -497,11 +573,14 @@ attachmentList( gun, first )
 {
 	result = [];
 	result[0] = "none";
-	foreach ( option in maps\mp\bots\_bot_script::getAttachmentsForGun( gun ) )
+	parent = maps\mp\bots\_bw_profiles::base( gun );
+	foreach ( option in maps\mp\bots\_bot_script::getAttachmentsForGun( parent ) )
 	{
+		if ( !maps\mp\bots\_bw_profiles::supports( gun, option ) )
+			continue;
 		if ( isdefined( first ) && ( first == option || !maps\mp\bots\_bot_script::isValidAttachmentCombo( first, option ) ) )
 			continue;
-		if ( option != "none" && maps\mp\gametypes\_class::isValidAttachment( option ) && self isitemunlocked( gun + " " + option ) )
+		if ( option != "none" && maps\mp\gametypes\_class::isValidAttachment( option ) && self isitemunlocked( parent + " " + option ) )
 			result[result.size] = option;
 	}
 	return result;
@@ -560,7 +639,7 @@ selection( index, slot )
 		self keep( index, "gun" + slot );
 		return undefined;
 	}
-	if ( !self isitemunlocked( choice.gun ) || ( slot && self getplayerdata( "customClasses", index, "perks", 1 ) == "specialty_onemanarmy" ) )
+	if ( !self canEquip( choice.gun, index ) )
 		return undefined;
 	return choice;
 }
@@ -627,11 +706,19 @@ restoreWeapon( index, slot )
 	}
 }
 
+displayWeapon( index )
+{
+	chosen = self selection( index, 0 );
+	if ( isdefined( chosen ) )
+		return chosen.gun;
+	return self getplayerdata( "customClasses", index, "weaponSetups", 0, "weapon" );
+}
+
 readWeapon( index, slot )
 {
 	chosen = self selection( index, slot );
 	if ( isdefined( chosen ) )
-		return chosen.gun;
+		return maps\mp\bots\_bw_profiles::base( chosen.gun );
 	return self getplayerdata( "customClasses", index, "weaponSetups", slot, "weapon" );
 }
 

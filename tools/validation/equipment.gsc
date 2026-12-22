@@ -33,7 +33,23 @@ exercise()
 	self thread events( "bw_remote" );
 	self thread events( "bw_tagged" );
 	self thread events( "bw_counterfire" );
+	self thread events( "bw_profile" );
 	self thread downed();
+	if ( getdvarint( "bw_arsenal_test" ) == 16 )
+	{
+		self classTrial();
+		return;
+	}
+	if ( getdvarint( "bw_arsenal_test" ) == 15 )
+	{
+		self levelTrial();
+		return;
+	}
+	if ( getdvarint( "bw_arsenal_test" ) == 14 )
+	{
+		self profileTrial();
+		return;
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 12 )
 	{
 		self scoring();
@@ -493,7 +509,10 @@ catalog()
 				self audit( "locked", gun + "|" + att + "|" + self getplayerdata( "customClasses", index, "perks", 1 ) );
 				continue;
 			}
-			expected = maps\mp\gametypes\_class::buildWeaponName( gun, att, "none" );
+			parent = maps\mp\bots\_bw_profiles::base( gun );
+			expected = maps\mp\gametypes\_class::buildWeaponName( parent, att, "none" );
+			if ( parent != gun )
+				expected = maps\mp\bots\_bw_profiles::weapon( gun, expected );
 			self maps\mp\gametypes\_class::giveLoadout( self.team, self.class, false );
 			wait 0.2;
 			actual = self.primaryweapon;
@@ -511,16 +530,17 @@ catalog()
 // progression. Mode 8 separately exercises the class/unlock checks.
 combinations( gun )
 {
-	attachments = maps\mp\bots\_bot_script::getAttachmentsForGun( gun );
+	attachments = maps\mp\bots\_bot_script::getAttachmentsForGun( maps\mp\bots\_bw_profiles::base( gun ) );
 	self variant( gun, "none", "none" );
 	for ( a = 0; a < attachments.size; a++ )
 	{
-		if ( attachments[a] == "none" )
+		if ( attachments[a] == "none" || !maps\mp\bots\_bw_profiles::supports( gun, attachments[a] ) )
 			continue;
 		self variant( gun, attachments[a], "none" );
 		for ( b = a + 1; b < attachments.size; b++ )
 		{
-			if ( attachments[b] == "none" || !maps\mp\bots\_bot_script::isValidAttachmentCombo( attachments[a], attachments[b] ) )
+			if ( attachments[b] == "none" || !maps\mp\bots\_bw_profiles::supports( gun, attachments[b] ) ||
+				!maps\mp\bots\_bot_script::isValidAttachmentCombo( attachments[a], attachments[b] ) )
 				continue;
 			self variant( gun, attachments[a], attachments[b] );
 		}
@@ -529,7 +549,10 @@ combinations( gun )
 
 variant( gun, a, b )
 {
-	name = maps\mp\gametypes\_class::buildWeaponName( gun, a, b );
+	parent = maps\mp\bots\_bw_profiles::base( gun );
+	name = maps\mp\gametypes\_class::buildWeaponName( parent, a, b );
+	if ( parent != gun )
+		name = maps\mp\bots\_bw_profiles::weapon( gun, name );
 	self takeallweapons();
 	self giveweapon( name );
 	self switchtoweapon( name );
@@ -716,4 +739,264 @@ protection()
 		self audit( "depleted", id + "|" + left + "|" + finalDamage + "|" + isdefined( self.bw_armor ) );
 		break;
 	}
+}
+
+// Every physical profile is checked against the parent model, all nine
+// camos and the model parts for the selected sights. No unlock writes.
+profileTrial()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 8500 )
+		wait 0.1;
+	idx = self getentitynumber();
+	total = getdvarint( "bots_manage_fill" );
+	position = 0;
+	foreach ( gun in strtok( "famas,aug,fal,m21,scar,kriss,masada", "," ) )
+	{
+		id = maps\mp\bots\_bw_profiles::profile( gun );
+		options = strtok( "none,acog,eotech,reflex,fmj,silencer,xmags", "," );
+		for ( a = 0; a < options.size; a++ )
+		{
+			if ( !maps\mp\bots\_bw_profiles::supports( id, options[a] ) )
+				continue;
+			for ( b = 0; b < options.size; b++ )
+			{
+				if ( b && ( !a || b <= a || ( b <= 3 && a <= 3 ) || !maps\mp\bots\_bw_profiles::supports( id, options[b] ) ) )
+					continue;
+				if ( position % total == idx )
+					self cycleProfile( gun, id, options[a], options[b] );
+				position++;
+			}
+		}
+	}
+	self audit( "profile_done", position );
+}
+
+cycleProfile( gun, id, first, second )
+{
+	parent = maps\mp\gametypes\_class::buildWeaponName( gun, first, second );
+	name = maps\mp\bots\_bw_profiles::weapon( id, parent );
+	reference = parent;
+	if ( gun == "m21" )
+	{
+		// Only the muzzle changes the geometry of this fixed optic.
+		adapter = "none";
+		if ( first == "silencer" || second == "silencer" )
+			adapter = "silencer";
+		reference = maps\mp\gametypes\_class::buildWeaponName( gun, "acog", adapter );
+	}
+	self takeallweapons();
+	self giveweapon( name );
+	self givemaxammo( name );
+	self switchtoweapon( name );
+	wait 1.65;
+	clip = weaponclipsize( name );
+	ready = self hasweapon( name ) && self getcurrentweapon() == name && clip == self getweaponammoclip( name );
+	models = true;
+	for ( c = 0; c <= 8; c++ )
+	{
+		if ( getweaponmodel( name, c ) == "" || getweaponmodel( name, c ) != getweaponmodel( reference, c ) )
+			models = false;
+	}
+	baseHidden = getweaponhidetags( reference );
+	newHidden = getweaponhidetags( name );
+	tags = baseHidden.size == newHidden.size;
+	foreach ( old in baseHidden )
+	{
+		found = false;
+		foreach ( item in newHidden )
+		{
+			if ( old == item )
+				found = true;
+		}
+		if ( !found )
+			tags = false;
+	}
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( (-65,0,0) );
+	self notify( "bot_ads" );
+	for ( i = 0; i < 10; i++ )
+	{
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+ads" );
+		wait 0.1;
+		if ( self playerads() >= 0.95 )
+			break;
+	}
+	targeting = self playerads() >= 0.95;
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+fire" );
+	wait 0.85;
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-fire" );
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-ads" );
+	wait 0.55;
+	used = clip - self getweaponammoclip( name );
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+reload" );
+	wait 0.25;
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-reload" );
+	wait 3.55;
+	self audit( "profile_cycle", name + "|" + ready + "|" + models + "|" + tags + "|" + targeting +
+		"|" + used + "|" + ( self getweaponammoclip( name ) == clip ) );
+}
+
+// Only connected test clients enter this isolated LAN probe. Validate the
+// actual unlock, kit and downgrade paths at the exact XP boundaries.
+levelTrial()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 8500 )
+		wait 0.1;
+	index = self scripts\mp\bw_arsenal::activeClass();
+	if ( index < 0 || !self istestclient() )
+		return;
+	self setplayerdata( "customClasses", index, "perks", 1, "specialty_marathon" );
+	position = 0;
+	done = [];
+	foreach ( title in strtok( "mw1,bo1,bo2,mw3", "," ) )
+	{
+		foreach ( gun in scripts\mp\bw_arsenal::weaponList( title ) )
+		{
+			if ( isdefined( done[gun] ) )
+				continue;
+			done[gun] = 1;
+			position++;
+			if ( ( position - 1 ) % getdvarint( "bots_manage_fill" ) != self getentitynumber() )
+				continue;
+			self boundary( gun, index );
+		}
+	}
+	self audit( "level_done", position );
+}
+
+boundary( gun, index )
+{
+	needed = maps\mp\bots\_bw_profiles::unlockLevel( gun );
+	slot = scripts\mp\bw_arsenal::weaponSlot( gun );
+	if ( needed < 1 || needed > 70 || slot < 0 )
+	{
+		self audit( "bad_level", gun );
+		return;
+	}
+	xp = maps\mp\gametypes\_rank::getrankinfominxp( needed - 1 );
+	self.pers["bw_arm_" + index] = undefined;
+	early = false;
+	if ( needed > 1 )
+	{
+		self setplayerdata( "experience", xp - 1 );
+		wait 0.1;
+		early = self scripts\mp\bw_arsenal::chooseWeapon( index, gun, "none", "none" );
+	}
+	self setplayerdata( "experience", xp );
+	wait 0.1;
+	actualRank = maps\mp\gametypes\_rank::getrankforxp( self getplayerdata( "experience" ) ) + 1;
+	ok = self scripts\mp\bw_arsenal::chooseWeapon( index, gun, "none", "none" );
+	parent = maps\mp\bots\_bw_profiles::base( gun );
+	name = maps\mp\gametypes\_class::buildWeaponName( parent, "none", "none" );
+	if ( parent != gun )
+		name = maps\mp\bots\_bw_profiles::weapon( gun, name );
+	self maps\mp\gametypes\_class::giveLoadout( self.team, self.class, false );
+	wait 1.4;
+	equipped = self hasweapon( name );
+	drawn = self getcurrentweapon() == name;
+	used = 0;
+	if ( parent != gun )
+	{
+		before = self getweaponammoclip( name );
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( (-65,0,0) );
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+fire" );
+		wait 0.6;
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-fire" );
+		used = before - self getweaponammoclip( name );
+	}
+	retained = false;
+	if ( needed > 1 )
+	{
+		self setplayerdata( "experience", xp - 1 );
+		wait 0.1;
+		retained = isdefined( self scripts\mp\bw_arsenal::selection( index, slot ) );
+	}
+	self audit( "boundary", gun + "|" + needed + "|" + actualRank + "|" + early + "|" + ok + "|" +
+		equipped + "|" + retained + "|" + drawn + "|" + used );
+	self.pers["bw_arm_" + index] = undefined;
+}
+
+// The UI sends only fixed menu responses. Exercise the transaction decoder
+// with complete frames, including incomplete and out-of-order transactions.
+frame( index, values, n )
+{
+	self maps\mp\bots\_bw_classlink::receive( "start_" + index );
+	keys = strtok( "p,a,b,s,c,d,x,y,z", "," );
+	tokens = strtok( values, "," );
+	for ( i = 0; i < n; i++ )
+	{
+		self maps\mp\bots\_bw_classlink::receive( keys[i] + "_" + tokens[i] );
+	}
+	self maps\mp\bots\_bw_classlink::receive( "apply" );
+}
+
+classTrial()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 8500 )
+		wait 0.1;
+	index = self scripts\mp\bw_arsenal::activeClass();
+	if ( index < 0 )
+		return;
+	self setplayerdata( "customClasses", index, "perks", 1, "specialty_marathon" );
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 69 ) );
+	old = self scripts\mp\bw_arsenal::baseSlot( index, 0 );
+	wait 0.1;
+	good = "scar30,none,none,deserteaglegold,none,none,radar,counter,emp";
+	self frame( index, good, 9 );
+	wait 0.05;
+	self auditKit( index, "chosen", old );
+	self maps\mp\gametypes\_class::giveLoadout( self.team, self.class, false );
+	wait 1.2;
+	self audit( "class_spawn", self.primaryweapon + "|" + self.secondaryweapon + "|" + self getcurrentweapon() );
+	bad = strtok( "m4,none,none,usp,none,none,uav,predator,uav;m4,none,none,usp,none,none,uav,predator,emp;m4,none,none,usp,none,none,uav,ims,predator;m4,none,none,usp,none,none,uav,predator,moab;m4,none,none,usp,none,silencer,uav,predator,ac130;m4,none,none,spoof,none,none,uav,predator,ac130;usp,none,none,m4,none,none,uav,predator,ac130;m4,none,none,usp,none,none,uav,predator,missing", ";" );
+	foreach ( packet in bad )
+	{
+		self frame( index, packet, 9 );
+		self auditKit( index, "reject", old );
+	}
+	next = "m4,none,none,usp,none,none,uav,predator,ac130";
+	self frame( index, next, 8 );
+	self auditKit( index, "partial", old );
+	self frame( 15, next, 9 );
+	self auditKit( index, "overflow", old );
+	self maps\mp\bots\_bw_classlink::receive( "start_" + index );
+	self maps\mp\bots\_bw_classlink::receive( "b_none" );
+	self maps\mp\bots\_bw_classlink::receive( "apply" );
+	self auditKit( index, "order", old );
+	self frame( index, next, 9 );
+	self auditKit( index, "assault", old );
+	self frame( index, "famasauto,none,none,none,none,none,fastreload,coldblooded,bulletaccuracy", 9 );
+	self auditKit( index, "specialist", old );
+	self frame( index, "none,none,none,none,none,none,none,none,none", 9 );
+	self auditKit( index, "clear", old );
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 5 ) - 1 );
+	wait 0.05;
+	self frame( index, "famasauto,none,none,none,none,none,none,none,none", 9 );
+	self auditKit( index, "under", old );
+}
+
+auditKit( index, test, old )
+{
+	a = self scripts\mp\bw_arsenal::selection( index, 0 );
+	b = self scripts\mp\bw_arsenal::selection( index, 1 );
+	k = self.pers["bw_set_" + index];
+	first = "none";
+	second = "none";
+	kind = "classic";
+	if ( isdefined( a ) )
+		first = a.gun;
+	if ( isdefined( b ) )
+		second = b.gun;
+	if ( isdefined( k ) )
+		kind = level.bw_defs[k[0]].kind;
+	self audit( "editor", test + "|" + first + "|" + second + "|" + kind + "|" +
+		( old == self scripts\mp\bw_arsenal::baseSlot( index, 0 ) ) );
 }

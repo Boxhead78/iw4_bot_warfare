@@ -8,13 +8,16 @@ from pathlib import Path
 import re
 import zipfile
 
+import arsenal_menu
+import arsenal_profiles
+
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = "maps/mp/bots/_bot.gsc"
 INTERNAL = "maps/mp/bots/_bot_internal.gsc"
 SCRIPT = "maps/mp/bots/_bot_script.gsc"
 SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
     "_bot", "_bot_chat", "_bot_internal", "_bot_script", "_bot_utility",
-    "_menu", "_wp_editor", "waypoints/_custom_map", "_bw_field", "_bw_intel", "_bw_air", "_bw_remote",
+    "_menu", "_wp_editor", "waypoints/_custom_map", "_bw_field", "_bw_intel", "_bw_air", "_bw_remote", "_bw_profiles", "_bw_classlink",
 )) + tuple("scripts/mp/" + name + ".gsc" for name in (
     "bots", "bots_adapter_iw4x", "bots_chat", "bots_menu", "bots_wp_editor",
     "bw_port_objectives", "bw_spawn_layout", "bw_spawn_safety", "final_killcam",
@@ -77,6 +80,12 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
         replace_once(data, INTERNAL, marker, b"bwBegin = getsystemmilliseconds();\n\t\t" + marker +
                      b"\n\t\tscripts\\mp\\bw_profile::count( 1, bwBegin );")
     if "equipment" in probes and "maps/mp/bots/_bw_remote.gsc" in data:
+        # Keep test shooters from killing one another before the final
+        # timed reload. Combat and the separate armor exercise use damage.
+        marker = b"if ( isdefined( self.bw_armor ) )"
+        replace_once(data, MAIN, marker,
+                     b'if ( self istestclient() && getdvarint( "sv_lanonly" ) && getdvarint( "bw_arsenal_test" ) == 14 )\n'
+                     b'\t\treturn;\n\t' + marker)
         # Exercise the player branch with a synthetic client. This option and
         # every input simulation are absent from normal client/server builds.
         marker = b"session.bot = self istestclient() && self is_bot();"
@@ -140,15 +149,18 @@ def build(output: Path, base: Path | None = None, adapters: Path | None = None,
 
 
 def build_menu(output: Path) -> str:
-    """Only client-visible UI. Do not put private scripts in a downloadable IWD."""
+    """Only the client UI and original weapon definitions. No server scripts."""
     if output.name != MENU_IWD or output.exists() or output.resolve().is_relative_to(ROOT):
         raise ValueError(f"Use a new {MENU_IWD} outside the repository")
-    source = (ROOT / MENU).read_bytes().replace(b"\r\n", b"\n")
+    data = {MENU: (ROOT / MENU).read_bytes().replace(b"\r\n", b"\n")}
+    data.update(arsenal_menu.files())
+    data.update(arsenal_profiles.weapon_files())
     output.parent.mkdir(exist_ok=True, parents=True)
     with zipfile.ZipFile(output, "x") as archive:
-        archive.writestr(zipfile.ZipInfo(MENU), source, compress_type=zipfile.ZIP_DEFLATED)
+        for key in sorted(data):
+            archive.writestr(zipfile.ZipInfo(key), data[key], compress_type=zipfile.ZIP_DEFLATED)
     with zipfile.ZipFile(output) as archive:
-        if archive.namelist() != [MENU] or archive.read(MENU) != source:
+        if archive.namelist() != sorted(data) or any(archive.read(k) != v for k, v in data.items()):
             raise ValueError("Menu verification failed")
     return sha256(output.read_bytes()).hexdigest()
 
@@ -160,7 +172,7 @@ def main() -> None:
     parser.add_argument("--adapters", type=Path, help="Local output directory from port_adapters.py")
     parser.add_argument("--probe", action="append", choices=sorted(PROBES), default=[])
     parser.add_argument("--baseline", action="store_true", help="Measure the original package")
-    parser.add_argument("--menu", action="store_true", help="Build just the shared arsenal menu")
+    parser.add_argument("--menu", action="store_true", help="Build the shared arsenal menu and raw profiles")
     args = parser.parse_args()
     if args.menu:
         if args.probe or args.baseline or args.base or args.adapters:

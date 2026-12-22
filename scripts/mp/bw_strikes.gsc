@@ -252,6 +252,7 @@ selectReward( cmd )
 		{
 			self.pers["bw_set_" + p.index] = undefined;
 			self scripts\mp\bw_arsenal::keep( p.index, "package" );
+			self maps\mp\bots\_bw_classlink::mirror( p.index );
 			p.page = "home";
 			return;
 		}
@@ -274,6 +275,7 @@ selectReward( cmd )
 		{
 			self.pers["bw_set_" + p.index] = p.picks;
 			self scripts\mp\bw_arsenal::keep( p.index, "package", p.picks[0] + "," + p.picks[1] + "," + p.picks[2] );
+			self maps\mp\bots\_bw_classlink::mirror( p.index );
 			p.page = "packages";
 			p.offset = 0;
 		}

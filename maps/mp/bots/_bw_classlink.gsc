@@ -1,0 +1,438 @@
+// An IW4 menu response carries a literal string. Send only known choices,
+// validate the complete class and apply it once. Partial frames expire.
+// No binding, player stat, saved class or live reward is changed here.
+classAvailable( index )
+{
+	if ( index < 0 || index >= 15 || !self isitemunlocked( "cac" ) )
+		return false;
+	if ( index < 5 )
+		return true;
+	prestige = self getplayerdata( "prestige" );
+	if ( index >= 10 )
+		return prestige >= 10;
+	return prestige >= ( 2 * ( index - 5 ) + 1 );
+}
+
+// IW4 delivers every reply of a frame before resuming the first plain
+// waittill listener. Match the fixed tokens independently during a short,
+// requested transfer. No listeners are kept between menu transactions.
+setup()
+{
+	if ( getdvar( "bw_save_classes" ) == "" )
+		setdvar( "bw_save_classes", 1 );
+	level.bw_fields = [];
+	for ( i = 0; i < 9; i++ )
+		level.bw_fields[i] = [];
+	fields = strtok( "p,a,b,s,c,d,x,y,z", "," );
+	for ( i = 0; i < 9; i++ )
+		level.bw_fields[i]["none"] = fields[i] + "_none";
+	foreach ( title in strtok( "mw1,bo1,bo2,mw3", "," ) )
+	{
+		foreach ( gun in scripts\mp\bw_arsenal::weaponList( title ) )
+		{
+			i = scripts\mp\bw_arsenal::weaponSlot( gun ) * 3;
+			if ( i < 0 )
+				continue;
+			level.bw_fields[i][gun] = fields[i] + "_" + gun;
+			foreach ( item in maps\mp\bots\_bot_script::getAttachmentsForGun( maps\mp\bots\_bw_profiles::base( gun ) ) )
+			{
+				level.bw_fields[i + 1][item] = fields[i + 1] + "_" + item;
+				level.bw_fields[i + 2][item] = fields[i + 2] + "_" + item;
+			}
+		}
+	}
+	if ( isdefined( level.bw_defs ) )
+	{
+		foreach ( d in level.bw_defs )
+		{
+			if ( d.kind == "bonus" )
+				continue;
+			for ( i = 6; i <= 8; i++ )
+				level.bw_fields[i][d.id] = fields[i] + "_" + d.id;
+		}
+	}
+	level.bw_class = level.class;
+	level.class = ::pickClass;
+}
+
+install()
+{
+	level endon( "game_ended" );
+	wait 0.1;
+	while ( !isdefined( level.class ) || !isdefined( level.classMap ) )
+		wait 0.05;
+	setup();
+}
+
+pickClass( response )
+{
+	self endon( "disconnect" );
+	if ( isdefined( response ) && !self istestclient() && !level.gameEnded && getdvarint( "bw_arsenal" ) &&
+		issubstr( response, "custom" ) && isdefined( level.classMap[response] ) )
+	{
+		index = level.classMap[response];
+		if ( self classAvailable( index ) && !isdefined( self.bw_requested[index] ) )
+		{
+			self.bw_requested[index] = 1;
+			self fetch( index );
+		}
+	}
+	// The engine's normal menu owns team, class and spawn decisions.
+	self [[ level.bw_class ]]( response );
+}
+
+request( reply )
+{
+	if ( !isdefined( reply ) || !getdvarint( "bw_arsenal" ) || level.gameEnded || !isdefined( level.bw_fields ) )
+		return;
+	for ( i = 0; i < 15; i++ )
+	{
+		if ( reply == "start_" + i && self classAvailable( i ) )
+		{
+			self thread fetch( i );
+			return;
+		}
+	}
+}
+
+matchField( batch, slot, token )
+{
+	self endon( "disconnect" );
+	self endon( "bw_packet_done" );
+	level endon( "game_ended" );
+	self waittillmatch( "menuresponse", "bw_packet", token );
+	if ( slot == -1 )
+		batch.done = true;
+	else if ( slot == -2 )
+		batch.empty = true;
+	else
+	{
+		if ( isdefined( batch.fields[slot] ) )
+			batch.invalid = true;
+		batch.fields[slot] = token;
+	}
+}
+
+fetch( index )
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	if ( isdefined( self.bw_fetching ) || ( isdefined( self.bw_fetched ) && gettime() - self.bw_fetched < 300 ) )
+	{
+		while ( isdefined( self.bw_fetching ) )
+			wait 0.05;
+		return;
+	}
+	self.bw_fetching = true;
+	self.bw_fetched = gettime();
+	batch = spawnstruct();
+	batch.fields = [];
+	batch.done = false;
+	batch.empty = false;
+	batch.invalid = false;
+	self thread matchField( batch, -1, "apply" );
+	self thread matchField( batch, -2, "empty" );
+	for ( i = 0; i < 9; i++ )
+	{
+		foreach ( token in level.bw_fields[i] )
+			self thread matchField( batch, i, token );
+	}
+	self setclientdvar( "bwa_pull", index );
+	self openmenu( "bw_packet" );
+	for ( i = 0; i < 24 && !batch.done && !batch.empty; i++ )
+		wait 0.05;
+	self notify( "bw_packet_done" );
+	self.bw_fetching = undefined;
+	if ( batch.empty )
+		return;
+	if ( !batch.done || batch.invalid || batch.fields.size != 9 )
+	{
+		self.bw_requested[index] = undefined;
+		return;
+	}
+	self receive( "start_" + index );
+	for ( i = 0; i < 9; i++ )
+		self receive( batch.fields[i] );
+	if ( self receive( "apply" ) )
+	{
+		self.bw_requested[index] = 1;
+		self mirror( index );
+	}
+}
+
+receive( reply )
+{
+	if ( !isdefined( reply ) || !getdvarint( "bw_arsenal" ) || level.gameEnded || reply.size > 40 )
+		return false;
+	if ( reply == "apply" )
+	{
+		cmd = self.bw_incoming;
+		self.bw_incoming = undefined;
+		if ( !isdefined( cmd ) || cmd.next != 9 || gettime() > cmd.deadline )
+			return false;
+		if ( !self accept( cmd ) )
+		{
+			if ( !self istestclient() && ( !isdefined( self.bw_rejected ) || gettime() - self.bw_rejected > 2000 ) )
+			{
+				self.bw_rejected = gettime();
+				self iprintln( "Arsenal   Check level, class, attachments or available rewards." );
+			}
+			return false;
+		}
+		return true;
+	}
+	parts = strtok( reply, "_" );
+	if ( parts.size != 2 || parts[0] + "_" + parts[1] != reply )
+	{
+		self.bw_incoming = undefined;
+		return false;
+	}
+	if ( parts[0] == "start" )
+	{
+		self.bw_incoming = undefined;
+		for ( i = 0; i < 15; i++ )
+		{
+			if ( parts[1] != "" + i )
+				continue;
+			if ( !self classAvailable( i ) )
+				return false;
+			cmd = spawnstruct();
+			cmd.index = i;
+			cmd.deadline = gettime() + 1800;
+			cmd.next = 0;
+			cmd.values = [];
+			self.bw_incoming = cmd;
+			return true;
+		}
+		return false;
+	}
+	order = strtok( "p,a,b,s,c,d,x,y,z", "," );
+	cmd = self.bw_incoming;
+	if ( !isdefined( cmd ) || cmd.next >= order.size || order[cmd.next] != parts[0] || gettime() > cmd.deadline )
+	{
+		self.bw_incoming = undefined;
+		return false;
+	}
+	cmd.values[cmd.next] = parts[1];
+	cmd.next++;
+	return true;
+}
+
+validWeapon( slot, gun, first, second )
+{
+	if ( gun == "none" )
+		return first == "none" && second == "none";
+	foreach ( title in strtok( "mw1,bo1,bo2,mw3", "," ) )
+	{
+		foreach ( item in scripts\mp\bw_arsenal::weaponList( title ) )
+		{
+			if ( gun == item )
+				return scripts\mp\bw_arsenal::weaponSlot( gun ) == slot;
+		}
+	}
+	return false;
+}
+
+accept( cmd )
+{
+	index = cmd.index;
+	f = cmd.values;
+	if ( !self classAvailable( index ) || !validWeapon( 0, f[0], f[1], f[2] ) || !validWeapon( 1, f[3], f[4], f[5] ) )
+		return false;
+	picks = undefined;
+	if ( f[6] != "none" || f[7] != "none" || f[8] != "none" )
+	{
+		if ( !isdefined( level.bw_strikes ) )
+			return false;
+		picks = [];
+		for ( i = 0; i < 3; i++ )
+			picks[i] = f[6 + i];
+		if ( !isdefined( scripts\mp\bw_strikes::kit( picks ) ) )
+			return false;
+	}
+
+	// The same checks as the quick menu must pass for both weapons before
+	// any selection is stored. Nothing awaits or notifies during staging.
+	key = "bw_arm_" + index;
+	old = self.pers[key];
+	self.pers[key] = undefined;
+	for ( slot = 0; slot < 2; slot++ )
+	{
+		i = slot * 3;
+		if ( f[i] != "none" && !self scripts\mp\bw_arsenal::chooseWeapon( index, f[i], f[i + 1], f[i + 2], true ) )
+		{
+			self.pers[key] = old;
+			return false;
+		}
+	}
+
+	for ( slot = 0; slot < 2; slot++ )
+	{
+		self.pers["bw_checked_" + index + "_" + slot] = 1;
+		i = slot * 3;
+		if ( f[i] == "none" )
+			self scripts\mp\bw_arsenal::keep( index, "gun" + slot );
+		else
+			self scripts\mp\bw_arsenal::keep( index, "gun" + slot, f[i] + "," + f[i + 1] + "," + f[i + 2] + "," + self.pers[key][slot].base );
+	}
+	self.pers["bw_set_" + index] = picks;
+	self.pers["bw_recalled_" + index] = 1;
+	if ( isdefined( picks ) )
+		self scripts\mp\bw_arsenal::keep( index, "package", picks[0] + "," + picks[1] + "," + picks[2] );
+	else
+		self scripts\mp\bw_arsenal::keep( index, "package" );
+	self notify( "bw_selected", index );
+	return true;
+}
+
+// Keep quick selections and saved class presets consistent.
+mirror( index )
+{
+	if ( !self istestclient() && self classAvailable( index ) )
+		self publish( index, self record( index ), false );
+}
+
+openLive( reply )
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	if ( reply != "rewards" && reply != "weapons" && reply != "packages" )
+		return;
+	if ( !isalive( self ) || self.sessionstate != "playing" )
+		return;
+	self closepopupmenu();
+	self closeingamemenu();
+	wait 0.1;
+	self scripts\mp\bw_arsenal::openArsenal( reply == "packages", reply == "rewards" );
+}
+
+// Optional server-side preferences. Write only validated symbolic choices,
+// never XP, challenge state, bindings or rewards. The engine does not save
+// user-created menu dvars on all clients. Use a mod-local file for each
+// changed class and revalidate it against the current profile on every load.
+pathFor( index )
+{
+	if ( !getdvarint( "bw_save_classes" ) || self istestclient() || index < 0 || index >= 15 )
+		return undefined;
+	id = self getguid();
+	if ( !isdefined( id ) || id.size < 6 || id.size > 32 )
+		return undefined;
+	id = tolower( id );
+	nonzero = false;
+	for ( i = 0; i < id.size; i++ )
+	{
+		c = getsubstr( id, i, i + 1 );
+		if ( !issubstr( "0123456789abcdef", c ) )
+			return undefined;
+		if ( c != "0" )
+			nonzero = true;
+	}
+	if ( !nonzero )
+		return undefined;
+	return "scriptdata/bw_classes/v1_" + id + "_" + index + ".txt";
+}
+
+record( index )
+{
+	raw = [];
+	for ( i = 0; i < 9; i++ )
+		raw[i] = "none";
+	for ( slot = 0; slot < 2; slot++ )
+	{
+		choice = self scripts\mp\bw_arsenal::selection( index, slot );
+		if ( !isdefined( choice ) )
+			continue;
+		i = slot * 3;
+		raw[i] = choice.gun;
+		raw[i + 1] = choice.attachment;
+		raw[i + 2] = choice.second;
+	}
+	picks = self.pers["bw_set_" + index];
+	if ( isdefined( picks ) )
+	{
+		for ( i = 0; i < 3; i++ )
+			raw[6 + i] = picks[i];
+	}
+	return raw;
+}
+
+publish( index, raw, fromDisk )
+{
+	fields = strtok( "p,a,b,s,c,d,x,y,z", "," );
+	for ( i = 0; i < 9; i += 3 )
+	{
+		self setclientdvars( "bwh_" + fields[i] + index, raw[i], "bwh_" + fields[i+1] + index, raw[i+1],
+			"bwh_" + fields[i+2] + index, raw[i+2] );
+	}
+	if ( fromDisk )
+		return;
+	self setclientdvar( "bwa_dirty" + index, 0 );
+	file = self pathFor( index );
+	if ( !isdefined( file ) )
+		return;
+	if ( raw[0] == "none" && raw[3] == "none" && raw[6] == "none" && !fileexists( file ) )
+		return;
+	data = "bw1";
+	for ( i = 0; i < 9; i++ )
+		data += "," + raw[i];
+	for ( slot = 0; slot < 2; slot++ )
+		data += "," + self scripts\mp\bw_arsenal::baseSlot( index, slot );
+	if ( fileexists( file ) )
+	{
+		previous = fileread( file );
+		if ( !isdefined( previous ) || previous.size < 4 || previous == data || getsubstr( previous, 0, 4 ) != "bw1," )
+			return;
+	}
+	filewrite( file, data, "write" );
+	if ( !fileexists( file ) || fileread( file ) != data )
+		self iprintln( "Arsenal   Saved for this session only." );
+}
+
+restore()
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	while ( !isdefined( level.bw_fields ) )
+		wait 0.05;
+	for ( i = 0; i < 15; i++ )
+	{
+		if ( !self classAvailable( i ) )
+			continue;
+		file = self pathFor( i );
+		if ( !isdefined( file ) || !fileexists( file ) )
+			continue;
+		data = fileread( file );
+		if ( !isdefined( data ) || data.size > 480 )
+			continue;
+		self restoreOne( i, data );
+	}
+}
+
+restoreOne( index, data )
+{
+	split = strtok( data, "," );
+	if ( split.size != 12 || split[0] != "bw1" )
+		return false;
+	cmd = spawnstruct();
+	cmd.index = index;
+	cmd.values = [];
+	for ( i = 0; i < 9; i++ )
+	{
+		value = split[i + 1];
+		if ( !isdefined( level.bw_fields[i][value] ) )
+			return false;
+		cmd.values[i] = value;
+	}
+	for ( slot = 0; slot < 2; slot++ )
+	{
+		if ( split[10 + slot] != self scripts\mp\bw_arsenal::baseSlot( index, slot ) )
+		{
+			for ( j = 0; j < 3; j++ )
+				cmd.values[slot * 3 + j] = "none";
+		}
+	}
+	if ( !self accept( cmd ) )
+		return false;
+	self publish( index, cmd.values, true );
+	return true;
+}

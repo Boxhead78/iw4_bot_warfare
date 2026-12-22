@@ -1,0 +1,244 @@
+"""Generate independent IW4x raw multiplayer weapon profiles.
+
+Only the names of assets mounted by IW4x are referenced. No source weapon,
+model, animation or material file is read by this builder. Motion and reload
+timings below are in milliseconds. The raw format expects seconds.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from itertools import combinations
+import re
+
+
+@dataclass(frozen=True)
+class Profile:
+    platform: str
+    label: str
+    view: str
+    world: str
+    animation: str
+    sound: str
+    icon: str
+    magazine: int
+    interval: int
+    near: int
+    far: int
+    range_start: int
+    range_end: int
+    ads: int
+    reload: int
+    empty: int
+    refill: int
+    kick: float
+    speed: float
+
+
+# Different roles with a similar time to kill to the local roster. Stock
+# classes retain every original stat and keep their original weapon IDs.
+PROFILES = {
+    "famasauto": Profile("famas", "FAMAS Auto", "famas", "famas", "famas", "famas", "famas",
+                         30, 68, 32, 21, 850, 1820, 235, 2180, 2760, 1610, 1.0, 0.95),
+    "augrifle": Profile("aug", "AUG 30", "steyr_lmg", "steyr_lmg", "aug", "aug", "steyr",
+                        30, 76, 35, 23, 860, 1780, 248, 2390, 2940, 1740, 1.08, 0.95),
+    "falauto": Profile("fal", "FAL Auto", "fn_fal", "fn_fal", "fal", "fnfal", "fnfal",
+                       20, 107, 42, 29, 1000, 2050, 270, 2340, 3020, 1780, 1.42, 0.94),
+    "scar30": Profile("scar", "SCAR-H 30", "scar_h", "scar_h", "scar_h", "scar", "scar_h",
+                      30, 102, 39, 26, 1070, 2100, 264, 2280, 2860, 1610, 1.2, 0.94),
+    "vectorfast": Profile("kriss", "Vector 36", "kriss_super_v", "kriss", "kriss", "kriss", "kriss",
+                          36, 64, 27, 16, 510, 1320, 183, 1990, 2430, 1440, 0.88, 1.0),
+    "acr68": Profile("masada", "ACR 6.8", "magpul_masada_dust", "magpul_masada_dust",
+                     "masadahb_open", "magpul", "masada", 30, 88, 36, 23, 970, 2020, 249, 2030, 2570, 1520, 0.86, 0.95),
+    "m14ebr": Profile("m21", "M14 EBR", "m14_ebr", "m14ebr_tan", "m14ebr", "m14sniper", "m14ebr",
+                      20, 132, 53, 38, 1180, 2550, 310, 2490, 3120, 1830, 1.72, 0.92),
+}
+CAMO = ("woodland", "desert", "arctic", "digital", "red_urban", "red_tiger", "blue_tiger", "orange_fall")
+OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech"}
+EXTRAS = {
+    "famas": "heartbeat m203 shotgun sight_off tape",
+    "aug": "heartbeat foregrip steyr_scope",
+    "fal": "heartbeat m203 shotgun",
+    "scar": "foregrip heartbeat m203 shotgun sight_off",
+    "kriss": "sight_off",
+    "masada": "heartbeat m203 shotgun front_sight_off",
+    "m21": "foregrip heartbeat m14ebr_scope",
+}
+
+
+def hide_tags(gun: str, optics: str | None, quiet: bool) -> str:
+    # Each weapon model is a set of independently visible parts. Align
+    # the attachment with the matching optic animation and folding sights.
+    hidden = set(EXTRAS[gun].split()) | {"thermal_scope", "acog_2"}
+    if gun != "m21":
+        hidden.update(("red_dot", "eotech"))
+    if not quiet:
+        hidden.add("silencer")
+    if optics:
+        hidden.discard(OPTICS[optics])
+        hidden.discard("sight_off")
+        if gun == "masada":
+            hidden.discard("front_sight_off")
+            hidden.update(("front_sight_on", "rear_sight"))
+        elif gun != "m21" and (gun, optics) != ("aug", "eotech"):
+            hidden.add("sight_on")
+    return "\n".join("tag_" + tag for tag in sorted(hidden))
+
+
+def animations(info: Profile, optics: str | None) -> dict:
+    weapon = info.platform
+    family = "viewmodel_" + info.animation + "_"
+    aim = family + "ads"
+    if optics:
+        if weapon in {"masada", "kriss", "scar"} or (weapon, optics) == ("fal", "acog"):
+            aim = "viewmodel_" + ("masada" if weapon == "masada" else info.animation) + "_ads_" + optics
+        else:
+            mount = "scope" if (weapon, optics) == ("aug", "acog") else optics
+            aim = family + mount + "_ads"
+    aimed_fire = "fire_ads" if weapon in {"fal", "m21"} else "ads_fire"
+    names = {
+        "idle": "idle", "fire": "fire", "lastShot": "fire_last" if weapon == "m21" else "fire",
+        "reload": "reload", "reloadEmpty": "reload_empty_alt" if weapon == "scar" else "reload_empty",
+        "raise": "pullout", "drop": "putaway", "firstRaise": "pullout",
+        "quickRaise": "pullout", "quickDrop": "putaway", "emptyRaise": "pullout", "emptyDrop": "putaway",
+        "sprintIn": "sprint_in", "sprintLoop": "sprint_loop", "sprintOut": "sprint_out",
+        "adsFire": aimed_fire, "adsLastShot": aimed_fire,
+    }
+    if weapon in {"aug", "m21"}:
+        names["firstRaise"] = "pullout_first"
+    if weapon in {"kriss", "scar", "masada"}:
+        names["firstRaise"] = "first_time_pullout"
+    result = {key + "Anim": family + name for key, name in names.items()}
+    result.update(adsUpAnim=aim + "_up", adsDownAnim=aim + "_down",
+                  meleeAnim="viewmodel_knife_melee_slice", meleeChargeAnim="viewmodel_knife_melee_stab")
+    return result
+
+
+def models(info: Profile) -> dict:
+    view = {"aug": "steyr", "masada": "magpul_masada"}.get(info.platform, info.view)
+    world = {"famas": "famas_f1", "aug": "steyr", "masada": "magpul_masada",
+             "m21": "m14ebr"}.get(info.platform, info.world)
+    art = {"handModel": "viewmodel_base_viewhands", "gunModel": "viewmodel_" + info.view,
+           "worldModel": "weapon_" + info.world}
+    for num, camo in enumerate(CAMO, 2):
+        art[f"gunModel{num}"] = f"viewmodel_{view}_{camo}"
+        art[f"worldModel{num}"] = f"weapon_{world}_{camo}"
+    return art
+
+
+def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
+    """Materialize one complete profile. Keep optic, timing and audio changes together."""
+    gun = info.platform
+    smg = gun == "kriss"
+    quiet = "silencer" in attachments
+    optic = next((a for a in attachments if a in OPTICS), None)
+    if gun == "m21":
+        optic = "acog"
+    shot = info.sound
+    if quiet:
+        shot = {"kriss": "fnp90silenced", "m21": "snipersilenced",
+                "masada": "magpulsilenced"}.get(gun, "m4silenced")
+    reload_sound = {"kriss": "mp5", "m21": "m14sniper"}.get(gun, "m4carbine")
+    flash = "muzzleflashes/" + ("m4m203_silencer" if quiet else "rifle_flash_")
+    magazine = info.magazine * 3 // 2 if "xmags" in attachments else info.magazine
+    w = dict(displayName=info.label, playerAnimType="autorifle", weaponType="bullet",
+             weaponClass="smg" if smg else "rifle", penetrateType="medium", penetrateMultiplier=1,
+             impactType="bullet_large", inventoryType="primary", fireType="Single Shot" if gun == "m21" else "Full Auto",
+             offhandClass="None", stance="stand", hideTags=hide_tags(gun, optic, quiet))
+    w.update(models(info))
+    w.update(animations(info, optic))
+    w.update(viewFlashEffect=flash if quiet else flash + "view", worldFlashEffect=flash if quiet else flash + "wv",
+             silenced=int(quiet), reloadSound=f"weap_{reload_sound}_reload_npc", reloadEmptySound=f"weap_{reload_sound}_reload_npc",
+             viewShellEjectEffect="shellejects/rifle_view", worldShellEjectEffect="shellejects/rifle",
+             pickupSound="weap_pickup", pickupSoundPlayer="weap_pickup", ammoPickupSound="weap_ammo_pickup",
+             fireSound=f"weap_{shot}_fire_npc", fireSoundPlayer=f"weap_{shot}_fire_plr", emptyFireSound="weap_dryfire_smg_npc",
+             emptyFireSoundPlayer="weap_dryfire_smg_plr", meleeSwipeSound="melee_swing_small", meleeSwipeSoundPlayer="melee_swing_large",
+             raiseSound="weap_raise", raiseSoundPlayer="weap_raise_plr", putawaySound="weap_putaway",
+             reticleSide="reticle_side_small", reticleCenterSize=4, reticleSideSize=8, activeReticleType="None",
+             hudIcon="hud_icon_" + info.icon, ammoCounterIcon="hud_icon_" + info.icon, killIcon="hud_icon_" + info.icon,
+             hudIconRatio="4:1", pickupIconRatio="4:1", ammoCounterIconRatio="4:1", killIconRatio="4:1", dpadIconRatio="4:1",
+             ammoCounterClip="Magazine", startAmmo=magazine * 2, maxAmmo=magazine * 6, clipSize=magazine,
+             shotCount=1, rifleBullet=int(not smg), bulletExplDmgMult=1, bulletExplRadiusMult=1,
+             damage=info.near, playerDamage=info.near, meleeDamage=135, minDamage=info.far, minPlayerDamage=info.far,
+             maxDamageRange=info.range_start, minDamageRange=info.range_end, fireTime=info.interval, meleeDelay=75, meleeChargeDelay=155,
+             meleeTime=620, meleeChargeTime=830, reloadTime=info.reload, reloadEmptyTime=info.empty, reloadAddTime=info.refill,
+             dropTime=570, raiseTime=670, altDropTime=400, altRaiseTime=530, quickDropTime=240, quickRaiseTime=300,
+             firstRaiseTime=720, emptyDropTime=555, emptyRaiseTime=650, sprintInTime=250, sprintLoopTime=575, sprintOutTime=265,
+             autoAimRange=0, aimAssistRange=1370, aimAssistRangeAds=2070, enemyCrosshairRange=1520, crosshairColorChange=1,
+             moveSpeedScale=info.speed, adsMoveSpeedScale=0.67 if smg else 0.45, sprintDurationScale=1, idleCrouchFactor=0.75, idleProneFactor=0.55,
+             gunMaxPitch=8, gunMaxYaw=7, swayMaxAngle=4, swayLerpSpeed=7, swayPitchScale=0.06, swayYawScale=0.067,
+             swayHorizScale=0.065, swayVertScale=0.065, swayShellShockScale=1.6, adsSwayMaxAngle=2.2, adsSwayLerpSpeed=8,
+             adsSwayPitchScale=0.032, adsSwayYawScale=0.034, adsSwayHorizScale=0.032, adsSwayVertScale=0.032,
+             aimDownSight=1, noDualWield=1, dropAmmoMin=10, dropAmmoMax=42, ammoDropClipPercentMin=25,
+             ammoDropClipPercentMax=85, lowAmmoWarningThreshold=0.24, projExplosionType="grenade", stickiness="Don't stick",
+             guidedMissileType="None", adsTransInTime=info.ads, adsTransOutTime=info.ads - 12, adsIdleAmount=2.8, adsIdleSpeed=0.79,
+             adsZoomFov=33 if optic == "acog" else 54, adsZoomInFrac=0.48, adsZoomOutFrac=0.45, adsOverlayReticle="none", adsOverlayInterface="None",
+             adsBobFactor=0.51, adsViewBobMult=0.55, adsCrosshairInFrac=0.24, adsCrosshairOutFrac=0.73, adsReloadTransTime=180,
+             hipSpreadStandMin=3.6, hipSpreadDuckedMin=3, hipSpreadProneMin=2.2, hipSpreadMax=8.5, hipSpreadDuckedMax=7.6,
+             hipSpreadProneMax=6.9, hipSpreadDecayRate=5.5, hipSpreadFireAdd=0.95, hipSpreadTurnAdd=0.025, hipSpreadMoveAdd=0.7,
+             hipSpreadDuckedDecay=1.15, hipSpreadProneDecay=1.35, hipIdleAmount=40, hipIdleSpeed=1, posMoveRate=6,
+             posProneMoveRate=5, posRotRate=9, posProneRotRate=8, standMoveF=-0.65, standMoveU=-1.2, standRotP=1.25,
+             standRotR=-2.7, duckedMoveF=-0.45, duckedMoveU=-1.1, duckedRotP=0.85, duckedRotR=-1.9, proneMoveU=-1.7,
+             strafeMoveR=-0.48, strafeRotR=-3, duckedOfsU=-0.42, proneOfsU=-1, standMoveMinSpeed=28, standRotMinSpeed=22,
+             duckedMoveMinSpeed=21, duckedRotMinSpeed=16, proneMoveMinSpeed=12, proneRotMinSpeed=8,
+             maxRange=7240, maxDist=7240, fightDist=1350, pitchConvergenceTime=0.4, yawConvergenceTime=0.41, accuracy=0.7,
+             tracerType="smg" if smg else "assaultrifle", fireRumble="assault_fire", meleeImpactRumble="defaultweapon_melee")
+    if quiet:
+        w.update(maxDamageRange=int(info.range_start * 0.78), minDamageRange=int(info.range_end * 0.78))
+    if "fmj" in attachments:
+        w.update(impactType="bullet_explode", penetrateMultiplier=1.48, tracerType="fmj_tracer")
+    if smg:
+        w.update(hipSpreadStandMin=2.7, hipSpreadDuckedMin=2.3, hipSpreadProneMin=1.8, hipSpreadMax=6.9,
+                 sprintOutTime=204, hipSpreadFireAdd=0.62, sprintInTime=178)
+    for position, scale in (("ads", 1), ("hip", 1.3)):
+        for field, magnitude in {
+            "GunKickPitchMin": 35, "GunKickPitchMax": 67, "GunKickYawMin": -34, "GunKickYawMax": 38,
+            "GunKickAccel": 865, "GunKickSpeedMax": 115, "GunKickSpeedDecay": 29, "GunKickStaticDecay": 22,
+            "ViewKickPitchMin": 28, "ViewKickPitchMax": 55, "ViewKickYawMin": -38, "ViewKickYawMax": 42,
+            "ViewKickCenterSpeed": 1670,
+        }.items():
+            factor = info.kick if "Yaw" in field or "Pitch" in field else 1
+            w[position + field] = round(magnitude * scale * factor, 2)
+    locations = ["None", "Helmet", "Head", "Neck", "TorsoUpper", "TorsoLower", "Gun"]
+    for side in ("Left", "Right"):
+        locations.extend(side + part for part in ("ArmUpper", "ArmLower", "Hand", "LegUpper", "LegLower", "Foot"))
+    for key in locations:
+        w["loc" + key] = 1.4 if key in {"Helmet", "Head"} else 1
+    for field in w:
+        if field.endswith(("Time", "Delay")) and isinstance(w[field], int):
+            w[field] /= 1000
+    return w
+
+
+def variants(info: Profile):
+    """Match the server's normalized attachment tokens and preserve stat lookup."""
+    options = ["fmj", "silencer", "xmags"]
+    if info.platform != "m21":
+        options.extend(OPTICS)
+    for n in range(3):
+        for selected in combinations(sorted(options), n):
+            if sum(a in OPTICS for a in selected) > 1:
+                continue
+            yield selected
+
+
+def weapon_name(key, attachments):
+    # The first three tokens drive the game's base weapon and attachment
+    # queries. The extra suffix gives each variant an independent weapon ID.
+    fields = [PROFILES[key].platform, *sorted(attachments), *(["none"] * (2 - len(attachments)))]
+    return "_".join([*fields, "bw" + key, "mp"])
+
+
+def weapon_files():
+    files = {}
+    for key, info in PROFILES.items():
+        for attachments in variants(info):
+            weapon = weapon_name(key, attachments)
+            path = "weapons/mp/" + weapon
+            if len(weapon) > 63 or not re.fullmatch(r"[a-z0-9_]+_mp", weapon) or path in files:
+                raise ValueError(f"Bad profile ID {weapon}")
+            fields = definition(info, attachments)
+            if any("\\" in str(value) or "\0" in str(value) for value in fields.values()):
+                raise ValueError(f"Invalid raw field for {weapon}")
+            text = "WEAPONFILE" + "".join(f"\\{field}\\{value}" for field, value in fields.items())
+            files[path] = text.encode("ascii")
+    return files

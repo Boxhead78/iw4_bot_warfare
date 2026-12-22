@@ -64,6 +64,30 @@ class AuditTests(unittest.TestCase):
         self.assertIn("rotation", summarize(dict(RUN, status="time_limit"), [])["failures"])
         self.assertIn("invalid_key", run(MATCH + ["bw_reward|0|untrusted text"])["failures"])
 
+    def test_controlled_exercises_cannot_pass_without_the_requested_work(self):
+        for probe, key in ((14, "profile_coverage"), (15, "level_coverage"), (16, "editor_coverage")):
+            data = ["mp_rust|war|500|" + event for event in MATCH]
+            failures = summarize(dict(RUN, equipment=probe), data)["failures"]
+            self.assertIn(key, failures)
+
+    def test_profile_handling_and_level_changes_check_each_field(self):
+        rows = [MATCH[0], "profile_cycle|0|famas_none_none_bwfamasauto_mp|1|1|1|1|0|1",
+                "boundary|0|famasauto|6|6|1|1|1|0|1|9", "boundary|0|vectorfast|14|14|0|1|1|0|1|4",
+                "editor|0|partial|none|none|classic|1", "class_spawn|0|m4_mp|usp_mp|m4_mp"]
+        failures = run(rows, False)["failures"]
+        for key in ("profile_handling", "level_gate", "profile_issue", "editor_transaction", "editor_spawn"):
+            self.assertEqual(failures[key], 1)
+
+    def test_class_editor_requires_all_transactions_and_the_spawn_for_each_player(self):
+        data = [MATCH[0], "class_spawn|0|scar_none_none_bwscar30_mp|deserteaglegold_mp|scar_none_none_bwscar30_mp"]
+        data += ["editor|0|" + label + "|scar30|deserteaglegold|support|1"
+                 for label in ["chosen", "partial", "overflow", "order", *(["reject"] * 8)]]
+        data += ["editor|0|assault|m4|usp|assault|1", "editor|0|specialist|famasauto|none|specialist|1",
+                 "editor|0|clear|none|none|classic|1", "editor|0|under|none|none|classic|1"]
+        self.assertEqual(run(data, False)["failures"], {})
+        self.assertIn("editor_coverage", run(data[:-1], False)["failures"])
+        self.assertIn("missing_editor_spawn", run(data[:1] + data[2:], False)["failures"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,549 @@
+"""Build the native IW4 class editor and a bounded menu-response protocol.
+
+The stock menu files are included by the game at load time. No game files or
+extracted UI assets are needed at build time. Keep choices symbolic so that
+adding or reordering a weapon never changes an existing preset.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+import re
+
+import arsenal_profiles
+
+ROOT = Path(__file__).resolve().parents[1]
+FRONT = "ui_mp/bw_loadouts.txt"
+MATCH = "ui_mp/bw_ingame.txt"
+SYNC = "ui_mp/scriptmenus/bw_sync.menu"
+PACKET = "ui_mp/scriptmenus/bw_packet.menu"
+LIVE = "ui_mp/scriptmenus/bw_live.menu"
+HEADER = "// Bot Warfare | class editor v1\n"
+ORDER = "pabscdxyz"
+CLASSES = (0, 0, 0, 0, 0, 1, 3, 5, 7, 9, 10, 10, 10, 10, 10)
+TITLES = {"mw1": "Modern Warfare", "bo1": "Black Ops", "bo2": "Black Ops II", "mw3": "Modern Warfare 3"}
+SECONDARY = set("glock beretta usp deserteagle coltanaconda deserteaglegold rpg stinger javelin "
+                "model1887 striker aa12 m1014 spas12".split())
+BADGES = {
+    "uav": "uav radar advanced recon", "carepackage": "airdrop trap",
+    "predator_missile": "predator reaper", "airdrop_sentry_minigun": "sentry ims sam assaultdrone remote",
+    "precision_airstrike": "precision strafe", "helicopter_support": "heli overwatch", "ac130": "ac130",
+    "helicopter_flares": "pave", "counter_uav": "counter", "stealth_bomber": "bomber", "emp": "emp",
+    "cobra_gunner": "osprey", "airdrop_emergency": "escort", "nuke": "moab",
+}
+ACCENT = "0.78 0.88 0.51"
+WHITE = "0.96 0.97 0.95"
+MUTED = "0.69 0.75 0.76"
+SLOT = 'localvarint("bwSlot")'
+PLAYER = 'getplayerdata("customClasses", ' + SLOT
+PERK = PLAYER + ', "perks", 1)'
+RANK = 'levelforexperience(getplayerdata("experience"))'
+MATCHED = 'dvarint("bwa_connected") && dvarstring("fs_game") == "mods/mp_bots"'
+KEYS = {f: f'dvarstring("bwe_{f}")' for f in ORDER}
+
+
+@dataclass(frozen=True)
+class Reward:
+    kind: str
+    cost: int
+    name: str
+    description: str
+    art: str
+
+
+def catalog():
+    """Use exactly the offer, labels and progression offered by server scripts."""
+    arsenal = (ROOT / "scripts/mp/bw_arsenal.gsc").read_text(encoding="ascii")
+    profiles = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
+    lists = dict(re.findall(r'case "(\w+)": return strtok\( "([^"]+)", "," \);', arsenal))
+    guns = {}
+    for key in TITLES:
+        guns[key] = lists[key].split(",")
+    labels = dict(re.findall(r'case "(\w+)": return "([^"]+)";', arsenal.split("\ngunName( gun )")[1].split("\nattachmentName(")[0]))
+    attachments = dict(re.findall(r'case "(\w+)": return "([^"]+)";', arsenal.split("\nattachmentName( att )")[1].split("\nicon(")[0]))
+    levels = {k: int(v) for k, v in re.findall(r'case "(\w+)": return (\d+);', profiles)}
+    strikes = (ROOT / "scripts/mp/bw_strikes.gsc").read_text(encoding="ascii")
+    sources = strikes + "\n" + "\n".join((ROOT / f"maps/mp/bots/_bw_{n}.gsc").read_text(encoding="ascii")
+                                         for n in ("air", "field", "intel", "remote"))
+    icons = {k: "specialty_" + asset for asset, names in BADGES.items() for k in names.split()}
+    icons.update(dict.fromkeys(("vest", "jugger", "reconarmor"), "equipment_blast_shield"))
+    choices = {}
+    for k, kind, cost, name, desc in re.findall(r'register\( "(\w+)", "(\w+)", (\d+), "([^"]+)", "([^"]+)"', sources):
+        if kind != "bonus":
+            choices[k] = Reward(kind, int(cost), name, desc, '"' + icons[k] + '"')
+    for k, name in re.findall(r'perk\( "(\w+)", "([^"]+)" \);', strikes):
+        choices[k] = Reward("specialist", 0, name, "Bonus perk for this life",
+                            f'tablelookup("mp/perkTable.csv", 1, "specialty_{k}", 3)')
+    defaults = {k: s.split(",") for k, s in zip(("assault", "support", "specialist"),
+                 re.findall(r'return strtok\( "([a-z0-9_,]+)", "," \);', strikes)[:3])}
+    if set(levels) != set(arsenal_profiles.PROFILES) or set(labels) != {k for group in guns.values() for k in group}:
+        raise ValueError("Arsenal profile or label mismatch")
+    if not SECONDARY <= set(labels) or (set(icons) - {"moab"}) - set(choices):
+        raise ValueError("Class slot or reward mismatch")
+    return guns, labels, attachments, levels, choices, defaults
+
+
+def parent(gun):
+    return arsenal_profiles.PROFILES[gun].platform if gun in arsenal_profiles.PROFILES else gun
+
+
+def art(gun):
+    return f'tablelookup("mp/statstable.csv", 4, "{parent(gun)}", 6)'
+
+
+def visible(test):
+    return f"visible when ( {test} )" if test else "visible 1"
+
+
+def rect(x, y, w, h):
+    return f"rect {x - 320} {y - 240} {w} {h} 2 2"
+
+
+def rule(x, y, w, h=1, color="0.76 0.83 0.76 0.22", test=""):
+    return f"itemDef {{ {rect(x,y,w,h)} decoration style 1 backcolor {color} {visible(test)} }}"
+
+
+def label(x, y, w, value, scale=".34", color=WHITE, test="", *, expr=False, height=21):
+    text = f"exp text ( {value} )" if expr else f'text "{value}"'
+    return (f"itemDef {{ {rect(x,y,w,height)} decoration textalign 12 textfont 6 textscale {scale} "
+            f"forecolor {color} 1 {visible(test)} {text} }}")
+
+
+def image(x, y, w, h, value, test=""):
+    return (f"itemDef {{ {rect(x,y,w,h)} decoration style 3 forecolor 1 1 1 1 "
+            f"{visible(test)} exp material ( {value} ) }}")
+
+
+def button(name, x, y, w, title, action, focus="", test="", *, height=22, expr=False, scale=".37", color=WHITE):
+    text = f"exp text ( {title} )" if expr else f'text "{title}"'
+    return (f'itemDef {{ name "{name}" {rect(x,y,w,height)} type 1 textfont 3 textalign 4 '
+            f'textalignx 9 textscale {scale} style 1 background "menu_button_selection_bar" '
+            f'backcolor 1 1 1 0 forecolor {color} 1 {text} {visible(test)} '
+            f'onFocus {{ play "mouse_over"; setItemColor self backcolor 0 0 0 1; {focus} }} '
+            f'leaveFocus {{ setItemColor self backcolor 1 1 1 0; }} '
+            f'action {{ play "mouse_click"; {action} }} }}')
+
+
+def screen(name, title, body, opening="", footer="Changes apply on the next class loadout.", back="Back",
+           escape='close "self";', divider=True):
+    header = [
+        rule(17, 15, 606, 450, ".025 .037 .041 .99"), rule(17, 15, 606, 3, ".7 .82 .45 1"),
+        label(34, 24, 431, title, ".64", height=38), label(479, 31, 135, "BOT WARFARE", ".34", ACCENT),
+        rule(34, 65, 572), rule(34, 422, 572),
+    ]
+    if divider:
+        header.append(rule(307, 75, 1, 336))
+    end = [button("bw_back", 29, 430, 115, "<  " + back, escape, color=ACCENT),
+           label(149, 430, 459, footer, ".30", MUTED)]
+    lines = "\n".join(header + body + end)
+    if len(header + body + end) > 230:
+        raise ValueError(f"{name} has too many items")
+    return (f'{{ menuDef {{ name "{name}" rect 0 0 640 480 0 0 popup focuscolor .85 1 .49 1 '
+            f'blurWorld 4 onOpen {{ {opening} focusFirst; }} onEsc {{ {escape} }}\n{lines}\n}} }}\n')
+
+
+def saved(f):
+    return f'dvarstring("bwa_{f}" + string({SLOT}))'
+
+
+def put(f, value):
+    return f'setDvar "bwe_{f}" "{value}"; '
+
+
+def copy_field(dest, source):
+    return f'execNow "setfromdvar {dest} {source}"; '
+
+
+def branch(condition, contents, otherwise=""):
+    tail = (" else { " + otherwise + " }") if otherwise else ""
+    return f"if ( {condition} ) {{ {contents} }}{tail} "
+
+
+def stage(save):
+    """Stage only the nine fields of the explicitly selected custom class."""
+    result = ""
+    if not save:
+        result += "".join(put(f, "none") for f in ORDER)
+    for n in range(len(CLASSES)):
+        commands = ""
+        for f in ORDER:
+            name = f"bwa_{f}{n}"
+            if save:
+                commands += copy_field(name, "bwe_" + f)
+            else:
+                commands += copy_field("bwe_" + f, name)
+        if save:
+            commands += f'setDvar "bwa_dirty{n}" 1; '
+        condition = f"{SLOT} == {n}"
+        if not save:
+            condition += f' && dvarstring("bwa_p{n}") != ""'
+        result += branch(condition, commands)
+        if not save:
+            stored = f'{SLOT} == {n} && !dvarint("bwa_dirty{n}") && dvarstring("bwh_p{n}") != ""'
+            result += branch(stored, "".join(copy_field("bwe_" + f, f"bwh_{f}{n}") for f in ORDER))
+    return result
+
+
+def open_editor(n):
+    return f'setLocalVarInt bwSlot ( {n} ); open "bw_editor";'
+
+
+def preview(f, keys, fallback=False):
+    """Read the currently highlighted class without changing the open editor.
+
+    Pending pre-join selections take precedence. After acknowledgement the
+    server's accepted selection also reflects changes from the quick menu.
+    """
+    dirty = f'dvarint("bwa_dirty" + string({SLOT}))'
+    source = f'dvarstring("bwh_p" + string({SLOT}))'
+    cached = f'dvarstring("bwh_{f}" + string({SLOT}))'
+    use_server = f'( !{dirty} && {source} != "" )'
+    if fallback:
+        keys = [*keys, ""]
+    return (f"( ( {use_server} && {member(cached, keys)} ) || "
+            f"( !{use_server} && {member(saved(f), keys)} ) )")
+
+
+def class_picker(labels, choices):
+    body = []
+    for n, prestige in enumerate(CLASSES):
+        test = f'getplayerdata("prestige") >= {prestige}'
+        body.append(button(f"bw_class_{n}", 34, 76 + 22*n, 264, f'getplayerdata("customClasses", {n}, "name")',
+                           open_editor(n), f'setLocalVarInt bwSlot {n};', test, expr=True))
+    body += [
+        label(327, 84, 267, '"CLASS  " + string(' + SLOT + ' + 1)', ".34", ACCENT, expr=True),
+        label(327, 108, 267, PLAYER + ', "name")', ".49", expr=True, height=31),
+        rule(327, 147, 264),
+        label(327, 277, 267, "STRIKE PACKAGE", ".30", ACCENT),
+        label(327, 298, 267, "Classic MW2", ".38", WHITE, preview("x", ["none"], True)),
+        label(327, 392, 267, "Your original MW2 class is preserved.", ".30", MUTED),
+    ]
+    for num, f in enumerate("ps"):
+        y = 155 + 59*num
+        base = PLAYER + f', "weaponSetups", {num}, "weapon")'
+        fallback = preview(f, ["none"], True)
+        body.append(label(327, y, 147, ("PRIMARY", "SECONDARY")[num], ".30", ACCENT))
+        body.append(label(327, y+21, 148, f'"@" + tablelookup("mp/statstable.csv", 4, {base}, 3)',
+                          ".32", WHITE, fallback, expr=True))
+        body.append(image(476, y+4, 117, 40, f'tablelookup("mp/statstable.csv", 4, {base}, 6)', fallback))
+        for key in labels:
+            if (key in SECONDARY) == bool(num):
+                test = preview(f, [key])
+                body.append(label(327, y+21, 148, labels[key], ".32", WHITE, test))
+                body.append(image(476, y+4, 117, 40, art(key), test))
+    for kind in ("assault", "support", "specialist"):
+        selected = preview("x", [k for k, v in choices.items() if v.kind == kind])
+        body.append(label(327, 298, 267, kind.title(), ".38", WHITE, selected))
+    for i, (key, title) in enumerate((("weapons", "Current weapons"), ("packages", "Current package"))):
+        body.append(button("bw_quick_" + key, 324, 336 + 26*i, 270, title, put("live", key) + 'open "bw_live";',
+                           test=MATCHED + ' && dvarint("bwa_playing")', color=ACCENT))
+    return screen("bw_loadouts", "CHOOSE A CLASS", body, footer="Custom classes follow the normal level and prestige requirements.")
+
+
+def member(expr, names):
+    return "( " + " || ".join(f'{expr} == "{k}"' for k in names) + " )"
+
+
+def preview_badges(choices):
+    actions = ""
+    for f in "xyz":
+        for key, choice in choices.items():
+            actions += branch(f'{KEYS[f]} == "{key}"', f'setLocalVarString bwIcon_{f} ( {choice.art} );')
+    return actions
+
+
+def editor(labels, attachments, choices):
+    save = stage(True) + branch(MATCHED, 'open "bw_sync";') + 'close "self";'
+    body = [
+        label(34, 79, 267, "WEAPONS", ".32", ACCENT),
+        label(34, 218, 267, "STRIKE PACKAGES", ".32", ACCENT),
+        label(327, 78, 267, PLAYER + ', "name")', ".45", expr=True, height=28),
+        rule(327, 111, 267),
+    ]
+    for i, (key, title) in enumerate(TITLES.items()):
+        body.append(button("bw_open_" + key, 34, 104 + i*25, 260, title, f'open "bw_{key}";'))
+    for i, kind in enumerate(("classic", "assault", "support", "specialist")):
+        title = "Classic MW2" if i == 0 else kind.title()
+        activate = "".join(put(f, "none") for f in "xyz") if not i else f'open "bw_{kind}";'
+        selected = KEYS["x"] + ' == "none"' if not i else member(KEYS["x"], [k for k, v in choices.items() if v.kind == kind])
+        body.append(rule(35, 241 + i*24, 3, 21, ".78 .88 .49 1", selected))
+        body.append(button("bw_set_" + kind, 39, 241 + i*24, 255, title, activate))
+        body.append(label(327, 371, 267, title, ".4", WHITE, selected, height=24))
+    for f, name, y, num in (("p", "PRIMARY", 121, 0), ("s", "SECONDARY", 234, 1)):
+        body.append(label(327, y, 267, name, ".30", ACCENT))
+        base = PLAYER + f', "weaponSetups", {num}, "weapon")'
+        for key in ["none", *(k for k in labels if (k in SECONDARY) == bool(num))]:
+            test = f'{KEYS[f]} == "{key}"'
+            material = f'tablelookup("mp/statstable.csv", 4, {base}, 6)' if key == "none" else art(key)
+            body.append(image(329, y+19, 186, 49, material, test))
+            title = f'"@" + tablelookup("mp/statstable.csv", 4, {base}, 3)' if key == "none" else labels[key]
+            body.append(label(327, y+68, 267, title, ".36", WHITE, test, expr=key == "none"))
+        body.append(label(327, y+88, 267, "Saved MW2 setup", ".28", MUTED, KEYS[f] + ' == "none"'))
+        for j, field in enumerate(("ab", "cd")[num]):
+            for key, title in attachments.items():
+                if key != "none":
+                    body.append(label(327 + j*138, y+88, 136, title, ".28", MUTED, KEYS[field] + f' == "{key}"'))
+    for i, f in enumerate("xyz"):
+        body.append(image(453 + 47*i, 365, 40, 40, f'localvarstring("bwIcon_{f}")', KEYS[f] + ' != "none"'))
+    body += [
+        label(327, 348, 267, "PACKAGE", ".30", ACCENT),
+        button("bw_original", 34, 352, 260, "Restore class weapons", "".join(put(f, "none") for f in "pabscd")),
+        rule(34, 383, 258, 27, ".7 .83 .49 .12"),
+        button("bw_save", 34, 383, 260, "Save class", save, color=ACCENT, height=27, scale=".4"),
+    ]
+    return screen("bw_editor", "CLASS ARSENAL", body, stage(False) + preview_badges(choices),
+                  "Save for the next loadout. The server remembers equipped classes.", "Cancel")
+
+
+def transfer(gun, mount1, mount2):
+    # The first mount can come from the prior Bling selection.
+    f, a, b = "scd" if gun in SECONDARY else "pab"
+    return (copy_field("bwe_" + f, "bwe_gun") +
+            (copy_field("bwe_" + a, "bwe_first") if mount1 is None else put(a, mount1)) +
+            put(b, mount2) + 'close "self";')
+
+
+def mount_groups():
+    """Layouts reflect the mounted IW4x platforms. The server independently
+    checks statstable, the combination matrix and progression on each kit."""
+    rows = {
+        "riotshield rpg stinger javelin peacekeeper m40a3 dragunov": "",
+        "beretta usp": "fmj silencer akimbo tactical xmags",
+        "deserteagle coltanaconda deserteaglegold": "fmj akimbo tactical",
+        "glock": "reflex silencer fmj akimbo eotech xmags",
+        "mp5k uzi p90 kriss ump45": "rof reflex silencer acog fmj akimbo eotech thermal xmags",
+        "ak47 m16 m4 masada famas fal scar": "gl reflex silencer acog fmj shotgun eotech heartbeat thermal xmags",
+        "barrett wa2000 m21": "silencer acog fmj heartbeat thermal xmags",
+        "model1887": "akimbo fmj",
+        "striker aa12 m1014 spas12": "reflex silencer grip fmj eotech xmags",
+        "rpd sa80 aug": "grip reflex silencer acog fmj eotech heartbeat thermal xmags",
+        "ak74u": "xmags acog",
+        "ak47classic": "gl reflex silencer acog fmj xmags",
+    }
+    for kind, (names, options) in enumerate(rows.items()):
+        yield f"bw_fit_{kind}", names.split(), options.split()
+    for i, fixed in enumerate((True, False)):
+        keys = [k for k, v in arsenal_profiles.PROFILES.items() if (v.platform == "m21") == fixed]
+        yield f"bw_profile_fit_{i}", keys, ([*arsenal_profiles.OPTICS] if not fixed else []) + ["silencer", "fmj", "xmags"]
+
+
+def gun_level(gun, levels):
+    if gun == "riotshield":
+        return "1"
+    required = f'1 + int(tablelookup("mp/unlocktable.csv", 0, "{parent(gun)}", 2))'
+    return f'int(max({levels[gun]}, {required}))' if gun in levels else "( " + required + " )"
+
+
+def weapons(title, guns, labels, levels):
+    body = []
+    layouts = {gun: name for name, keys, options in mount_groups() for gun in keys if options}
+    page = 'localvarint("bwPage")'
+    for i, gun in enumerate(guns):
+        info = arsenal_profiles.PROFILES.get(gun)
+        belongs = "Secondary" if gun in SECONDARY else "Primary"
+        required = gun_level(gun, levels)
+        allowed = f'{RANK} + 1 >= {required} && isitemunlocked("{parent(gun)}")'
+        if gun in SECONDARY:
+            allowed += f' && {PERK} != "specialty_onemanarmy"'
+        active = f'{page} == {i//12}'
+        highlight = f'localvarint("bwView") == {i}'
+        y = 81 + 25*(i % 12)
+        focus = f'setLocalVarInt bwView {i};'
+        select = put("gun", gun) + put("base", parent(gun)) + put("caption", labels[gun]) + put("first", "none")
+        if gun in layouts:
+            select += f'close "self"; open "{layouts[gun]}";'
+        else:
+            select += transfer(gun, "none", "none")
+        body += [
+            button("bw_pick_" + gun, 34, y, 262, labels[gun], branch(allowed, select, 'play "mouse_over";'), focus, active),
+            label(225, y, 63, '"LV " + string(' + required + ')', ".29", MUTED, active + f" && !( {allowed} )", expr=True),
+            label(327, 82, 270, labels[gun], ".47", WHITE, highlight, height=30),
+            image(327, 125, 263, 79, art(gun), highlight),
+            label(327, 221, 271, f'"{belongs}    /    Level " + string({required})', ".34", ACCENT, highlight, expr=True),
+            label(327, 353, 267, "Select to equip", ".34", ACCENT, highlight + f" && ( {allowed} )"),
+            label(327, 353, 267, '"Locked    /    Level " + string(' + required + ')', ".34", MUTED,
+                  highlight + f" && {RANK} + 1 < {required}", expr=True),
+        ]
+        if gun in SECONDARY:
+            body.append(label(327, 381, 267, "One Man Army reserves this slot.", ".32", MUTED,
+                              highlight + f' && {PERK} == "specialty_onemanarmy"'))
+        if info:
+            firing = "Semi-auto    /    Fixed optic" if gun == "m14ebr" else "Full auto"
+            body.append(label(327, 254, 273, firing, ".34", WHITE, highlight))
+            body.append(label(327, 281, 270, f"{info.magazine} rounds    /    {round(60000 / info.interval)} RPM",
+                              ".34", MUTED, highlight))
+            body.append(label(327, 308, 270, "IW4x platform    /    " + labels[info.platform], ".30", MUTED, highlight))
+        else:
+            desc = "Choose compatible attachments" if gun in layouts else "Standard configuration"
+            body.append(label(327, 253, 270, desc, ".32", MUTED, highlight))
+    if len(guns) > 12:
+        for i, name in enumerate(("More weapons  >", "<  Previous weapons")):
+            body.append(button(f"bw_page_{i}", 34, 384, 261, name, f"setLocalVarInt bwPage {1-i}; focusFirst;",
+                               test=f"{page} == {i}", color=ACCENT))
+    return screen("bw_" + title, TITLES[title].upper(), body, "setLocalVarInt bwPage 0; setLocalVarInt bwView 0;",
+                  "Weapon unlocks follow your level. Attachments follow weapon challenges.")
+
+
+def mounts(name, gun, options, attachments):
+    first = 'dvarstring("bwe_first")'
+    base = 'dvarstring("bwe_base")'
+    bling = PERK + ' == "specialty_bling"'
+    if gun in SECONDARY:
+        bling += ' && isitemunlocked("specialty_secondarybling")'
+    body = [
+        button("bw_none", 34, 86, 260, "No attachment", transfer(gun, "none", "none")),
+        button("bw_keep", 34, 112, 260, "Keep first attachment", transfer(gun, None, "none"),
+               test=first + ' != "none"', color=ACCENT),
+        label(327, 83, 267, 'dvarstring("bwe_caption")', ".47", expr=True, height=30),
+        image(327, 130, 263, 82, f'tablelookup("mp/statstable.csv", 4, {base}, 6)'),
+        label(327, 236, 267, "Choose an attachment", ".36", ACCENT, first + ' == "none"'),
+        label(327, 236, 267, "Bling    /    Second attachment", ".36", ACCENT, first + ' != "none"'),
+        label(327, 337, 267, "Locked items need their original", ".32", MUTED),
+        label(327, 359, 267, "weapon challenge or a different fit.", ".32", MUTED),
+    ]
+    for i, att in enumerate(options):
+        compatible = (f'{first} != "{att}" && tablelookup("mp/attachmentCombos.csv", 0, "{att}", '
+                      f'tablegetrownum("mp/attachmentCombos.csv", 0, {first})) != "no"')
+        fits = f'isitemunlocked({base} + " {att}") && ( {first} == "none" || ( {compatible} ) )'
+        choose = branch(first + ' != "none"', transfer(gun, None, att),
+                        branch(bling, put("first", att) + "focusFirst;", transfer(gun, att, "none")))
+        y = 143 + 26*i
+        body.append(button("bw_fit_" + att, 34, y, 260, attachments[att], branch(fits, choose)))
+        body.append(label(225, y, 65, "Locked", ".29", MUTED, f"!( {fits} )"))
+        body.append(label(327, 272, 267, "First    /    " + attachments[att], ".34", WHITE, first + f' == "{att}"'))
+    return screen(name, "ATTACHMENTS", body, footer="Bling allows a second compatible attachment.")
+
+
+def package(kind, choices, defaults):
+    options = sorted(((k, v) for k, v in choices.items() if v.kind == kind), key=lambda row: row[1].cost)
+    selected = {i: 'dvarstring("bwe_r' + str(i) + '")' for i in range(3)}
+    target = 'dvarint("bwe_target")'
+    current = member(KEYS["x"], [k for k, _ in options])
+    load = "".join(copy_field("bwe_r" + str(i), "bwe_" + f) for i, f in enumerate("xyz"))
+    initial = "".join(put("r" + str(i), key) for i, key in enumerate(defaults))
+    opening = put("target", "0") + branch(current, load, initial)
+    summary = {
+        "assault": "Death resets progress. Streak kills can count in the same life.",
+        "support": "Progress survives death. Streak kills do not count.",
+        "specialist": "Perks at 2, 4 and 6 points. Specialist Bonus at 8. Death resets progress.",
+    }
+    body = [rule(326, 239, 265), label(326, 247, 265, "SELECT A REWARD SLOT", ".32", ACCENT)]
+    for i in range(3):
+        y = 273 + 30*i
+        index = str(i+1) if kind != "specialist" else str(2*(i+1))
+        body += [rule(326, y, 262, 25, ".75 .85 .46 .22", f"{target} == {i}"),
+                 button(f"bw_slot_{i}", 326, y, 262, index, put("target", str(i)), height=25)]
+    for i, (k, r) in enumerate(options):
+        # Replacing a reward at the same cost is valid. Two copies or
+        # two rewards with the same threshold are never offered together.
+        siblings = [name for name, peer in options if name == k or (r.cost and peer.cost == r.cost)]
+        insert = change = ""
+        for j in reversed(range(3)):
+            pick = put("r" + str(j), k) + put("target", str((j + 1) % 3))
+            insert = branch(f"{target} == {j}", pick, insert)
+        change = insert
+        for j in reversed(range(3)):
+            change = branch(member(selected[j], siblings), put("r" + str(j), k), change)
+        active = " || ".join(f'{v} == "{k}"' for v in selected.values())
+        focus = f'localvarint("bwReward") == {i}'
+        y = 76 + 21*i
+        title = f"{r.cost:2}     {r.name}" if r.cost else r.name
+        body += [
+            rule(34, y, 3, 20, ".75 .85 .46 1", active),
+            button("bw_offer_" + k, 39, y, 260, title, change, f"setLocalVarInt bwReward {i};", height=21, scale=".35"),
+            image(412, 79, 82, 82, r.art, focus),
+            label(326, 170, 272, r.name, ".42", WHITE, focus, height=28),
+            label(326, 203, 272, r.description, ".32", MUTED, focus),
+        ]
+        for j in range(3):
+            body.append(label(367, 275 + 30*j, 222, title, ".33", WHITE, f'{selected[j]} == "{k}"'))
+    save = "".join(copy_field("bwe_" + f, "bwe_r" + str(i)) for i, f in enumerate("xyz")) + preview_badges(choices)
+    body += [
+        button("bw_use", 326, 373, 262, "Apply package", save + 'close "self";', height=29, color=ACCENT, scale=".41"),
+        button("bw_defaults", 34, 394, 260, "Suggested rewards", initial + put("target", "0"), color=MUTED, height=20),
+    ]
+    return screen("bw_" + kind, kind.upper(), body, opening, summary[kind])
+
+
+def child(name, actions):
+    return (f'{{ menuDef {{ name "{name}" rect 0 0 640 480 0 0 popup '
+            f'onOpen {{ {actions} close "self"; }} }} }}\n')
+
+
+def sync(labels, attachments, choices):
+    # The IW4 parser takes literal responses only. Even a modified value can
+    # only yield a known token or an incomplete frame.
+    actions = ""
+    for n in range(len(CLASSES)):
+        actions += branch(f"{SLOT} == {n}", f'scriptMenuResponse "start_{n}";')
+    return child("bw_sync", actions)
+
+
+def packet(labels, attachments, choices):
+    actions = ""
+    for f in ORDER:
+        if f in "ps":
+            options = [k for k in labels if (f == "s") == (k in SECONDARY)]
+        elif f in "xyz":
+            options = list(choices)
+        else:
+            options = [k for k in attachments if k != "none"]
+        for key in ["none", *options]:
+            actions += branch(saved(f) + f' == "{key}"', f'scriptMenuResponse "{f}_{key}";')
+    check = 'dvarint("bwa_dirty" + string(' + SLOT + ')) && ' + saved("p") + ' != ""'
+    return child("bw_packet", 'setLocalVarInt bwSlot ( dvarint("bwa_pull") ); ' +
+                 branch(check, actions + 'scriptMenuResponse "apply";', 'scriptMenuResponse "empty";'))
+
+
+def live():
+    return child("bw_live", "".join(branch(f'dvarstring("bwe_live") == "{k}"', f'scriptMenuResponse "{k}";')
+                                    for k in ("weapons", "packages", "rewards")))
+
+
+def hook_item(key, place, title, action, test):
+    return (f'itemDef {{ name "bw_{key}" {place} type 1 textfont 3 textalign 4 textalignx 9 '
+            f'textscale .365 style 1 background "menu_button_selection_bar" backcolor .09 .12 .08 .96 '
+            f'forecolor .88 .98 .64 1 text "{title}" visible when ( {test} ) '
+            f'onFocus {{ play "mouse_over"; setItemColor self backcolor 0 0 0 1; }} '
+            f'leaveFocus {{ setItemColor self backcolor .09 .12 .08 .96; }} '
+            f'action {{ play "mouse_click"; {action} }} }}')
+
+
+def lobby_buttons():
+    picker = hook_item("lobby", "rect 64 0 216 22 1 1 exp rect y ( CALCULATED_HEIGHT + 1 )",
+                       "Arsenal & Strike Packages", 'open "bw_loadouts";', 'isitemunlocked("cac")')
+    direct = hook_item("primary", "rect 0 126 271 22 1 1", "Arsenal & Strike Packages",
+                       open_editor('localvarint("classIndex")'), 'isitemunlocked("cac")')
+    return (f'#define onESC exp rect h ( CALCULATED_HEIGHT + 24 ) {picker} onEsc\n#define focusFirst setFocus "cac_customclass1"\n'
+            '#include "ui_mp/cac_popup.menu"\n#undef onESC\n#undef focusFirst\n'
+            f'#define onEsc exp rect h ( 150 ) {direct} onESC\n#include "ui_mp/popup_cac_weapon_primary.menu"\n#undef onEsc\n')
+
+
+def match_buttons():
+    # Leave all original class actions intact. The server requests the
+    # preset before forwarding the class response to the original handler.
+    # Keep both buttons below the last stock perk preview at y=412.
+    edit = hook_item("choose", "rect -266 -55 248 21 3 3", "Class arsenal & packages",
+                     'open "bw_loadouts";', 'dvarint("bwa_connected") && isitemunlocked("cac")')
+    quick = hook_item("quick_rewards", "rect -266 -31 248 21 3 3", "Ready rewards",
+                      put("live", "rewards") + 'open "bw_live";', 'dvarint("bwa_playing")')
+    return (f'#define onEsc {edit} {quick} onESC\n'
+            '#define focusfirst setFocus "class_choose_1"\n'
+            '#include "ui_mp/scriptmenus/changeclass.menu"\n'
+            '#undef onEsc\n#undef focusfirst\n')
+
+
+def files():
+    guns, names, att, levels, choices, defaults = catalog()
+    front = class_picker(names, choices) + editor(names, att, choices)
+    for title, keys in guns.items():
+        front += weapons(title, keys, names, levels)
+    for name, keys, options in mount_groups():
+        if options:
+            front += mounts(name, keys[0], options, att)
+    for kind, selection in defaults.items():
+        front += package(kind, choices, selection)
+    return {path: (HEADER + data).encode("ascii") for path, data in (
+        (FRONT, front + lobby_buttons()), (MATCH, match_buttons()),
+        (SYNC, sync(names, att, choices)), (PACKET, packet(names, att, choices)), (LIVE, live()),
+    )}

@@ -20,6 +20,7 @@ from stage_ports import ROOT, SUFFIXES, digest, is_link, read_catalog, rotation
 MOD = "mods/mp_bots"
 PACKAGE = MOD + "/z_svr_bots.iwd"
 MENU_PACKAGE = MOD + "/" + build.MENU_IWD
+FRONTEND = "userraw/" + build.arsenal_menu.FRONT
 SERVER_FILES = ("Start-Server.ps1", "userraw/bw_settings.cfg", "userraw/bw_maps.csv")
 
 
@@ -94,6 +95,8 @@ def verify_port(src: Path, row):
 
 
 def check_target(role, rel):
+    if role == "client" and rel == FRONTEND:
+        return
     if role == "server" and rel in SERVER_FILES:
         return
     if rel in (PACKAGE, MENU_PACKAGE) or re.fullmatch(MOD + r"/scriptdata/waypoints/mp_[a-z0-9_]+_wp\.csv", rel):
@@ -164,6 +167,14 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                 private[key] = data
     menu = work / "packages" / build.MENU_IWD
     menu_sha = build.build_menu(menu)
+    front = protected(roots["client"], FRONTEND, writable=True)
+    if front.exists() and not front.read_bytes().startswith(build.arsenal_menu.HEADER.encode("ascii")):
+        raise ValueError("An unrelated client mod uses the class editor file name")
+    staged_front = work / "packages" / FRONTEND
+    staged_front.parent.mkdir(exist_ok=True, parents=True)
+    with zipfile.ZipFile(menu) as ui, staged_front.open("xb") as out:
+        out.write(ui.read(build.arsenal_menu.FRONT))
+    entries.append(("client", FRONTEND, staged_front, digest(staged_front)))
     for role, root in roots.items():
         dest = work / "packages" / role / "z_svr_bots.iwd"
         original = protected(root, PACKAGE, writable=True)
@@ -171,7 +182,9 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         previous = protected(root, MENU_PACKAGE, writable=True)
         if previous.exists():
             with zipfile.ZipFile(previous) as archive:
-                if archive.namelist() != [build.MENU]:
+                expected = sorted([build.MENU, *build.arsenal_profiles.weapon_files()])
+                extended = sorted([*expected, *build.arsenal_menu.files()])
+                if sorted(archive.namelist()) not in ([build.MENU], expected, extended):
                     raise ValueError("An unrelated client mod uses the menu file name")
         entries.append((role, MENU_PACKAGE, menu, menu_sha))
         checksum = build.build(dest, original, adapters)

@@ -79,6 +79,32 @@ class StrikeTests(unittest.TestCase):
         self.assertNotIn(b"bw_arsenal_test", original["maps/mp/bots/_bw_remote.gsc"])
         self.assertNotIn(b"bw_exercise", b"\n".join(original.values()))
 
+    def test_combat_observations_do_not_disable_input_or_grant_rewards(self):
+        import run_matrix
+        self.assertEqual(run_matrix.equipment_settings(1), {"bw_arsenal_test": 1, "developer": 1})
+        battle = run_matrix.equipment_settings(11, "recon,vest", 65)
+        self.assertEqual(battle["bots_pointstreak_chance"], 65)
+        self.assertNotIn("bots_play_fire", battle)
+        self.assertEqual(run_matrix.equipment_settings(4, "sam")["bots_play_fire"], 0)
+        for args in [(17,), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
+            with self.assertRaises(ValueError):
+                run_matrix.equipment_settings(*args)
+
+    def test_specialist_preview_and_grants_share_a_filter(self):
+        self.assertEqual(STRIKES.count("self remainingPerks()"), 2)
+        self.assertIn('if ( !self _hasperk( "specialty_" + id ) )', STRIKES)
+        self.assertIn('level.bw_defs[remaining[0]].label', STRIKES)
+
+    def test_armor_and_remote_damage_respect_game_boundaries(self):
+        field = MODULES["_bw_field.gsc"]
+        for marker in ('weapon == "nuke_mp"', 'location == "shield"', 'cause == "MOD_MELEE"',
+                       'self.bw_absorb -= taken', 'missile missile_settargetent( target )',
+                       'self maps\\mp\\bots\\_bot_script::bot_has_critical_objective_need()'):
+            self.assertIn(marker, field)
+        self.assertIn("self.pers[\"bw_ready\"] = queue;", STRIKES)
+        self.assertIn("state.direct == 25 - state.bonus", STRIKES)
+        self.assertIn("life == attacker.pers[\"deaths\"]", STRIKES)
+
     def test_remote_view_and_scope_have_release_paths(self):
         remote = MODULES["_bw_remote.gsc"]
         for pair in [

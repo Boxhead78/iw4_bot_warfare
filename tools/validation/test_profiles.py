@@ -1,0 +1,135 @@
+"""Independent checks for class UI, generated weapons and packaging."""
+from collections import Counter
+import itertools
+from pathlib import Path
+import re
+import sys
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "tools"))
+import arsenal_menu as ui
+import arsenal_profiles as guns
+import build
+
+LEVELS = {"famasauto": 6, "vectorfast": 15, "scar30": 23, "falauto": 31,
+          "augrifle": 39, "acr68": 51, "m14ebr": 59}
+PARENTS = {"famas": 1, "kriss": 12, "scar": 8, "fal": 28, "aug": 32, "masada": 48, "m21": 56}
+PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
+LINK = (ROOT / "maps/mp/bots/_bw_classlink.gsc").read_text(encoding="ascii")
+UI = ui.files()
+
+
+class ProfileTests(unittest.TestCase):
+    def test_unlock_schedule(self):
+        _, _, _, levels, _, _ = ui.catalog()
+        self.assertEqual(levels, LEVELS)
+        self.assertEqual(set(guns.PROFILES), set(levels))
+        for key, level in levels.items():
+            parent = guns.PROFILES[key].platform
+            self.assertGreater(level, PARENTS[parent])
+            self.assertIn(f'case "{key}": return "{parent}";', PROFILE)
+            self.assertIn(f'case "{parent}": return "{key}";', PROFILE)
+            self.assertIn(ui.gun_level(key, levels).encode(), UI[ui.FRONT])
+        self.assertIn("getrankinfominxp( required - 1 )", PROFILE)
+        self.assertIn('self scripts\\mp\\bw_arsenal::canEquip( id, index )', PROFILE)
+        self.assertNotIn("setplayerdata(", (LINK + PROFILE).lower())
+
+    def test_every_configuration_is_unique_and_well_formed(self):
+        files = guns.weapon_files()
+        self.assertEqual(len(files), 121)
+        self.assertEqual(files, guns.weapon_files())
+        for path, raw in files.items():
+            name = Path(path).name
+            self.assertRegex(path, r"^weapons/mp/[a-z0-9_]{1,60}_mp$")
+            fields = raw.decode("ascii").split("\\")
+            self.assertEqual(fields[0], "WEAPONFILE")
+            self.assertEqual(len(fields) % 2, 1)
+            self.assertEqual(len(fields[1::2]), len(set(fields[1::2])))
+            values = dict(zip(fields[1::2], fields[2::2]))
+            parent, first, second, key, suffix = name.split("_")
+            self.assertEqual(suffix, "mp")
+            info = guns.PROFILES[key.removeprefix("bw")]
+            self.assertEqual(info.platform, parent)
+            self.assertEqual(info.label, values["displayName"])
+            chosen = [f for f in (first, second) if f != "none"]
+            self.assertEqual(chosen, sorted(set(chosen)))
+            self.assertLessEqual(len(set(chosen) & guns.OPTICS.keys()), 1)
+            self.assertNotEqual(values["fireSoundPlayer"], "")
+            self.assertTrue(values["adsFireAnim"])
+            self.assertTrue(values["reloadEmptyAnim"])
+            self.assertEqual(float(values["fireTime"]), info.interval / 1000)
+            self.assertGreater(float(values["reloadTime"]), float(values["reloadAddTime"]))
+            self.assertEqual(int(values["clipSize"]), info.magazine * 3 // 2 if "xmags" in chosen else info.magazine)
+            self.assertEqual(int(values["silenced"]), int("silencer" in chosen))
+            self.assertEqual(float(values["penetrateMultiplier"]) > 1, "fmj" in chosen)
+            self.assertEqual("tag_silencer" in values["hideTags"], "silencer" not in chosen)
+
+    def test_kit_switch_is_reversible(self):
+        self.assertLess(PROFILE.index("self giveweapon( replacement"), PROFILE.index("self takeweapon( old"))
+        self.assertLess(PROFILE.index("!self hasweapon( replacement"), PROFILE.index("self takeweapon( old"))
+        self.assertIn("if ( old != issued )", PROFILE)
+        self.assertIn("self setspawnweapon( replacement )", PROFILE)
+
+
+class MenuTests(unittest.TestCase):
+    def test_editor_package_uses_no_foreign_assets_or_test_commands(self):
+        self.assertEqual(set(UI), {ui.FRONT, ui.MATCH, ui.SYNC, ui.PACKET, ui.LIVE})
+        self.assertEqual(UI, ui.files())
+        for data in UI.values():
+            self.assertTrue(data.startswith(ui.HEADER.encode("ascii")))
+            self.assertFalse(any(token in data.lower() for token in (
+                b"setplayerdata", b"giveweapon", b"setperk", b"bw_arsenal_test", b"bind ", b"vstr ")))
+            for command in re.findall(r'exec(?:now)? "([^"]+)"', data.decode("ascii"), re.I):
+                self.assertRegex(command, r"^setfromdvar bw[a-z]_\w+ bw[a-z]_\w+$")
+        self.assertNotIn(b"scriptmenuresponse", UI[ui.MATCH].lower())
+        self.assertIn(b'#include "ui_mp/cac_popup.menu"', UI[ui.FRONT])
+        self.assertIn(b'#include "ui_mp/scriptmenus/changeclass.menu"', UI[ui.MATCH])
+
+    def test_complete_offer_and_preset_framing(self):
+        groups, names, att, levels, rewards, _ = ui.catalog()
+        self.assertEqual((len(names), len(rewards)), (45, 37))
+        self.assertEqual(sum(map(len, groups.values())), 64)
+        self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
+        self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
+        for _, keys, options in ui.mount_groups():
+            if options:
+                self.assertEqual(len({k in ui.SECONDARY for k in keys}), 1)
+            self.assertTrue(set(options).issubset(att))
+            for key in set(keys) & levels.keys():
+                variants = set(itertools.chain.from_iterable(guns.variants(guns.PROFILES[key])))
+                self.assertEqual(set(options), variants)
+        front = UI[ui.FRONT].decode("ascii")
+        for i in range(15):
+            self.assertIn(f'name "bw_class_{i}"', front)
+            self.assertIn(f'scriptMenuResponse "start_{i}"'.encode("ascii"), UI[ui.SYNC])
+            for f in ui.ORDER:
+                self.assertIn(f"setfromdvar bwa_{f}{i} bwe_{f}", front)
+                self.assertIn(f"setfromdvar bwe_{f} bwh_{f}{i}", front)
+        for k in names:
+            self.assertIn(f'name "bw_pick_{k}"', front)
+        for k in rewards:
+            self.assertIn(f'name "bw_offer_{k}"', front)
+        responses = re.findall(r'scriptMenuResponse "([^"]+)"', UI[ui.PACKET].decode())
+        self.assertEqual(len(responses), len(set(responses)))
+        for f in ui.ORDER:
+            allowed = (set(rewards) | {"none"} if f in "xyz" else
+                       {k for k in names if (k in ui.SECONDARY) == (f == "s")} | {"none"}
+                       if f in "ps" else set(att))
+            self.assertEqual({r[2:] for r in responses if r.startswith(f + "_")}, allowed)
+        self.assertNotIn("moab", " ".join(responses))
+
+    def test_batched_replies_and_disk_boundaries(self):
+        self.assertIn('self waittillmatch( "menuresponse", "bw_packet", token )', LINK)
+        self.assertIn("batch.fields.size != 9", LINK)
+        self.assertIn('self notify( "bw_packet_done" )', LINK)
+        self.assertIn("self [[ level.bw_class ]]( response )", LINK)
+        self.assertIn('issubstr( "0123456789abcdef", c )', LINK)
+        self.assertIn("self accept( cmd )", LINK)
+        self.assertNotIn("storagedump", LINK.lower())
+        self.assertNotIn("storageclear", LINK.lower())
+        self.assertIn("maps/mp/bots/_bw_classlink.gsc", build.SOURCES)
+
+
+if __name__ == "__main__":
+    unittest.main()

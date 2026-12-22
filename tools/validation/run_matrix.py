@@ -99,7 +99,7 @@ def waypoint_count(path: Path):
     return count
 
 
-def check_lab(root: Path, drill: bool = False, walking: bool = False) -> None:
+def check_lab(root: Path, drill: bool = False, walking: bool = False, equipment: bool = False) -> None:
     if drill and walking:
         raise ValueError("Select exactly one non-combat probe")
     if (root / "Start-Server.ps1").exists() or not (root / "ready.txt").is_file():
@@ -114,6 +114,38 @@ def check_lab(root: Path, drill: bool = False, walking: bool = False) -> None:
             raise ValueError("Walk-only and combat packages cannot be interchanged")
         if ("scripts/mp/bw_scenario.gsc" in archive.namelist()) != drill:
             raise ValueError("Scenario and combat packages cannot be interchanged")
+        if equipment and "scripts/mp/bw_equipment.gsc" not in archive.namelist():
+            raise ValueError("Use a package built with --probe equipment")
+    if equipment:
+        with zipfile.ZipFile(root / "mods/mp_bots/bw_arsenal.iwd") as menu:
+            if "ui_mp/scriptmenus/bw_arsenal.menu" not in menu.namelist():
+                raise ValueError("Missing the shared arsenal menu")
+
+
+def equipment_settings(test, ids="", chance=None):
+    """Keep simulated inputs separate from observations of unassisted combat."""
+    if test not in range(1, 17):
+        raise ValueError("Choose an equipment probe from 1 to 16")
+    fields = {4, 5, 10, 11}
+    if test in fields:
+        if not re.fullmatch(r"[a-z0-9_]+(?:,[a-z0-9_]+){0,17}", ids):
+            raise ValueError("Supply the comma-separated reward IDs for the exercise")
+    elif ids:
+        raise ValueError("Only a field exercise takes reward IDs")
+    values = {"bw_arsenal_test": test, "developer": 1}
+    if test not in (1, 11):
+        values.update(bots_pointstreak_chance=0, bots_play_killstreak=0, bots_loadout_rank=80,
+                      bots_play_fire=0, bots_play_knife=0, bots_play_nade=0,
+                      bots_loadout_allow_op=1, bots_play_take_carepackages=0)
+    if test in (14, 15, 16):
+        values.update(bots_play_aim=0, bots_play_move=0, bots_play_ads=0, bots_weapon_profile_chance=0)
+    if ids:
+        values["bw_exercise"] = ids
+    if chance is not None:
+        if not 0 <= chance <= 100 or test not in (1, 11):
+            raise ValueError("Choose a package percentage from 0 to 100 for combat only")
+        values["bots_pointstreak_chance"] = chance
+    return values
 
 
 def worker_cpus(selection, allowed):
@@ -147,7 +179,10 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
         raise ValueError("Invalid test speed or roster size")
     drill = bool(int((overrides or {}).get("bw_scenario", 0)))
     walking = bool(int((overrides or {}).get("bw_walk_test", 0)))
-    check_lab(root, drill, walking)
+    equipment = bool(int((overrides or {}).get("bw_arsenal_test", 0)))
+    if equipment and (drill or walking):
+        raise ValueError("Equipment exercises require a separate combat package")
+    check_lab(root, drill, walking, equipment)
     selection = os.environ.get("BW_TEST_CPUS")
     cpus = worker_cpus(selection, psutil.Process().cpu_affinity()) if selection else []
     dest.mkdir(parents=True, exist_ok=False)
@@ -189,6 +224,9 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
                   mod_sha256=sha256((mod / "z_svr_bots.iwd").read_bytes()).hexdigest(),
                   start=time.time(), port=port, cpu_s=0, peak_working_set=0, peak_private=0,
                   status="time_limit", samples=0, walking=walking)
+    if equipment:
+        report["equipment"] = int(overrides["bw_arsenal_test"])
+        report["arsenal_sha256"] = sha256((mod / "bw_arsenal.iwd").read_bytes()).hexdigest()
     wp = mod / f"scriptdata/waypoints/{name}_wp.csv"
     if wp.is_file():
         report["waypoint_sha256"] = sha256(wp.read_bytes()).hexdigest()
@@ -290,6 +328,9 @@ def main() -> None:
                         help="Measure the travel time of both teams to a local objective")
     parser.add_argument("--spawn-check", action="store_true", help="Log spawn exposure and lifetimes on the LAN")
     parser.add_argument("--late-hud", action="store_true", help="Test native cleanup of delayed result elements")
+    parser.add_argument("--equipment", type=int, choices=range(1, 17), help="Isolated arsenal probe number")
+    parser.add_argument("--exercise", default="", help="Comma-separated field rewards in slot order")
+    parser.add_argument("--package-chance", type=int, help="Override the package percentage in a combat trial")
     parser.add_argument("--bomb-feint", action="store_true", help="Hold use briefly and release before completing")
     parser.add_argument("--no-drop", action="store_true", help="Skip the scripted loss of the carrier")
     args = parser.parse_args()
@@ -311,6 +352,19 @@ def main() -> None:
         parser.error("Use --late-hud in a combat game with killcams")
     tasks = [(m, g) for m in args.maps for g in args.modes if args.approach or not args.scenario or g not in ("war", "dm")]
     overrides = scenario_settings(not args.no_drop) if args.scenario else {}
+    if args.equipment:
+        if args.scenario:
+            parser.error("Use --equipment in an independent run")
+        if len(args.exercise.split(",")) > args.bots:
+            parser.error("More rewards than bot slots")
+        try:
+            overrides.update(equipment_settings(args.equipment, args.exercise, args.package_chance))
+        except ValueError as exc:
+            parser.error(str(exc))
+        if args.late_hud:
+            overrides["bw_arsenal_meter"] = 1
+    elif args.exercise or args.package_chance is not None:
+        parser.error("--exercise and --package-chance require --equipment")
     if args.all_hq:
         overrides.update(bw_all_hq=1, scr_koth_timelimit=24, scr_koth_scorelimit=0,
                          koth_autodestroytime=105, koth_captureTime=4, koth_destroyTime=4,

@@ -4507,6 +4507,14 @@ botGetWeaponFamily( curweap )
 
 	weapClass = weaponclass( curweap );
 
+	// These independent profiles share the base name for native stats.
+	// Use the actual trigger and magazine behavior for bot fire timing.
+	if ( issubstr( curweap, "_bwm14ebr_mp" ) )
+		return "semi_auto";
+	if ( issubstr( curweap, "_bw" ) && weapClass == "rifle" )
+		return "assault_rifle";
+
+
 	if ( weapClass == "sniper" )
 	{
 		return "sniper";
