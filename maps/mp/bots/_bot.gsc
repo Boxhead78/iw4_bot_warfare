@@ -274,6 +274,11 @@ init()
 		setdvar( "bots_play_combat_classes", true );
 	}
 
+	if ( getdvar( "bots_loadout_iw4x" ) == "" ) // include the IW4x additions in bot classes
+	{
+		setdvar( "bots_loadout_iw4x", true );
+	}
+
 	if ( getdvar( "bots_play_team_tactics" ) == "" ) // coordinated per-round rushes, splits, flanks and holds
 	{
 		setdvar( "bots_play_team_tactics", true );
