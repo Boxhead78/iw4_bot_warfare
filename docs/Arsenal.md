@@ -1,0 +1,213 @@
+# Arsenal and strike packages
+
+This expansion runs inside the existing Bot Warfare mod. Your Create-a-Class slots,
+unlocks, camo, controls and saved MW2 killstreak selection stay in the game. A class
+starts with its **original MW2 weapons and streaks**. Opting in is separate for each
+custom class, and weapon and streak changes can be undone independently.
+
+## Using the class editor
+
+* In **Create a Class**, choose **Arsenal & Strike Packages**, then a custom
+  class. The same button in the primary weapon category opens the current class.
+  The available custom slots follow MW2 level and prestige rules.
+* Choose a weapon group, a weapon and any compatible attachments. Use **Keep
+  first attachment** to finish with one attachment on a Bling class. The second
+  slot requires the normal secondary Bling unlock. One Man Army reserves the
+  secondary weapon slot.
+* Pick **Assault**, **Support** or **Specialist**. Select a reward slot on the
+  right and an unlocked option on the left. Selecting the same cost replaces
+  that cost. Use **Suggested rewards** to reset the three slots. Confirm with
+  **Apply package**, then **Save class**. Cancel discards the editor changes.
+* In a match, **Change Class** has **Class arsenal & packages** below the perk
+  preview. The editor shows the proposed weapons, attachments, package and reward
+  badges. The game's own class preview and player card still show the underlying
+  MW2 selections. The mod applies your changes on the next loadout.
+* To undo, select **Restore class weapons** and/or **Classic MW2**, then **Save
+  class**. Editing the original weapon or attachments in Create-a-Class also
+  supersedes the corresponding weapon override.
+
+### Saving and rejoining
+
+A lobby save is pending in the running client until you equip that class on a
+compatible server. Equip it there before quitting. Changes saved in a match
+go to that server directly. The server validates the complete selection before
+applying it. An incomplete frame or a reply for another class cannot replace
+a saved class. During a simultaneous join the server handles up to three
+transfers at once to stay within IW4's script variable pool.
+
+The server remembers a changed class for an identified player under
+`mods/mp_bots/scriptdata/bw_classes/v1_<guid>_<slot>.txt`. The identifiers and
+preferences are private to the server. Keep that folder out of Git and public
+reports. Set `bw_save_classes 0` before map load to disable file storage.
+Temporary choices also survive map rotations in IW4x memory. A fresh client
+gets the saved choices back on connection. The lobby cannot read an offline
+server's preferences at startup. The mod never writes the player's MW2
+experience, saved classes, unlock tokens or bindings.
+
+### In-match shortcuts and earned rewards
+
+* **Change Class → Ready rewards** lists earned package rewards while playing
+  a custom class. **Select** moves an owned native reward to the front for the
+  normal key. **Deploy** activates an additional reward directly. A blocked
+  activation leaves it available. Standard MW2 rewards continue to use their
+  original control. The normal reward key (`+actionslot 4`) uses the native
+  queue first, then the newest additional reward.
+* The in-match class picker also offers **Current weapons** and **Current
+  package** for the class in play. The shortcuts `!arsenal`, `!streaks`,
+  `!rewards` and the existing `+actionslot 1` binding remain optional. In this
+  quick list, click a chosen reward to remove it. Select **Apply to this class**
+  after choosing three. Esc returns to the previous level.
+* Use a clear level area for equipment, open sky for airborne deliveries and
+  hold **Use** beside a landed crate. Team changes and spectating clear additional
+  earned items. Changing package or leaving package play resets package progress.
+
+## Weapon coverage
+
+The four groups contain **45 distinct choices**. They share 38 weapons already
+mounted by IW4x. Seven new configurations use their existing models and motion
+sets by name. A weapon listed in two groups has the same unlock and challenge
+history in both. The labels identify the IW4x configuration you will actually
+receive. Some are related weapon families from the same series. These are
+partial rosters. Original models, artwork, animations and sounds from the other
+titles are outside this release.
+
+| Group | IW4x choices |
+| --- | --- |
+| Modern Warfare (18) | AK-47 Classic, M16A4, M4A1, M14 EBR, AK-74u, P90, Mini-Uzi, RPD, M40A3, Dragunov, Barrett .50cal, M21 EBR, M1014, M9, USP .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
+| Black Ops (14) | AK-47 Classic, FAMAS Auto, AUG 30, M14 EBR, M16A4, FAL, MP5K, AK-74u, Dragunov, WA2000, SPAS-12, AUG HBAR, FAMAS (burst), RPG-7 |
+| Black Ops II (9) | Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, SCAR-H, FAL, Vector, Riot Shield, RPG-7 |
+| Modern Warfare 3 (23) | M4A1, ACR 6.8, M14 EBR, M16A4, AK-47, ACR, UMP45, P90, L86 LSW, Barrett .50cal, Dragunov, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, Javelin, Stinger, RPG-7 |
+
+### Progression
+
+The weapon menu uses your one-based MW2 level. The server checks its experience
+threshold, the original weapon and every selected attachment again. Original
+challenge unlocks, Bling compatibility and camo continue to come from the parent
+weapon. A rank reset can make a previous choice unavailable. The class then
+uses its regular loadout. Unlocks on a modified server cannot precede the
+corresponding MW2 platform.
+
+| Level | Weapon | Mounted platform or source |
+| ---: | --- | --- |
+| 6 | FAMAS Auto | FAMAS, full auto |
+| 15 | Vector 36 | Vector, 36 rounds |
+| 23 | SCAR-H 30 | SCAR-H, 30 rounds |
+| 31 | FAL Auto | FAL, full auto |
+| 39 | AUG 30 | AUG HBAR, rifle handling |
+| 49 | AK-74u | IW4x |
+| 51 | ACR 6.8 | ACR, heavier round |
+| 55 | Peacekeeper | IW4x |
+| 59 | M14 EBR | M21 EBR, semi-auto, fixed optic |
+| 61 | M40A3 | IW4x |
+| 63 | Dragunov | IW4x |
+| 70 | AK-47 Classic, Gold Desert Eagle | IW4x |
+
+These seven configurations use original text definitions for damage falloff,
+rate of fire, recoil, handling, clip size and reload timing. Red Dot, ACOG
+and Holographic sights are available except on the fixed-optic M14. Silencer,
+FMJ and Extended Mags are available subject to the original challenges. All
+121 combinations are registered before map start so remote players can use
+them as soon as the server selects them.
+
+## Scoring and rewards
+
+The package concept and reference costs follow the original 2011 game's
+[pointstreak overview](https://gameinformer.com/b/features/archive/2011/11/05/the-complete-guide-to-modern-warfare-3-39-s-killstreaks)
+and [multiplayer guide](https://gamefaqs.gamespot.com/xbox360/679121-call-of-duty-modern-warfare-3-collection-4/faqs/63501).
+The implementation is specific to IW4x. Package selections start at level 4.
+The **Level** column is the player level needed to select a reward. **Points**
+is its cost within a match. The progression belongs only to the new packages.
+It does not spend the original MW2 killstreak unlocks. At level 4 the suggested
+Assault set uses UAV, Predator and Attack Helicopter. Support starts with UAV,
+Counter-UAV and SAM. Specialist starts with Sleight of Hand, Marathon and Steady
+Aim. Later suggestions can include AC-130, EMP and Cold-Blooded. Existing choices
+are never upgraded automatically.
+
+* A personal kill, a player capture event, planting, defusing or a credited
+  streak destruction adds one point while alive. Hardline reduces thresholds by
+  one. With its Pro upgrade, a pair of assists counts for one point.
+* **Assault** resets on death. A qualifying strike earned during the same life
+  can continue the chain. **Support** keeps points through death and excludes
+  strike kills. Either package starts another cycle after the highest chosen cost.
+* **Specialist** grants three extra perks at 2, 4 and 6. Perks already equipped
+  are skipped. At 8 the remaining supported passives are applied for that life.
+  The set comprises Sleight of Hand, Cold-Blooded, Steady Aim, Marathon,
+  Lightweight, Scavenger, SitRep, Ninja, Stopping Power and Commando.
+* **M.O.A.B.** is a bonus for 25 personal kills in one life, or 24 with Hardline.
+  Streak kills, assists and objectives cannot advance that counter. After a
+  ten-second warning it strikes opponents and applies the IW4x EMP. The mode
+  still decides when play ends. The original MW2 Tactical Nuke and GTNW's
+  objective detonation use their own code. An incoming native nuke takes priority.
+
+| Assault | Level | Points | IW4x implementation |
+| --- | ---: | ---: | --- |
+| UAV | 4 | 3 | Native radar sweep |
+| Care Package | 5 | 4 | Native drop marker |
+| I.M.S. | 11 | 5 | Four proximity charges, line-of-sight and warning delay |
+| Predator Missile | 4 | 5 | Native guided missile |
+| Sentry Gun | 14 | 5 | Native sentry delivery |
+| Precision Airstrike | 9 | 6 | Native directional strike |
+| Attack Helicopter | 4 | 7 | Native patrol |
+| Strafe Run | 27 | 9 | Five Little Birds fly two passes |
+| AH-6 Overwatch | 21 | 9 | Little Bird protects the operator |
+| Reaper | 43 | 9 | Aim and steer up to twelve air-to-ground missiles |
+| Assault Drone | 33 | 10 | Steer a ground unit with a burst-limited gun |
+| AC-130 | 38 | 12 | Native gunship |
+| Pave Low | 46 | 12 | Native armored helicopter |
+| Juggernaut | 53 | 15 | Delivered armor, M240, USP, slower movement |
+| Osprey Gunner | 66 | 17 | IW4x Chopper Gunner and up to four supply crates |
+
+| Support | Level | Points | IW4x implementation |
+| --- | ---: | ---: | --- |
+| UAV | 4 | 4 | Native radar sweep |
+| Counter-UAV | 4 | 5 | Native radar jammer |
+| Ballistic Vests | 7 | 5 | One vest per friendly player per crate |
+| Airdrop Trap | 17 | 5 | Explodes after an opponent attempts to claim it |
+| SAM Turret | 4 | 8 | Launches Stingers at hostile aerial targets |
+| Recon Drone | 19 | 10 | Mark an exposed enemy and briefly disrupt the target |
+| Advanced UAV | 30 | 12 | Native UAV plus short-lived contacts with headings |
+| Remote Sentry | 35 | 12 | Aim and fire a stationary gun |
+| Stealth Bomber | 41 | 14 | Native stealth airstrike |
+| EMP | 57 | 18 | Native disruption |
+| Recon Juggernaut | 62 | 18 | Delivered armor, riot shield, USP and local sweeps |
+| Escort Airdrop | 68 | 18 | Guarded drop with up to five supply crates |
+
+Specialist can select six initial perks at level 4. Scavenger unlocks at 13,
+Cold-Blooded at 25, Ninja at 29 and SitRep at 37. The eight-point bonus
+remains a temporary reward and cannot unlock a perk in player data.
+
+Use the usual look controls, **Fire** to shoot or mark, **Forward / Back** for
+mobile drones and **Melee** to exit remote control. Aim down at terrain with the
+Reaper. The operator stays vulnerable. Destruction, death, EMP, expiry and match
+end release control. These are IW4x implementations with existing props, flight
+models, weapon effects, radar and controls. In particular there is no imported
+tiltrotor, heavy player model, original MW3 cockpit or new voice-over.
+
+## Bot mix
+
+By default each eligible bot has a 24% chance to play a package. Within this
+group, 40% are assigned Support, 22% Specialist when perks are enabled, and
+the rest Assault. The mix is probabilistic. A small match can have no package
+users. The existing occasional high-skill nuke specialist keeps the MW2 path.
+Bot selections respect restrictions on high-end rewards. Bots check threats
+and urgent objectives before using additional equipment or seeking cover.
+Mobile drones can use the current waypoint graph. A visible enemy device can
+be targeted without abandoning a critical objective.
+
+| Server variable | Default | Effect |
+| --- | ---: | --- |
+| `bw_arsenal` | 1 | In-match menu and weapon overlays |
+| `bw_weapon_profiles` | 1 | Register and issue the seven handling profiles |
+| `bw_save_classes` | 1 | Store private symbolic class choices on the server |
+| `bots_weapon_profile_chance` | 32 | Percentage chance for an eligible class using a compatible platform |
+| `bw_pointstreaks` | 1 | Enable package rules when the mode allows streaks |
+| `bots_pointstreak_chance` | 24 | Chance in percent for eligible bots to use a package |
+| `bots_loadout_iw4x` | 1 | Include the additional IW4x weapons in bot role pools |
+
+Set startup variables before loading the map. A value of zero for the bot
+package chance leaves human choices available. Disable both menu and packages
+and the additional role weapons to return to the previous loadout behavior.
+Disabling a server feature limits what it accepts. The client-side lobby
+is a static catalogue and cannot predict every server's restrictions.
+For private installation, backups, rollback and test switches see the
+[validation guide](../tools/validation/README.md).

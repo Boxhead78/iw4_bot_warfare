@@ -20,6 +20,7 @@ FIELDS = {
     "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8,
     "packet_start": 6, "packet": 9,
+    "starter": 7, "strike_level": 10, "strike_done": 6,
 }
 
 
@@ -146,6 +147,21 @@ def summarize(run, audit, *, require_match=False):
         if len(phases) != run["bots"] or any(seq != tests for seq in phases.values()):
             failures["packet_coverage"] += 1
         paired("packet_roster", by_slot("packet_start"), phases.keys())
+    if probe == 18 or rows["strike_level"] or rows["starter"]:
+        from arsenal_menu import catalog
+        choices = catalog()[4]
+        tested = Counter(row[5] for row in rows["strike_level"])
+        if tested != Counter(choices.keys()) or len(set(by_slot("strike_done"))) != run["bots"]:
+            failures["strike_coverage"] += 1
+        paired("starter_coverage", [(slot, kind) for slot in by_slot("strike_done") for kind in PACKAGES],
+               by_device("starter"))
+        for row in rows["starter"]:
+            if row[6] != "1":
+                failures["starter_locked"] += 1
+        for row in rows["strike_level"]:
+            choice = choices.get(row[5])
+            if not choice or row[6] != str(choice.unlock) or row[7:10] != ["0", "1", "0"]:
+                failures["strike_gate"] += 1
     for row in rows["art"]:
         if not row[6]:
             failures["missing_icon"] += 1
@@ -193,6 +209,7 @@ def summarize(run, audit, *, require_match=False):
         "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
         "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),
         "class_transfers": len(rows["packet"]),
+        "strike_boundaries": len(rows["strike_level"]),
         "failures": dict(sorted(failures.items())),
     }
     return result

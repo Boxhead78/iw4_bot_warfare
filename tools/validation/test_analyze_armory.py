@@ -66,7 +66,7 @@ class AuditTests(unittest.TestCase):
 
     def test_controlled_exercises_cannot_pass_without_the_requested_work(self):
         for probe, key in ((14, "profile_coverage"), (15, "level_coverage"), (16, "editor_coverage"),
-                           (17, "packet_coverage")):
+                           (17, "packet_coverage"), (18, "strike_coverage")):
             data = ["mp_rust|war|500|" + event for event in MATCH]
             failures = summarize(dict(RUN, equipment=probe), data)["failures"]
             self.assertIn(key, failures)
@@ -80,6 +80,17 @@ class AuditTests(unittest.TestCase):
         data[-1] = "packet|0|next|scar30|radar|1"
         data[-3] = "packet|0|misdirected|m4|none|0"
         self.assertEqual(run(data, False)["failures"], {"packet_result": 2})
+
+    def test_strike_check_needs_starting_choices_and_each_rank_boundary(self):
+        from arsenal_menu import catalog
+        data = [MATCH[0], "strike_done|0|37", "starter|0|assault|1",
+                "starter|0|support|1", "starter|0|specialist|1"]
+        rows = [f"strike_level|0|{key}|{reward.unlock}|0|1|0" for key, reward in catalog()[4].items()]
+        self.assertEqual(run(data + rows, False)["failures"], {})
+        self.assertIn("strike_coverage", run(data + rows[:-1], False)["failures"])
+        self.assertIn("starter_coverage", run(data[:-1] + rows, False)["failures"])
+        rows[-1] = rows[-1][:-1] + "1"
+        self.assertEqual(run(data + rows, False)["failures"], {"strike_gate": 1})
 
     def test_profile_handling_and_level_changes_check_each_field(self):
         rows = [MATCH[0], "profile_cycle|0|famas_none_none_bwfamasauto_mp|1|1|1|1|0|1",

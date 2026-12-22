@@ -35,6 +35,11 @@ exercise()
 	self thread events( "bw_counterfire" );
 	self thread events( "bw_profile" );
 	self thread downed();
+	if ( getdvarint( "bw_arsenal_test" ) == 18 )
+	{
+		self packageTrial();
+		return;
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 17 )
 	{
 		self packetTrial();
@@ -1050,4 +1055,59 @@ packet( index, payload, event )
 	if ( isdefined( picks ) )
 		first = picks[0];
 	self audit( "packet", event + "|" + weapon + "|" + first + "|" + isdefined( self.bw_fetching ) );
+}
+
+// Assert the exact XP boundary of every selectable strike and specialist
+// perk. Reapply the same saved class after a simulated prestige downgrade.
+packageTrial()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 8500 )
+		wait 0.1;
+	index = self scripts\mp\bw_arsenal::activeClass();
+	if ( index < 0 || !self istestclient() )
+		return;
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 3 ) );
+	wait 0.05;
+	foreach ( kind in strtok( "assault,support,specialist", "," ) )
+	{
+		suggested = self scripts\mp\bw_strikes::suggested( kind );
+		self audit( "starter", kind + "|" + isdefined( self scripts\mp\bw_strikes::kit( suggested ) ) );
+	}
+	i = 0;
+	foreach ( d in level.bw_defs )
+	{
+		if ( d.kind == "bonus" )
+			continue;
+		i++;
+		if ( ( i - 1 ) % getdvarint( "bots_manage_fill" ) != self getentitynumber() )
+			continue;
+		ids = [];
+		ids[0] = d.id;
+		foreach ( key in scripts\mp\bw_strikes::starterList( d.kind ) )
+		{
+			if ( key != d.id && ( !d.cost || d.cost != level.bw_defs[key].cost ) && ids.size < 3 )
+				ids[ids.size] = key;
+		}
+		x = scripts\mp\bw_strikes::packageLevel( d.id );
+		xp = maps\mp\gametypes\_rank::getrankinfominxp( x - 1 );
+		data = "none,none,none,none,none,none," + ids[0] + "," + ids[1] + "," + ids[2];
+		self.pers["bw_set_" + index] = undefined;
+		self setplayerdata( "experience", xp - 1 );
+		wait 0.05;
+		self frame( index, data, 9 );
+		early = isdefined( self.pers["bw_set_" + index] ) || isdefined( self scripts\mp\bw_strikes::kit( ids ) );
+		self setplayerdata( "experience", xp );
+		wait 0.05;
+		self frame( index, data, 9 );
+		self scripts\mp\bw_strikes::beginKit();
+		valid = isdefined( self.bw_live ) && self.bw_live.kind == d.kind && self.bw_live.ids[0] == d.id;
+		self setplayerdata( "experience", xp - 1 );
+		wait 0.05;
+		self scripts\mp\bw_strikes::beginKit();
+		self audit( "strike_level", d.id + "|" + x + "|" + early + "|" + valid + "|" + isdefined( self.bw_live ) );
+	}
+	self audit( "strike_done", i );
 }

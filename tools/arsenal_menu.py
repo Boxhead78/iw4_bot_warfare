@@ -49,6 +49,7 @@ class Reward:
     name: str
     description: str
     art: str
+    unlock: int
 
 
 def catalog():
@@ -63,6 +64,8 @@ def catalog():
     attachments = dict(re.findall(r'case "(\w+)": return "([^"]+)";', arsenal.split("\nattachmentName( att )")[1].split("\nicon(")[0]))
     levels = {k: int(v) for k, v in re.findall(r'case "(\w+)": return (\d+);', profiles)}
     strikes = (ROOT / "scripts/mp/bw_strikes.gsc").read_text(encoding="ascii")
+    schedule = strikes.split("\npackageLevel( id )")[1].split("\nunlocked( id )")[0]
+    required = {k: int(v) for k, v in re.findall(r'case "(\w+)": return (\d+);', schedule)}
     sources = strikes + "\n" + "\n".join((ROOT / f"maps/mp/bots/_bw_{n}.gsc").read_text(encoding="ascii")
                                          for n in ("air", "field", "intel", "remote"))
     icons = {k: "specialty_" + asset for asset, names in BADGES.items() for k in names.split()}
@@ -70,17 +73,24 @@ def catalog():
     choices = {}
     for k, kind, cost, name, desc in re.findall(r'register\( "(\w+)", "(\w+)", (\d+), "([^"]+)", "([^"]+)"', sources):
         if kind != "bonus":
-            choices[k] = Reward(kind, int(cost), name, desc, '"' + icons[k] + '"')
+            choices[k] = Reward(kind, int(cost), name, desc, '"' + icons[k] + '"', required[k])
     for k, name in re.findall(r'perk\( "(\w+)", "([^"]+)" \);', strikes):
         choices[k] = Reward("specialist", 0, name, "Bonus perk for this life",
-                            f'tablelookup("mp/perkTable.csv", 1, "specialty_{k}", 3)')
+                            f'tablelookup("mp/perkTable.csv", 1, "specialty_{k}", 3)', required[k])
     defaults = {k: s.split(",") for k, s in zip(("assault", "support", "specialist"),
                  re.findall(r'return strtok\( "([a-z0-9_,]+)", "," \);', strikes)[:3])}
     if set(levels) != set(arsenal_profiles.PROFILES) or set(labels) != {k for group in guns.values() for k in group}:
         raise ValueError("Arsenal profile or label mismatch")
-    if not SECONDARY <= set(labels) or (set(icons) - {"moab"}) - set(choices):
+    if not SECONDARY <= set(labels) or (set(icons) - {"moab"}) - set(choices) or set(choices) != set(required):
         raise ValueError("Class slot or reward mismatch")
     return guns, labels, attachments, levels, choices, defaults
+
+
+def starter_lists():
+    strikes = (ROOT / "scripts/mp/bw_strikes.gsc").read_text(encoding="ascii")
+    starter = strikes.split("\nstarterList( kind )")[1].split("\nsuggested( kind )")[0]
+    return {k: s.split(",") for k, s in zip(("assault", "support", "specialist"),
+            re.findall(r'return strtok\( "([a-z0-9_,]+)", "," \);', starter))}
 
 
 def parent(gun):
@@ -420,7 +430,14 @@ def package(kind, choices, defaults):
     target = 'dvarint("bwe_target")'
     current = member(KEYS["x"], [k for k, _ in options])
     load = "".join(copy_field("bwe_r" + str(i), "bwe_" + f) for i, f in enumerate("xyz"))
-    initial = "".join(put("r" + str(i), key) for i, key in enumerate(defaults))
+    starter = "".join(put("r" + str(i), key) for i, key in enumerate(starter_lists()[kind]))
+    preferred = "".join(put("r" + str(i), key) for i, key in enumerate(defaults))
+    needed = max(choices[k].unlock for k in defaults)
+    initial = branch(f"{RANK} + 1 >= {needed}", preferred, starter)
+    for expr in selected.values():
+        for key, reward in options:
+            if reward.unlock > 4:
+                load += branch(f'{expr} == "{key}" && {RANK} + 1 < {reward.unlock}', initial)
     opening = put("target", "0") + branch(current, load, initial)
     summary = {
         "assault": "Death resets progress. Streak kills can count in the same life.",
@@ -448,12 +465,16 @@ def package(kind, choices, defaults):
         focus = f'localvarint("bwReward") == {i}'
         y = 76 + 21*i
         title = f"{r.cost:2}     {r.name}" if r.cost else r.name
+        allowed = f"{RANK} + 1 >= {r.unlock}"
         body += [
             rule(34, y, 3, 20, ".75 .85 .46 1", active),
-            button("bw_offer_" + k, 39, y, 260, title, change, f"setLocalVarInt bwReward {i};", height=21, scale=".35"),
+            button("bw_offer_" + k, 39, y, 260, title, branch(allowed, change),
+                   f"setLocalVarInt bwReward {i};", height=21, scale=".35"),
+            label(249, y, 49, f"LV {r.unlock}", ".27", MUTED, f"!( {allowed} )"),
             image(412, 79, 82, 82, r.art, focus),
             label(326, 170, 272, r.name, ".42", WHITE, focus, height=28),
-            label(326, 203, 272, r.description, ".32", MUTED, focus),
+            label(326, 199, 272, r.description, ".31", MUTED, focus),
+            label(326, 218, 272, f"Unlock at level {r.unlock}", ".30", ACCENT, focus + f" && !( {allowed} )"),
         ]
         for j in range(3):
             body.append(label(367, 275 + 30*j, 222, title, ".33", WHITE, f'{selected[j]} == "{k}"'))

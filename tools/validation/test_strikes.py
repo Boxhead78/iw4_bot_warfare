@@ -86,7 +86,7 @@ class StrikeTests(unittest.TestCase):
         self.assertEqual(battle["bots_pointstreak_chance"], 65)
         self.assertNotIn("bots_play_fire", battle)
         self.assertEqual(run_matrix.equipment_settings(4, "sam")["bots_play_fire"], 0)
-        for args in [(18,), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
+        for args in [(19,), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
             with self.assertRaises(ValueError):
                 run_matrix.equipment_settings(*args)
 

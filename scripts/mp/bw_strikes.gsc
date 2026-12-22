@@ -102,6 +102,92 @@ defaultList( kind )
 	return strtok( "fastreload,coldblooded,bulletaccuracy", "," );
 }
 
+// Public player levels for the optional package editor. The original MW2
+// class, its unlock tokens and all earned reward queues remain independent.
+packageLevel( id )
+{
+	switch ( id )
+	{
+		case "uav": return 4;
+		case "predator": return 4;
+		case "heli": return 4;
+		case "radar": return 4;
+		case "counter": return 4;
+		case "sam": return 4;
+		case "fastreload": return 4;
+		case "marathon": return 4;
+		case "bulletaccuracy": return 4;
+		case "lightweight": return 4;
+		case "bulletdamage": return 4;
+		case "extendedmelee": return 4;
+		case "airdrop": return 5;
+		case "vest": return 7;
+		case "precision": return 9;
+		case "ims": return 11;
+		case "scavenger": return 13;
+		case "sentry": return 14;
+		case "trap": return 17;
+		case "recon": return 19;
+		case "overwatch": return 21;
+		case "coldblooded": return 25;
+		case "strafe": return 27;
+		case "heartbreaker": return 29;
+		case "advanced": return 30;
+		case "assaultdrone": return 33;
+		case "remote": return 35;
+		case "detectexplosive": return 37;
+		case "ac130": return 38;
+		case "bomber": return 41;
+		case "reaper": return 43;
+		case "pave": return 46;
+		case "jugger": return 53;
+		case "emp": return 57;
+		case "reconarmor": return 62;
+		case "osprey": return 66;
+		case "escort": return 68;
+	}
+	return -1;
+}
+
+unlocked( id )
+{
+	needed = packageLevel( id );
+	if ( needed < 1 || needed > level.maxRank + 1 )
+		return false;
+	return self getplayerdata( "experience" ) >= maps\mp\gametypes\_rank::getrankinfominxp( needed - 1 );
+}
+
+starterList( kind )
+{
+	if ( kind == "assault" )
+		return strtok( "uav,predator,heli", "," );
+	if ( kind == "support" )
+		return strtok( "radar,counter,sam", "," );
+	return strtok( "fastreload,marathon,bulletaccuracy", "," );
+}
+
+suggested( kind )
+{
+	ids = defaultList( kind );
+	if ( isdefined( self kit( ids ) ) )
+		return ids;
+	return starterList( kind );
+}
+
+promotions( last, now )
+{
+	if ( !isdefined( level.bw_strikes ) || !enabled() || !getdvarint( "bw_arsenal" ) )
+		return;
+	if ( last < 4 && now >= 4 )
+		self iprintln( "^2Arsenal  ^7Strike packages unlocked  /  Level 4" );
+	foreach ( d in level.bw_defs )
+	{
+		needed = packageLevel( d.id );
+		if ( needed > 4 && last < needed && needed <= now && d.kind != "specialist" )
+			self iprintln( "^2Strike packages  ^7" + d.label + " unlocked  /  Level " + needed );
+	}
+}
+
 kit( ids )
 {
 	if ( !isdefined( ids ) || ids.size != 3 )
@@ -112,7 +198,7 @@ kit( ids )
 	for ( i = 0; i < 3; i++ )
 	{
 		id = ids[i];
-		if ( !available( id ) )
+		if ( !available( id ) || !self unlocked( id ) )
 			return undefined;
 		d = level.bw_defs[id];
 		if ( !i )
@@ -216,7 +302,13 @@ draw()
 			if ( pick == d.id )
 				name = "[+]  " + name;
 		}
-		self scripts\mp\bw_arsenal::option( d.id, name, d.label, d.detail, rewardIcon( d ) );
+		detail = d.detail;
+		if ( !self unlocked( d.id ) )
+		{
+			name = "LV " + packageLevel( d.id ) + "   " + d.label;
+			detail = "Unlock at level " + packageLevel( d.id );
+		}
+		self scripts\mp\bw_arsenal::option( d.id, name, d.label, detail, rewardIcon( d ) );
 	}
 	if ( p.offset > 0 )
 		self scripts\mp\bw_arsenal::option( "earlier", "< Previous", "Previous page", "Show earlier rewards" );
@@ -258,9 +350,9 @@ selectReward( cmd )
 		}
 		p.kind = cmd;
 		p.page = "strike_options";
-		p.picks = defaultList( cmd );
+		p.picks = self suggested( cmd );
 		current = self.pers["bw_set_" + p.index];
-		if ( isdefined( kit( current ) ) && level.bw_defs[current[0]].kind == cmd )
+		if ( isdefined( self kit( current ) ) && level.bw_defs[current[0]].kind == cmd )
 			p.picks = current;
 		p.offset = 0;
 		return;
@@ -271,7 +363,7 @@ selectReward( cmd )
 		p.offset += 7;
 	else if ( cmd == "apply" )
 	{
-		if ( isdefined( kit( p.picks ) ) )
+		if ( isdefined( self kit( p.picks ) ) )
 		{
 			self.pers["bw_set_" + p.index] = p.picks;
 			self scripts\mp\bw_arsenal::keep( p.index, "package", p.picks[0] + "," + p.picks[1] + "," + p.picks[2] );
@@ -280,7 +372,7 @@ selectReward( cmd )
 			p.offset = 0;
 		}
 	}
-	else if ( available( cmd ) && level.bw_defs[cmd].kind == p.kind )
+	else if ( available( cmd ) && self unlocked( cmd ) && level.bw_defs[cmd].kind == p.kind )
 	{
 		updated = [];
 		found = false;
@@ -370,7 +462,7 @@ botKit()
 			kind = "specialist";
 		self.pers["bw_botset"] = self pickRewards( kind );
 	}
-	return kit( self.pers["bw_botset"] );
+	return self kit( self.pers["bw_botset"] );
 }
 
 // Choose from bounded cost bands. A support bot can earn the last tier
@@ -387,7 +479,7 @@ pickRewards( kind )
 		choices = [];
 		foreach ( d in level.bw_defs )
 		{
-			if ( d.kind != kind || !available( d.id ) )
+			if ( d.kind != kind || !available( d.id ) || rank < packageLevel( d.id ) )
 				continue;
 			if ( d.native != "" && !maps\mp\bots\_bot_script::bot_loadout_allows_killstreak( d.native, reasonable, allowOp ) )
 				continue;
@@ -400,7 +492,7 @@ pickRewards( kind )
 					continue;
 			}
 			if ( kind == "support" && ( ( slot == 0 && d.cost > 5 ) ||
-				( slot == 1 && ( d.cost < 5 || d.cost > 10 ) ) || ( slot == 2 && d.cost < 10 ) ) )
+				( slot == 1 && ( d.cost < 5 || d.cost > 10 ) ) || ( slot == 2 && d.cost < 8 ) ) )
 				continue;
 			taken = false;
 			foreach ( pick in ids )
@@ -435,11 +527,11 @@ beginKit()
 	{
 		self.pers["bw_recalled_" + index] = 1;
 		data = self scripts\mp\bw_arsenal::recall( index, "package" );
-		if ( isdefined( data ) && isdefined( kit( data ) ) )
+		if ( isdefined( data ) && isdefined( self kit( data ) ) )
 			self.pers["bw_set_" + index] = data;
 	}
 	if ( index >= 0 && isdefined( self.pers["bw_set_" + index] ) )
-		set = kit( self.pers["bw_set_" + index] );
+		set = self kit( self.pers["bw_set_" + index] );
 	else if ( self istestclient() && self is_bot() )
 		set = self botKit();
 

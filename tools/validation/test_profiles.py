@@ -71,8 +71,51 @@ class ProfileTests(unittest.TestCase):
         self.assertIn("if ( old != issued )", PROFILE)
         self.assertIn("self setspawnweapon( replacement )", PROFILE)
 
+    def test_map_preload_covers_the_exact_shared_weapon_namespace(self):
+        setup, body = PROFILE.split("\npreload()\n", 1)
+        self.assertIn("preload();", setup)
+        preload = body.split("\noptic( item )")[0]
+        self.assertEqual(preload.count("precacheitem( weapon("), 3)
+        parents, options = re.findall(r'strtok\( "([\w,]+)", "," \)', preload)
+        options = options.split(",")
+        self.assertEqual(options, sorted(set(options)))
+        self.assertEqual(set(parents.split(",")), {v.platform for v in guns.PROFILES.values()})
+        expected = set()
+        for parent in parents.split(","):
+            key = next(k for k, v in guns.PROFILES.items() if v.platform == parent)
+            for count in range(3):
+                for values in itertools.combinations(options, count):
+                    sights = len(set(values) & guns.OPTICS.keys())
+                    if sights <= int(parent != "m21"):
+                        expected.add("weapons/mp/" + guns.weapon_name(key, values))
+        self.assertEqual(expected, set(guns.weapon_files()))
+
 
 class MenuTests(unittest.TestCase):
+    def test_strike_progression_is_playable_at_every_level(self):
+        _, _, _, _, choices, preferred = ui.catalog()
+        starters = ui.starter_lists()
+        self.assertEqual(starters.keys(), preferred.keys())
+        self.assertEqual({name: choices[name].unlock for name in (
+            "uav", "radar", "scavenger", "coldblooded", "heartbreaker", "detectexplosive",
+            "advanced", "jugger", "osprey", "escort")}, {
+                "uav": 4, "radar": 4, "scavenger": 13, "coldblooded": 25, "heartbreaker": 29,
+                "detectexplosive": 37, "advanced": 30, "jugger": 53, "osprey": 66, "escort": 68})
+        for key, reward in choices.items():
+            self.assertTrue(4 <= reward.unlock <= 70)
+            line = next(s for s in UI[ui.FRONT].decode("ascii").splitlines()
+                        if s.startswith(f'itemDef {{ name "bw_offer_{key}"'))
+            self.assertIn(f'if ( {ui.RANK} + 1 >= {reward.unlock} )', line)
+        for kind in starters:
+            for rank in range(4, 71):
+                pick = preferred[kind]
+                if max(choices[k].unlock for k in pick) > rank:
+                    pick = starters[kind]
+                self.assertEqual(len(set(pick)), 3)
+                self.assertTrue(all(choices[k].kind == kind and choices[k].unlock <= rank for k in pick))
+                if kind != "specialist":
+                    self.assertEqual(len({choices[k].cost for k in pick}), 3)
+
     def test_editor_package_uses_no_foreign_assets_or_test_commands(self):
         self.assertEqual(set(UI), {ui.FRONT, ui.MATCH, ui.SYNC, ui.PACKET, ui.LIVE})
         self.assertEqual(UI, ui.files())

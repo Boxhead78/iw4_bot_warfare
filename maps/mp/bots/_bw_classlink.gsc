@@ -282,7 +282,7 @@ accept( cmd )
 		picks = [];
 		for ( i = 0; i < 3; i++ )
 			picks[i] = f[6 + i];
-		if ( !isdefined( scripts\mp\bw_strikes::kit( picks ) ) )
+		if ( !isdefined( self scripts\mp\bw_strikes::kit( picks ) ) )
 			return false;
 	}
 

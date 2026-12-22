@@ -9,6 +9,38 @@ setup()
 		setdvar( "bw_weapon_profiles", 1 );
 	if ( getdvar( "bots_weapon_profile_chance" ) == "" )
 		setdvar( "bots_weapon_profile_chance", 32 );
+	if ( getdvarint( "bw_weapon_profiles" ) )
+		preload();
+}
+
+// Remote IW4x clients need the weapon registered in the initial game state.
+// Late first use can stall a client even though the server issues the kit.
+// Use the same lexical order and optic exclusions as the shared IWD.
+preload()
+{
+	foreach ( parent in strtok( "famas,kriss,scar,fal,aug,masada,m21", "," ) )
+	{
+		id = profile( parent );
+		precacheitem( weapon( id, parent + "_mp" ) );
+		parts = strtok( "acog,eotech,fmj,reflex,silencer,xmags", "," );
+		for ( i = 0; i < parts.size; i++ )
+		{
+			if ( !supports( id, parts[i] ) )
+				continue;
+			precacheitem( weapon( id, parent + "_" + parts[i] + "_mp" ) );
+			for ( j = i + 1; j < parts.size; j++ )
+			{
+				if ( !supports( id, parts[j] ) || ( optic( parts[i] ) && optic( parts[j] ) ) )
+					continue;
+				precacheitem( weapon( id, parent + "_" + parts[i] + "_" + parts[j] + "_mp" ) );
+			}
+		}
+	}
+}
+
+optic( item )
+{
+	return item == "acog" || item == "reflex" || item == "eotech";
 }
 
 base( id )
@@ -86,6 +118,8 @@ promotions()
 					self iprintln( "^2Arsenal  ^7" + scripts\mp\bw_arsenal::gunName( id ) + " unlocked  /  Level " + required );
 			}
 		}
+		if ( now > last && !level.gameEnded )
+			self scripts\mp\bw_strikes::promotions( last, now );
 		last = now;
 	}
 }
@@ -109,7 +143,7 @@ supports( id, item )
 {
 	if ( base( id ) == id || item == "none" || item == "fmj" || item == "xmags" || item == "silencer" )
 		return true;
-	return id != "m14ebr" && ( item == "acog" || item == "reflex" || item == "eotech" );
+	return id != "m14ebr" && optic( item );
 }
 
 // Token zero identifies the parent for stats and pickups. Reserve the next

@@ -4,10 +4,17 @@ The [German report](../../docs/Pruefbericht.md) explains the measured results. [
 
 ## Offline checks
 
-Use Windows with Python 3.10 or later and `psutil`. NumPy is only needed to recalculate the paired intervals. The offline unit tests also compare the approved rotation with the result tables, hashes and navigation graphs in this checkout. Run these commands from the repository root. Set `$work` to your own separate working directory.
+Use Windows with Python 3.10 or later and `psutil`. NumPy is only needed to recalculate the paired intervals. The offline unit tests also compare the approved rotation with the result tables, hashes and navigation graphs in this checkout. Run these commands from the repository root. Set `$work` to an existing private directory outside the checkout. The installer refuses to build inside the repository, including in unit tests.
 
 ```powershell
-py -3 -B -m unittest discover -s tools\validation -p 'test*.py'
+$suite = (Resolve-Path -LiteralPath 'tools\validation').Path
+Push-Location -LiteralPath $work
+try {
+    py -3 -B -m unittest discover -s $suite -p 'test*.py'
+    if ($LASTEXITCODE) { throw 'Offline validation failed' }
+} finally {
+    Pop-Location
+}
 py -3 -B tools\validation\intervals.py docs\validation\balance_matches.csv "$work\intervals.csv"
 ```
 
@@ -37,6 +44,28 @@ Restoration checks all current hashes first. It copies back replaced files and m
 
 For ordinary play use `Start-Server.ps1`. The script reads only the local batch launcher settings. `-Preview` writes nothing. `-DisableGtnw` omits the zone mode for that launch. `-FirstMode` and `-FirstMap` select an eligible opening pair. The 800-character budget applies to one session, so it takes multiple starts to see the entire pool.
 
+## Updating an existing installation
+
+When the map collection, adapters and launcher are already installed, update the
+[arsenal](../../docs/Arsenal.md) in a **new** recovery directory. Keep the
+earlier recovery data for map installations separately.
+
+```powershell
+py -3 -B tools\deploy.py prepare "$work\equipment" --client "$client" --server "$server" --packages-only
+py -3 -B tools\deploy.py apply "$work\equipment"
+py -3 -B tools\deploy.py check "$work\equipment"
+```
+
+This updates exactly five paths. Each installation gets its own rebuilt
+`mods/mp_bots/z_svr_bots.iwd` preserving unrelated entries, and the same
+`mods/mp_bots/bw_arsenal.iwd` for the menus and generated weapon definitions.
+The client additionally gets `userraw/ui_mp/bw_loadouts.txt` to make the editor
+available before connecting. The installer backs up existing managed files and
+checks the shared package and client menu for unexpected contents. No launcher,
+map or waypoint is staged by this option. Use `restore` with that same recovery
+directory to roll back. The separate runtime preferences in `scriptdata/bw_classes`
+belong to players and stay with the server.
+
 ## Engine trials
 
 Use isolated LAN copies with distinct ports, synthetic names, an independent mod, configuration, logs and writable script data. Never run a test probe on the playing client or public server. Choose a new output directory for each run. Combat, scenario and traversal require different packages. Set `$base` to a clean play IWD and `$adapters` to the local `recovery\adapters` directory. The base must be an uninstrumented package. The build tool rejects a test package as a production base.
@@ -64,3 +93,50 @@ py -3 -B tools\validation\replays.py "$work\games" --csv "$work\viewers.csv"
 - **Release** uses `campaign.py INDEX WAYPOINTS OUTPUT`. The private index maps each map ID to a `kind` and `trials` object covering every mode. A trial requires `first`, a separate `drill` for objective modes, `circuit` for HQ, and an optional `sample` list. `repair` is reserved for a verified repeat of a known posthumous bomb replay failure. Paths are relative to the index. The aggregate export retains the measured waypoint count and the release count separately. Review all outputs and the return code before updating the approved rotation.
 - **Usermap transitions** can be checked on a private server with a launcher rotation that includes a stock map followed by a port. Time each transition from `Rotating map` to the destination waypoint load. Capture the process read counters independently. With the observer on a LAN server, `bw_rotation_test 1` exempts one synthetic slot from Bot Warfare ownership at intermission. Compare `exempt_slot` with the `port_rotation` release count and the next map's connections. This does not measure a remote player's timeout.
 - **Stability** uses `soak.py ROOT OUTPUT --mode gtnw --map mp_creek --minutes 45 --transitions 11` on a separate marked copy. See `inspect_root` for the private 18-bot settings. A transition counts only once the next map reports ready. Repeated rounds on the same map are grouped. Use `Test-Rotation.ps1 -Launcher PATH -Iterations 350` for read-only preview statistics. Use `-WithoutNukeMode` on that test script to exercise the launcher's `-DisableGtnw` flag.
+
+## Arsenal exercises
+
+Build the following pair **only** for a marked LAN lab and place both archives
+in its `mods/mp_bots`. The client-facing package is identical to play builds.
+The scripts in the other archive here are instrumented. Keep both the lab's
+configuration and the generated logs private.
+
+```powershell
+py -3 -B tools\build.py "$work\armory\z_svr_bots.iwd" --base "$base" --probe equipment
+py -3 -B tools\build.py "$work\armory\bw_arsenal.iwd" --menu
+py -3 -B tools\validation\run_matrix.py --root "$lab" --output "$work\fight" --maps mp_rust --modes war --bots 16 --equipment 1 --late-hud
+py -3 -B tools\validation\analyze_armory.py --match "$work\fight\mp_rust\war"
+py -3 -B tools\validation\run_matrix.py --root "$lab" --output "$work\transfer" --maps mp_rust --modes war --bots 18 --equipment 17
+py -3 -B tools\validation\analyze_armory.py "$work\transfer\mp_rust\war"
+```
+
+| Probe | Exercise |
+| ---: | --- |
+| 1 | Unassisted combat, inventory, events and replay cleanup |
+| 2 | Quick weapon panel and reset |
+| 3 | Package, death, score reset and M.O.A.B. |
+| 4 | Field deployment and collection |
+| 5 | Controlled remote inputs |
+| 6 | Ready reward selection and queue ordering |
+| 7 | Slot memory and original weapon changes |
+| 8 | Catalogue, primary and secondary loadouts |
+| 9 | Base, single and double attachment variants |
+| 10 | Controlled counterfire |
+| 11 | Grant specified rewards at the start, then permit combat |
+| 12 | Hardline, assists, objectives and same-life scoring |
+| 13 | Armor absorption and depletion |
+| 14 | Draw, model, tag, sight, fire and reload checks on every generated variant |
+| 15 | Weapon XP thresholds and downgrade |
+| 16 | Class transaction validation and physical spawn |
+| 17 | Simultaneous menu frames, invalid input and recovery |
+| 18 | All three starting sets and each package reward XP boundary |
+
+Pass e.g. `--exercise ims,sam,vest` for probes 4, 5, 10 and 11. Choose IDs
+appropriate to the exercise, such as `reaper,remote,recon,assaultdrone` for 5.
+Only 1 and 11 allow `--package-chance`. For 14 use 16 players and for 17 use 18.
+Run controlled tests separately from natural rounds. Only a natural match
+can be used with `--match`. The analyzer checks device and replay lifecycles,
+inventory, and completeness of the numbered 14-18 exercises. Inspect the
+specific events for all other exercises. A rotation by itself proves only
+that the server reached the following map. Front-end button behavior and
+post-spawn client responsiveness also require a client test.

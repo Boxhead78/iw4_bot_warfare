@@ -15,6 +15,8 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 - [Credits](#Credits)
 
 ## Features
+
+- [Arsenal and strike packages](docs/Arsenal.md) adds a native class editor, level-based equipment, Assault, Support and Specialist. Existing MW2 classes remain the default.
 - A Waypoint Editor for creating and modifying bot's waypoints of traversing the map. Have a look at [Using the Waypoint editor](/bw-assets/wpedit.md).
 
 - A clean and nice menu, you can edit every bot DVAR within in-game.
@@ -61,6 +63,8 @@ The launcher reports `BeforeUsermap` in the preview and writes it as `bots_befor
 The approved list includes all 11 modes. Use `-DisableGtnw` to omit Global Thermonuclear War for the current launch. This flag is independent of the Tactical Nuke killstreak. See [installation, recovery and local validation](tools/validation/README.md) for private deployments and [the German test report](docs/Pruefbericht.md) for results and limitations.
 
 The [build tool](tools/build.py) produces the mod from this checkout. The client and server both need the corresponding map files. [The catalogue](tools/ports.json) identifies the tested ports. Keep fastfiles, images, entity extracts and locally built packages private. Use [the deployment tool](tools/deploy.py) with a separate recovery directory on the installation volume.
+
+For a server that already has the maps installed, use the [packages-only update](tools/validation/README.md#updating-an-existing-installation). Both installations need the new shared `bw_arsenal.iwd`. The client also uses a lobby entry under `userraw/ui_mp`. See [class setup and unlock levels](docs/Arsenal.md) before joining.
 
 ### Upstream packaged release
 0. Make sure that [IW4x](https://alterware.dev/) is installed, updated and working properly.
