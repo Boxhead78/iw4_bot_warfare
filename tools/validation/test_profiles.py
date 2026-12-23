@@ -270,6 +270,20 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(collector.count("self checkLobby( batch );"), 2)
         self.assertGreater(collector.rindex("self checkLobby( batch );"), collector.index('self receive( "apply" )'))
 
+    def test_connection_refreshes_missing_slots_without_acknowledging_client_drafts(self):
+        load = LINK.split("\nrestore()", 1)[1].split("\nrestoreOne(", 1)[0]
+        self.assertIn("self restoreOne( i, data )", load)
+        self.assertIn("self scripts\\mp\\bw_strikes::recallPackage( i );", load)
+        self.assertIn("self publish( i, self record( i ), true );", load)
+        publish = LINK.split("\npublish( index, raw, snapshot )", 1)[1].split("\nrestore()", 1)[0]
+        snapshot, saved = publish.split("if ( snapshot )\n\t\treturn;")
+        self.assertEqual(snapshot.count("self setclientdvars("), 1)
+        for i, field in enumerate(ui.ORDER):
+            self.assertIn(f'"bwh_{field}" + index, raw[{i}]', snapshot)
+        self.assertNotIn("bwa_", snapshot)
+        self.assertNotIn("filewrite", snapshot)
+        self.assertIn('self setclientdvar( "bwa_dirty" + index, 0 )', saved)
+
     def test_batched_replies_and_disk_boundaries(self):
         self.assertIn('self waittillmatch( "menuresponse", "bw_packet", token )', LINK)
         self.assertIn("batch.fields.size != 9", LINK)

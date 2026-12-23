@@ -526,6 +526,17 @@ pickRewards( kind )
 	return ids;
 }
 
+recallPackage( index )
+{
+	if ( index >= 0 && !isdefined( self.pers["bw_recalled_" + index] ) )
+	{
+		self.pers["bw_recalled_" + index] = 1;
+		data = self scripts\mp\bw_arsenal::recall( index, "package" );
+		if ( isdefined( data ) && isdefined( self kit( data ) ) )
+			self.pers["bw_set_" + index] = data;
+	}
+}
+
 beginKit()
 {
 	self notify( "bw_kit_monitor" );
@@ -539,13 +550,7 @@ beginKit()
 		self.pers["bw_ready"] = [];
 	index = self scripts\mp\bw_arsenal::activeClass();
 	set = undefined;
-	if ( index >= 0 && !isdefined( self.pers["bw_recalled_" + index] ) )
-	{
-		self.pers["bw_recalled_" + index] = 1;
-		data = self scripts\mp\bw_arsenal::recall( index, "package" );
-		if ( isdefined( data ) && isdefined( self kit( data ) ) )
-			self.pers["bw_set_" + index] = data;
-	}
+	self recallPackage( index );
 	if ( index >= 0 && isdefined( self.pers["bw_set_" + index] ) )
 		set = self kit( self.pers["bw_set_" + index] );
 	else if ( self istestclient() && self is_bot() )

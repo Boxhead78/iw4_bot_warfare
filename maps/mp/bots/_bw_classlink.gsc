@@ -474,15 +474,13 @@ record( index )
 	return raw;
 }
 
-publish( index, raw, fromDisk )
+publish( index, raw, snapshot )
 {
-	fields = strtok( "p,a,b,s,c,d,x,y,z", "," );
-	for ( i = 0; i < 9; i += 3 )
-	{
-		self setclientdvars( "bwh_" + fields[i] + index, raw[i], "bwh_" + fields[i+1] + index, raw[i+1],
-			"bwh_" + fields[i+2] + index, raw[i+2] );
-	}
-	if ( fromDisk )
+	// One reliable message per slot, including complete default slots.
+	self setclientdvars( "bwh_p" + index, raw[0], "bwh_a" + index, raw[1], "bwh_b" + index, raw[2],
+		"bwh_s" + index, raw[3], "bwh_c" + index, raw[4], "bwh_d" + index, raw[5],
+		"bwh_x" + index, raw[6], "bwh_y" + index, raw[7], "bwh_z" + index, raw[8] );
+	if ( snapshot )
 		return;
 	self setclientdvar( "bwa_dirty" + index, 0 );
 	file = self pathFor( index );
@@ -517,12 +515,18 @@ restore()
 		if ( !self classAvailable( i ) )
 			continue;
 		file = self pathFor( i );
-		if ( !isdefined( file ) || !fileexists( file ) )
-			continue;
-		data = fileread( file );
-		if ( !isdefined( data ) || data.size > 480 )
-			continue;
-		self restoreOne( i, data );
+		if ( isdefined( file ) && fileexists( file ) )
+		{
+			data = fileread( file );
+			if ( isdefined( data ) && data.size <= 480 && self restoreOne( i, data ) )
+				continue;
+		}
+		// The client may have visited another server. Refresh its preview
+		// from this session even if there is no preference file. Publishing
+		// a snapshot must never acknowledge or overwrite a pending draft.
+		if ( isdefined( level.bw_strikes ) )
+			self scripts\mp\bw_strikes::recallPackage( i );
+		self publish( i, self record( i ), true );
 	}
 }
 

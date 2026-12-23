@@ -57,8 +57,10 @@ The server remembers a changed class for an identified player under
 preferences are private to the server. Keep that folder out of Git and public
 reports. Set `bw_save_classes 0` before map load to disable file storage.
 Temporary choices also survive map rotations in IW4x memory. A fresh client
-gets the saved choices back on connection. The lobby cannot read an offline
-server's preferences at startup. The mod never writes the player's MW2
+gets the saved choices back on connection. Every eligible slot also receives
+a fresh preview from that server, including classes that use the MW2 defaults.
+Unsaved lobby choices retain priority until the server confirms the save.
+The lobby cannot read an offline server's preferences at startup. The mod never writes the player's MW2
 experience, saved classes, unlock tokens or bindings.
 
 ### In-match shortcuts and earned rewards
