@@ -91,8 +91,8 @@ class InstallTest(unittest.TestCase):
         deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True)
         plan = json.loads((self.recovery / "plan.json").read_text())
         self.assertEqual({(item["role"], item["file"]) for item in plan["files"]}, {
-            (role, path) for role in ("client", "server") for path in (deploy.PACKAGE, deploy.MENU_PACKAGE)
-        } | {("client", deploy.FRONTEND)})
+            (role, path) for role in ("client", "server") for path in (deploy.PACKAGE, deploy.MENU_PACKAGE, *deploy.ASSET_PATHS)
+        })
         deploy.change(self.recovery, "apply")
         deploy.change(self.recovery, "check")
         for root in self.roots:
@@ -101,14 +101,52 @@ class InstallTest(unittest.TestCase):
                 expected.update(deploy.build.arsenal_menu.files())
                 expected.update(deploy.career.files(self.settings))
                 self.assertEqual(archive.namelist(), sorted([deploy.build.MENU, *expected]))
-                self.assertEqual((self.client / deploy.FRONTEND).read_bytes(), archive.read(deploy.build.arsenal_menu.FRONT))
+                self.assertFalse((self.client / deploy.FRONTEND).exists())
                 self.assertTrue(all(archive.read(k) == v for k, v in expected.items()))
+            for key, sha in deploy.strike_assets.validate().items():
+                self.assertEqual(deploy.version(root / deploy.MOD / key), sha)
             with zipfile.ZipFile(root / deploy.PACKAGE) as archive:
                 self.assertEqual(archive.read("retained.txt"), root.name.encode())
         self.assertEqual((self.server / "Start-Server.ps1").read_bytes(),
                          self.originals[self.server / "Start-Server.ps1"])
         deploy.change(self.recovery, "restore")
         self.assertEqual(self.originals, self.contents())
+
+    def test_legacy_frontend_is_scoped_to_the_mod_and_recoverable(self):
+        menu = self.client / deploy.MENU_PACKAGE
+        deploy.build.build_menu(menu, self.settings)
+        front = self.client / deploy.FRONTEND
+        front.parent.mkdir(parents=True)
+        with zipfile.ZipFile(menu) as old:
+            data = old.read(deploy.build.arsenal_menu.FRONT)
+        front.write_bytes(data)
+        before = self.contents()
+        self.prepare()
+        for _ in range(2):
+            for op in ("apply", "check", "apply"):
+                deploy.change(self.recovery, op)
+            self.assertFalse(front.exists())
+            for op in ("restore", "restore"):
+                deploy.change(self.recovery, op)
+            self.assertEqual(before, self.contents())
+
+    def test_protects_a_locally_edited_loose_menu(self):
+        deploy.build.build_menu(self.client / deploy.MENU_PACKAGE, self.settings)
+        front = self.client / deploy.FRONTEND
+        front.parent.mkdir(parents=True)
+        front.write_bytes(deploy.build.arsenal_menu.HEADER.encode("ascii") + b"// local changes")
+        before = self.contents()
+        with self.assertRaisesRegex(ValueError, "edited frontend"):
+            self.prepare()
+        self.assertEqual(before, self.contents())
+
+    def test_unrelated_asset_zone_is_protected(self):
+        foreign = self.server / deploy.MOD / "mod.ff"
+        foreign.write_bytes(b"other owner's local zone")
+        before = self.contents()
+        with self.assertRaisesRegex(ValueError, "unrelated mod"):
+            self.prepare()
+        self.assertEqual(before, self.contents())
 
     def test_mismatched_progression_blocks_install_before_any_writes(self):
         with zipfile.ZipFile(self.server / deploy.career.MOUNTS[0], "w") as archive:

@@ -15,6 +15,7 @@ import psutil
 
 import build
 import career
+import strike_assets
 from port_adapters import PORTS, make_local_adapter
 from stage_ports import ROOT, SUFFIXES, digest, is_link, read_catalog, rotation
 
@@ -22,6 +23,12 @@ MOD = "mods/mp_bots"
 PACKAGE = MOD + "/z_svr_bots.iwd"
 MENU_PACKAGE = MOD + "/" + build.MENU_IWD
 FRONTEND = "userraw/" + build.arsenal_menu.FRONT
+ASSET_PATHS = tuple(MOD + "/" + key for key in strike_assets.FILES)
+# Published release hashes only. A mod.ff from a different mod must survive.
+PREVIOUS_ASSETS = {
+    "mod.ff": {"5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d"},
+    "bw_assets.iwd": {"a54e21c6bd8630317b059ae5aa2dc5880e3c26405f8ff3c1ebdde0ca792698ec"},
+}
 # These two earlier releases have a smaller set of generated profile files.
 PREVIOUS_UI = {
     "6600a22b0ff4ef224c89695ec243fb95a3b0c2696477846534e0296fd8b4e55c",
@@ -105,7 +112,7 @@ def check_target(role, rel):
         return
     if role == "server" and rel in SERVER_FILES:
         return
-    if rel in (PACKAGE, MENU_PACKAGE) or re.fullmatch(MOD + r"/scriptdata/waypoints/mp_[a-z0-9_]+_wp\.csv", rel):
+    if rel in (PACKAGE, MENU_PACKAGE, *ASSET_PATHS) or re.fullmatch(MOD + r"/scriptdata/waypoints/mp_[a-z0-9_]+_wp\.csv", rel):
         return
     parts = rel.split("/")
     if (len(parts) == 3 and parts[0] == "usermaps" and re.fullmatch(r"mp_[a-z0-9_]+", parts[1])
@@ -178,13 +185,21 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         unlock_tables.append(career.matching([career.read_unlocks(p) for p in local if p.is_file()]))
     menu_sha = build.build_menu(menu, career.matching(unlock_tables))
     front = protected(roots["client"], FRONTEND, writable=True)
-    if front.exists() and not front.read_bytes().startswith(build.arsenal_menu.HEADER.encode("ascii")):
-        raise ValueError("An unrelated client mod uses the class editor file name")
-    staged_front = work / "packages" / FRONTEND
-    staged_front.parent.mkdir(exist_ok=True, parents=True)
-    with zipfile.ZipFile(menu) as ui, staged_front.open("xb") as out:
-        out.write(ui.read(build.arsenal_menu.FRONT))
-    entries.append(("client", FRONTEND, staged_front, digest(staged_front)))
+    # IW4 loads the class menus from the mounted mod. Retire only a byte-for-
+    # byte duplicate created by an earlier release. Keep a reversible copy.
+    if front.exists():
+        previous_menu = protected(roots["client"], MENU_PACKAGE)
+        if not (front.read_bytes().startswith(build.arsenal_menu.HEADER.encode("ascii"))
+                and previous_menu.is_file() and zipfile.is_zipfile(previous_menu)):
+            raise ValueError("An unrelated client mod uses the class editor file name")
+        with zipfile.ZipFile(previous_menu) as old:
+            key = build.arsenal_menu.FRONT
+            if old.namelist().count(key) != 1 or old.read(key) != front.read_bytes():
+                raise ValueError("An unrelated or edited frontend menu must be retained")
+        entries.append(("client", FRONTEND, None, None))
+    media = strike_assets.validate()
+    for key, sha in media.items():
+        copy_checked(strike_assets.RUNTIME / key, work / "packages" / key, sha)
     for role, root in roots.items():
         dest = work / "packages" / role / "z_svr_bots.iwd"
         original = protected(root, PACKAGE, writable=True)
@@ -198,6 +213,12 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                 if sorted(archive.namelist()) not in ([build.MENU], expected, extended, current):
                     raise ValueError("An unrelated client mod uses the menu file name")
         entries.append((role, MENU_PACKAGE, menu, menu_sha))
+        for full in ASSET_PATHS:
+            key = Path(full).name
+            installed = version(protected(root, full, writable=True))
+            if installed not in (None, media[key]) and installed not in PREVIOUS_ASSETS[key]:
+                raise ValueError(f"An unrelated mod uses the asset file {full}")
+            entries.append((role, full, work / "packages" / key, media[key]))
         checksum = build.build(dest, original, adapters)
         if digest(original) != original_sha:
             raise ValueError(f"Original package changed while building: {role}")
@@ -228,8 +249,10 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         if old:
             saved = protected(work, "originals/" + role + "/" + rel)
             copy_checked(target, saved, old)
-        needed[target.anchor] += source.stat().st_size
-        records.append(dict(role=role, file=rel, before=old, after=sha, source=str(source)))
+        if source is not None:
+            needed[target.anchor] += source.stat().st_size
+        records.append(dict(role=role, file=rel, before=old, after=sha,
+                            source=str(source) if source is not None else None))
     for drive, size in needed.items():
         if shutil.disk_usage(drive).free < size + 512 * 1024**2:
             raise OSError("Insufficient space for verified installation")
@@ -277,7 +300,17 @@ def change(work, action):
                 if action == "restore" or version(saved) != after:
                     raise ValueError(f"Recovery conflict: {rel}")
                 recovered = saved
-        if action == "apply" and recovered is None and version(Path(item["source"])) != after:
+        if after is None:
+            if role != "client" or rel != FRONTEND or before is None:
+                raise ValueError("Only a previously deployed loose menu can be retired")
+            saved = protected(work, "retired/" + role + "/" + rel, writable=True)
+            if action == "apply" and saved.exists():
+                raise ValueError(f"Retirement conflict: {rel}")
+            if action == "restore":
+                if version(saved) != before:
+                    raise ValueError(f"Changed retired file: {rel}")
+                recovered = saved
+        elif action == "apply" and recovered is None and version(Path(item["source"])) != after:
             raise ValueError(f"Staging changed: {rel}")
         ready.append((item, dest, recovered))
     if action == "check":
@@ -291,10 +324,16 @@ def change(work, action):
             role, rel, before, after = (item[k] for k in ("role", "file", "before", "after"))
             dest = protected(roots[role], rel, writable=True)
             if recovered is not None:
-                if dest.exists() or version(recovered) != after:
+                if dest.exists() or version(recovered) != (after if action == "apply" else before):
                     raise ValueError(f"Recovery conflict: {rel}")
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 recovered.rename(dest)
+            elif action == "apply" and after is None:
+                saved = protected(work, "retired/" + role + "/" + rel, writable=True)
+                if saved.exists() or version(dest) != before:
+                    raise ValueError(f"Retirement conflict: {rel}")
+                saved.parent.mkdir(parents=True, exist_ok=True)
+                dest.rename(saved)
             elif action == "apply":
                 copy_checked(Path(item["source"]), dest, after, before)
             elif before:
@@ -319,7 +358,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "apply", "check", "restore"))
     parser.add_argument("work", type=Path)
-    parser.add_argument("--packages-only", action="store_true", help="Update the two IWDs in each existing installation")
+    parser.add_argument("--packages-only", action="store_true", help="Update mod packages and migrate the old loose class menu")
     for arg in ("client", "server", "staging", "baseline"):
         parser.add_argument("--" + arg, type=Path)
     args = parser.parse_args()
