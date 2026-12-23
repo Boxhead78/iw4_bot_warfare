@@ -87,12 +87,43 @@ request( reply )
 		return;
 	for ( i = 0; i < 15; i++ )
 	{
+		if ( reply == "select_" + i && self classAvailable( i ) )
+		{
+			self thread selectClass( i );
+			return;
+		}
 		if ( reply == "start_" + i && self classAvailable( i ) )
 		{
 			self thread fetch( i );
 			return;
 		}
 	}
+}
+
+// Forward an explicit in-match choice only after a complete, accepted
+// transfer. The ordinary changeclass listener still enforces the mode's
+// class restrictions and takes care of spawn timing. Do not mark the
+// underlying MW2 class in use or touch its saved weapon setups.
+selectClass( index )
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	if ( self istestclient() || isdefined( self.bw_selecting ) || !isdefined( self.team ) ||
+		self.team == "spectator" || !isdefined( game["menu_changeclass"] ) )
+		return;
+	response = "custom" + ( index + 1 );
+	if ( !isdefined( level.classMap[response] ) || level.classMap[response] != index )
+		return;
+	team = self.team;
+	self.bw_selecting = true;
+	while ( isdefined( self.bw_waiting[index] ) )
+		wait 0.05;
+	applied = self fetch( index );
+	self.bw_selecting = undefined;
+	if ( !isdefined( applied ) || !applied || !self classAvailable( index ) || !isdefined( self.team ) ||
+		team != self.team || level.gameEnded || isdefined( self.bw_replay ) )
+		return;
+	self notify( "menuresponse", game["menu_changeclass"], response );
 }
 
 matchField( batch, slot, token )
@@ -146,9 +177,10 @@ fetch( index )
 	self.bw_ticket = level.bw_ticket;
 	while ( !self hasTurn() )
 		wait 0.05;
-	self collect( index );
+	applied = self collect( index );
 	self.bw_ticket = undefined;
 	self.bw_waiting[index] = undefined;
+	return applied;
 }
 
 collect( index )
@@ -178,12 +210,12 @@ collect( index )
 	if ( batch.empty && !batch.done && !batch.fields.size && batch.addressed )
 	{
 		self.bw_requested[index] = 1;
-		return;
+		return false;
 	}
 	self.bw_requested[index] = undefined;
 	if ( !batch.addressed || !batch.done || batch.empty || batch.invalid || batch.fields.size != 9 )
 	{
-		return;
+		return false;
 	}
 	self receive( "start_" + index );
 	for ( i = 0; i < 9; i++ )
@@ -192,7 +224,9 @@ collect( index )
 	{
 		self.bw_requested[index] = 1;
 		self mirror( index );
+		return true;
 	}
+	return false;
 }
 
 receive( reply )

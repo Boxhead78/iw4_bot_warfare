@@ -200,6 +200,29 @@ class MenuTests(unittest.TestCase):
             self.assertEqual({r[2:] for r in responses if r.startswith(f + "_")}, allowed)
         self.assertNotIn("moab", " ".join(responses))
 
+    def test_native_class_preview_and_explicit_pick(self):
+        _, labels, _, _, choices, _ = ui.catalog()
+        rows = "\n".join(ui.class_summary(labels, choices))
+        self.assertIn('localvarint("classIndex")', rows)
+        self.assertNotIn(ui.SLOT, rows)
+        for label in [*labels.values(), "Classic MW2", "Assault", "Support", "Specialist"]:
+            self.assertIn(f'text "{label}"', rows)
+        self.assertIn('localvarbool("bwCustomSlot")', rows)
+        for f in ("p", "s", "x"):
+            self.assertIn(f'"bwh_{f}"', rows)
+            self.assertIn(f'"bwa_{f}"', rows)
+        self.assertIn('dvarint("bwa_dirty"', rows)
+        self.assertIn(b'name "bw_equip"', UI[ui.FRONT])
+        self.assertIn(ui.MATCHED.encode(), UI[ui.FRONT])
+        for n in range(15):
+            self.assertIn(f'scriptMenuResponse "select_{n}"'.encode("ascii"), UI[ui.SYNC])
+        block = LINK.split("\nselectClass( index )", 1)[1].split("\nmatchField(", 1)[0]
+        self.assertIn("applied = self fetch( index );", block)
+        self.assertLess(block.index("!applied"), block.index('self notify( "menuresponse"'))
+        self.assertIn('game["menu_changeclass"]', block)
+        self.assertIn('level.classMap[response] != index', block)
+        self.assertNotIn("setplayerdata", block.lower())
+
     def test_batched_replies_and_disk_boundaries(self):
         self.assertIn('self waittillmatch( "menuresponse", "bw_packet", token )', LINK)
         self.assertIn("batch.fields.size != 9", LINK)

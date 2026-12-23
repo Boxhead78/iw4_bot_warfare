@@ -19,9 +19,14 @@ custom class, and weapon and streak changes can be undone independently.
   that cost. Use **Suggested rewards** to reset the three slots. Confirm with
   **Apply package**, then **Save class**. Cancel discards the editor changes.
 * In a match, **Change Class** has **Class arsenal & packages** below the perk
-  preview. The editor shows the proposed weapons, attachments, package and reward
-  badges. The game's own class preview and player card still show the underlying
-  MW2 selections. The mod applies your changes on the next loadout.
+  preview. Highlighting a custom class shows its effective primary weapon, secondary
+  weapon and package at the bottom left. The editor also shows the attachments and
+  reward badges. The original right panel and player card describe the underlying
+  MW2 class.
+* **Save class** keeps your current selection. In a match, **Save & select** also
+  asks the normal class menu to switch to the chosen slot. This works even if
+  you have never opened that slot in stock Create-a-Class. The request requires
+  a complete, validated save. The game decides when you can respawn.
 * To undo, select **Restore class weapons** and/or **Classic MW2**, then **Save
   class**. Editing the original weapon or attachments in Create-a-Class also
   supersedes the corresponding weapon override.

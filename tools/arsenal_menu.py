@@ -38,7 +38,8 @@ SLOT = 'localvarint("bwSlot")'
 PLAYER = 'getplayerdata("customClasses", ' + SLOT
 PERK = PLAYER + ', "perks", 1)'
 RANK = 'levelforexperience(getplayerdata("experience"))'
-MATCHED = 'dvarint("bwa_connected") && dvarstring("fs_game") == "mods/mp_bots"'
+MATCHED = ('dvarint("bwa_connected") && dvarstring("fs_game") == "mods/mp_bots"'
+           ' && ( dvarbool("cl_ingame") || dvarbool("sv_running") )')
 KEYS = {f: f'dvarstring("bwe_{f}")' for f in ORDER}
 
 
@@ -263,7 +264,8 @@ def preview_badges(choices):
 
 
 def editor(labels, attachments, choices):
-    save = stage(True) + branch(MATCHED, 'open "bw_sync";') + 'close "self";'
+    save = stage(True) + put("select", "0") + branch(MATCHED, 'open "bw_sync";') + 'close "self";'
+    equip = stage(True) + put("select", "1") + 'open "bw_sync"; close "self";'
     body = [
         label(34, 79, 267, "WEAPONS", ".32", ACCENT),
         label(34, 218, 267, "STRIKE PACKAGES", ".32", ACCENT),
@@ -299,7 +301,8 @@ def editor(labels, attachments, choices):
         label(327, 348, 267, "PACKAGE", ".30", ACCENT),
         button("bw_original", 34, 352, 260, "Restore class weapons", "".join(put(f, "none") for f in "pabscd")),
         rule(34, 383, 258, 27, ".7 .83 .49 .12"),
-        button("bw_save", 34, 383, 260, "Save class", save, color=ACCENT, height=27, scale=".4"),
+        button("bw_save", 34, 383, 121, "Save class", save, color=ACCENT, height=27),
+        button("bw_equip", 157, 383, 137, "Save & select", equip, test=MATCHED, color=ACCENT, height=27),
     ]
     return screen("bw_editor", "CLASS ARSENAL", body, stage(False) + preview_badges(choices),
                   "Save for the next loadout. The server remembers equipped classes.", "Cancel")
@@ -534,8 +537,10 @@ def sync(labels, attachments, choices):
     # only yield a known token or an incomplete frame.
     actions = ""
     for n in range(len(CLASSES)):
-        actions += branch(f"{SLOT} == {n}", f'scriptMenuResponse "start_{n}";')
-    return child("bw_sync", actions)
+        select = branch('dvarint("bwe_select")', f'scriptMenuResponse "select_{n}";',
+                        f'scriptMenuResponse "start_{n}";')
+        actions += branch(f"{SLOT} == {n}", select)
+    return child("bw_sync", actions + put("select", "0"))
 
 
 def packet(labels, attachments, choices):
@@ -579,7 +584,45 @@ def lobby_buttons():
             f'#define onEsc exp rect h ( 150 ) {direct} onESC\n#include "ui_mp/popup_cac_weapon_primary.menu"\n#undef onEsc\n')
 
 
-def match_buttons():
+def class_summary(labels, choices):
+    """Show the effective kit while the original Change Class list has focus.
+
+    The native menu has fifteen 20-unit custom rows ending at y=428. Use
+    its empty lower-left margin, anchored like those rows. Individual
+    conditions look up the focused slot, never the last slot edited.
+    """
+    slot = 'localvarint("classIndex")'
+    focus = 'dvarint("bwa_connected") && localvarbool("bwCustomSlot")'
+    items = []
+
+    def selected(f, keys, fallback=False):
+        return preview(f, keys, fallback).replace(SLOT, slot)
+
+    def column(x, width, value, test, *, expr=False, heading=False):
+        text = f"exp text ( {value} )" if expr else f'text "{value}"'
+        y, scale, color = (434, ".275", ACCENT) if heading else (451, ".32", WHITE)
+        items.append(f'itemDef {{ rect {x} {y} {width} 19 1 1 decoration textalign 4 '
+                     f'textfont 3 textscale {scale} forecolor {color} 1 '
+                     f'visible when ( {focus} && {test} ) {text} }}')
+
+    items.append(f'itemDef {{ rect 3 432 349 42 1 1 decoration style 1 backcolor .03 .04 .035 .94 '
+                 f'visible when ( {focus} ) }}')
+    for num, (field, x, width, title) in enumerate((("p", 11, 120, "PRIMARY"), ("s", 135, 117, "SECONDARY"))):
+        column(x, width, title, "1", heading=True)
+        base = f'getplayerdata("customClasses", {slot}, "weaponSetups", {num}, "weapon")'
+        column(x, width, f'"@" + tablelookup("mp/statstable.csv", 4, {base}, 3)',
+               selected(field, ["none"], True), expr=True)
+        for key, name in labels.items():
+            if (key in SECONDARY) == bool(num):
+                column(x, width, name, selected(field, [key]))
+    column(255, 92, "PACKAGE", "1", heading=True)
+    column(255, 92, "Classic MW2", selected("x", ["none"], True))
+    for kind in ("assault", "support", "specialist"):
+        column(255, 92, kind.title(), selected("x", [k for k, v in choices.items() if v.kind == kind]))
+    return items
+
+
+def match_buttons(labels, choices):
     # Leave all original class actions intact. The server requests the
     # preset before forwarding the class response to the original handler.
     # Keep both buttons below the last stock perk preview at y=412.
@@ -587,10 +630,18 @@ def match_buttons():
                      'open "bw_loadouts";', 'dvarint("bwa_connected") && isitemunlocked("cac")')
     quick = hook_item("quick_rewards", "rect -266 -31 248 21 3 3", "Ready rewards",
                       put("live", "rewards") + 'open "bw_live";', 'dvarint("bwa_playing")')
-    return (f'#define onEsc {edit} {quick} onESC\n'
+    # The stock default rows set the focus position. Only custom rows
+    # then set classIndex. Track that distinction without changing any
+    # playerdata, loadout variables, menu responses or button actions.
+    parts = {f"BW_SUMMARY_{i}": item for i, item in enumerate(class_summary(labels, choices))}
+    macros = "".join(f"#define {key} {item}\n" for key, item in parts.items())
+    cleanup = "".join(f"#undef {key}\n" for key in parts)
+    return (macros + f'#define onEsc {edit} {quick} {" ".join(parts)} onESC\n'
+            '#define setLocalVarFloat setLocalVarBool bwCustomSlot 0; setlocalvarfloat\n'
+            '#define setLocalVarInt setLocalVarBool bwCustomSlot 1; setlocalvarint\n'
             '#define focusfirst setFocus "class_choose_1"\n'
             '#include "ui_mp/scriptmenus/changeclass.menu"\n'
-            '#undef onEsc\n#undef focusfirst\n')
+            '#undef onEsc\n#undef focusfirst\n#undef setLocalVarFloat\n#undef setLocalVarInt\n' + cleanup)
 
 
 def files():
@@ -604,6 +655,6 @@ def files():
     for kind, selection in defaults.items():
         front += package(kind, choices, selection)
     return {path: (HEADER + data).encode("ascii") for path, data in (
-        (FRONT, front + lobby_buttons()), (MATCH, match_buttons()),
+        (FRONT, front + lobby_buttons()), (MATCH, match_buttons(names, choices)),
         (SYNC, sync(names, att, choices)), (PACKET, packet(names, att, choices)), (LIVE, live()),
     )}
