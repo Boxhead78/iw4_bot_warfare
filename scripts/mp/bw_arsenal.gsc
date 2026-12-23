@@ -370,9 +370,9 @@ showPage()
 			for ( i = panel.offset; i < list.size && i < panel.offset + 8; i++ )
 			{
 				gun = list[i];
-				section = "Primary weapon";
+				section = "Primary";
 				if ( weaponSlot( gun ) )
-					section = "Secondary weapon";
+					section = "Secondary";
 				label = gunName( gun );
 				detail = "IW4x model and handling";
 				if ( maps\mp\bots\_bw_profiles::base( gun ) != gun )
@@ -384,15 +384,15 @@ showPage()
 				}
 				required = maps\mp\bots\_bw_profiles::unlockLevel( gun );
 				if ( required > 1 )
-					section += "   /   Level " + required;
+					section += " / Level " + required;
 				if ( !self maps\mp\bots\_bw_profiles::reached( gun ) )
 				{
-					label += "    [Lv " + required + "]";
+					label += "  [Lv " + required + "]";
 					detail = "Unlock at level " + required;
 				}
 				else if ( !self canEquip( gun ) )
 				{
-					label += "    [locked]";
+					label += "  [locked]";
 					detail = "Requires unlock or class change";
 				}
 				self option( gun, label, section, detail, icon( gun ) );

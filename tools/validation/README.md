@@ -150,3 +150,19 @@ Review the event log for details such as supply drops, pickups and impacts,
 and inspect the quick panel separately. A rotation by itself proves only
 that the server reached the following map. Front-end button behavior and
 post-spawn client responsiveness also require a client test.
+
+### Menu text and native headings
+
+To check the generated editor and common quick-menu combinations, pass one or
+more paths to the installed IW4x language zones. Use the private local stage
+files. The checker reads character advances in memory and prints counts or the
+offending labels.
+
+```powershell
+py -3 -B tools\validation\menu_layout.py "$client\zone\iw4x\stage\english\localized_code_post_gfx_mp.ff" "$server\zone\iw4x\stage\german\localized_code_post_gfx_mp.ff"
+```
+
+This checks UI scale and space for the level and lock indicators. User-supplied
+class names, translated stock strings, art, live HUD layers, display scaling and
+mouse or controller navigation need separate checks. The offline unit tests
+also check that every page keeps its game title as the user navigates.

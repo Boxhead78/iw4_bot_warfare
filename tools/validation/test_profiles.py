@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import arsenal_menu as ui
 import arsenal_profiles as guns
 import build
+import menu_layout
 
 LEVELS = {"famasauto": 6, "vectorfast": 15, "scar30": 23, "falauto": 31,
           "augrifle": 39, "acr68": 51, "m14ebr": 59, "mp5compact": 10, "m4commando": 18,
@@ -123,6 +124,8 @@ class MenuTests(unittest.TestCase):
         front = UI[ui.FRONT].decode("ascii")
         for group, items in ui.catalog()[0].items():
             screen = front.split(f'menuDef {{ name "bw_{group}"', 1)[1].split("menuDef", 1)[0]
+            heading = next(line for line in screen.splitlines() if "textscale .64 " in line)
+            self.assertIn(f'text "{ui.TITLES[group].upper()}"', heading)
             self.assertIn("bwPlatform", screen)
             self.assertIn("bwRPM", screen)
             self.assertIn("@MPUI_ACCURACY", screen)
@@ -135,6 +138,22 @@ class MenuTests(unittest.TestCase):
             for page in range((len(items) - 1) // 12):
                 self.assertIn(f'"bw_page_{page}_180"', screen)
                 self.assertIn(f'"bw_page_{page + 1}_34"', screen)
+
+    def test_layout_checker_visits_all_screens_and_reserves_the_lock_column(self):
+        fixed = list(menu_layout.fixed_text())
+        pages = {sample.menu for sample in fixed}
+        self.assertTrue({"bw_editor", "bw_loadouts", "bw_assault", "bw_support", "bw_specialist"} <= pages)
+        self.assertTrue({"bw_" + key for key in ui.TITLES} <= pages)
+        self.assertTrue({"bw_extra_" + key for key in ui.CATEGORY_LINKS} <= pages)
+        entries = [item for item in fixed if item.menu == "bw_mw1" and item.text == "Gold Desert Eagle"]
+        self.assertIn(182, [item.width for item in entries])
+        self.assertTrue(all(item.width > 0 and item.height >= 48 * item.scale for item in fixed))
+        cases = {sample.text for sample in menu_layout.quick_text()}
+        self.assertIn("Precision Airstrike / Attack Helicopter", cases)
+        self.assertIn("Semi-auto, fixed optic / 20 rounds", cases)
+        sample = menu_layout.Sample("test", "AW", 3, .5, 15, 24)
+        self.assertEqual(menu_layout.overflow(sample, {3: {"A": 10, "W": 20}}), 0)
+        self.assertEqual(menu_layout.overflow(sample, {3: {"A": 10, "W": 24}}), 2)
 
     def test_native_categories_reach_each_profile_in_the_selected_class(self):
         front = UI[ui.FRONT].decode("ascii")

@@ -238,8 +238,8 @@ def class_picker(labels, choices):
         rule(327, 147, 264),
         label(327, 277, 267, "STRIKE PACKAGE", ".30", ACCENT),
         label(327, 298, 267, "Classic MW2", ".38", WHITE, preview("x", ["none"], True)),
-        label(327, 392, 267, "Your original MW2 class is preserved.", ".30", MUTED, "!" + pending),
-        label(327, 392, 267, "Pending. Pick a custom class on the server.", ".29", ACCENT,
+        label(327, 392, 267, "Your MW2 class stays intact.", ".30", MUTED, "!" + pending),
+        label(327, 392, 267, "Pending. Join and pick a class.", ".29", ACCENT,
               pending + f" && !( {MATCHED} )"),
         label(327, 392, 267, "Pending. Save again to retry.", ".30", ACCENT, pending + f" && ( {MATCHED} )"),
     ]
@@ -262,7 +262,7 @@ def class_picker(labels, choices):
     for i, (key, title) in enumerate((("weapons", "Current weapons"), ("packages", "Current package"))):
         body.append(button("bw_quick_" + key, 324, 336 + 26*i, 270, title, put("live", key) + 'open "bw_live";',
                            test=MATCHED + ' && dvarint("bwa_playing")', color=ACCENT))
-    return screen("bw_loadouts", "CHOOSE A CLASS", body, footer="Custom classes follow the normal level and prestige requirements.")
+    return screen("bw_loadouts", "CHOOSE A CLASS", body, footer="Level and prestige unlock more class slots.")
 
 
 def member(expr, names):
@@ -319,7 +319,7 @@ def editor(labels, attachments, choices):
         button("bw_equip", 157, 383, 137, "Save & select", equip, test=MATCHED, color=ACCENT, height=27),
     ]
     return screen("bw_editor", "CLASS ARSENAL", body, stage(False) + preview_badges(choices),
-                  "Save for the next loadout. The server remembers equipped classes.", "Cancel")
+                  "After a lobby edit, pick a custom class in a match.", "Cancel")
 
 
 def transfer(gun, mount1, mount2):
@@ -427,7 +427,7 @@ def weapons(title, guns, labels, levels, caption=None):
              f'exp rect w ( min( 136, int({value}) * 1.36 ) ) {visible(available)} }}'),
         ]
     stats = [
-        ('localvarstring("bwFire") + "    /    " + string(localvarint("bwMag")) + " rounds"', WHITE),
+        ('localvarstring("bwFire") + " / " + string(localvarint("bwMag")) + " rounds"', WHITE),
         ('"Rate of fire    " + string(localvarint("bwRPM")) + " RPM"', WHITE),
         ('"Damage    " + string(localvarint("bwNear")) + "  -  " + string(localvarint("bwFar"))', WHITE),
         ('"Aim down sights    " + string(localvarint("bwAim")) + " ms"', WHITE),
@@ -438,15 +438,15 @@ def weapons(title, guns, labels, levels, caption=None):
     pages = (len(guns) + 11) // 12
     if pages > 1:
         for i in range(pages):
-            for delta, caption, x in [(-1, "< Previous", 34), (1, "Next >", 180)]:
+            for delta, page_label, x in [(-1, "< Previous", 34), (1, "Next >", 180)]:
                 if not 0 <= i + delta < pages:
                     continue
                 change = f"setLocalVarInt bwPage {i + delta}; focusFirst;"
-                body.append(button(f"bw_page_{i}_{x}", x, 384, 115, caption, change,
+                body.append(button(f"bw_page_{i}_{x}", x, 384, 104 if delta < 0 else 115, page_label, change,
                                    test=f"{page} == {i}", color=ACCENT))
-        body.append(label(142, 384, 45, f'string({page} + 1) + " / {pages}"', ".31", MUTED, expr=True))
+        body.append(label(142, 384, 38, f'string({page} + 1) + " / {pages}"', ".31", MUTED, expr=True))
     return screen("bw_" + title, (caption or TITLES[title]).upper(), body, "setLocalVarInt bwPage 0; " + initial,
-                  "Weapon unlocks follow your level. Attachments follow weapon challenges.")
+                  "Level up for weapons. Earn attachments in challenges.")
 
 
 def mounts(name, gun, options, attachments):
@@ -462,9 +462,9 @@ def mounts(name, gun, options, attachments):
         label(327, 83, 267, 'dvarstring("bwe_caption")', ".47", expr=True, height=30),
         image(327, 130, 263, 82, f'tablelookup("mp/statstable.csv", 4, {base}, 6)'),
         label(327, 236, 267, "Choose an attachment", ".36", ACCENT, first + ' == "none"'),
-        label(327, 236, 267, "Bling    /    Second attachment", ".36", ACCENT, first + ' != "none"'),
-        label(327, 337, 267, "Locked items need their original", ".32", MUTED),
-        label(327, 359, 267, "weapon challenge or a different fit.", ".32", MUTED),
+        label(327, 236, 267, "Bling / Second attachment", ".36", ACCENT, first + ' != "none"'),
+        label(327, 337, 267, "Complete weapon challenges", ".32", MUTED),
+        label(327, 359, 267, "and pair compatible items.", ".32", MUTED),
     ]
     for i, att in enumerate(options):
         compatible = (f'{first} != "{att}" && tablelookup("mp/attachmentCombos.csv", 0, "{att}", '
@@ -495,9 +495,9 @@ def package(kind, choices, defaults):
                 load += branch(f'{expr} == "{key}" && {RANK} + 1 < {reward.unlock}', initial)
     opening = put("target", "0") + branch(current, load, initial)
     summary = {
-        "assault": "Death resets progress. Streak kills can count in the same life.",
+        "assault": "Streak kills can earn points. Death resets progress.",
         "support": "Progress survives death. Streak kills do not count.",
-        "specialist": "Perks at 2, 4 and 6 points. Specialist Bonus at 8. Death resets progress.",
+        "specialist": "Perks at 2, 4 and 6. Bonus at 8. Death resets progress.",
     }
     body = [rule(326, 239, 265), label(326, 247, 265, "SELECT A REWARD SLOT", ".32", ACCENT)]
     for i in range(3):

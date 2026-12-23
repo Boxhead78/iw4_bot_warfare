@@ -269,9 +269,9 @@ draw()
 		p.heading = "SUPPORT";
 	if ( p.kind == "specialist" )
 		p.heading = "SPECIALIST";
-	p.note = "Select three rewards. Click a selected reward to remove it. Choose Apply to save.";
+	p.note = "Pick three rewards. Select again to remove. Apply to save.";
 	if ( p.kind == "specialist" )
-		p.note = "Pick perks in unlock order. At 8 points you gain all available Specialist perks.";
+		p.note = "Pick perks in order. At 8 points you gain all Specialist perks.";
 	p.context = "SELECTED    " + p.picks.size + " / 3";
 	p.current = "";
 	p.next = "";
@@ -312,11 +312,11 @@ draw()
 		d = options[i];
 		name = d.label;
 		if ( d.cost )
-			name = d.cost + "    " + name;
+			name = d.cost + "  " + name;
 		foreach ( pick in p.picks )
 		{
 			if ( pick == d.id )
-				name = "[+]  " + name;
+				name = "[+] " + name;
 		}
 		detail = d.detail;
 		if ( !self unlocked( d.id ) )
@@ -1119,7 +1119,7 @@ drawRewards()
 	p.heading = "READY REWARDS";
 	p.current = "Choose an earned reward";
 	p.next = "ESC to go back";
-	p.note = "Select a native reward for the normal key. Deploy a custom reward immediately.";
+	p.note = "Select for the reward key. Deploy to use immediately.";
 	p.items = [];
 	if ( isdefined( self.pers["bw_ready"] ) )
 	{
@@ -1148,12 +1148,12 @@ drawRewards()
 		if ( isdefined( item.bw_rewardId ) )
 		{
 			d = level.bw_defs[item.bw_rewardId];
-			label = "Select    " + d.label;
+			label = "Select  " + d.label;
 		}
 		else
 		{
 			d = level.bw_defs[item.id];
-			label = "Deploy    " + d.label;
+			label = "Deploy  " + d.label;
 		}
 		self scripts\mp\bw_arsenal::option( "use_" + i, label, d.label, d.detail, rewardIcon( d ) );
 	}

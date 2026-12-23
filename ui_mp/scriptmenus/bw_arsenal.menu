@@ -13,7 +13,7 @@
 	} \
 	itemDef { \
 		name REPLY rect -280 Y 247 26 2 2 type 1 textalign 12 textalignx 9 \
-		textfont 6 textscale 0.37 forecolor 0.88 0.90 0.91 1 \
+		textfont 6 textscale 0.35 forecolor 0.88 0.90 0.91 1 \
 		visible when (dvarString(LABEL) != ""); exp text (dvarString(LABEL)) \
 		onFocus { setDvar "bw_focus" ID; } \
 		action { play "mouse_click"; scriptMenuResponse REPLY; close self; } \
@@ -52,7 +52,7 @@
 		BW_TEXT(-280,-195,420,48,0.65,0.97,0.99,0.98,dvarString("bw_page"))
 		BW_TEXT(177,-190,108,38,0.30,0.71,0.83,0.51,"BOT WARFARE")
 		BW_TEXT(-9,69,280,23,0.31,0.65,0.73,0.75,dvarString("bw_context"))
-		BW_TEXT(-9,92,280,23,0.31,0.94,0.96,0.97,dvarString("bw_current"))
+		BW_TEXT(-9,92,280,23,0.28,0.94,0.96,0.97,dvarString("bw_current"))
 		BW_TEXT(-9,115,280,23,0.31,0.94,0.96,0.97,dvarString("bw_next"))
 		BW_TEXT(-280,152,556,21,0.31,0.77,0.88,0.56,dvarString("bw_note"))
 		BW_TEXT(-280,173,556,21,0.29,0.67,0.73,0.76,"Click or press ENTER to select        ESC to go back")
