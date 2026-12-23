@@ -97,6 +97,9 @@ titles are outside this release.
 | Black Ops II (12) | Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Riot Shield, M93 Raffica, RPG-7 |
 | Modern Warfare 3 (27) | M4A1, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, Barrett .50cal, Dragunov, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Javelin, Stinger, RPG-7 |
 
+The [multiplayer coverage table](Weapon_coverage.md) identifies the missing
+weapons and maps every available option to its measured level.
+
 ### Progression
 
 New profile and package unlocks use the normal in-game award queue after a

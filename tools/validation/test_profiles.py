@@ -1,5 +1,6 @@
 """Independent checks for class UI, generated weapons and packaging."""
 from collections import Counter
+import csv
 import itertools
 from pathlib import Path
 import re
@@ -36,6 +37,43 @@ class ProfileTests(unittest.TestCase):
         self.assertIn("getrankinfominxp( required - 1 )", PROFILE)
         self.assertIn('self scripts\\mp\\bw_arsenal::canEquip( id, index )', PROFILE)
         self.assertNotIn("setplayerdata(", (LINK + PROFILE).lower())
+
+    def test_multiplayer_coverage_only_counts_real_menu_options(self):
+        groups, names, _, levels, _, _ = ui.catalog()
+        with (ROOT / "docs/validation/weapon_coverage.csv").open(newline="", encoding="ascii") as src:
+            rows = list(csv.DictReader(src))
+        self.assertEqual(len({(r["game"], r["reference"]) for r in rows}), len(rows))
+        self.assertEqual(Counter(r["game"] for r in rows if r["reference"]),
+                         {"mw1": 26, "bo1": 42, "bo2": 39, "mw3": 50})
+        # The original perk launcher and the additional Raffica are not primary
+        # or secondary selections in the reference lineups for these two groups.
+        self.assertEqual({(r["game"], r["option"]) for r in rows if not r["reference"]},
+                         {("mw1", "rpg"), ("bo2", "beretta393")})
+        shown = set()
+        ranks = dict(levels)
+        for row in rows:
+            status = row["status"]
+            self.assertIn(status, {"open", "profile", "mounted", "related", "extra"})
+            self.assertEqual(status == "extra", not row["reference"])
+            self.assertEqual(status == "open", not row["option"])
+            if status in ("mounted", "profile"):
+                self.assertEqual(status == "profile", row["option"] in guns.PROFILES)
+            for key, name, level in (("option", "menu_name", "level"),
+                                     ("alternative", "alternative_name", "alternative_level")):
+                weapon = row[key]
+                if not weapon:
+                    self.assertFalse(row[name] or row[level])
+                    continue
+                self.assertNotEqual(status, "open")
+                self.assertEqual(names[weapon], row[name])
+                rank = int(row[level])
+                self.assertTrue(1 <= rank <= 70)
+                self.assertEqual(ranks.setdefault(weapon, rank), rank)
+                pair = (row["game"], weapon)
+                self.assertNotIn(pair, shown)
+                shown.add(pair)
+        self.assertEqual(shown, {(game, key) for game, items in groups.items() for key in items})
+        self.assertEqual(set(ranks), set(names))
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
