@@ -912,6 +912,8 @@ addNotifyOnAirdrops_loop()
 		}
 		
 		airdrop.doingphysics = true;
+		if ( getdvar( "mapname" ) == "mp_bo2yemen" )
+			airdrop maps\mp\bots\_bw_field::bindMarker();
 		airdrop thread doNotifyOnAirdrop();
 	}
 }
@@ -935,6 +937,8 @@ doNotifyOnAirdrop()
 {
 	self endon( "death" );
 	self waittill( "physics_finished" );
+	if ( isdefined( self.bw_delivery_site ) )
+		self maps\mp\bots\_bw_field::recoverBelowStreet();
 	
 	self.doingphysics = false;
 	
@@ -1660,6 +1664,8 @@ onGrenadeFire()
 		}
 		
 		grenade.name = weaponName;
+		if ( ( weaponName == "airdrop_marker_mp" || weaponName == "airdrop_sentry_marker_mp" ) && getdvar( "mapname" ) == "mp_bo2yemen" )
+			grenade thread maps\mp\bots\_bw_field::rememberMarker( self, weaponName );
 		
 		if ( weaponName == "smoke_grenade_mp" )
 		{

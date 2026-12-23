@@ -1483,6 +1483,15 @@ claimDelivery( item )
 	self endon( "disconnect" );
 	self endon( "death" );
 	level endon( "game_ended" );
+	// Never move an actor underneath the map to count a pickup.
+	// Standing room beside the item must face a connected route.
+	if ( !maps\mp\bots\_bw_field::onRoute( item.origin, item ) )
+	{
+		self audit( "crate_unreachable", item getentitynumber() );
+		return;
+	}
+	self audit( "crate_route", item getentitynumber() + "|" + isdefined( item.bw_delivery_site ) +
+		"|" + isdefined( item.bw_street_recovery ) );
 	// A fixed offset can place the frozen operator in a wall on a narrow
 	// street. Find actual standing room and let the actor land before Use.
 	standing = false;

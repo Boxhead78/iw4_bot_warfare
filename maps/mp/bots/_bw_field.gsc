@@ -54,6 +54,85 @@ atCeiling( cast, start )
 		abs( cast["position"][2] - level.bw_ceiling ) <= 2 && cast["position"][2] - start[2] >= 800;
 }
 
+// Yemen's out-of-bounds floor can stop a native crate far below the
+// street even after a valid marker. Pair the marker with its own single
+// delivery when the aircraft appears. Never repurpose a later marker.
+rememberMarker( player, weapon )
+{
+	player endon( "disconnect" );
+	level endon( "game_ended" );
+	kind = "airdrop";
+	if ( weapon == "airdrop_sentry_marker_mp" )
+		kind = "airdrop_sentry_minigun";
+	self waittill( "explode", position );
+	if ( !isdefined( position ) )
+		return;
+	site = spawnstruct();
+	site.point = position;
+	site.time = gettime();
+	player.bw_delivery_site[kind] = site;
+}
+
+bindMarker()
+{
+	if ( !isdefined( self.owner ) || !isdefined( self.dropType ) || !isdefined( self.owner.bw_delivery_site ) )
+		return;
+	site = self.owner.bw_delivery_site[self.dropType];
+	if ( !isdefined( site ) )
+		return;
+	self.owner.bw_delivery_site[self.dropType] = undefined;
+	if ( gettime() - site.time < 4500 )
+		self.bw_delivery_site = site.point;
+}
+
+// Require standing height and a clear approach from a connected node.
+onRoute( point, ignore )
+{
+	if ( !isdefined( level.waypoints ) )
+		return false;
+	for ( i = 0; i < level.waypoints.size; i++ )
+	{
+		wp = level.waypoints[i];
+		if ( !wp.children.size || wp.type == "climb" || wp.type == "prone" ||
+			abs( wp.origin[2] - point[2] ) > 80 || distancesquared( wp.origin, point ) > 256 * 256 )
+			continue;
+		if ( bullettracepassed( wp.origin + (0,0,42), point + (0,0,42), false, ignore ) )
+			return true;
+	}
+	return false;
+}
+
+recoverBelowStreet()
+{
+	// On mp_bo2yemen the lowest connected route is at -172, the lower
+	// collision plane at -1048. Do not move any in-bounds or roof drops.
+	if ( !isdefined( self.bw_delivery_site ) || self.origin[2] > -600 || getdvar( "mapname" ) != "mp_bo2yemen" )
+		return;
+	site = self.bw_delivery_site;
+	offset = site - self.origin;
+	if ( offset[2] < 500 || length( ( offset[0], offset[1], 0 ) ) > 320 || !onRoute( site, self ) )
+		return;
+	for ( i = 0; i <= 8; i++ )
+	{
+		target = site + (0,0,28);
+		if ( i )
+			target += anglestoforward( ( 0, i * 45, 0 ) ) * 48;
+		pos = floorPoint( target, self );
+		if ( !isdefined( pos ) || abs( pos[2] - site[2] ) > 23 || !sky( pos ) ||
+			!clearance( pos, self ) || ( i && ( !bullettracepassed( site + (0,0,28), target, false, self ) || !onRoute( pos, self ) ) ) )
+			continue;
+		// Move the same usable entity and its linked models. The stock
+		// timer, reward, owner, theft and hold-to-use rules remain intact.
+		self.origin = pos + (0,0,14);
+		if ( isdefined( self.objIdFriendly ) )
+			objective_position( self.objIdFriendly, self.origin );
+		if ( isdefined( self.objIdEnemy ) )
+			objective_position( self.objIdEnemy, self.origin );
+		self.bw_street_recovery = true;
+		return;
+	}
+}
+
 floorPoint( point, ignore )
 {
 	hit = bullettrace( point, point - ( 0, 0, 126 ), false, ignore );

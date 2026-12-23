@@ -30,6 +30,7 @@ FIELDS = {
     "calling": 6, "called": 8, "gunner": 7, "native": 9, "input": 10, "remote_exit": 11,
     "counterfire": 11, "blocked_site": 7, "stored": 8, "protected": 9, "allowance": 6,
     "air_kit": 6, "pilot": 14, "opponent_kill": 7,
+    "crate_route": 8, "crate_unreachable": 6,
     "airspace": 14, "airspace_done": 6, "open_site": 6,
     "services": 12, "crate_empty": 6, "crate_flight": 7, "crate_landed": 7, "crate_claimed": 9, "flight": 11,
     "perk_start": 8, "perk_step": 9, "perk_return": 12,
@@ -65,7 +66,7 @@ def check_airspace(rows, failures):
         failures["no_reaper_sight"] += 1
 
 
-def check_air_support(rows, exercise, failures):
+def check_air_support(rows, exercise, failures, require_route=False):
     """Distinguish a registered reward from a flown sortie or a recovered crate."""
     gates = rows["services"]
     if ([r[4] for r in gates] != ["0", "1"] or any(
@@ -82,6 +83,12 @@ def check_air_support(rows, exercise, failures):
         taken = Counter((r[4], r[5]) for r in claims if r[6] == r[8] and KEY.fullmatch(r[6])
                         and r[6] != "none" and (r[5] != NATIVE["sentry"] or r[6] == "sentry"))
         bodies = Counter(tuple(r[5:8]) for r in claims)
+        if require_route or rows["crate_route"] or rows["crate_unreachable"]:
+            checks = Counter((r[4], r[5]) for r in rows["crate_route"] if
+                             r[6:] in ([["1", "0"], ["1", "1"]] if r[0] == "mp_bo2yemen" else [["0", "0"]]))
+            if (rows["crate_unreachable"] or len(rows["crate_route"]) != len(exercise)
+                    or checks != Counter((r[4], r[7]) for r in claims)):
+                failures["crate_route"] += 1
         empty = Counter((r[4], r[5]) for r in rows["crate_empty"])
         if empty != Counter((r[4], r[7]) for r in claims if r[6] == "ammo"):
             failures["crate_ammo"] += 1
@@ -495,7 +502,7 @@ def summarize(run, audit, *, require_match=False):
     if probe == 23:
         check_pilot(rows, run.get("exercise"), run["bots"], failures)
     if probe == 20:
-        check_air_support(rows, run.get("exercise"), failures)
+        check_air_support(rows, run.get("exercise"), failures, run.get("require_route", False))
     check_exercise(4 if controlled else probe, run["bots"], rows, failures)
     if (probe in (4, 5, 10, 11) or controlled) and "exercise" in run:
         # A misspelled ID does not emit a calling event. Check the original

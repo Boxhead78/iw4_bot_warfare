@@ -108,6 +108,20 @@ class StrikeTests(unittest.TestCase):
         for key in ("setorigin(", "setplayerangles(", "physicslaunchserver(", "botbuiltinbotangles("):
             self.assertNotIn(key, (aim + toss).lower())
 
+    def test_recovery_is_local_to_a_real_yemen_marker(self):
+        field = MODULES["_bw_field.gsc"]
+        block = field.split("\nrecoverBelowStreet()", 1)[1].split("\nfloorPoint(", 1)[0]
+        self.assertIn('getdvar( "mapname" ) != "mp_bo2yemen"', block)
+        self.assertIn('self.origin[2] > -600', block)
+        self.assertIn('!onRoute( site, self )', block)
+        self.assertIn('!clearance( pos, self )', block)
+        self.assertIn('!sky( pos )', block)
+        for word in ('"captured"', "giveweapon", "spawn(", "setorigin("):
+            self.assertNotIn(word, block)
+        self.assertIn("gettime() - site.time < 4500", field)
+        self.assertIn("self.owner.bw_delivery_site[self.dropType] = undefined", field)
+        self.assertIn('self waittill( "explode", position )', field)
+
     def test_vehicle_kills_only_continue_the_current_assault_life(self):
         record = STRIKES.split("\nrecord( victim,", 1)[1].split("\nscore( reason )", 1)[0]
         self.assertIn("attacker = BotKillOwner( actor )", record)

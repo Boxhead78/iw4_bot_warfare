@@ -200,10 +200,14 @@ For 20 choose one of the following with `--exercise`.
   tries the bot's usual sky and cover search. If there is no candidate it
   can move to another waypoint. `marker_target` and `marker_result` record
   the approach distance and the eventual error. The fixture moves
-  the frozen recipient to a nearby standing position and holds Use. For an
-  ammo crate, it first empties a carried weapon's reserve. The analyzer checks
-  the resulting inventory against that crate's identity, reward and owner.
-  These controlled inputs measure the handoff, not autonomous pathfinding.
+  the frozen recipient to a nearby standing position and holds Use only
+  after checking the landed item against a connected, visible waypoint
+  within 256 units and 80 units of height. A surface under the playable map
+  cannot pass on standing room alone. The manifest requires a `crate_route`
+  for each claim. The last two flags mark a paired Yemen signal and a
+  below-street recovery, respectively. Ammo refills use an emptied reserve.
+  The analyzer checks the resulting inventory against that crate's identity,
+  reward and owner. Autonomous pathfinding needs a separate moving-bot run.
 
 Use probe 21 without `--exercise`. This checks eleven stages on each test
 client, including an equipped Bling class, a switch to One Man Army, a

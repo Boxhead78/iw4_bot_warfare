@@ -227,10 +227,17 @@ class AuditTests(unittest.TestCase):
                 "crate_landed|airdrop_sentry_minigun|sentry|180",
                 "crate_claimed|0|airdrop_sentry_minigun|sentry|180|sentry"]
 
-        def drop():
-            return summarize(dict(RUN, equipment=20, exercise=["sentry"]),
+        def drop(route=False):
+            return summarize(dict(RUN, equipment=20, exercise=["sentry"], require_route=route),
                              ["mp_rust|war|100|" + r for r in rows])["failures"]
-        self.assertEqual(drop(), {})
+        self.assertEqual(drop(), {})  # Legacy manifest without a route requirement.
+        self.assertIn("crate_route", drop(True))
+        for event in ("crate_unreachable|0|180", "crate_route|0|181|0|0", "crate_route|0|180|1|1"):
+            rows.insert(-1, event)
+            self.assertIn("crate_route", drop(True))
+            rows.pop(-2)
+        rows.insert(-1, "crate_route|0|180|0|0")
+        self.assertEqual(drop(True), {})
         for fields in ("0|airdrop_sentry_minigun|sentry|180|none", "0|airdrop_sentry_minigun|sentry|125|sentry",
                        "1|airdrop_sentry_minigun|sentry|180|sentry"):
             rows[-1] = "crate_claimed|" + fields
