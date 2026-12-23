@@ -689,6 +689,13 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 	{
 		self [[ level.prevcallbackplayerdamage ]]( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, timeOffset );
 
+		if ( iDamage > 0 && isdefined( eAttacker ) && isplayer( eAttacker ) && eAttacker != self &&
+			isdefined( eAttacker.bw_live ) && eAttacker.bw_live.kind == "specialist" &&
+			isdefined( self.guid ) && isdefined( eAttacker.damagedPlayers ) &&
+			isdefined( eAttacker.damagedPlayers[ self.guid ] ) && eAttacker.damagedPlayers[ self.guid ] == gettime() &&
+			!( iDFlags & level.iDFLAGS_STUN ) )
+			eAttacker maps\mp\bots\_bw_specialist::paint( self, sMeansOfDeath, sWeapon );
+
 		// Stock damage handling rejects protected spawns, shield blocks and
 		// other non-hits. The attacker gets feedback only for accepted damage.
 		if ( checkMarker && isdefined( eAttacker ) && isdefined( eAttacker.bot ) && isdefined( self.guid ) &&

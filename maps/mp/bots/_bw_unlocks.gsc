@@ -199,6 +199,11 @@ balance()
 	return free;
 }
 
+ownedNow( book, count, key )
+{
+	return isdefined( book.native[key] ) || owns( book.order, count, key );
+}
+
 // A snapshot can refresh the lobby without erasing unsubmitted choices.
 // Use the server's own XP and prestige. Never trust a client balance.
 sync()
@@ -212,17 +217,17 @@ sync()
 	keys = catalogue();
 	for ( i = 0; i + 7 < keys.size; i += 8 )
 	{
-		self setclientdvars( "bwk_" + keys[i], int( owns( book.order, count, keys[i] ) ),
-			"bwk_" + keys[i + 1], int( owns( book.order, count, keys[i + 1] ) ),
-			"bwk_" + keys[i + 2], int( owns( book.order, count, keys[i + 2] ) ),
-			"bwk_" + keys[i + 3], int( owns( book.order, count, keys[i + 3] ) ),
-			"bwk_" + keys[i + 4], int( owns( book.order, count, keys[i + 4] ) ),
-			"bwk_" + keys[i + 5], int( owns( book.order, count, keys[i + 5] ) ),
-			"bwk_" + keys[i + 6], int( owns( book.order, count, keys[i + 6] ) ),
-			"bwk_" + keys[i + 7], int( owns( book.order, count, keys[i + 7] ) ) );
+		self setclientdvars( "bwk_" + keys[i], int( ownedNow( book, count, keys[i] ) ),
+			"bwk_" + keys[i + 1], int( ownedNow( book, count, keys[i + 1] ) ),
+			"bwk_" + keys[i + 2], int( ownedNow( book, count, keys[i + 2] ) ),
+			"bwk_" + keys[i + 3], int( ownedNow( book, count, keys[i + 3] ) ),
+			"bwk_" + keys[i + 4], int( ownedNow( book, count, keys[i + 4] ) ),
+			"bwk_" + keys[i + 5], int( ownedNow( book, count, keys[i + 5] ) ),
+			"bwk_" + keys[i + 6], int( ownedNow( book, count, keys[i + 6] ) ),
+			"bwk_" + keys[i + 7], int( ownedNow( book, count, keys[i + 7] ) ) );
 	}
 	for ( ; i < keys.size; i++ )
-		self setclientdvar( "bwk_" + keys[i], int( owns( book.order, count, keys[i] ) ) );
+		self setclientdvar( "bwk_" + keys[i], int( ownedNow( book, count, keys[i] ) ) );
 	self setclientdvars( "bwk_prestige", book.prestige, "bwk_invalid", int( isdefined( book.invalid ) ) );
 }
 

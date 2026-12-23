@@ -205,6 +205,14 @@ def check_exercise(probe, bots, rows, failures):
         original = Counter(r[4] for r in rows["restored"] if r[5] == "1" and r[6] == r[7])
         if len(rows["restored"]) != bots or original != Counter(map(str, range(bots))):
             failures["quick_restore"] += 1
+    elif probe == 26:
+        fixed("specialty_team", 1, 1, 0)
+        fixed("specialty_read", 1, 1, 1)
+        fixed("specialty_gate", 1, 1, 0)
+        fixed("specialty_paint", 1, 0, 3500, 1, 0)
+        fixed("specialty_marksman", 1, 0, 1, 1, 0, 0, 0)
+        fixed("specialty_expiry", 1, 1, 1)
+        fixed("specialty_clean", 1, 0, 0, 0)
     elif probe == 25:
         from career import POINTS
         expect("point_level", ((0, rank, count, count, 1) for rank in range(1, 101)
@@ -272,6 +280,10 @@ def check_exercise(probe, bots, rows, failures):
         expect("recall", ((slot, phase, int(phase != "invalid"), 1, *contents)
                           for slot in range(bots) for phase, contents in phases.items()))
     elif probe == 19:
+        from arsenal_menu import catalog, starter_lists
+        perks = [k for k, r in catalog()[4].items() if r.kind == "specialist"]
+        width = len(perks)
+        mask = "[01]{" + str(width) + "}"
         roster = Counter(map(str, range(bots)))
         if any(Counter(r[4] for r in rows[k]) != roster for k in ("perk_start", "perk_return")):
             failures["specialist_roster"] += 1
@@ -279,13 +291,14 @@ def check_exercise(probe, bots, rows, failures):
         expected = []
         for r in rows["perk_start"]:
             slot, bits, discount = r[4:7]
-            if (not re.fullmatch("[01]{10}", bits) or bits.count("1") > 3 or r[7] not in valid_slots
+            if (not re.fullmatch(mask, bits) or bits.count("1") > 3 or r[7] not in valid_slots
                     or discount not in ("0", "1") or (slot.isdigit() and int(slot) % 2 and discount != "1")):
                 failures["specialist_initial"] += 1
                 continue
             # The starter set prioritizes Sleight of Hand, Marathon and Steady Aim.
             # Skip owned perks, then consider the others in registration order.
-            order = (0, 3, 2, 1, 4, 5, 6, 7, 8, 9)
+            first = starter_lists()["specialist"]
+            order = [perks.index(k) for k in first] + [n for n, k in enumerate(perks) if k not in first]
             remaining = [i for i in order if bits[i] == "0"]
             for score in range(1, 9):
                 tier = min(8, score + int(discount))
@@ -294,7 +307,7 @@ def check_exercise(probe, bots, rows, failures):
                 expected.append((slot, score, current, count, tier - int(discount)))
         expect("perk_step", expected)
         for r in rows["perk_return"]:
-            if (r[6:10] != ["0", "0", "0", "1"] or not re.fullmatch("[01]{10}", r[5])
+            if (r[6:10] != ["0", "0", "0", "1"] or not re.fullmatch(mask, r[5])
                     or r[5] != r[11] or r[5].count("1") > 3 or r[10] not in valid_slots):
                 failures["specialist_reset"] += 1
     elif probe == 3:

@@ -58,6 +58,21 @@ class AuditTests(unittest.TestCase):
                 result = summarize(dict(RUN, equipment=probe), ["mp_rust|war|100|" + MATCH[0]])
                 self.assertTrue(result["failures"])
 
+    def test_specialty_checks_detection_cover_expiry_and_death(self):
+        rows = ["specialty_team|0|1|0", "specialty_read|0|1|1", "specialty_gate|0|1|0", "specialty_paint|0|0|3500|1|0",
+                "specialty_marksman|0|0|1|1|0|0|0", "specialty_expiry|0|1|1", "specialty_clean|0|0|0|0"]
+
+        def check(events):
+            return summarize(dict(RUN, equipment=26), ["mp_rust|war|1300|" + r for r in [MATCH[0], *events]],
+                             require_match=False)["failures"]
+
+        self.assertFalse(check(rows))
+        for i, row in enumerate(rows):
+            self.assertTrue(check(rows[:i] + rows[i + 1:]))
+            self.assertTrue(check(rows[:i] + [row[:-1] + str(1 - int(row[-1]))] + rows[i + 1:]))
+        self.assertTrue(check([r.replace("3500", "35000") for r in rows]))
+        self.assertTrue(check([r.replace("0|1|1|0|0|0", "0|1|1|1|0|0") for r in rows]))
+
     def test_quick_panel_checks_catalogue_slot_selection_and_rollback(self):
         from arsenal_menu import SECONDARY, catalog
         title, items = next(iter(catalog()[0].items()))
@@ -78,28 +93,28 @@ class AuditTests(unittest.TestCase):
 
     def test_specialist_requires_every_active_perk_and_a_clean_new_class(self):
         # The second slot already has Sleight of Hand and earns the next perk at one.
-        normal = ["0000000000", "1000000000", "1000000000", "1001000000",
-                  "1001000000", "1011000000", "1011000000", "1111111111"]
-        reduced = ["1001000000", "1001000000", "1011000000", "1011000000",
-                   "1111000000", "1111000000", "1111111111", "1111111111"]
-        rows = [MATCH[0], "perk_start|0|0000000000|0|0", "perk_start|1|1000000000|1|0"]
+        normal = ["000000000000", "100000000000", "100000000000", "100100000000",
+                  "100100000000", "101100000000", "101100000000", "111111111111"]
+        reduced = ["100100000000", "100100000000", "101100000000", "101100000000",
+                   "111100000000", "111100000000", "111111111111", "111111111111"]
+        rows = [MATCH[0], "perk_start|0|000000000000|0|0", "perk_start|1|100000000000|1|0"]
         for slot, masks in enumerate((normal, reduced)):
             for points, bits in enumerate(masks, 1):
                 count = bits.count("1") - slot
                 rows.append(f"perk_step|{slot}|{points}|{bits}|{count}|{min(points, 8 - slot)}")
-            rows.append(f"perk_return|{slot}|0100000000|0|0|0|1|3|0100000000")
+            rows.append(f"perk_return|{slot}|010000000000|0|0|0|1|3|010000000000")
 
         def perks():
             data = ["mp_rust|war|100|" + r for r in rows]
             return summarize(dict(RUN, equipment=19, bots=2), data)["failures"]
         self.assertEqual(perks(), {})
-        rows[3] = "perk_step|0|1|1000000000|1|1"
+        rows[3] = "perk_step|0|1|100000000000|1|1"
         self.assertEqual(perks(), {"perk_step_result": 1})
-        rows[-1] = "perk_return|1|1100000000|0|0|0|1|3|0100000000"
+        rows[-1] = "perk_return|1|110000000000|0|0|0|1|3|010000000000"
         self.assertIn("specialist_reset", perks())
         rows.pop()
         self.assertIn("specialist_roster", perks())
-        rows[2] = "perk_start|1|1000000000|0|0"
+        rows[2] = "perk_start|1|100000000000|0|0"
         self.assertIn("specialist_initial", perks())
 
     def test_assist_pair_and_assault_chain_are_independent_of_personal_kills(self):

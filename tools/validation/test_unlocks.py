@@ -63,7 +63,7 @@ class UnlockTests(unittest.TestCase):
     def test_every_offer_fits_and_the_lowest_and_highest_can_be_selected(self):
         choices, defaults = ui.catalog()[4:]
         for kind, count, last in (("assault", 18, "nuke"), ("support", 14, "moab"),
-                                  ("specialist", 10, "extendedmelee")):
+                                  ("specialist", 12, "marksman")):
             scene = ui.package(kind, choices, defaults[kind])
             self.assertIn("popup_cac_background.inc", scene)
             self.assertIn('execKeyInt 167', scene)

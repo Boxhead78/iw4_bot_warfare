@@ -71,6 +71,17 @@ class Reward:
     unlock: int
 
 
+PERK_DESCRIPTIONS = {
+    "fastreload": "Reload weapons faster.", "coldblooded": "Avoid detection by enemy support.",
+    "bulletaccuracy": "Improve accuracy from the hip.", "marathon": "Sprint without tiring.",
+    "lightweight": "Move faster.", "scavenger": "Resupply from fallen players.",
+    "detectexplosive": "Spot enemy explosives.", "heartbreaker": "Stay off heartbeat sensors.",
+    "bulletdamage": "Increase bullet damage.", "extendedmelee": "Increase melee range.",
+    "paint": "Explosive hits mark the last known enemy position for your team.",
+    "marksman": "Identify distant enemies while aiming down sights.",
+}
+
+
 def catalog():
     """Use exactly the offer, labels and progression offered by server scripts."""
     arsenal = (ROOT / "scripts/mp/bw_arsenal.gsc").read_text(encoding="ascii")
@@ -93,8 +104,8 @@ def catalog():
     for k, kind, cost, name, desc in re.findall(r'register\( "(\w+)", "(\w+)", (\d+), "([^"]+)", "([^"]+)"', sources):
         choices[k] = Reward(kind, int(cost), name, desc, '"' + icons[k] + '"', required[k])
     for k, name in re.findall(r'perk\( "(\w+)", "([^"]+)" \);', strikes):
-        choices[k] = Reward("specialist", 0, name, "Bonus perk for this life",
-                            f'tablelookup("mp/perkTable.csv", 1, "specialty_{k}", 3)', required[k])
+        badge = f'"{icons[k]}"' if k in icons else f'tablelookup("mp/perkTable.csv", 1, "specialty_{k}", 3)'
+        choices[k] = Reward("specialist", 0, name, PERK_DESCRIPTIONS[k], badge, required[k])
     defaults = {k: s.split(",") for k, s in zip(("assault", "support", "specialist"),
                  re.findall(r'return strtok\( "([a-z0-9_,]+)", "," \);', strikes)[:3])}
     if set(levels) != set(arsenal_profiles.PROFILES) or set(labels) != {k for group in guns.values() for k in group}:
@@ -731,13 +742,6 @@ def package(kind, choices, defaults):
         "specialist": "Perks at 2, 4 and 6. Specialist Bonus at 8.",
     }
     specialist = kind == "specialist"
-    descriptions = {
-        "fastreload": "Reload weapons faster.", "coldblooded": "Avoid detection by enemy support.",
-        "bulletaccuracy": "Improve accuracy from the hip.", "marathon": "Sprint without tiring.",
-        "lightweight": "Move faster.", "scavenger": "Resupply from fallen players.",
-        "detectexplosive": "Spot enemy explosives.", "heartbreaker": "Stay off heartbeat sensors.",
-        "bulletdamage": "Increase bullet damage.", "extendedmelee": "Increase melee range.",
-    }
     body = [
         mw.art(-64, 0, 854, 344, "white", tint=".15 .15 .15 .43"),
         mw.words(0, -31, 373, "KILLSTREAK REWARDS", font=9, scale=".45", h=27),
@@ -765,7 +769,7 @@ def package(kind, choices, defaults):
         move = f'exp rect y ( {30 + 20*i} - {TOP} * 20 ) ' if scroll else ""
         cost = f"{r.cost} Points" if r.cost else "Specialist Perk"
         focus = (f'setLocalVarString bwAwardName "{r.name}"; setLocalVarString bwAwardIcon ( {r.art} ); '
-                 f'setLocalVarString bwAwardCost "{cost}"; setLocalVarString bwAwardInfo "{descriptions.get(k, r.description)}"; ')
+                 f'setLocalVarString bwAwardCost "{cost}"; setLocalVarString bwAwardInfo "{r.description}"; ')
         locked = ""
         if k in PAID:
             locked = branch(f"{POINTS} > 0", put("buy", k) +

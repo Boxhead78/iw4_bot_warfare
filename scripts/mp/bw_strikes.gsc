@@ -45,6 +45,8 @@ init()
 	perk( "heartbreaker", "Ninja" );
 	perk( "bulletdamage", "Stopping Power" );
 	perk( "extendedmelee", "Commando" );
+	perk( "paint", "Recon" );
+	perk( "marksman", "Marksman" );
 	maps\mp\bots\_bw_field::setup();
 	maps\mp\bots\_bw_intel::setup();
 	maps\mp\bots\_bw_air::setup();
@@ -155,6 +157,8 @@ packageLevel( id )
 		case "assaultdrone": return 33;
 		case "remote": return 35;
 		case "detectexplosive": return 37;
+		case "paint": return 39;
+		case "marksman": return 73;
 		case "ac130": return 38;
 		case "bomber": return 4;
 		case "reaper": return 43;
@@ -457,6 +461,7 @@ watchTeam( event )
 		{
 			self.pers["bw_ready"] = [];
 			self.pers["bw_counter"] = undefined;
+			self maps\mp\bots\_bw_specialist::clear();
 			self.bw_live = undefined;
 			self hidePrompt();
 			self hideProgress();
@@ -641,6 +646,7 @@ classicKit()
 beginKit()
 {
 	self notify( "bw_kit_monitor" );
+	self maps\mp\bots\_bw_specialist::clear();
 	self hideProgress();
 	self.bw_armor = undefined;
 	self.bw_live = undefined;
@@ -692,11 +698,8 @@ beginKit()
 		state.bonus = 1;
 	if ( set.kind == "specialist" )
 	{
-		foreach ( name in state.perks )
-		{
-			if ( !self _hasperk( name ) )
-				self maps\mp\perks\_perks::givePerk( name );
-		}
+		foreach ( id in state.perks )
+			self maps\mp\bots\_bw_specialist::apply( id );
 	}
 	if ( state.bonus && self _hasperk( "specialty_rollover" ) )
 		self thread trackAssists( state );
@@ -790,6 +793,7 @@ record( victim, source, attacker, cause, weapon )
 	victim hidePrompt();
 	victim hideProgress();
 	victim maps\mp\bots\_bw_intel::clear();
+	victim maps\mp\bots\_bw_specialist::clear();
 	victim resetLife();
 	if ( isdefined( victim.useLastStandParams ) && isdefined( victim.lastStandParams ) )
 	{
@@ -865,12 +869,12 @@ remainingPerks()
 	priority = [];
 	foreach ( id in self.bw_live.ids )
 	{
-		if ( !self _hasperk( "specialty_" + id ) )
+		if ( !self maps\mp\bots\_bw_specialist::has( id ) )
 			priority[priority.size] = id;
 	}
 	foreach ( d in level.bw_defs )
 	{
-		if ( d.kind != "specialist" || self _hasperk( "specialty_" + d.id ) )
+		if ( d.kind != "specialist" || self maps\mp\bots\_bw_specialist::has( d.id ) )
 			continue;
 		if ( d.id != self.bw_live.ids[0] && d.id != self.bw_live.ids[1] && d.id != self.bw_live.ids[2] )
 			priority[priority.size] = d.id;
@@ -885,9 +889,8 @@ specialist( count )
 	state = self.pers["bw_counter"];
 	foreach ( id in self remainingPerks() )
 	{
-		name = "specialty_" + id;
-		self maps\mp\perks\_perks::givePerk( name );
-		state.perks[state.perks.size] = name;
+		state.perks[state.perks.size] = id;
+		self maps\mp\bots\_bw_specialist::apply( id );
 		self notify( "bw_perk", id, count );
 		if ( count < 8 )
 		{

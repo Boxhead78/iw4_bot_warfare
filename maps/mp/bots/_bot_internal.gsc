@@ -3093,7 +3093,13 @@ getTargetReadabilityFactor( obj )
 	if ( obj.last_seen_firing )
 		factor *= 0.82;
 	if ( obj.dist > 1650 * 1650 )
-		factor *= 1.12;
+	{
+		if ( isdefined( self.bw_live ) && self.bw_live.kind == "specialist" &&
+			self maps\mp\bots\_bw_specialist::readable( obj.entity ) )
+			factor *= 0.94;
+		else
+			factor *= 1.12;
+	}
 	if ( isdefined( obj.visible_bone ) && issubstr( obj.visible_bone, "ankle" ) )
 		factor *= 1.24;
 

@@ -166,13 +166,20 @@ class StrikeTests(unittest.TestCase):
         self.assertEqual(run_matrix.equipment_settings(23, "pave")["scr_war_scorelimit"], 100)
         self.assertEqual(run_matrix.equipment_settings(24)["bots_play_move"], 0)
         self.assertEqual(run_matrix.equipment_settings(25)["bots_play_fire"], 0)
-        for args in [(26,), (24, "sentry"), (23,), (23, "osprey"), (22, "heli"), (21, "scan"), (20,), (20, "heli,pave"), (20, "ims"), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
+        self.assertEqual(run_matrix.equipment_settings(26)["scr_game_perks"], 1)
+        for args in [(27,), (26, "uav"), (24, "sentry"), (23,), (23, "osprey"), (22, "heli"), (21, "scan"), (20,), (20, "heli,pave"), (20, "ims"), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
             with self.assertRaises(ValueError):
                 run_matrix.equipment_settings(*args)
 
     def test_specialist_preview_and_grants_share_a_filter(self):
         self.assertEqual(STRIKES.count("self remainingPerks()"), 2)
-        self.assertIn('if ( !self _hasperk( "specialty_" + id ) )', STRIKES)
+        self.assertIn(r'if ( !self maps\mp\bots\_bw_specialist::has( id ) )', STRIKES)
+        specialty = MODULES["_bw_specialist.gsc"]
+        self.assertIn('return self _hasperk( "specialty_" + id );', specialty)
+        self.assertIn('return id == "paint" || id == "marksman"', specialty)
+        self.assertIn("state.life != self.pers", specialty)
+        for marker in ("SmokeTrace(", "bullettrace(", "self playerads()", "enemy _hasperk(", "h setplayernamestring(", "3500"):
+            self.assertIn(marker, specialty)
         self.assertIn('level.bw_defs[remaining[0]].label', STRIKES)
 
     def test_armor_and_remote_damage_respect_game_boundaries(self):

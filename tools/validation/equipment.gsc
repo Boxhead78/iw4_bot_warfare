@@ -44,6 +44,11 @@ exercise()
 			self fieldTrial();
 		return;
 	}
+	if ( getdvarint( "bw_arsenal_test" ) == 26 )
+	{
+		self specialtyTrial();
+		return;
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 25 )
 	{
 		self pointsTrial();
@@ -1452,7 +1457,7 @@ passives( loadout )
 			continue;
 		name = "specialty_" + d.id;
 		if ( !isdefined( loadout ) )
-			result += "" + int( self maps\mp\_utility::_hasperk( name ) );
+			result += "" + int( self maps\mp\bots\_bw_specialist::has( d.id ) );
 		else
 			result += "" + int( name == loadout[1] || name == loadout[2] || name == loadout[3] );
 	}
@@ -1941,4 +1946,149 @@ pointsTrial()
 		maps\mp\bots\_bw_unlocks::allowance( book, 1 ) || maps\mp\bots\_bw_unlocks::owns( filtered, filtered.size, "nuke" ) )
 		bad++;
 	self audit( "point_checks", bad + "|" + order.size );
+}
+
+// Verify the real damage callback, timed radar sample and the aimed identification
+// filter. No actor is moved or given an input by a production script.
+longSightLine( other )
+{
+	queries = 0;
+	for ( a = 0; a < level.waypoints.size; a++ )
+	{
+		start = level.waypoints[a];
+		if ( a % 20 == 0 )
+			wait 0.05;
+		if ( start.type == "climb" )
+			continue;
+		for ( b = a + 1; b < level.waypoints.size; b++ )
+		{
+			finish = level.waypoints[b];
+			if ( finish.type == "climb" ||
+				distancesquared( start.origin, finish.origin ) < 1760 * 1760 ||
+				distancesquared( start.origin, finish.origin ) > 3900 * 3900 )
+				continue;
+			queries++;
+			if ( queries % 200 == 0 )
+				wait 0.05;
+			if ( !bullettracepassed( start.origin + (0,0,60), finish.origin + (0,0,60), false, undefined ) ||
+				!bullettracepassed( start.origin + (0,0,44), finish.origin + (0,0,44), false, undefined ) )
+				continue;
+			self audit( "specialty_trace", a + "|" + b + "|" + queries );
+			self setorigin( start.origin + (0,0,3) );
+			other setorigin( finish.origin + (0,0,3) );
+			wait 0.2;
+			if ( self maps\mp\bots\_bw_specialist::canRead( other, self geteye(), vectornormalize( other geteye() - self geteye() ) ) )
+				return true;
+		}
+	}
+	return false;
+}
+
+specialtyTrial()
+{
+	self waittill( "spawned_player" );
+	wait 0.65;
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	if ( self getentitynumber() != 0 )
+		return;
+	while ( level.inGracePeriod )
+		wait 0.1;
+	wait 3.8;
+	other = undefined;
+	foreach ( player in level.players )
+	{
+		if ( maps\mp\bots\_bw_field::hostile( self, player ) && !player maps\mp\_utility::_hasperk( "specialty_coldblooded" ) )
+		{
+			other = player;
+			break;
+		}
+	}
+	if ( !isdefined( other ) || !self longSightLine( other ) )
+		return;
+	index = self scripts\mp\bw_arsenal::activeClass();
+	if ( index < 0 )
+		return;
+	self.pers["bw_set_" + index] = strtok( "paint,marksman,marathon", "," );
+	self scripts\mp\bw_strikes::beginKit();
+	if ( !isdefined( self.bw_live ) || self.bw_live.kind != "specialist" )
+		return;
+	self maps\mp\bots\_bw_intel::clear();
+	self scripts\mp\bw_strikes::score( "direct" );
+	self scripts\mp\bw_strikes::score( "direct" );
+	self audit( "specialty_gate", self maps\mp\bots\_bw_specialist::has( "paint" ) + "|" +
+		self maps\mp\bots\_bw_specialist::has( "marksman" ) );
+	slot = other getentitynumber();
+	other thread [[ level.callbackplayerdamage ]]( self, self, 6, 0, "MOD_RIFLE_BULLET",
+		"m4_mp", other.origin + (0,0,30), (1,0,0), "none", 0 );
+	wait 0.25;
+	ordinary = isdefined( self.bw_tracks ) && isdefined( self.bw_tracks[slot] );
+	point = other.origin;
+	other thread [[ level.callbackplayerdamage ]]( self, self, 8, 0, "MOD_GRENADE_SPLASH",
+		"frag_grenade_mp", other.origin + (0,0,30), (1,0,0), "none", 0 );
+	wait 0.25;
+	if ( !isdefined( self.bw_tracks ) || !isdefined( self.bw_tracks[slot] ) )
+		return;
+	track = self.bw_tracks[slot];
+	friends = 0;
+	leaked = 0;
+	foreach ( viewer in level.players )
+	{
+		if ( viewer == self || !isdefined( viewer.bw_tracks ) || !isdefined( viewer.bw_tracks[slot] ) ||
+			viewer.bw_tracks[slot].sample != track.sample )
+			continue;
+		if ( viewer.team == self.team )
+			friends++;
+		else
+			leaked++;
+	}
+	self audit( "specialty_team", ( friends > 0 ) + "|" + leaked );
+	self audit( "specialty_paint", ordinary + "|" + ( track.until - track.sample ) + "|" +
+		( distance( point, track.pos ) < 4 ) + "|" + track.heading );
+	self scripts\mp\bw_strikes::score( "direct" );
+	self scripts\mp\bw_strikes::score( "direct" );
+	self giveweapon( "m4_mp" );
+	self switchtoweapon( "m4_mp" );
+	wait 1.0;
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( vectortoangles( other geteye() - self geteye() ) );
+	wait 0.1;
+	noAim = self maps\mp\bots\_bw_specialist::readable( other );
+	self thread maps\mp\bots\_bot_utility::BotPressADS( 3.5 );
+	self thread maps\mp\bots\_bw_specialist::identify();
+	for ( i = 0; i < 16; i++ )
+	{
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( vectortoangles( other geteye() - self geteye() ) );
+		wait 0.05;
+	}
+	visible = self maps\mp\bots\_bw_specialist::readable( other );
+	label = isdefined( self.bw_nameplate ) && self.bw_identified == other;
+	contact = spawnstruct();
+	contact.entity = other;
+	contact.last_seen_velocity = (64,0,0);
+	contact.last_seen_firing = false;
+	contact.dist = distancesquared( self geteye(), other geteye() );
+	clear = self maps\mp\bots\_bot_internal::getTargetReadabilityFactor( contact );
+	// In the same frame, add and remove one opaque smoke volume on the ray.
+	smoke = spawnstruct();
+	smoke.state = "smoking";
+	smoke.origin = ( self geteye() + other geteye() ) * 0.5;
+	n = level.bots_smokelist.count;
+	old = level.bots_smokelist.data[n];
+	level.bots_smokelist.data[n] = smoke;
+	level.bots_smokelist.count++;
+	obscured = self maps\mp\bots\_bw_specialist::readable( other );
+	blocked = self maps\mp\bots\_bot_internal::getTargetReadabilityFactor( contact );
+	level.bots_smokelist.count--;
+	level.bots_smokelist.data[n] = old;
+	self audit( "specialty_read", ( clear < 1 ) + "|" + ( blocked > 1 ) );
+	other maps\mp\perks\_perks::givePerk( "specialty_coldblooded" );
+	wait 0.25;
+	self audit( "specialty_marksman", noAim + "|" + visible + "|" + label + "|" + obscured + "|" +
+		self maps\mp\bots\_bw_specialist::readable( other ) + "|" + isdefined( self.bw_nameplate ) );
+	wait 1.5;
+	self audit( "specialty_expiry", ( track.until <= gettime() ) + "|" +
+		self maps\mp\bots\_bw_specialist::has( "marksman" ) );
+	self suicide();
+	wait 0.2;
+	self audit( "specialty_clean", self maps\mp\bots\_bw_specialist::has( "paint" ) + "|" +
+		self maps\mp\bots\_bw_specialist::has( "marksman" ) + "|" + isdefined( self.bw_nameplate ) );
 }
