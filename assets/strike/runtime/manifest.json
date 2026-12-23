@@ -1,0 +1,51 @@
+{
+  "inputs": {
+    "package.png": "d5656c9dedd41c217ef37916f2ab68cdf5141e1db9eb45752cb0e541f3189c7e",
+    "operations.png": "2ae3207f235272bea321338b8e5305648512023dd38c3b515d64ef31cb3831ae",
+    "specialist.png": "3bd722e58de25edd18a97887b996026957bfe84813f0f6968e9ff0b62d4336af"
+  },
+  "sprites": {
+    "package": [
+      "ims",
+      "strafe",
+      "overwatch",
+      "reaper",
+      "assaultdrone",
+      "jugger",
+      "osprey",
+      "vest",
+      "trap",
+      "sam",
+      "recon",
+      "advanced",
+      "remote",
+      "escort",
+      "reconarmor",
+      "moab"
+    ],
+    "operations": [
+      "rcxd",
+      "napalm",
+      "mortar",
+      "valkyrie",
+      "dogs",
+      "gunship",
+      "hunter",
+      "guardian",
+      "hellstorm",
+      "deathmachine",
+      "warmachine",
+      "dragonfire",
+      "stealthhelo",
+      "swarm"
+    ],
+    "specialist": [
+      "paint",
+      "marksman"
+    ]
+  },
+  "outputs": {
+    "mod.ff": "5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d",
+    "bw_assets.iwd": "a54e21c6bd8630317b059ae5aa2dc5880e3c26405f8ff3c1ebdde0ca792698ec"
+  }
+}
