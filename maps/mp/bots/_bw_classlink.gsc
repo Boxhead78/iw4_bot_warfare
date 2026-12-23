@@ -463,7 +463,8 @@ record( index )
 		i = slot * 3;
 		raw[i] = choice.gun;
 		raw[i + 1] = choice.attachment;
-		raw[i + 2] = choice.second;
+		if ( choice.second != "none" && self scripts\mp\bw_arsenal::canBling( index, choice.gun ) )
+			raw[i + 2] = choice.second;
 	}
 	picks = self.pers["bw_set_" + index];
 	if ( isdefined( picks ) )
@@ -541,16 +542,43 @@ restoreOne( index, data )
 	for ( i = 0; i < 9; i++ )
 	{
 		value = split[i + 1];
+		if ( i >= 6 && !isdefined( level.bw_strikes ) )
+			value = "none";
 		if ( !isdefined( level.bw_fields[i][value] ) )
 			return false;
 		cmd.values[i] = value;
 	}
 	for ( slot = 0; slot < 2; slot++ )
 	{
-		if ( split[10 + slot] != self scripts\mp\bw_arsenal::baseSlot( index, slot ) )
+		i = slot * 3;
+		gun = cmd.values[i];
+		if ( !validWeapon( slot, gun, cmd.values[i + 1], cmd.values[i + 2] ) )
+			return false;
+		if ( gun == "none" )
+			continue;
+		if ( split[10 + slot] != self scripts\mp\bw_arsenal::baseSlot( index, slot ) ||
+			!self scripts\mp\bw_arsenal::canEquip( gun, index ) )
 		{
 			for ( j = 0; j < 3; j++ )
-				cmd.values[slot * 3 + j] = "none";
+				cmd.values[i + j] = "none";
+			continue;
+		}
+		mounts = self scripts\mp\bw_arsenal::savedMounts( index, gun, cmd.values[i + 1], cmd.values[i + 2] );
+		cmd.values[i + 1] = mounts[0];
+		cmd.values[i + 2] = mounts[1];
+	}
+	// A temporary map restriction or rank reset can disable the package.
+	// Keep valid weapons and leave the preference file untouched on a read.
+	for ( i = 6; i < 9; i++ )
+	{
+		id = cmd.values[i];
+		if ( id == "none" )
+			continue;
+		if ( !scripts\mp\bw_strikes::available( id ) || !self scripts\mp\bw_strikes::unlocked( id ) )
+		{
+			for ( j = 6; j < 9; j++ )
+				cmd.values[j] = "none";
+			break;
 		}
 	}
 	if ( !self accept( cmd ) )

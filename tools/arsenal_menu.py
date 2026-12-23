@@ -180,9 +180,25 @@ def branch(condition, contents, otherwise=""):
     return f"if ( {condition} ) {{ {contents} }}{tail} "
 
 
+def blocked(field, slot=SLOT):
+    """The native perk can change between a lobby edit and a server pull."""
+    perk = PERK.replace(SLOT, slot)
+    if field in ("s", "c"):
+        return f'{perk} == "specialty_onemanarmy"'
+    if field in ("b", "d"):
+        condition = f'{perk} != "specialty_bling"'
+        if field == "d":
+            condition += ' || !isitemunlocked("specialty_secondarybling")'
+        return condition
+    return ""
+
+
 def stage(save):
     """Stage only the nine fields of the explicitly selected custom class."""
-    result = ""
+    # Normalize only the editor's scratch values. Cancel keeps both the
+    # pending lobby draft and the last accepted snapshot intact.
+    normalize = "".join(branch(blocked(f), put(f, "none")) for f in "bscd")
+    result = normalize if save else ""
     if not save:
         result += "".join(put(f, "none") for f in ORDER)
     for n in range(len(CLASSES)):
@@ -202,7 +218,7 @@ def stage(save):
         if not save:
             stored = f'{SLOT} == {n} && !dvarint("bwa_dirty{n}") && dvarstring("bwh_p{n}") != ""'
             result += branch(stored, "".join(copy_field("bwe_" + f, f"bwh_{f}{n}") for f in ORDER))
-    return result
+    return result if save else result + normalize
 
 
 def open_editor(n):
@@ -221,8 +237,9 @@ def preview(f, keys, fallback=False):
     use_server = f'( !{dirty} && {source} != "" )'
     if fallback:
         keys = [*keys, ""]
-    return (f"( ( {use_server} && {member(cached, keys)} ) || "
+    test = (f"( ( {use_server} && {member(cached, keys)} ) || "
             f"( !{use_server} && {member(saved(f), keys)} ) )")
+    return f"!( {blocked(f)} ) && {test}" if f == "s" else test
 
 
 def class_picker(labels, choices):
@@ -248,6 +265,8 @@ def class_picker(labels, choices):
         base = PLAYER + f', "weaponSetups", {num}, "weapon")'
         fallback = preview(f, ["none"], True)
         body.append(label(327, y, 147, ("PRIMARY", "SECONDARY")[num], ".30", ACCENT))
+        if f == "s":
+            body.append(label(327, y+21, 148, "One Man Army", ".32", WHITE, blocked(f)))
         body.append(label(327, y+21, 148, f'"@" + tablelookup("mp/statstable.csv", 4, {base}, 3)',
                           ".32", WHITE, fallback, expr=True))
         body.append(image(476, y+4, 117, 40, f'tablelookup("mp/statstable.csv", 4, {base}, 6)', fallback))
@@ -297,18 +316,23 @@ def editor(labels, attachments, choices):
         body.append(label(327, 371, 267, title, ".4", WHITE, selected, height=24))
     for f, name, y, num in (("p", "PRIMARY", 121, 0), ("s", "SECONDARY", 234, 1)):
         body.append(label(327, y, 267, name, ".30", ACCENT))
+        free = ""
+        if f == "s":
+            free = f"!( {blocked(f)} ) && "
+            body.append(label(327, y+38, 267, "One Man Army", ".40", WHITE, blocked(f), height=24))
+            body.append(label(327, y+65, 267, "Secondary slot reserved", ".31", MUTED, blocked(f)))
         base = PLAYER + f', "weaponSetups", {num}, "weapon")'
         for key in ["none", *(k for k in labels if (k in SECONDARY) == bool(num))]:
-            test = f'{KEYS[f]} == "{key}"'
+            test = free + f'{KEYS[f]} == "{key}"'
             material = f'tablelookup("mp/statstable.csv", 4, {base}, 6)' if key == "none" else art(key)
             body.append(image(329, y+19, 186, 49, material, test))
             title = f'"@" + tablelookup("mp/statstable.csv", 4, {base}, 3)' if key == "none" else labels[key]
             body.append(label(327, y+68, 267, title, ".36", WHITE, test, expr=key == "none"))
-        body.append(label(327, y+88, 267, "Saved MW2 setup", ".28", MUTED, KEYS[f] + ' == "none"'))
+        body.append(label(327, y+88, 267, "Saved MW2 setup", ".28", MUTED, free + KEYS[f] + ' == "none"'))
         for j, field in enumerate(("ab", "cd")[num]):
             for key, title in attachments.items():
                 if key != "none":
-                    body.append(label(327 + j*138, y+88, 136, title, ".28", MUTED, KEYS[field] + f' == "{key}"'))
+                    body.append(label(327 + j*138, y+88, 136, title, ".28", MUTED, free + KEYS[field] + f' == "{key}"'))
     for i, f in enumerate("xyz"):
         body.append(image(453 + 47*i, 365, 40, 40, f'localvarstring("bwIcon_{f}")', KEYS[f] + ' != "none"'))
     body += [
@@ -568,8 +592,13 @@ def packet(labels, attachments, choices):
             options = list(choices)
         else:
             options = [k for k in attachments if k != "none"]
-        for key in ["none", *options]:
-            actions += branch(saved(f, slot) + f' == "{key}"', f'scriptMenuResponse "{f}_{key}";')
+        field = saved(f, slot)
+        empty = field + ' == "none"'
+        if restricted := blocked(f, slot):
+            empty = f"( {restricted} ) || {empty}"
+        offered = "".join(branch(field + f' == "{key}"', f'scriptMenuResponse "{f}_{key}";')
+                          for key in options)
+        actions += branch(empty, f'scriptMenuResponse "{f}_none";', offered)
     check = 'dvarint("bwa_dirty" + string(' + slot + ')) && ' + saved("p", slot) + ' != ""'
     address = "".join(branch(f"{slot} == {n}", f'scriptMenuResponse "slot_{n}";') for n in range(len(CLASSES)))
     pending = "".join(
@@ -649,6 +678,8 @@ def class_summary(labels, choices):
                  f'visible when ( {focus} ) }}')
     for num, (field, x, width, title) in enumerate((("p", 11, 120, "PRIMARY"), ("s", 135, 117, "SECONDARY"))):
         column(x, width, title, "1", heading=True)
+        if field == "s":
+            column(x, width, "One Man Army", blocked(field, slot))
         base = f'getplayerdata("customClasses", {slot}, "weaponSetups", {num}, "weapon")'
         column(x, width, f'"@" + tablelookup("mp/statstable.csv", 4, {base}, 3)',
                selected(field, ["none"], True), expr=True)
@@ -681,7 +712,12 @@ def match_buttons(labels, choices):
             '#define setLocalVarInt setLocalVarBool bwCustomSlot 1; setlocalvarint\n'
             '#define focusfirst setFocus "class_choose_1"\n'
             '#include "ui_mp/scriptmenus/changeclass.menu"\n'
-            '#undef onEsc\n#undef focusfirst\n#undef setLocalVarFloat\n#undef setLocalVarInt\n' + cleanup)
+            '#undef onEsc\n#undef focusfirst\n'
+            # The One Man Army switcher has the same class rows, but no
+            # editing or reward controls. Preserve its native item actions.
+            f'#define onEsc {" ".join(parts)} onESC\n'
+            '#include "ui_mp/scriptmenus/onemanarmy.menu"\n'
+            '#undef onEsc\n#undef setLocalVarFloat\n#undef setLocalVarInt\n' + cleanup)
 
 
 def files():

@@ -308,6 +308,30 @@ class MenuTests(unittest.TestCase):
         self.assertIn('level.classMap[response] != index', block)
         self.assertNotIn("setplayerdata", block.lower())
 
+    def test_perk_changes_protect_the_stored_class_and_each_editor_view(self):
+        front = UI[ui.FRONT].decode("ascii")
+        packet = UI[ui.PACKET].decode("ascii")
+        match = UI[ui.MATCH].decode("ascii")
+        self.assertIn('#include "ui_mp/scriptmenus/onemanarmy.menu"', match)
+        self.assertEqual(match.count('name "bw_choose"'), 1)
+        self.assertIn('text "One Man Army"', match)
+        self.assertIn('text "Secondary slot reserved"', front)
+        self.assertIn(ui.blocked("s", 'localvarint("classIndex")'), match)
+        for f in "bscd":
+            self.assertIn(ui.blocked(f), ui.stage(False))
+            self.assertIn(ui.blocked(f), ui.stage(True))
+            self.assertIn(ui.blocked(f, 'localvarint("bwPacketSlot")'), packet)
+            self.assertEqual(packet.count(f'scriptMenuResponse "{f}_none"'), 1)
+        self.assertNotIn("bwa_dirty0\" 1", ui.stage(False))
+        self.assertNotIn("setfromdvar bwa_", ui.stage(False))
+        self.assertNotIn("setfromdvar bwh_", front)
+        self.assertIn("specialty_secondarybling", ui.blocked("d"))
+        self.assertNotIn("specialty_secondarybling", ui.blocked("b"))
+        self.assertIn("specialty_onemanarmy", ui.blocked("s"))
+        self.assertNotIn("savedMounts", LINK.split("\naccept( cmd )", 1)[1].split("\nmirror(", 1)[0])
+        self.assertIn("savedMounts", LINK.split("\nrestoreOne(", 1)[1])
+        self.assertIn("canBling", LINK.split("\nrecord( index )", 1)[1].split("\npublish(", 1)[0])
+
     def test_pending_lobby_slots_use_independent_validated_transfers(self):
         packet = UI[ui.PACKET].decode("ascii")
         self.assertIn('dvarint("bwa_scan")', packet)

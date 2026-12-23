@@ -721,6 +721,25 @@ baseSlot( index, slot )
 		self getplayerdata( "customClasses", index, "weaponSetups", slot, "attachment", 1 );
 }
 
+// A saved class may predate a perk change or prestige reset. Apply only
+// the mounts still earned. Live menu frames always go through chooseWeapon
+// with their original values, including the full pair compatibility check.
+savedMounts( index, gun, first, second )
+{
+	parent = maps\mp\bots\_bw_profiles::base( gun );
+	if ( first != "none" && !self isitemunlocked( parent + " " + first ) )
+	{
+		first = "none";
+		second = "none";
+	}
+	if ( second != "none" && ( !self canBling( index, gun ) || !self isitemunlocked( parent + " " + second ) ) )
+		second = "none";
+	result = [];
+	result[0] = first;
+	result[1] = second;
+	return result;
+}
+
 restoreWeapon( index, slot )
 {
 	data = self recall( index, "gun" + slot );
@@ -738,7 +757,8 @@ restoreWeapon( index, slot )
 		{
 			if ( gun != data[0] || weaponSlot( gun ) != slot )
 				continue;
-			self chooseWeapon( index, gun, data[1], data[2], true );
+			mounts = self savedMounts( index, gun, data[1], data[2] );
+			self chooseWeapon( index, gun, mounts[0], mounts[1], true );
 			return;
 		}
 	}
