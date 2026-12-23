@@ -115,7 +115,7 @@ py -3 -B tools\validation\analyze_armory.py "$work\transfer\mp_rust\war"
 | 1 | Unassisted combat, inventory, events and replay cleanup |
 | 2 | Quick weapon panel and reset |
 | 3 | Package, death, score reset and M.O.A.B. |
-| 4 | Field deployment and collection |
+| 4 | Field deployment, collection and native action-slot activation |
 | 5 | Controlled remote inputs |
 | 6 | Ready reward selection and queue ordering |
 | 7 | Slot memory and original weapon changes |
@@ -133,6 +133,13 @@ py -3 -B tools\validation\analyze_armory.py "$work\transfer\mp_rust\war"
 
 Pass e.g. `--exercise ims,sam,vest` for probes 4, 5, 10 and 11. Choose IDs
 appropriate to the exercise, such as `reaper,remote,recon,assaultdrone` for 5.
+For 4, test compatible combinations in separate rounds, for example
+`airdrop,sentry`, `precision,bomber` or `osprey,escort`. For native rewards
+the fixture uses the action-slot weapon, throws a marker or confirms the
+target if required, and checks that the game consumes that exact entry.
+Competing calls can block each other when airspace is occupied. Inspect
+`native_actions` and `failures` together. The run manifest records requested
+reward IDs in slot order so missing calls cannot silently pass.
 Only 1 and 11 allow `--package-chance`. For 14 use 16 players and for 17 use 18.
 Run controlled tests separately from natural rounds. Only a natural match
 can be used with `--match`. The analyzer checks device and replay lifecycles,

@@ -12,6 +12,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 KEY = re.compile(r"[a-z0-9_]{1,48}")
 PACKAGES = {"assault", "support", "specialist"}
+NATIVE = {
+    "uav": "uav", "radar": "uav", "counter": "counter_uav", "airdrop": "airdrop",
+    "predator": "predator_missile", "sentry": "airdrop_sentry_minigun", "precision": "precision_airstrike",
+    "heli": "helicopter", "ac130": "ac130", "pave": "helicopter_flares", "osprey": "helicopter_minigun",
+    "bomber": "stealth_airstrike", "emp": "emp",
+}
 FIELDS = {
     "arms": 10, "issue": 11, "variant": 12, "bw_equipped": 7, "bw_point": 7,
     "device": 7, "removed": 6, "bw_remote": 7, "bw_deployed": 6, "bw_reward": 7,
@@ -21,7 +27,7 @@ FIELDS = {
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8,
     "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
     "starter": 7, "strike_level": 10, "strike_done": 6,
-    "calling": 6, "called": 8, "gunner": 7, "input": 10, "remote_exit": 11,
+    "calling": 6, "called": 8, "gunner": 7, "native": 9, "input": 10, "remote_exit": 11,
     "counterfire": 8, "stored": 8, "protected": 9, "allowance": 6,
 }
 
@@ -69,6 +75,8 @@ def check_exercise(probe, bots, rows, failures):
         completed = Counter((r[4], r[5]) for r in rows["called"]
                             if r[6].isdigit() and int(r[6]) < 12 and r[7] == "0")
         completed.update((r[4], r[5]) for r in rows["gunner"] if r[6] == "1")
+        completed.update((r[4], r[5]) for r in rows["native"]
+                         if NATIVE.get(r[5]) == r[6] and r[7].isdigit() and int(r[7]) < 160 and r[8] == "0")
         if not calls or calls != completed:
             failures["deployment_result"] += 1
         if probe == 5:
@@ -177,6 +185,14 @@ def summarize(run, audit, *, require_match=False):
     # audit events. Explicit probe IDs prevent a missing probe from passing.
     probe = int(run.get("equipment", 0))
     check_exercise(probe, run["bots"], rows, failures)
+    if probe in (4, 5, 10, 11) and "exercise" in run:
+        # A misspelled ID does not emit a calling event. Check the original
+        # slot assignments, including any repeated rewards on different slots.
+        requested = Counter((str(i), key) for i, key in enumerate(run["exercise"]))
+        event = "bw_reward" if probe == 11 else "calling"
+        seen = Counter(by_device(event))
+        if not requested or requested - seen or (probe != 11 and requested != seen):
+            failures["missing_exercise"] += 1
     if probe in (8, 9):
         from arsenal_menu import SECONDARY, catalog
         _, names, _, _, choices, _ = catalog()
@@ -324,6 +340,7 @@ def summarize(run, audit, *, require_match=False):
         "kills": len(rows["opponent_kill"]), "round_results": len(rows["winner"]),
         "packages": {k: len(v) for k, v in sorted(equipped.items())},
         "points": labels("bw_point"), "rewards": labels("bw_reward"), "deployments": labels("bw_deployed"),
+        "native_actions": labels("native"),
         "collections": labels("bw_collected"), "perk_events": len(rows["bw_perk"]),
         "devices": len(rows["device"]), "removed": len(rows["removed"]),
         "remotes": len(sessions("start")), "released": len(sessions("release")),

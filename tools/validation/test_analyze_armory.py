@@ -70,6 +70,20 @@ class AuditTests(unittest.TestCase):
         rows[-2] = "bonus|5|specialist|24|0"
         self.assertIn("bonus_result", score())
 
+    def test_native_activation_must_consume_the_requested_reward(self):
+        def exercise(entry, ids=("radar",)):
+            events = [MATCH[0], "calling|0|radar", entry]
+            data = ["mp_rust|war|100|" + event for event in events]
+            return summarize(dict(RUN, equipment=4, exercise=list(ids)), data)
+
+        row = "native|0|radar|uav|15|0"
+        self.assertEqual(exercise(row)["failures"], {})
+        self.assertEqual(exercise(row)["native_actions"], {"radar": 1})
+        for bad in ("native|0|radar|uav|160|1", "native|0|radar|counter_uav|15|0",
+                    "native|0|radar|uav|23|1", "native|1|radar|uav|15|0"):
+            self.assertIn("deployment_result", exercise(bad)["failures"])
+        self.assertEqual(exercise(row, ("radar", "radar"))["failures"], {"missing_exercise": 1})
+
     def test_controls_must_be_released_and_the_body_returned_to_play(self):
         data = [MATCH[0], "calling|0|reaper", "called|0|reaper|0|0", "input|0|reaper|0|0|0|11",
                 "remote_exit|0|reaper|m4_mp|0|0|playing|0"]

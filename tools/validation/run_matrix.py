@@ -226,6 +226,8 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
                   status="time_limit", samples=0, walking=walking)
     if equipment:
         report["equipment"] = int(overrides["bw_arsenal_test"])
+        if report["equipment"] in (4, 5, 10, 11) and values.get("bw_exercise"):
+            report["exercise"] = values["bw_exercise"].split(",")
         report["arsenal_sha256"] = sha256((mod / "bw_arsenal.iwd").read_bytes()).hexdigest()
     wp = mod / f"scriptdata/waypoints/{name}_wp.csv"
     if wp.is_file():

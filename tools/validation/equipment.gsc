@@ -181,6 +181,44 @@ removed( index, id )
 	scripts\mp\bw_observer::emit( "removed", index + "|" + id );
 }
 
+// Use the original action-slot weapon. The stock listener handles the
+// activation and removes its kID only when the game accepts the call.
+nativeTrial( id )
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	item = self.pers["killstreaks"][0];
+	name = level.bw_defs[id].native;
+	if ( !isdefined( item ) || !isdefined( item.bw_rewardId ) || item.bw_rewardId != id || item.streakName != name )
+		return;
+	weapon = maps\mp\killstreaks\_killstreaks::getKillstreakWeapon( name );
+	if ( !self hasweapon( weapon ) )
+		return;
+
+	self switchtoweapon( weapon );
+	confirmed = false;
+	for ( i = 0; i < 160; i++ )
+	{
+		wait 0.05;
+		if ( !isdefined( self.pers["killstreaks"][0] ) || self.pers["killstreaks"][0].kID != item.kID )
+			break;
+		if ( !confirmed && isdefined( self.selectingLocation ) )
+		{
+			foreach ( other in level.players )
+			{
+				if ( !maps\mp\bots\_bw_field::hostile( self, other ) )
+					continue;
+				self notify( "confirm_location", other.origin, 90 );
+				confirmed = true;
+				break;
+			}
+		}
+		if ( ( id == "airdrop" || id == "sentry" ) && ( i == 17 || i == 47 ) )
+			self thread maps\mp\bots\_bot_utility::BotPressAttack( 0.4 );
+	}
+	self audit( "native", id + "|" + name + "|" + i + "|" + self.pers["killstreaks"].size );
+}
+
 fieldTrial()
 {
 	self waittill( "spawned_player" );
@@ -198,10 +236,9 @@ fieldTrial()
 	while ( gettime() < 8500 )
 		wait 0.1;
 	self audit( "calling", id );
-	if ( id == "osprey" )
+	if ( level.bw_defs[id].native != "" )
 	{
-		used = self maps\mp\killstreaks\_killstreaks::killstreakUsePressed();
-		self audit( "gunner", id + "|" + used );
+		self nativeTrial( id );
 		return;
 	}
 	for ( i = 0; i < 12; i++ )
