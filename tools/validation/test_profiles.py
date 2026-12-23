@@ -77,7 +77,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 212)
+        self.assertEqual(len(files), 350)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -98,7 +98,29 @@ class ProfileTests(unittest.TestCase):
             self.assertNotEqual(values["fireSoundPlayer"], "")
             self.assertTrue(values["adsFireAnim"])
             self.assertTrue(values["reloadEmptyAnim"])
-            self.assertEqual(float(values["fireTime"]), info.interval / 1000)
+            interval = round(info.interval * 0.83) if "rof" in chosen else info.interval
+            self.assertEqual(float(values["fireTime"]), interval / 1000)
+            self.assertEqual(values.get("motionTracker") == "1", "heartbeat" in chosen)
+            self.assertEqual(values.get("thermalScope") == "1", "thermal" in chosen)
+            tags = values["hideTags"].splitlines()
+            if "heartbeat" in guns.profile_options(info):
+                self.assertEqual("tag_heartbeat" not in tags, "heartbeat" in chosen)
+            if info.platform != "tmp":
+                self.assertEqual("tag_thermal_scope" not in tags, "thermal" in chosen)
+            if info.platform == "aug":
+                self.assertEqual("tag_foregrip" not in tags, "grip" in chosen)
+                self.assertEqual("aug_grip_" in values["fireAnim"], "grip" in chosen)
+            if "thermal" in chosen:
+                for suffix in ("", "LowRes", "EMP", "EMPLowRes"):
+                    self.assertTrue(values["adsOverlayShader" + suffix])
+                self.assertIn("thermal", values["adsUpAnim"])
+                self.assertIn("thermal", values["adsDownAnim"])
+                self.assertEqual(values["adsOverlayReticle"], "crosshair")
+                self.assertEqual([values["adsZoom" + edge + "Frac"] for edge in ("In", "Out")], ["0", "0"])
+                self.assertGreater(float(values["adsTransInTime"]), info.ads / 1000)
+                self.assertLess(float(values["adsZoomFov"]), 33)
+            self.assertEqual(float(values["adsGunKickPitchMax"]) < round(info.kick * 67, 2), "grip" in chosen)
+            self.assertEqual(float(values["adsGunKickPitchMax"]) > round(info.kick * 67, 2), "rof" in chosen)
             self.assertGreater(float(values["reloadTime"]), float(values["reloadAddTime"]))
             self.assertEqual(int(values["clipSize"]), info.magazine * 3 // 2 if "xmags" in chosen else info.magazine)
             self.assertEqual(int(values["silenced"]), int("silencer" in chosen))
@@ -147,12 +169,20 @@ class ProfileTests(unittest.TestCase):
         expected = set()
         for key in keys:
             parent = guns.PROFILES[key].platform
+            available = {"silencer", "fmj", "xmags"}
+            if parent != "m21":
+                available.update(("reflex", "eotech"))
+            if parent != "tmp":
+                available.update(("thermal", "rof" if parent in {"mp5k", "kriss"} else "heartbeat"))
+                if parent != "m21":
+                    available.add("acog")
+            if parent == "aug":
+                available.add("grip")
+            self.assertEqual(set(guns.profile_options(guns.PROFILES[key])), available)
             for count in range(3):
                 for values in itertools.combinations(options, count):
-                    sights = len(set(values) & guns.OPTICS.keys())
-                    if parent == "tmp" and "acog" in values:
-                        continue
-                    if sights <= int(parent != "m21"):
+                    sights = len(set(values) & {"acog", "eotech", "reflex", "thermal"})
+                    if sights <= 1 and available.issuperset(values):
                         expected.add("weapons/mp/" + guns.weapon_name(key, values))
         self.assertEqual(expected, set(guns.weapon_files()))
 
@@ -188,7 +218,7 @@ class MenuTests(unittest.TestCase):
         self.assertTrue(all(item.width > 0 and item.height >= 48 * item.scale for item in fixed))
         cases = {sample.text for sample in menu_layout.quick_text()}
         self.assertIn("Precision Airstrike / Attack Helicopter", cases)
-        self.assertIn("Semi-auto, fixed optic / 20 rounds", cases)
+        self.assertIn("Semi-auto, ACOG / 20 rounds", cases)
         sample = menu_layout.Sample("test", "AW", 3, .5, 15, 24)
         self.assertEqual(menu_layout.overflow(sample, {3: {"A": 10, "W": 20}}), 0)
         self.assertEqual(menu_layout.overflow(sample, {3: {"A": 10, "W": 24}}), 2)

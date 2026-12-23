@@ -135,19 +135,27 @@ corresponding MW2 platform.
 | 49 | AK-74u | IW4x |
 | 51 | ACR 6.8 | ACR, heavier round |
 | 55 | Peacekeeper | IW4x |
-| 59 | M14 EBR | M21 EBR, semi-auto, fixed optic |
+| 59 | M14 EBR | M21 EBR, semi-auto, standard ACOG |
 | 60 | MP9 32 | TMP, secondary weapon, 32 rounds |
 | 61 | M40A3 | IW4x |
 | 63 | Dragunov | IW4x |
 | 70 | AK-47 Classic, Gold Desert Eagle | IW4x |
 
 These twelve configurations use original text definitions for damage falloff,
-rate of fire, recoil, handling, clip size and reload timing. Red Dot, ACOG
-and Holographic sights are available except on the fixed-optic M14. The MP9 32
-does not take an ACOG. Silencer,
-FMJ and Extended Mags are available subject to the original challenges. All
-212 combinations are registered before map start so remote players can use
-them as soon as the server selects them. The lobby shows the original IW4x
+rate of fire, recoil, handling, clip size and reload timing. All twelve take
+Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
+
+* Red Dot and Holographic sights fit every profile except the M14 EBR. The
+  M14 starts with an ACOG and can switch to Thermal. The other primary
+  weapons have both optics as options. The secondary MP9 32 has neither.
+* Heartbeat Sensor is available on the rifles, including the M14 and AUG.
+  It uses the engine's motion tracker. Thermal uses the mounted scope,
+  aim animations and EMP variant. Its stronger zoom takes longer to aim.
+* MP5 Compact and Vector 36 offer Rapid Fire with increased recoil and
+  hip spread. The AUG 30 offers a Foregrip for reduced sway and recoil.
+
+All 350 combinations are registered before map start so remote players can
+use them as soon as the server selects them. The lobby shows the original IW4x
 stat bars for the mounted weapons. For the new configurations, it shows the
 definition values for damage, rate of fire, magazine size and aim time.
 

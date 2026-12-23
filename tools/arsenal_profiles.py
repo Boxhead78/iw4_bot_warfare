@@ -63,7 +63,7 @@ PROFILES = {
                      32, 68, 27, 16, 395, 965, 169, 1820, 2210, 1340, 1.24, 1.0),
 }
 CAMO = ("woodland", "desert", "arctic", "digital", "red_urban", "red_tiger", "blue_tiger", "orange_fall")
-OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech"}
+OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
 EXTRAS = {
     "mp5k": "", "tmp": "", "m4": "heartbeat m203 shotgun sight_off",
     "tavor": "heartbeat m203 shotgun tavor_scope",
@@ -77,7 +77,23 @@ EXTRAS = {
 }
 
 
-def hide_tags(gun: str, optics: str | None, quiet: bool) -> str:
+def profile_options(info: Profile) -> tuple[str, ...]:
+    """Selectable mounts in menu order. Challenge checks stay with IW4."""
+    if info.platform == "tmp":
+        return ("reflex", "eotech", "silencer", "fmj", "xmags")
+    if info.platform == "m21":
+        return ("silencer", "fmj", "heartbeat", "thermal", "xmags")
+    options = ["reflex", "silencer", "acog", "fmj", "eotech"]
+    if info.platform in {"kriss", "mp5k"}:
+        options.insert(0, "rof")
+    else:
+        if info.platform == "aug":
+            options.insert(0, "grip")
+        options.append("heartbeat")
+    return (*options, "thermal", "xmags")
+
+
+def hide_tags(gun: str, optics: str | None, attachments: tuple[str, ...]) -> str:
     # Each weapon model is a set of independently visible parts. Align
     # the attachment with the matching optic animation and folding sights.
     hidden = set(EXTRAS[gun].split()) | {"thermal_scope", "acog_2"}
@@ -85,8 +101,14 @@ def hide_tags(gun: str, optics: str | None, quiet: bool) -> str:
         hidden.clear()
     if gun != "m21":
         hidden.update(("red_dot", "eotech"))
-    if not quiet:
+    if "silencer" not in attachments:
         hidden.add("silencer")
+    if "heartbeat" in attachments:
+        hidden.discard("heartbeat")
+        if gun == "masada":
+            hidden.discard("front_sight_off")
+    if "grip" in attachments:
+        hidden.discard("foregrip")
     if optics:
         mount = "tavor_scope" if (gun, optics) == ("tavor", "reflex") else OPTICS[optics]
         hidden.discard(mount)
@@ -94,12 +116,13 @@ def hide_tags(gun: str, optics: str | None, quiet: bool) -> str:
         if gun == "masada":
             hidden.discard("front_sight_off")
             hidden.update(("front_sight_on", "rear_sight"))
-        elif gun not in {"m21", "tmp"} and (gun, optics) != ("aug", "eotech"):
+        elif gun not in {"m21", "tmp"} and (gun, optics) not in {
+                ("aug", "eotech"), ("aug", "thermal"), ("fal", "thermal")}:
             hidden.add("sight_on")
     return "\n".join("tag_" + tag for tag in sorted(hidden))
 
 
-def animations(info: Profile, optics: str | None) -> dict:
+def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) -> dict:
     weapon = info.platform
     family = "viewmodel_" + info.animation + "_"
     aim = "viewmodel_tavor_ads" if weapon == "tavor" else family + "ads"
@@ -126,6 +149,14 @@ def animations(info: Profile, optics: str | None) -> dict:
         names["firstRaise"] = "pullout_first"
     if weapon in {"kriss", "scar", "masada", "m4", "mp5k", "tavor"}:
         names["firstRaise"] = "first_time_pullout"
+    if "grip" in attachments:
+        family = "viewmodel_aug_grip_"
+        names["firstRaise"] = "pullout"
+    if "heartbeat" in attachments:
+        if weapon == "scar":
+            names.update(firstRaise="first_time_pullout_heartbeat", reloadEmpty="reload_empty_heartbeat")
+        elif weapon in {"famas", "fal", "aug"} and "grip" not in attachments:
+            names["reloadEmpty"] = "hb_reload_empty"
     result = {key + "Anim": family + name for key, name in names.items()}
     result.update(adsUpAnim=aim + "_up", adsDownAnim=aim + "_down",
                   meleeAnim="viewmodel_knife_melee_slice", meleeChargeAnim="viewmodel_knife_melee_stab")
@@ -150,7 +181,7 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     smg = gun in {"kriss", "mp5k", "tmp"}
     quiet = "silencer" in attachments
     optic = next((a for a in attachments if a in OPTICS), None)
-    if gun == "m21":
+    if gun == "m21" and not optic:
         optic = "acog"
     shot = info.sound
     if quiet:
@@ -162,9 +193,9 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     w = dict(displayName=info.label, playerAnimType="autorifle", weaponType="bullet",
              weaponClass="smg" if smg else "rifle", penetrateType="medium", penetrateMultiplier=1,
              impactType="bullet_large", inventoryType="primary", fireType="Single Shot" if gun == "m21" else "Full Auto",
-             offhandClass="None", stance="stand", hideTags=hide_tags(gun, optic, quiet))
+             offhandClass="None", stance="stand", hideTags=hide_tags(gun, optic, attachments))
     w.update(models(info))
-    w.update(animations(info, optic))
+    w.update(animations(info, optic, attachments))
     w.update(viewFlashEffect=flash if quiet else flash + "view", worldFlashEffect=flash if quiet else flash + "wv",
              silenced=int(quiet), reloadSound=f"weap_{reload_sound}_reload_npc", reloadEmptySound=f"weap_{reload_sound}_reload_npc",
              viewShellEjectEffect="shellejects/rifle_view", worldShellEjectEffect="shellejects/rifle",
@@ -212,6 +243,24 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     if gun == "tmp":
         w.update(raiseTime=440, dropTime=330, firstRaiseTime=510, quickRaiseTime=230, quickDropTime=185,
                  lowAmmoWarningThreshold=0.20, penetrateType="small")
+    if optic == "thermal":
+        # IW4 handles the reticle, the EMP fallback and the temperature pass.
+        scope = "scope_overlay_m14_night"
+        w.update(thermalScope=1, adsOverlayShader=scope, adsOverlayShaderLowRes=scope + "_low_res",
+                 adsOverlayShaderEMP=scope + "_emp", adsOverlayShaderEMPLowRes=scope + "_emp_low_res",
+                 adsOverlayReticle="crosshair", adsOverlayWidth=512, adsOverlayHeight=512,
+                 adsOverlayWidthSplitscreen=512, adsOverlayHeightSplitscreen=512,
+                 adsZoomInFrac=0, adsZoomOutFrac=0, adsZoomFov=17 if gun == "m21" else 21,
+                 adsTransInTime=info.ads + 40, adsTransOutTime=info.ads + 18)
+    if "heartbeat" in attachments:
+        w.update(motionTracker=1)
+    kick = info.kick
+    if "rof" in attachments:
+        w.update(fireTime=round(info.interval * 0.83), hipSpreadFireAdd=0.70)
+        kick *= 1.12
+    if "grip" in attachments:
+        w.update(adsIdleAmount=2.3, adsSwayMaxAngle=1.9)
+        kick *= 0.76
     for position, scale in (("ads", 1), ("hip", 1.3)):
         for field, magnitude in {
             "GunKickPitchMin": 35, "GunKickPitchMax": 67, "GunKickYawMin": -34, "GunKickYawMax": 38,
@@ -219,7 +268,7 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
             "ViewKickPitchMin": 28, "ViewKickPitchMax": 55, "ViewKickYawMin": -38, "ViewKickYawMax": 42,
             "ViewKickCenterSpeed": 1670,
         }.items():
-            factor = info.kick if "Yaw" in field or "Pitch" in field else 1
+            factor = kick if "Yaw" in field or "Pitch" in field else 1
             w[position + field] = round(magnitude * scale * factor, 2)
     locations = ["None", "Helmet", "Head", "Neck", "TorsoUpper", "TorsoLower", "Gun"]
     for side in ("Left", "Right"):
@@ -234,9 +283,7 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
 
 def variants(info: Profile):
     """Match the server's normalized attachment tokens and preserve stat lookup."""
-    options = ["fmj", "silencer", "xmags"]
-    if info.platform != "m21":
-        options.extend(k for k in OPTICS if info.platform != "tmp" or k != "acog")
+    options = profile_options(info)
     for n in range(3):
         for selected in combinations(sorted(options), n):
             if sum(a in OPTICS for a in selected) > 1:

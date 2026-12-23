@@ -373,10 +373,16 @@ def mount_groups():
     }
     for kind, (names, options) in enumerate(rows.items()):
         yield f"bw_fit_{kind}", names.split(), options.split()
-    for i, fixed in enumerate((True, False)):
-        keys = [k for k, v in arsenal_profiles.PROFILES.items() if k not in SECONDARY and (v.platform == "m21") == fixed]
-        yield f"bw_profile_fit_{i}", keys, ([*arsenal_profiles.OPTICS] if not fixed else []) + ["silencer", "fmj", "xmags"]
-    yield "bw_profile_fit_2", ["mp932"], ["reflex", "eotech", "silencer", "fmj", "xmags"]
+    # Keep the existing IDs for the scoped rifle, assault rifles and MP9.
+    layouts = {}
+    for key in ("m14ebr", "famasauto", "mp932", *arsenal_profiles.PROFILES):
+        info = arsenal_profiles.PROFILES[key]
+        options = arsenal_profiles.profile_options(info)
+        group = layouts.setdefault((key in SECONDARY, options), [])
+        if key not in group:
+            group.append(key)
+    for i, ((_, options), keys) in enumerate(layouts.items()):
+        yield f"bw_profile_fit_{i}", keys, list(options)
 
 
 def gun_level(gun, levels):
@@ -408,7 +414,7 @@ def weapons(title, guns, labels, levels, caption=None):
                  f'setLocalVarInt bwCustom {int(bool(info))}; setLocalVarInt bwNeed ( {required} ); '
                  f'setLocalVarString bwSide ( "{belongs}" ); ')
         if info:
-            firing = "Semi-auto, fixed optic" if gun == "m14ebr" else "Full auto"
+            firing = "Semi-auto, ACOG" if gun == "m14ebr" else "Full auto"
             focus += (f'setLocalVarString bwFire ( "{firing}" ); '
                       f'setLocalVarString bwPlatform ( "{labels[info.platform]}" ); '
                       f'setLocalVarInt bwMag {info.magazine}; setLocalVarInt bwRPM {round(60000 / info.interval)}; '

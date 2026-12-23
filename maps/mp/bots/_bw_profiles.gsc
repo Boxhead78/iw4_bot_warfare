@@ -25,7 +25,7 @@ preload()
 		// preview material belongs to Create-a-Class.
 		precacheshader( promotionBadge( parent ) );
 		precacheitem( weapon( id, parent + "_mp" ) );
-		parts = strtok( "acog,eotech,fmj,reflex,silencer,xmags", "," );
+		parts = strtok( "acog,eotech,fmj,grip,heartbeat,reflex,rof,silencer,thermal,xmags", "," );
 		for ( i = 0; i < parts.size; i++ )
 		{
 			if ( !supports( id, parts[i] ) )
@@ -48,7 +48,7 @@ promotionBadge( parent )
 
 optic( item )
 {
-	return item == "acog" || item == "reflex" || item == "eotech";
+	return item == "acog" || item == "reflex" || item == "eotech" || item == "thermal";
 }
 
 base( id )
@@ -160,6 +160,15 @@ supports( id, item )
 {
 	if ( base( id ) == id || item == "none" || item == "fmj" || item == "xmags" || item == "silencer" )
 		return true;
+	if ( item == "thermal" )
+		return id != "mp932";
+	smg = id == "mp5compact" || id == "vectorfast";
+	if ( item == "rof" )
+		return smg;
+	if ( item == "grip" )
+		return id == "augrifle";
+	if ( item == "heartbeat" )
+		return !smg && id != "mp932";
 	return id != "m14ebr" && ( id != "mp932" || item != "acog" ) && optic( item );
 }
 
@@ -176,7 +185,8 @@ weapon( id, normal )
 		first = parts[1];
 	if ( parts.size == 4 )
 		second = parts[2];
-	if ( !supports( id, first ) || !supports( id, second ) )
+	if ( !supports( id, first ) || !supports( id, second ) || ( optic( first ) && optic( second ) ) ||
+		( first == second && first != "none" ) )
 		return undefined;
 	return parts[0] + "_" + first + "_" + second + "_bw" + id + "_mp";
 }

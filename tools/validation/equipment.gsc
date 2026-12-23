@@ -1046,14 +1046,15 @@ profileTrial()
 	foreach ( id in maps\mp\bots\_bw_profiles::ids() )
 	{
 		gun = maps\mp\bots\_bw_profiles::base( id );
-		options = strtok( "none,acog,eotech,reflex,fmj,silencer,xmags", "," );
+		options = strtok( "none,acog,eotech,fmj,grip,heartbeat,reflex,rof,silencer,thermal,xmags", "," );
 		for ( a = 0; a < options.size; a++ )
 		{
 			if ( !maps\mp\bots\_bw_profiles::supports( id, options[a] ) )
 				continue;
 			for ( b = 0; b < options.size; b++ )
 			{
-				if ( b && ( !a || b <= a || ( b <= 3 && a <= 3 ) || !maps\mp\bots\_bw_profiles::supports( id, options[b] ) ) )
+				if ( b && ( !a || b <= a || !maps\mp\bots\_bw_profiles::supports( id, options[b] ) ||
+					( maps\mp\bots\_bw_profiles::optic( options[a] ) && maps\mp\bots\_bw_profiles::optic( options[b] ) ) ) )
 					continue;
 				if ( position % total == idx )
 					self cycleProfile( gun, id, options[a], options[b] );
@@ -1069,11 +1070,19 @@ cycleProfile( gun, id, first, second )
 	parent = maps\mp\gametypes\_class::buildWeaponName( gun, first, second );
 	name = maps\mp\bots\_bw_profiles::weapon( id, parent );
 	reference = parent;
-	if ( gun == "m21" )
+	extraMuzzle = false;
+	if ( gun == "m21" && first != "thermal" && second != "thermal" )
 	{
-		// Only the muzzle changes the geometry of this fixed optic.
+		// ACOG is standard. A native reference can encode only two
+		// attachments. Account for the muzzle on a suppressed sensor kit.
 		adapter = "none";
-		if ( first == "silencer" || second == "silencer" )
+		suppressed = first == "silencer" || second == "silencer";
+		if ( first == "heartbeat" || second == "heartbeat" )
+		{
+			adapter = "heartbeat";
+			extraMuzzle = suppressed;
+		}
+		else if ( suppressed )
 			adapter = "silencer";
 		reference = maps\mp\gametypes\_class::buildWeaponName( gun, "acog", adapter );
 	}
@@ -1092,9 +1101,15 @@ cycleProfile( gun, id, first, second )
 	}
 	baseHidden = getweaponhidetags( reference );
 	newHidden = getweaponhidetags( name );
-	tags = baseHidden.size == newHidden.size;
+	visibleMuzzle = false;
+	tags = true;
 	foreach ( old in baseHidden )
 	{
+		if ( extraMuzzle && old == "tag_silencer" )
+		{
+			visibleMuzzle = true;
+			continue;
+		}
 		found = false;
 		foreach ( item in newHidden )
 		{
@@ -1104,6 +1119,8 @@ cycleProfile( gun, id, first, second )
 		if ( !found )
 			tags = false;
 	}
+	if ( extraMuzzle != visibleMuzzle || baseHidden.size != newHidden.size + visibleMuzzle )
+		tags = false;
 	self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( (-65,0,0) );
 	self notify( "bot_ads" );
 	for ( i = 0; i < 10; i++ )

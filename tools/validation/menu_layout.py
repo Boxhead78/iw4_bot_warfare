@@ -99,7 +99,7 @@ def quick_text():
         for suffix in ("  [locked]", "  [Lv 70]"):
             yield Sample("weapon list", name + suffix, 6, line, 238, 26)
     for profile in ui.arsenal_profiles.PROFILES.values():
-        fire = "Semi-auto, fixed optic" if profile.platform == "m21" else "Full auto"
+        fire = "Semi-auto, ACOG" if profile.platform == "m21" else "Full auto"
         yield Sample("magazine size", f"{fire} / {profile.magazine} rounds", 6, .31, 273, 21)
         yield Sample("platform", "IW4x platform    " + names[profile.platform], 6, .31, 273, 21)
     for group in ("Primary", "Secondary", "Custom profile"):
