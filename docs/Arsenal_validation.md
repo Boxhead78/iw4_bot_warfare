@@ -193,3 +193,41 @@ use. An earlier experimental build could recursively reopen a preview from
 a focus event. The shipped path updates the local display fields inline.
 Tests changed the initial focus in a temporary menu to exercise specific
 rows. They did not send mouse or keyboard input to the user's game.
+
+## Further weapon configurations and replay timing
+
+The [additional checks](validation/armory_attachments.json) follow the earlier
+212-definition build. Both r5510 and r5550 issued 1,330 equipment combinations
+across the 53 choices. The two handling exercises covered all 350 generated
+configurations on each version, including every compatible Thermal, Heartbeat,
+Rapid Fire and Foregrip pair. They checked nine model indices, the visible
+attachment tags against the stock platform, raising the weapon, aiming,
+firing and refilling the magazine. During development the comparison found
+15 mismatches on the FAL, AUG and ACR platforms. All were corrected before
+the recorded sweeps. These tests inspect identifiers and gameplay state.
+
+An isolated r5550 client joined an r5510 server. The server equipped each
+of the 350 configurations, cycling the camo index, and checked the current
+weapon and magazine. The client acknowledged a menu request after every
+switch. The response was paired with the current server weapon again.
+These acknowledgements verify a live connection. They cannot establish
+the appearance of the scope, hands, texture or thermal highlights.
+
+The sixth eleven-mode combat series on r5510 produced 900 spawns, 694
+opponent kills and 18 rounds. All 288 viewers left the replay, with no
+remaining instrumented overlays. One Free-for-All replay on Paintball
+failed the independent timing check. During playback the available history
+fell from 11,900 to 11,300 ms. The timer and slow motion were 600 ms late.
+That run is retained separately under `prior_failure`.
+
+The replay now tracks a contracting snapshot buffer before impact. One
+synthetic viewer lost 600 ms before slow motion and another 200 ms during
+the ramp in four exercises covering Paintball and Carrier on both builds.
+The effect and timer moved from 3,700 to 2,900 ms relative to presentation.
+Every viewer shared the adjusted history, with one camera and a clean exit.
+Two controls had no forced trim. Three further matches on Paintball,
+Matmata and Backlot Snow passed without forced changes.
+
+The 16 earlier `supply_routes` exercises verified 32 native crate pickups
+against standing room and the waypoint network. These positioned the
+thrower beside the box for Use and cannot establish the approach on foot.
