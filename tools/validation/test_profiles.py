@@ -251,6 +251,25 @@ class MenuTests(unittest.TestCase):
         self.assertIn('level.classMap[response] != index', block)
         self.assertNotIn("setplayerdata", block.lower())
 
+    def test_pending_lobby_slots_use_independent_validated_transfers(self):
+        packet = UI[ui.PACKET].decode("ascii")
+        self.assertIn('dvarint("bwa_scan")', packet)
+        self.assertIn('setLocalVarInt bwPacketSlot', packet)
+        self.assertNotIn('bwSlot', packet)
+        for i in range(len(ui.CLASSES)):
+            self.assertEqual(packet.count(f'scriptMenuResponse "pending_{i}"'), 1)
+            self.assertIn(f'!= {i} && dvarint("bwa_dirty{i}") && dvarstring("bwa_p{i}") != ""', packet)
+        importer = LINK.split("\nimportLobby( pending )", 1)[1].split("\nhasTurn()", 1)[0]
+        self.assertIn("!isdefined( self.bw_requested[i] ) && self classAvailable( i )", importer)
+        self.assertIn("self fetch( i );", importer)
+        self.assertNotIn("selectClass", importer)
+        self.assertNotIn("self accept(", importer)
+        self.assertIn('self endon( "bw_packet_done" )', LINK.split("\npendingSlot(", 1)[1].split("checkLobby(", 1)[0])
+        collector = LINK.split("\ncollect( index )", 1)[1].split("\nreceive( reply )", 1)[0]
+        self.assertIn("scan = !isdefined( self.bw_scanned );", collector)
+        self.assertEqual(collector.count("self checkLobby( batch );"), 2)
+        self.assertGreater(collector.rindex("self checkLobby( batch );"), collector.index('self receive( "apply" )'))
+
     def test_batched_replies_and_disk_boundaries(self):
         self.assertIn('self waittillmatch( "menuresponse", "bw_packet", token )', LINK)
         self.assertIn("batch.fields.size != 9", LINK)

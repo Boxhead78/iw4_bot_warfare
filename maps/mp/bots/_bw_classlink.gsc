@@ -146,6 +146,43 @@ matchField( batch, slot, token )
 	}
 }
 
+// A lobby can contain several explicitly saved drafts. Request only the
+// dirty slots advertised during the first valid transaction. A hint never
+// contains a loadout and never authorizes selecting another class.
+pendingSlot( batch, index )
+{
+	self endon( "disconnect" );
+	self endon( "bw_packet_done" );
+	level endon( "game_ended" );
+	self waittillmatch( "menuresponse", "bw_packet", "pending_" + index );
+	batch.pending[index] = true;
+}
+
+checkLobby( batch )
+{
+	if ( !isdefined( batch.pending ) || isdefined( self.bw_scanned ) )
+		return;
+	self.bw_scanned = true;
+	if ( batch.pending.size )
+		self thread importLobby( batch.pending );
+}
+
+importLobby( pending )
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	// Let the requested class spawn first. Each subsequent slot still
+	// uses the normal transfer queue, validation and acknowledgement.
+	wait 0.4;
+	for ( i = 0; i < 15; i++ )
+	{
+		if ( level.gameEnded || isdefined( self.bw_replay ) || !getdvarint( "bw_arsenal" ) )
+			return;
+		if ( isdefined( pending[i] ) && !isdefined( self.bw_requested[i] ) && self classAvailable( i ) )
+			self fetch( i );
+	}
+}
+
 // IW4 has a fixed pool of script variables. Queue the short transactions
 // in arrival order, counting only players still present on this map.
 // A disconnect automatically releases a place, including during a timeout.
@@ -201,7 +238,17 @@ collect( index )
 		foreach ( token in level.bw_fields[i] )
 			self thread matchField( batch, i, token );
 	}
-	self setclientdvar( "bwa_pull", index );
+	scan = !isdefined( self.bw_scanned );
+	if ( scan )
+	{
+		batch.pending = [];
+		for ( i = 0; i < 15; i++ )
+		{
+			if ( i != index )
+				self thread pendingSlot( batch, i );
+		}
+	}
+	self setclientdvars( "bwa_pull", index, "bwa_scan", int( scan ) );
 	self openmenu( "bw_packet" );
 	for ( i = 0; i < 24 && !batch.done && !batch.empty; i++ )
 		wait 0.05;
@@ -210,6 +257,7 @@ collect( index )
 	if ( batch.empty && !batch.done && !batch.fields.size && batch.addressed )
 	{
 		self.bw_requested[index] = 1;
+		self checkLobby( batch );
 		return false;
 	}
 	self.bw_requested[index] = undefined;
@@ -224,6 +272,7 @@ collect( index )
 	{
 		self.bw_requested[index] = 1;
 		self mirror( index );
+		self checkLobby( batch );
 		return true;
 	}
 	return false;

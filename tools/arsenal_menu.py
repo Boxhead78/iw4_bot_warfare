@@ -163,8 +163,8 @@ def screen(name, title, body, opening="", footer="Changes apply on the next clas
             f'blurWorld 4 onOpen {{ {opening} focusFirst; }} onEsc {{ {escape} }}\n{lines}\n}} }}\n')
 
 
-def saved(f):
-    return f'dvarstring("bwa_{f}" + string({SLOT}))'
+def saved(f, slot=SLOT):
+    return f'dvarstring("bwa_{f}" + string({slot}))'
 
 
 def put(f, value):
@@ -227,6 +227,7 @@ def preview(f, keys, fallback=False):
 
 def class_picker(labels, choices):
     body = []
+    pending = f'dvarint("bwa_dirty" + string({SLOT}))'
     for n, prestige in enumerate(CLASSES):
         test = f'getplayerdata("prestige") >= {prestige}'
         body.append(button(f"bw_class_{n}", 34, 76 + 22*n, 264, f'getplayerdata("customClasses", {n}, "name")',
@@ -237,7 +238,10 @@ def class_picker(labels, choices):
         rule(327, 147, 264),
         label(327, 277, 267, "STRIKE PACKAGE", ".30", ACCENT),
         label(327, 298, 267, "Classic MW2", ".38", WHITE, preview("x", ["none"], True)),
-        label(327, 392, 267, "Your original MW2 class is preserved.", ".30", MUTED),
+        label(327, 392, 267, "Your original MW2 class is preserved.", ".30", MUTED, "!" + pending),
+        label(327, 392, 267, "Pending. Pick a custom class on the server.", ".29", ACCENT,
+              pending + f" && !( {MATCHED} )"),
+        label(327, 392, 267, "Pending. Save again to retry.", ".30", ACCENT, pending + f" && ( {MATCHED} )"),
     ]
     for num, f in enumerate("ps"):
         y = 155 + 59*num
@@ -554,6 +558,8 @@ def sync(labels, attachments, choices):
 
 
 def packet(labels, attachments, choices):
+    # An automatic transfer must never retarget an open class editor.
+    slot = 'localvarint("bwPacketSlot")'
     actions = ""
     for f in ORDER:
         if f in "ps":
@@ -563,10 +569,16 @@ def packet(labels, attachments, choices):
         else:
             options = [k for k in attachments if k != "none"]
         for key in ["none", *options]:
-            actions += branch(saved(f) + f' == "{key}"', f'scriptMenuResponse "{f}_{key}";')
-    check = 'dvarint("bwa_dirty" + string(' + SLOT + ')) && ' + saved("p") + ' != ""'
-    address = "".join(branch(f"{SLOT} == {n}", f'scriptMenuResponse "slot_{n}";') for n in range(len(CLASSES)))
-    return child("bw_packet", 'setLocalVarInt bwSlot ( dvarint("bwa_pull") ); ' + address +
+            actions += branch(saved(f, slot) + f' == "{key}"', f'scriptMenuResponse "{f}_{key}";')
+    check = 'dvarint("bwa_dirty" + string(' + slot + ')) && ' + saved("p", slot) + ' != ""'
+    address = "".join(branch(f"{slot} == {n}", f'scriptMenuResponse "slot_{n}";') for n in range(len(CLASSES)))
+    pending = "".join(
+        branch(f'{slot} != {n} && dvarint("bwa_dirty{n}") && dvarstring("bwa_p{n}") != ""',
+               f'scriptMenuResponse "pending_{n}";')
+        for n in range(len(CLASSES))
+    )
+    return child("bw_packet", 'setLocalVarInt bwPacketSlot ( dvarint("bwa_pull") ); ' + address +
+                 branch('dvarint("bwa_scan")', pending) +
                  branch(check, actions + 'scriptMenuResponse "apply";', 'scriptMenuResponse "empty";'))
 
 

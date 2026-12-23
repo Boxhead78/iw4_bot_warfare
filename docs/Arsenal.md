@@ -40,10 +40,15 @@ custom class, and weapon and streak changes can be undone independently.
 
 ### Saving and rejoining
 
-A lobby save is pending in the running client until you equip that class on a
-compatible server. Equip it there before quitting. Changes saved in a match
-go to that server directly. The server validates the complete selection before
-applying it. An incomplete frame or a reply for another class cannot replace
+A lobby save stays pending in the running client. **Pick a custom class on a
+compatible server before quitting.** After validating that slot, the server
+requests the other pending classes one at a time. This also works when the
+selected class still uses its MW2 defaults. Only the selected class equips.
+Wait for the pending labels to disappear. If a class stays pending, check its
+level, attachments and rewards and save it again in the match.
+
+In-match saves go to the server directly. The server validates every selection
+independently. An incomplete frame or a reply for another class cannot replace
 a saved class. During a simultaneous join the server handles up to three
 transfers at once to stay within IW4's script variable pool.
 
