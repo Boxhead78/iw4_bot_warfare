@@ -244,6 +244,38 @@ class MenuTests(unittest.TestCase):
                     offered[gun] += 1
         self.assertEqual(offered, Counter(guns.PROFILES.keys()))
 
+    def test_attachment_challenges_and_compatibility_are_independent(self):
+        front = UI[ui.FRONT].decode("ascii")
+        offered = ui.catalog()[2]
+        self.assertEqual(set(ui.MOUNT_NOTES), set(offered) - {"none"})
+        self.assertEqual(ui.mount_task("mp932", "xmags")[:2], ("marksman", 6))
+        self.assertEqual(ui.mount_task("m14ebr", "fmj")[:2], ("marksman", 3))
+        self.assertEqual(ui.mount_task("augrifle", "grip")[:2], ("marksman", 1))
+        self.assertEqual(ui.mount_task("mp5compact", "thermal")[:2], ("acog", 1))
+        self.assertEqual(ui.mount_task("scar556", "heartbeat")[:2], ("silencer", 1))
+        self.assertIsNone(ui.mount_task("ak74u", "xmags"))
+        for name, group, parts in ui.mount_groups():
+            if not parts:
+                continue
+            block = front.split(f'menuDef {{ name "{name}"', 1)[1].split("menuDef", 1)[0]
+            self.assertIn('tablelookup("mp/attachmentTable.csv", 4, localvarstring("bwPart"), 6)', block)
+            self.assertIn('max(1, localvarint("bwGoal"))', block)
+            self.assertEqual(block.count('text "Conflict"'), len(parts))
+            for part in parts:
+                row, = [line for line in block.splitlines() if f'name "bw_fit_{part}"' in line]
+                for gun in group:
+                    # Some mounted IW4x additions have no tier table.
+                    task = ui.mount_task(gun, part)
+                    if task:
+                        self.assertEqual(task, ui.mount_task(group[0], part))
+                        self.assertIn('tablelookup("mp/unlocktable.csv", 0,', row)
+                        self.assertIn('tablelookup("mp/allChallengesTable.csv", 0,', row)
+                        self.assertIn('getplayerdata("challengeProgress",', row)
+                        self.assertIn(task[2], row)
+                self.assertIn("isitemunlocked(", row)
+                self.assertIn("mp/attachmentCombos.csv", row)
+                self.assertNotIn("setplayerdata", row.lower())
+
     def test_strike_progression_is_playable_at_every_level(self):
         _, _, _, _, choices, preferred = ui.catalog()
         starters = ui.starter_lists()

@@ -231,3 +231,20 @@ Matmata and Backlot Snow passed without forced changes.
 The 16 earlier `supply_routes` exercises verified 32 native crate pickups
 against standing room and the waypoint network. These positioned the
 thrower beside the box for Use and cannot establish the approach on foot.
+
+## Attachment challenge display
+
+The unlock table supplied 321 matching weapon and attachment prerequisites
+for the editor. Eleven options on the IW4x Classic AK-47, AK-74u and Gold
+Desert Eagle have no matching challenge entry in that table. They keep
+the engine availability check without a fabricated target. Both measured
+fonts fit 1,520 fixed and 762 variable layout samples. The test only
+measures text bounds.
+
+A synthetic LAN client exercised 22 locked previews, one compatible and
+one conflicting state. It compared each target and progress expression
+with direct lookups on that client, including the sixth Marksman tier
+and challenges tied to a previous attachment. The view tests forced
+the lock condition without editing player data. Five further test views
+focused the Heartbeat Sensor, Foregrip, Thermal Scope, Extended Mags and
+Rapid Fire rows. All 29 menu responses matched.

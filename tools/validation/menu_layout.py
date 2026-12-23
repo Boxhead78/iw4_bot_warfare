@@ -90,7 +90,13 @@ def quick_text():
     source = (ROOT / "ui_mp/scriptmenus/bw_arsenal.menu").read_text(encoding="ascii")
     line = float(re.search(r"textfont 6 textscale ([\d.]+) forecolor", source)[1])
     selected = float(re.search(r'BW_TEXT\(-9,92,280,23,([\d.]+),', source)[1])
-    _, names, _, _, rewards, _ = ui.catalog()
+    _, names, attachments, _, rewards, _ = ui.catalog()
+    for part, description in ui.MOUNT_NOTES.items():
+        yield Sample("attachment title", attachments[part], 6, .36, 210, 21)
+        yield Sample("attachment function", description, 6, .29, 210, 21)
+    for task in ["Kills with this weapon", *(title for _, title in ui.TASKS.values())]:
+        yield Sample("attachment challenge", task, 6, .32, 267, 21)
+    yield Sample("attachment count", "1000 / 1000", 6, .32, 91, 21)
     for module in ("bw_arsenal", "bw_strikes"):
         body = (ROOT / "scripts/mp" / (module + ".gsc")).read_text(encoding="ascii")
         for text in re.findall(r'\.note = "([^"]+)";', body):

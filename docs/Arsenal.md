@@ -23,6 +23,11 @@ custom class, and weapon and streak changes can be undone independently.
   secondary weapon slot. Removing Bling hides the extra attachment and
   keeps the first one if it is still unlocked. The editor checks the perk
   again when saving. Cancel leaves the previous selection intact.
+* Highlight an attachment for its icon, effect and availability. **Locked**
+  shows the required weapon challenge and current progress when the mounted
+  tables define a matching challenge. **Conflict** means the attachment is
+  unlocked but cannot be paired with the current selection. The progress
+  bar uses the underlying weapon's normal challenge data.
 * Pick **Assault**, **Support** or **Specialist**. Select a reward slot on the
   right and an unlocked option on the left. Selecting the same cost replaces
   that cost. Use **Suggested rewards** to reset the three slots. Confirm with

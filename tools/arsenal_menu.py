@@ -479,34 +479,130 @@ def weapons(title, guns, labels, levels, caption=None):
                   "Level up for weapons. Earn attachments in challenges.")
 
 
+# Item challenges on the stock platforms. Each tier must match the
+# installation's unlock table before reading anything from player data.
+MARKSMAN = (
+    ("beretta usp", "fmj silencer akimbo tactical xmags"),
+    ("deserteagle coltanaconda", "fmj akimbo tactical"),
+    ("glock tmp beretta393", "reflex silencer fmj akimbo eotech xmags"),
+    ("mp5k uzi p90 kriss ump45", "rof reflex silencer acog fmj"),
+    ("ak47 m16 m4 masada famas fal scar tavor", "gl reflex silencer acog fmj"),
+    ("barrett wa2000 m21", "silencer acog fmj"),
+    ("model1887", "akimbo fmj"),
+    ("striker aa12 m1014 spas12", "reflex silencer grip fmj eotech xmags"),
+    ("rpd sa80 aug", "grip reflex silencer acog fmj"),
+)
+TASKS = {
+    "eotech": ("reflex", "Aimed Red Dot kills"),
+    "heartbeat": ("silencer", "Silenced kills"),
+    "thermal": ("acog", "Aimed ACOG kills"),
+    "xmags": ("fmj", "Penetration kills with FMJ"),
+    "akimbo": ("rof", "Rapid Fire kills"),
+    "shotgun": ("gl", "Grenade Launcher kills"),
+}
+MOUNT_NOTES = {
+    "reflex": "A clear close-range sight", "acog": "Magnified aiming", "eotech": "A holographic reticle",
+    "thermal": "Highlights heat signatures", "silencer": "Suppresses muzzle noise",
+    "xmags": "More rounds per magazine", "grip": "Reduces recoil", "fmj": "Better bullet penetration",
+    "heartbeat": "Scans for nearby enemies", "rof": "Faster automatic fire",
+    "gl": "Underbarrel grenade launcher", "shotgun": "Underbarrel shotgun",
+    "akimbo": "Two weapons, hip fire only", "tactical": "Faster knife attacks",
+}
+
+
+def mount_task(gun, att):
+    """Match the tier on the platform, including tier one without a suffix."""
+    for row, steps in MARKSMAN:
+        if parent(gun) in row.split():
+            order = steps.split()
+            if att in order:
+                return "marksman", order.index(att) + 1, "Kills with this weapon"
+            if att in TASKS:
+                requirement, description = TASKS[att]
+                return requirement, 1, description
+            raise ValueError(f"No challenge for {gun} {att}")
+    return None
+
+
+def mount_focus(gun, att, caption, compatible):
+    base = 'dvarstring("bwe_base")'
+    item = f'{base} + " {att}"'
+    reset = ('setLocalVarInt bwFit 0; setLocalVarInt bwGoal 0; setLocalVarInt bwDone 0; '
+             f'setLocalVarString bwMount ( "{caption}" ); setLocalVarString bwPart ( "{att}" ); '
+             f'setLocalVarString bwEffect ( "{MOUNT_NOTES[att]}" ); ')
+    active = branch(compatible, 'setLocalVarInt bwFit 1;', 'setLocalVarInt bwFit 2;')
+    task = mount_task(gun, att)
+    read = ""
+    if task:
+        trigger, tier, title = task
+        challenge = f'"ch_marksman_" + {base}' if trigger == "marksman" else f'"ch_" + {base} + "_{trigger}"'
+        suffix = f' + "_{tier}"' if tier > 1 else ""
+        required = f'tablelookup("mp/unlocktable.csv", 0, {item}, 3)'
+        limit = f'tablelookup("mp/allChallengesTable.csv", 0, {challenge}, {6 + (tier - 1) * 2})'
+        read = branch(f'{required} == ( {challenge}{suffix} ) && int({limit}) > 0',
+                      f'setLocalVarInt bwGoal ( int({limit}) ); '
+                      f'setLocalVarInt bwDone ( int(getplayerdata("challengeProgress", {challenge})) ); '
+                      f'setLocalVarString bwTask ( "{title}" );')
+    return reset + branch(f'isitemunlocked({item})', active, read)
+
+
+def mount_details():
+    state = 'localvarint("bwFit")'
+    target = 'localvarint("bwGoal")'
+    count = 'localvarint("bwDone")'
+    progress = f'{state} == 0 && {target} > 0'
+    active = f'{state} < 3'
+    return [
+        rule(327, 290, 267),
+        image(327, 299, 49, 49, 'tablelookup("mp/attachmentTable.csv", 4, localvarstring("bwPart"), 6)', active),
+        label(386, 299, 210, 'localvarstring("bwMount")', ".36", WHITE, active, expr=True),
+        label(386, 322, 210, 'localvarstring("bwEffect")', ".29", MUTED, active, expr=True),
+        label(327, 355, 267, "Complete weapon challenges", ".32", MUTED, f'{state} == 3'),
+        label(327, 377, 267, "and pair compatible items.", ".32", MUTED, f'{state} == 3'),
+        label(327, 363, 267, "Ready to equip", ".34", ACCENT, f'{state} == 1'),
+        label(327, 363, 267, "Cannot pair with first attachment", ".32", MUTED, f'{state} == 2'),
+        label(327, 363, 267, "Locked on this weapon", ".32", MUTED, f'{state} == 0 && {target} == 0'),
+        label(327, 353, 267, 'localvarstring("bwTask")', ".32", WHITE, progress, expr=True),
+        label(327, 377, 91, f'string(int(min({count}, {target}))) + " / " + string({target})',
+              ".32", ACCENT, progress, expr=True),
+        rule(423, 385, 171, 6, ".28 .31 .31 .9", progress),
+        (f'itemDef {{ {rect(423,385,171,6)} decoration style 1 backcolor {ACCENT} .98 '
+         f'exp rect w ( min(171, 171.0 * {count} / max(1, {target})) ) {visible(progress)} }}'),
+    ]
+
+
 def mounts(name, gun, options, attachments):
     first = 'dvarstring("bwe_first")'
     base = 'dvarstring("bwe_base")'
     bling = PERK + ' == "specialty_bling"'
     if gun in SECONDARY:
         bling += ' && isitemunlocked("specialty_secondarybling")'
+    idle = "setLocalVarInt bwFit 3; "
     body = [
-        button("bw_none", 34, 86, 260, "No attachment", transfer(gun, "none", "none")),
-        button("bw_keep", 34, 112, 260, "Keep first attachment", transfer(gun, None, "none"),
+        button("bw_none", 34, 86, 260, "No attachment", transfer(gun, "none", "none"), idle),
+        button("bw_keep", 34, 112, 260, "Keep first attachment", transfer(gun, None, "none"), idle,
                test=first + ' != "none"', color=ACCENT),
         label(327, 83, 267, 'dvarstring("bwe_caption")', ".47", expr=True, height=30),
         image(327, 130, 263, 82, f'tablelookup("mp/statstable.csv", 4, {base}, 6)'),
         label(327, 236, 267, "Choose an attachment", ".36", ACCENT, first + ' == "none"'),
         label(327, 236, 267, "Bling / Second attachment", ".36", ACCENT, first + ' != "none"'),
-        label(327, 337, 267, "Complete weapon challenges", ".32", MUTED),
-        label(327, 359, 267, "and pair compatible items.", ".32", MUTED),
+        *mount_details(),
     ]
     for i, att in enumerate(options):
         compatible = (f'{first} != "{att}" && tablelookup("mp/attachmentCombos.csv", 0, "{att}", '
                       f'tablegetrownum("mp/attachmentCombos.csv", 0, {first})) != "no"')
-        fits = f'isitemunlocked({base} + " {att}") && ( {first} == "none" || ( {compatible} ) )'
+        pair = f'{first} == "none" || ( {compatible} )'
+        unlocked = f'isitemunlocked({base} + " {att}")'
+        fits = f'{unlocked} && ( {pair} )'
         choose = branch(first + ' != "none"', transfer(gun, None, att),
                         branch(bling, put("first", att) + "focusFirst;", transfer(gun, att, "none")))
         y = 143 + 26*i
-        body.append(button("bw_fit_" + att, 34, y, 260, attachments[att], branch(fits, choose)))
-        body.append(label(225, y, 65, "Locked", ".29", MUTED, f"!( {fits} )"))
+        body.append(button("bw_fit_" + att, 34, y, 260, attachments[att], branch(fits, choose),
+                           mount_focus(gun, att, attachments[att], pair)))
+        body.append(label(225, y, 65, "Locked", ".29", MUTED, f"!{unlocked}"))
+        body.append(label(225, y, 65, "Conflict", ".29", MUTED, f"{unlocked} && !( {pair} )"))
         body.append(label(327, 272, 267, "First    /    " + attachments[att], ".34", WHITE, first + f' == "{att}"'))
-    return screen(name, "ATTACHMENTS", body, footer="Bling allows a second compatible attachment.")
+    return screen(name, "ATTACHMENTS", body, idle, footer="Bling allows a second compatible attachment.")
 
 
 def package(kind, choices, defaults):
