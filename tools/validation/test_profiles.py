@@ -80,6 +80,13 @@ class ProfileTests(unittest.TestCase):
         self.assertIn("precacheshader( badge )", strikes)
         self.assertIn("now > last + 2", PROFILE)
 
+    def test_weapon_promotions_use_a_square_badge_for_the_actual_platform(self):
+        preload = PROFILE.split("\npreload()\n", 1)[1].split("\npromotionBadge( parent )", 1)[0]
+        self.assertIn("precacheshader( promotionBadge( parent ) );", preload)
+        self.assertIn('return "cardicon_gun_" + parent;', PROFILE)
+        card, = [line for line in PROFILE.splitlines() if '::notice( "Weapon unlocked"' in line]
+        self.assertIn("promotionBadge( parent ), true", card)
+
     def test_kit_switch_is_reversible(self):
         self.assertLess(PROFILE.index("self giveweapon( replacement"), PROFILE.index("self takeweapon( old"))
         self.assertLess(PROFILE.index("!self hasweapon( replacement"), PROFILE.index("self takeweapon( old"))
@@ -128,6 +135,27 @@ class MenuTests(unittest.TestCase):
             for page in range((len(items) - 1) // 12):
                 self.assertIn(f'"bw_page_{page}_180"', screen)
                 self.assertIn(f'"bw_page_{page + 1}_34"', screen)
+
+    def test_native_categories_reach_each_profile_in_the_selected_class(self):
+        front = UI[ui.FRONT].decode("ascii")
+        offered = Counter()
+        for key, (y, _, names) in ui.CATEGORY_LINKS.items():
+            popup = "popup_cac_" + key
+            screen = "bw_extra_" + key
+            shortcut = next(line for line in front.splitlines() if f'name "bw_more_{key}"' in line)
+            self.assertIn(f'#include "ui_mp/{popup}.menu"', front)
+            self.assertIn(ui.open_editor('localvarint("classIndex")') + f' open "{screen}";', shortcut)
+            self.assertGreater(y, 204 if key == "assault_primary" else 184)
+            panel = front.split(f'menuDef {{ name "{screen}"', 1)[1].split("menuDef", 1)[0]
+            self.assertEqual(re.findall(r'name "bw_pick_(\w+)"', panel), list(names))
+            for gun in names:
+                self.assertEqual(key.endswith("_secondary"), gun in ui.SECONDARY)
+                row = next(line for line in panel.splitlines() if f'name "bw_pick_{gun}"' in line)
+                self.assertIn(f'isitemunlocked("{ui.parent(gun)}")', row)
+                self.assertIn(ui.RANK, row)
+                if gun in guns.PROFILES:
+                    offered[gun] += 1
+        self.assertEqual(offered, Counter(guns.PROFILES.keys()))
 
     def test_strike_progression_is_playable_at_every_level(self):
         _, _, _, _, choices, preferred = ui.catalog()

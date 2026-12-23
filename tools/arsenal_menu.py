@@ -22,6 +22,16 @@ HEADER = "// Bot Warfare | class editor v1\n"
 ORDER = "pabscdxyz"
 CLASSES = (0, 0, 0, 0, 0, 1, 3, 5, 7, 9, 10, 10, 10, 10, 10)
 TITLES = {"mw1": "Modern Warfare", "bo1": "Black Ops", "bo2": "Black Ops II", "mw3": "Modern Warfare 3"}
+# IW4x ships these four category menus as includable source. Add the
+# shortcuts below the complete background panel, leaving the built-in class
+# selectors, unlock challenges and customization callbacks in charge.
+CATEGORY_LINKS = {
+    "assault_primary": (206, "More assault rifles", ("famasauto", "m4commando", "scar30", "scar556",
+                                                   "falauto", "tavorcqb", "augrifle", "acr68")),
+    "smg_primary": (186, "More submachine guns", ("mp5compact", "vectorfast")),
+    "sniper_primary": (186, "Marksman rifles", ("m14ebr",)),
+    "handgun_secondary": (186, "Machine pistols", ("glock", "beretta393", "tmp", "mp932")),
+}
 SECONDARY = set("glock tmp mp932 beretta393 beretta usp deserteagle coltanaconda deserteaglegold rpg stinger javelin "
                 "model1887 striker aa12 m1014 spas12".split())
 BADGES = {
@@ -348,7 +358,7 @@ def gun_level(gun, levels):
     return f'int(max({levels[gun]}, {required}))' if gun in levels else "( " + required + " )"
 
 
-def weapons(title, guns, labels, levels):
+def weapons(title, guns, labels, levels, caption=None):
     body = []
     layouts = {gun: name for name, keys, options in mount_groups() for gun in keys if options}
     page = 'localvarint("bwPage")'
@@ -431,7 +441,7 @@ def weapons(title, guns, labels, levels):
                 body.append(button(f"bw_page_{i}_{x}", x, 384, 115, caption, change,
                                    test=f"{page} == {i}", color=ACCENT))
         body.append(label(142, 384, 45, f'string({page} + 1) + " / {pages}"', ".31", MUTED, expr=True))
-    return screen("bw_" + title, TITLES[title].upper(), body, "setLocalVarInt bwPage 0; " + initial,
+    return screen("bw_" + title, (caption or TITLES[title]).upper(), body, "setLocalVarInt bwPage 0; " + initial,
                   "Weapon unlocks follow your level. Attachments follow weapon challenges.")
 
 
@@ -574,6 +584,24 @@ def hook_item(key, place, title, action, test):
             f'action {{ play "mouse_click"; {action} }} }}')
 
 
+def category_links():
+    # Keep one editor below the picker. Attaching a sight or backing out
+    # returns to the same custom slot for the normal save/cancel decision.
+    result = ""
+    for key, (y, title, _) in CATEGORY_LINKS.items():
+        action = open_editor('localvarint("classIndex")') + f' open "bw_extra_{key}";'
+        shortcut = hook_item("more_" + key, f"rect 0 {y} 271 20 1 1", title + "    >", action,
+                             'isitemunlocked("cac")')
+        size = y + 24
+        result += (f'#define onEsc exp rect h ( {size} ) {shortcut} onESC\n'
+                   f'#include "ui_mp/popup_cac_{key}.menu"\n#undef onEsc\n#undef ITEMNUM\n')
+        # emz_macros.inc has no include guard on either IW4x build.
+        for macro in ("CAC_PRIMARY_WEAPON", "CAC_SECONDARY_WEAPON", "CAC_SECONDARY_WEAPON_W_GOLD",
+                      "CLASS_FOCUS", "CLASS_FOCUS_SECONDARY"):
+            result += f"#undef {macro}\n"
+    return result
+
+
 def lobby_buttons():
     picker = hook_item("lobby", "rect 64 0 216 22 1 1 exp rect y ( CALCULATED_HEIGHT + 1 )",
                        "Arsenal & Strike Packages", 'open "bw_loadouts";', 'isitemunlocked("cac")')
@@ -649,12 +677,14 @@ def files():
     front = class_picker(names, choices) + editor(names, att, choices)
     for title, keys in guns.items():
         front += weapons(title, keys, names, levels)
+    for key, (_, caption, group) in CATEGORY_LINKS.items():
+        front += weapons("extra_" + key, group, names, levels, caption)
     for name, keys, options in mount_groups():
         if options:
             front += mounts(name, keys[0], options, att)
     for kind, selection in defaults.items():
         front += package(kind, choices, selection)
     return {path: (HEADER + data).encode("ascii") for path, data in (
-        (FRONT, front + lobby_buttons()), (MATCH, match_buttons(names, choices)),
+        (FRONT, front + lobby_buttons() + "#undef ITEMNUM\n" + category_links()), (MATCH, match_buttons(names, choices)),
         (SYNC, sync(names, att, choices)), (PACKET, packet(names, att, choices)), (LIVE, live()),
     )}

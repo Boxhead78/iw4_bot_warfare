@@ -9,7 +9,14 @@ custom class, and weapon and streak changes can be undone independently.
 
 * In **Create a Class**, choose **Arsenal & Strike Packages**, then a custom
   class. The same button in the primary weapon category opens the current class.
-  The available custom slots follow MW2 level and prestige rules.
+  The available custom slots follow MW2 level and prestige rules. IW4x has
+  separate statistics for the base game and each mod. Load **mp_bots** from
+  **Mods** to use that profile in the lobby, or edit the class in the match.
+* The regular weapon lists also offer **More assault rifles**, **More
+  submachine guns** and **Marksman rifles** under assault rifles, SMGs and
+  sniper rifles. **Machine pistols** on the handgun list includes the MP9 32.
+  All four shortcuts take the current class straight to the corresponding
+  selection. Pick a weapon, set its attachments and confirm in the editor.
 * Choose a weapon group, a weapon and any compatible attachments. Use **Keep
   first attachment** to finish with one attachment on a Bling class. The second
   slot requires the normal secondary Bling unlock. One Man Army reserves the
@@ -86,7 +93,8 @@ titles are outside this release.
 ### Progression
 
 New profile and package unlocks use the normal in-game award queue after a
-rank change. A large rank jump produces one summary. The weapon menu uses
+rank change. Each new configuration has the square emblem of its underlying
+weapon on the promotion card. A large rank jump produces one summary. The weapon menu uses
 your one-based MW2 level. The server checks its experience
 threshold, the original weapon and every selected attachment again. Original
 challenge unlocks, Bling compatibility and camo continue to come from the parent

@@ -21,6 +21,9 @@ preload()
 	foreach ( id in ids() )
 	{
 		parent = base( id );
+		// Native promotion cards use a square icon. The wider weapon
+		// preview material belongs to Create-a-Class.
+		precacheshader( promotionBadge( parent ) );
 		precacheitem( weapon( id, parent + "_mp" ) );
 		parts = strtok( "acog,eotech,fmj,reflex,silencer,xmags", "," );
 		for ( i = 0; i < parts.size; i++ )
@@ -36,6 +39,11 @@ preload()
 			}
 		}
 	}
+}
+
+promotionBadge( parent )
+{
+	return "cardicon_gun_" + parent;
 }
 
 optic( item )
@@ -134,7 +142,7 @@ promotions()
 				parent = base( id );
 				required = unlockLevel( id );
 				if ( last < required && required <= now && self isitemunlocked( parent ) )
-					self thread scripts\mp\bw_arsenal::notice( "Weapon unlocked", scripts\mp\bw_arsenal::gunName( id ) + "   /   Level " + required, undefined, true );
+					self thread scripts\mp\bw_arsenal::notice( "Weapon unlocked", scripts\mp\bw_arsenal::gunName( id ) + "   /   Level " + required, promotionBadge( parent ), true );
 			}
 		}
 		if ( now > last && !level.gameEnded )
