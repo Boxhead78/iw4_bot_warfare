@@ -5431,7 +5431,7 @@ bot_get_air_cover_protection( campSpot, streak )
 	{
 		start = campSpot.origin + offsets[ i ] + ( 0, 0, 32 );
 
-		if ( !bullettracepassed( start, start + ( 0, 0, 2048 ), false, undefined ) )
+		if ( !maps\mp\bots\_bw_field::clearApproach( start, undefined ) )
 		{
 			roofHits++;
 		}
@@ -9661,7 +9661,7 @@ bot_airdrop_position_has_sky( position, streakName )
 	{
 		start = position + offsets[ i ] + ( 0, 0, 24 );
 
-		if ( !bullettracepassed( start, start + ( 0, 0, 2048 ), false, self ) )
+		if ( !maps\mp\bots\_bw_field::clearApproach( start, self ) )
 		{
 			return false;
 		}

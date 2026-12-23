@@ -4,6 +4,8 @@
 
 setup()
 {
+	level.bw_ceiling = skyLimit( getdvar( "mapname" ) );
+	restorePaths();
 	scripts\mp\bw_strikes::register( "strafe", "assault", 9, "Strafe Run", "Five Little Birds sweep ahead", "", ::flight );
 	scripts\mp\bw_strikes::register( "overwatch", "assault", 9, "AH-6 Overwatch", "A close protection helicopter", "", ::flight );
 	scripts\mp\bw_strikes::register( "osprey", "assault", 17, "Osprey Gunner", "IW4x gunship and supply drops", "helicopter_minigun" );
@@ -144,6 +146,9 @@ flight( id )
 	height = center[2] + 950;
 	if ( isdefined( level.mapCenter ) && level.mapCenter[2] + 800 > height )
 		height = level.mapCenter[2] + 800;
+	// Leave room for the higher outer pair of the five-ship formation.
+	if ( isdefined( level.bw_ceiling ) && height > level.bw_ceiling - 280 )
+		height = level.bw_ceiling - 280;
 	center = ( center[0], center[1], height );
 	formation = [];
 	for ( i = 0; i < count; i++ )
@@ -311,4 +316,101 @@ weapons()
 		}
 		wait 1.1;
 	}
+}
+
+// These maps trace the skybox as ordinary solid material. Only accept
+// the measured plane, never an intervening roof at a lower elevation.
+skyLimit( map )
+{
+	switch ( map )
+	{
+		case "mp_backlot": return 2304;
+		case "mp_backlot_snow": return 2594;
+		case "mp_bo2paintball": return 3536;
+		case "mp_bo2yemen": return 3036;
+		case "mp_box_hjacked": return 2358;
+		case "mp_broadcast": return 2816;
+		case "mp_cargoship": return 4288;
+		case "mp_citystreets": return 3840;
+		case "mp_convoy": return 4032;
+		case "mp_crash_snow": return 2176;
+		case "mp_farm": return 3328;
+		case "mp_matmata_new": return 1216;
+		case "mp_pipeline": return 3328;
+		case "mp_shipment": return 2304;
+		case "mp_showdown": return 2752;
+		case "mp_summit": return 2880;
+		case "mp_waw_castle": return 1600;
+	}
+	return undefined;
+}
+
+reaperOrigin( base )
+{
+	if ( isdefined( level.mapCenter ) )
+		base = level.mapCenter;
+	// On Matmata the map entity sits south of the playable courtyard.
+	if ( getdvar( "mapname" ) == "mp_matmata_new" )
+		base = ( 4260, 6200, 0 );
+	height = base[2] + 1800;
+	if ( isdefined( level.bw_ceiling ) && height > level.bw_ceiling - 165 )
+		height = level.bw_ceiling - 165;
+	return ( base[0], base[1], height );
+}
+
+// IW4 registers three native rewards only when both the entry and patrol
+// markers exist at map start. Keep a mapper's own network whenever present.
+restorePaths()
+{
+	map = getdvar( "mapname" );
+	if ( map == "mp_bo2carrier" )
+	{
+		center = ( -4480, -240, 1360 );
+		span = ( 1620, 1120, 0 );
+	}
+	else if ( map == "mp_matmata_new" )
+	{
+		center = ( 4260, 6200, 758 );
+		span = ( 1340, 1320, 0 );
+	}
+	else
+		return;
+	if ( getentarray( "heli_start", "targetname" ).size || getentarray( "heli_loop_start", "targetname" ).size )
+		return;
+
+	// Give each approach a distinct end, then let the stock pilot join
+	// the orbit. A gunner should get a pass over both teams' spawn areas.
+	leave = !getentarray( "heli_leave", "targetname" ).size;
+	for ( i = 0; i < 3; i++ )
+	{
+		out = anglestoforward( ( 0, 120 * i + 25, 0 ) );
+		gate = "bw_in_" + i;
+		airNode( "heli_start", center + out * 6650 + ( 0, 0, 265 ), center, gate );
+		airNode( gate, center + out * 1850, center );
+		if ( leave )
+			airNode( "heli_leave", center + out * 8700 + ( 0, 0, 430 ), center );
+	}
+	airNode( "heli_loop_start", center, center + ( 1, 0, 0 ), "bw_patrol_0" );
+	for ( i = 0; i < 8; i++ )
+	{
+		radial = anglestoforward( ( 0, i * 45, 0 ) );
+		position = center + ( span[0] * radial[0], span[1] * radial[1], 90 * ( i % 2 ) );
+		airNode( "bw_patrol_" + i, position, center, "bw_patrol_" + ( ( i + 1 ) % 8 ) );
+	}
+
+	if ( !getentarray( "heli_crash_start", "targetname" ).size )
+	{
+		impact = ( center[0] + 2820, center[1] - 2390, 64 );
+		airNode( "heli_crash_start", center, impact, "bw_heli_impact" );
+		airNode( "bw_heli_impact", impact, center );
+	}
+}
+
+airNode( name, position, facing, target )
+{
+	node = spawn( "script_origin", position );
+	node.targetname = name;
+	node.angles = ( 0, ( vectortoangles( facing - position ) )[1], 0 );
+	if ( isdefined( target ) )
+		node.target = target;
 }

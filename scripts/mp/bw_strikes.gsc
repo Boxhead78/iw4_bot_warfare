@@ -51,6 +51,9 @@ init()
 		if ( isdefined( badge ) && badge != "" )
 			precacheshader( badge );
 	}
+	mode = getdvar( "g_gametype" );
+	if ( mode == "gtnw" || mode == "koth" )
+		level thread watchCaptureAwards();
 	level thread connections();
 	level thread shutdown();
 }
@@ -80,7 +83,9 @@ available( id )
 	def = level.bw_defs[id];
 	if ( def.kind == "specialist" )
 		return getdvarint( "scr_game_perks" ) != 0;
-	if ( ( id == "airdrop" || id == "sentry" ) && !isdefined( level.airDropCrateCollision ) )
+	// The native handler can deliver crates without a brush collision template.
+	if ( ( id == "airdrop" || id == "sentry" ) &&
+		 ( !isdefined( level.crateTypes ) || !isdefined( level.crateTypes[def.native] ) ) )
 		return false;
 	if ( id == "heli" || id == "pave" || id == "osprey" )
 	{
@@ -632,6 +637,26 @@ trackAssists( state )
 	}
 }
 
+// GTNW credits the players on the site when the nuke is secured. HQ
+// credits the player who disables the radio as well as the initial capture.
+// Only the latter sends the usual objective notification. Follow the stock
+// capture award on these two modes, leaving custom XP handlers alone.
+watchCaptureAwards()
+{
+	level endon( "game_ended" );
+	wait 0.1;
+	if ( !isdefined( level.onXPEvent ) || level.onXPEvent != maps\mp\gametypes\_globallogic::onXPEvent )
+		return;
+	level.onXPEvent = ::captureAward;
+}
+
+captureAward( event )
+{
+	self maps\mp\gametypes\_globallogic::onXPEvent( event );
+	if ( event == "capture" && isplayer( self ) )
+		self score( "capture" );
+}
+
 watchObjectives()
 {
 	self endon( "disconnect" );
@@ -639,7 +664,7 @@ watchObjectives()
 	for ( ;; )
 	{
 		self waittill( "objective", kind );
-		if ( kind == "captured" )
+		if ( kind == "captured" && ( !isdefined( level.onXPEvent ) || level.onXPEvent != ::captureAward ) )
 			self score( "capture" );
 	}
 }

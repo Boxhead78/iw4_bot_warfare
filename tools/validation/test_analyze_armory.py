@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from analyze_armory import summarize
+from analyze_armory import nuke_receipts, summarize
 
 
 RUN = {"map": "mp_rust", "mode": "war", "bots": 1, "speed": 4,
@@ -146,6 +146,112 @@ class AuditTests(unittest.TestCase):
                        "32|0|4|0|0", "32|0|4|0|4", "32|1|10|0|3", "32|0"):
             rows[-1] = "counterfire|1|sam|" + detail
             self.assertIn("counterfire_result", counterfire())
+
+    def test_one_point_per_native_capture_and_radio_destroy(self):
+        def drill(mode, data, match=False, hits=()):
+            setup = dict(RUN, mode=mode, drill=True, capture_check=True, nuke_receipts=hits)
+            data = ["0|scenario|eligible|0", *data, "500|winner|axis"]
+            rows = [f"mp_rust|{mode}|" + r for r in data]
+            return summarize(setup, rows, require_match=match)["failures"]
+
+        take = ["100|scenario|capture_xp|0", "100|scenario|credit|0|capture|1|0"]
+        hq = take + ["100|scenario|hq_captured|1", "200|scenario|hq_destroyed|1",
+                     "200|scenario|capture_xp|0", "200|scenario|credit|0|capture|2|0"]
+        self.assertEqual(drill("koth", hq), {})
+        self.assertIn("capture_credit", drill("koth", hq[:-1]))
+        self.assertIn("capture_credit", drill("koth", hq + [hq[-1]]))
+        self.assertIn("capture_credit", drill("koth", hq[:-1] + ["200|scenario|credit|1|capture|2|0"]))
+        self.assertIn("hq_cycle", drill("koth", take))
+        self.assertIn("capture_run", drill("koth", hq, match=True))
+        nuke = ["100|scenario|nuke_start|axis|0"]
+        direct = "1:30 K;bot;0;axis;A;bot;0;axis;A;nuke_mp;999999;MOD_EXPLOSIVE;none"
+        hits = nuke_receipts(["0:00 InitGame", direct, "1:40 ShutdownGame:", "0:00 InitGame", direct])
+        self.assertEqual(hits, [("0", "0", "axis")])
+        self.assertEqual(drill("gtnw", take + nuke, hits=hits), {})
+        for wrong in ([], hits * 2, [("1", "0", "axis")], [("0", "0", "allies")]):
+            self.assertIn("nuke_finish", drill("gtnw", take + nuke, hits=wrong))
+        self.assertIn("capture_credit", drill("gtnw", nuke, hits=hits))
+
+    def test_map_scan_requires_whole_registry_and_each_flight_path(self):
+        rows = [MATCH[0], "airspace|12|64|1215|0|1|0|1|default|1|3", "airspace_done|1|1216",
+                "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|"]
+
+        def scan():
+            return summarize(dict(RUN, equipment=20, exercise=["scan"]),
+                             ["mp_rust|war|100|" + r for r in rows])["failures"]
+        self.assertEqual(scan(), {})
+        rows[-1] += ",heli"
+        self.assertIn("map_services", scan())
+        rows[-1] = "services|1|38|1|1|1|0|1|"
+        self.assertIn("map_services", scan())
+        rows.pop()
+        self.assertIn("map_services", scan())
+
+    def test_sky_trace_must_keep_roofs_and_provide_a_visible_site(self):
+        def scan(sample, end="1|1216", bot="1|3"):
+            data = [MATCH[0], "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|",
+                    "airspace|12|" + sample + "|" + bot, "airspace_done|" + end]
+            return summarize(dict(RUN, equipment=20, exercise=["scan"]),
+                             ["mp_rust|war|100|" + r for r in data])["failures"]
+        self.assertEqual(scan("64|4160|1|1|1|1|default", "1|0"), {})
+        self.assertIn("airspace_incomplete", scan("64|1215|0|1|0|1|default", "2|1216"))
+        self.assertIn("airspace_sample", scan("64|invalid|0|1|0|1|default"))
+        self.assertIn("no_bot_approach", scan("64|1215|0|1|0|1|default", bot="0|0"))
+        self.assertIn("no_drop_site", scan("64|170|0|0|1|1|wood"))
+        self.assertIn("no_reaper_sight", scan("64|1215|0|1|0|0|default"))
+        for point in ["64|182|0|1|0|1|metal", "64|1160|0|1|0|1|default",
+                      "550|1216|0|1|1|1|default", "64|4160|1|0|1|1|default"]:
+            self.assertIn("airspace_roof", scan(point))
+
+    def test_delivery_matches_the_slot_crate_and_actual_inventory(self):
+        rows = [MATCH[0], "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|",
+                "calling|0|sentry", "native|0|sentry|airdrop_sentry_minigun|23|0",
+                "crate_flight|airdrop_sentry_minigun|sentry|180",
+                "crate_landed|airdrop_sentry_minigun|sentry|180",
+                "crate_claimed|0|airdrop_sentry_minigun|sentry|180|sentry"]
+
+        def drop():
+            return summarize(dict(RUN, equipment=20, exercise=["sentry"]),
+                             ["mp_rust|war|100|" + r for r in rows])["failures"]
+        self.assertEqual(drop(), {})
+        for fields in ("0|airdrop_sentry_minigun|sentry|180|none", "0|airdrop_sentry_minigun|sentry|125|sentry",
+                       "1|airdrop_sentry_minigun|sentry|180|sentry"):
+            rows[-1] = "crate_claimed|" + fields
+            self.assertIn("crate_delivery", drop())
+        rows.pop()
+        self.assertIn("crate_delivery", drop())
+
+    def test_ammo_refill_requires_the_same_empty_weapon_owner_and_crate(self):
+        rows = [MATCH[0], "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|",
+                "calling|0|airdrop", "native|0|airdrop|airdrop|21|0",
+                "crate_flight|airdrop|ammo|133", "crate_landed|airdrop|ammo|133",
+                "crate_claimed|0|airdrop|ammo|133|ammo"]
+
+        def check(extra):
+            return summarize(dict(RUN, equipment=20, exercise=["airdrop"]),
+                             ["mp_rust|war|100|" + r for r in rows + extra])["failures"]
+        self.assertIn("crate_ammo", check([]))
+        self.assertIn("crate_ammo", check(["crate_empty|1|133"]))
+        self.assertIn("crate_ammo", check(["crate_empty|0|132"]))
+        self.assertEqual(check(["crate_empty|0|133"]), {})
+
+    def test_aircraft_needs_movement_visibility_and_equipment(self):
+        rows = [MATCH[0], "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|"]
+
+        def flight(kind="pave", step=250, seen=1, crew=0, guns=1, cargo=0):
+            native = "helicopter_flares" if kind == "pave" else "helicopter_minigun"
+            data = rows + [f"calling|0|{kind}", f"native|0|{kind}|{native}|15|0"]
+            data += [f"flight|{kind}|{-step*i}|30|1600|{seen}|{crew}|{guns}" for i in range(12)]
+            data += ["bw_air|0|cargo|507"] * cargo
+            return summarize(dict(RUN, equipment=20, exercise=[kind]),
+                             ["mp_rust|war|100|" + r for r in data])["failures"]
+        self.assertEqual(flight(), {})
+        self.assertIn("flight_path", flight(step=1))
+        self.assertIn("flight_path", flight(seen=0))
+        self.assertIn("pave_turrets", flight(guns=0))
+        self.assertIn("gunner_delivery", flight("osprey", guns=0, crew=1))
+        self.assertIn("gunner_delivery", flight("osprey", guns=0, cargo=4))
+        self.assertEqual(flight("osprey", guns=0, crew=1, cargo=4), {})
 
     def test_controls_must_be_released_and_the_body_returned_to_play(self):
         data = [MATCH[0], "calling|0|reaper", "called|0|reaper|0|0", "input|0|reaper|0|0|0|11",

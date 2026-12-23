@@ -33,7 +33,25 @@ sky( pos )
 {
 	start = pos + ( 0, 0, 32 );
 	cast = bullettrace( start, start + ( 0, 0, 4096 ), false, undefined );
-	return cast["fraction"] > 0.99 || cast["surfacetype"] == "sky";
+	if ( cast["fraction"] > 0.99 || cast["surfacetype"] == "sky" )
+		return true;
+	return atCeiling( cast, start );
+}
+
+// The original bot probes cover and delivery lanes with a 2,048 unit ray.
+// Keep its fast path everywhere except maps with a measured low ceiling.
+clearApproach( start, ignore )
+{
+	if ( !isdefined( level.bw_ceiling ) || start[2] + 2048 < level.bw_ceiling - 2 )
+		return bullettracepassed( start, start + ( 0, 0, 2048 ), false, ignore );
+	cast = bullettrace( start, start + ( 0, 0, 2048 ), false, ignore );
+	return cast["fraction"] == 1 || cast["surfacetype"] == "sky" || atCeiling( cast, start );
+}
+
+atCeiling( cast, start )
+{
+	return isdefined( level.bw_ceiling ) && cast["surfacetype"] == "default" &&
+		abs( cast["position"][2] - level.bw_ceiling ) <= 2 && cast["position"][2] - start[2] >= 800;
 }
 
 floorPoint( point, ignore )

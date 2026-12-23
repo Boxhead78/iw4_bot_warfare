@@ -79,6 +79,20 @@ class StrikeTests(unittest.TestCase):
         self.assertNotIn(b"bw_arsenal_test", original["maps/mp/bots/_bw_remote.gsc"])
         self.assertNotIn(b"bw_exercise", b"\n".join(original.values()))
 
+    def test_capture_credit_is_opt_in_and_old_scenario_builds_stay_independent(self):
+        clean = {name: (ROOT / name).read_bytes() for name in build.SOURCES}
+        active = clean.copy()
+        earlier = clean.copy()
+        del earlier["scripts/mp/bw_strikes.gsc"]
+        build.instrument(active, {"scenario"})
+        build.instrument(earlier, {"scenario"})
+        key = "scripts/mp/bw_scenario.gsc"
+        self.assertIn(b"armCaptureCheck();", active[key])
+        self.assertIn(b"capture_xp", active["scripts/mp/bw_strikes.gsc"])
+        self.assertNotIn(b"bw_capture_check", b"".join(clean.values()))
+        self.assertNotIn(b"armCaptureCheck", earlier[key])
+        self.assertNotIn(b"bw_strikes", earlier[key])
+
     def test_combat_observations_do_not_disable_input_or_grant_rewards(self):
         import run_matrix
         self.assertEqual(run_matrix.equipment_settings(1), {"bw_arsenal_test": 1, "developer": 1})
@@ -87,7 +101,8 @@ class StrikeTests(unittest.TestCase):
         self.assertNotIn("bots_play_fire", battle)
         self.assertEqual(run_matrix.equipment_settings(4, "sam")["bots_play_fire"], 0)
         self.assertEqual(run_matrix.equipment_settings(19)["bots_play_adaptive_loadouts"], 0)
-        for args in [(20,), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
+        self.assertEqual(run_matrix.equipment_settings(20, "scan")["bw_exercise"], "scan")
+        for args in [(21,), (20,), (20, "heli,pave"), (20, "ims"), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
             with self.assertRaises(ValueError):
                 run_matrix.equipment_settings(*args)
 

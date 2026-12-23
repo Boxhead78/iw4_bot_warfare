@@ -29,9 +29,85 @@ FIELDS = {
     "starter": 7, "strike_level": 10, "strike_done": 6,
     "calling": 6, "called": 8, "gunner": 7, "native": 9, "input": 10, "remote_exit": 11,
     "counterfire": 11, "blocked_site": 7, "stored": 8, "protected": 9, "allowance": 6,
+    "airspace": 14, "airspace_done": 6,
+    "services": 12, "crate_empty": 6, "crate_flight": 7, "crate_landed": 7, "crate_claimed": 9, "flight": 11,
     "perk_start": 8, "perk_step": 9, "perk_return": 12,
     "library": 9, "reject": 6, "selected": 9, "restored": 8,
 }
+
+
+def check_airspace(rows, failures):
+    """Retain roofs. A newly clear trace must terminate at the measured upper plane."""
+    data, end = rows["airspace"], rows["airspace_done"]
+    if (len(end) != 1 or end[0][4] != str(len(data)) or not end[0][5].isdigit() or
+            not 1 <= len(data) <= 112 or len({r[4] for r in data}) != len(data)):
+        failures["airspace_incomplete"] += 1
+        return
+    ceiling = int(end[0][5])
+    for row in data:
+        if (len(row) != 14 or row[12] not in ("0", "1") or row[13] not in ("0", "1", "3") or not row[4].isdigit() or
+                not all(re.fullmatch(r"-?\d+", v) for v in row[5:7]) or
+                any(bit not in ("0", "1") for bit in row[7:11])):
+            failures["airspace_sample"] += 1
+            continue
+        direct, clear = row[7:9]
+        base, hit = map(int, row[5:7])
+        # GSC writes truncated integer coordinates, allow one unit of rounding.
+        if direct != clear and (direct == "1" or not ceiling or row[11] != "default"
+                                or abs(hit - ceiling) > 3 or hit - base < 799):
+            failures["airspace_roof"] += 1
+    if not any(r[8] == "1" for r in data):
+        failures["no_drop_site"] += 1
+    if not any(r[12] == "1" and r[13] != "0" for r in data):
+        failures["no_bot_approach"] += 1
+    if not any(r[10] == "1" for r in data):
+        failures["no_reaper_sight"] += 1
+
+
+def check_air_support(rows, exercise, failures):
+    """Distinguish a registered reward from a flown sortie or a recovered crate."""
+    gates = rows["services"]
+    if ([r[4] for r in gates] != ["0", "1"] or any(
+            r[5] != "38" or r[6] not in ("0", "1") or r[7:] != ["1", "1", "1", "1", ""] for r in gates)):
+        failures["map_services"] += 1
+    if exercise == ["scan"]:
+        check_airspace(rows, failures)
+        if rows["calling"] or rows["flight"] or rows["crate_flight"]:
+            failures["unexpected_reward"] += 1
+        return
+    if exercise in (["airdrop"], ["sentry"], ["airdrop", "sentry"]):
+        expected = Counter((str(i), NATIVE[key]) for i, key in enumerate(exercise))
+        claims = rows["crate_claimed"]
+        taken = Counter((r[4], r[5]) for r in claims if r[6] == r[8] and KEY.fullmatch(r[6])
+                        and r[6] != "none" and (r[5] != NATIVE["sentry"] or r[6] == "sentry"))
+        bodies = Counter(tuple(r[5:8]) for r in claims)
+        empty = Counter((r[4], r[5]) for r in rows["crate_empty"])
+        if empty != Counter((r[4], r[7]) for r in claims if r[6] == "ammo"):
+            failures["crate_ammo"] += 1
+        if (taken != expected or len(claims) != len(exercise) or
+                any(Counter(tuple(r[4:7]) for r in rows[event]) != bodies
+                    for event in ("crate_flight", "crate_landed"))):
+            failures["crate_delivery"] += 1
+        return
+    if exercise not in (["heli"], ["pave"], ["osprey"]):
+        failures["air_exercise"] += 1
+        return
+    samples = rows["flight"]
+    if (len(samples) < 12 or any(r[4] != exercise[0]
+            or not all(re.fullmatch(r"-?\d+", v) for v in r[5:8])
+            or not r[8].isdigit() or r[9] not in ("0", "1") or r[10] not in ("0", "1") for r in samples)):
+        failures["flight_sample"] += 1
+        return
+    x0, y0 = (int(v) for v in samples[0][5:7])
+    distance = max((int(row[5]) - x0)**2 + (int(row[6]) - y0)**2 for row in samples)
+    if distance < 1500**2 or not any(int(row[8]) > 0 for row in samples):
+        failures["flight_path"] += 1
+    if exercise == ["pave"] and not any(row[10] == "1" for row in samples):
+        failures["pave_turrets"] += 1
+    if exercise == ["osprey"]:
+        drops = [row for row in rows["bw_air"] if row[4:6] == ["0", "cargo"]]
+        if not any(row[9] == "1" for row in samples) or not 1 <= len(drops) <= 4:
+            failures["gunner_delivery"] += 1
 
 
 def check_exercise(probe, bots, rows, failures):
@@ -169,6 +245,67 @@ def check_exercise(probe, bots, rows, failures):
         expect("depleted", ((r[4], r[5], r[7], 1000 - int(r[7]), 0) for r in shielded))
 
 
+def nuke_receipts(log):
+    """Use actual native kill events. Round-end threads can miss nuke_death."""
+    receipts = []
+    active = False
+    for line in log:
+        event = line.strip().split(maxsplit=1)
+        if len(event) != 2:
+            continue
+        if event[1].startswith("InitGame"):
+            if active:
+                break
+            active = True
+        if active and event[1].startswith("ShutdownGame"):
+            break
+        parts = event[1].split(";")
+        if (active and len(parts) == 13 and parts[0] == "K" and parts[9] == "nuke_mp"
+                and parts[11] == "MOD_EXPLOSIVE"):
+            receipts.append((parts[2], parts[6], parts[7]))
+    return receipts
+
+
+def capture_result(run, rows, failures, require_match):
+    """Match the native objective credit to the receiving package and actor."""
+    agenda = defaultdict(list)
+    for row in rows["scenario"]:
+        if len(row) >= 6:
+            agenda[row[4]].append(row)
+    expected = Counter((r[2], r[5]) for r in agenda["capture_xp"])
+    actual = Counter((r[2], r[5]) for r in agenda["credit"]
+                     if len(r) == 9 and r[6] == "capture" and r[7].isdigit() and r[8] == "0")
+    eligible = Counter(r[5] for r in agenda["eligible"])
+    if (require_match or not run.get("drill") or run["mode"] not in ("koth", "gtnw")
+            or run.get("equipment") or len(rows["winner"]) != 1):
+        failures["capture_run"] += 1
+    if eligible != Counter(map(str, range(run["bots"]))) or any(slot not in eligible for _, slot in expected):
+        failures["capture_roster"] += 1
+    if (not expected or max(expected.values()) != 1 or expected != actual
+            or sum(actual.values()) != len(agenda["credit"])):
+        failures["capture_credit"] += 1
+    if run["mode"] == "koth":
+        stages = agenda["hq_captured"] + agenda["hq_destroyed"]
+        if (not agenda["hq_captured"] or not agenda["hq_destroyed"]
+                or Counter(r[2] for r in stages) != Counter(r[2] for r in agenda["capture_xp"])):
+            failures["hq_cycle"] += 1
+    else:
+        call = agenda["nuke_start"]
+        hits = Counter(run.get("nuke_receipts", []))
+        if (len({t for t, _ in expected}) != 1 or len(call) != 1 or len(call[0]) != 7
+                or call[0][5] not in ("allies", "axis") or call[0][6] not in eligible
+                or not any(actor == call[0][6] for _, actor in expected)
+                or not any(len(w) > 4 and w[4] == call[0][5] for w in rows["winner"])
+                or hits != Counter((slot, call[0][6], call[0][5]) for slot in eligible)):
+            failures["nuke_finish"] += 1
+    return dict(map=run["map"], mode=run["mode"], speed=run["speed"], players=len(eligible),
+                rotated=run["status"] == "rotated", capture_awards=sum(expected.values()),
+                package_points=sum(actual.values()), hq_captured=len(agenda["hq_captured"]),
+                hq_destroyed=len(agenda["hq_destroyed"]), nukes=len(agenda["nuke_start"]),
+                nuke_kills=len(run.get("nuke_receipts", [])),
+                failures=dict(sorted(failures.items())))
+
+
 def summarize(run, audit, *, require_match=False):
     """Keep all rounds of the requested map. Stop before the rotation sentinel."""
     name, mode = run["map"], run["mode"]
@@ -192,6 +329,9 @@ def summarize(run, audit, *, require_match=False):
         rows[event].append(row)
     if run["status"] != "rotated":
         failures["rotation"] += 1
+
+    if run.get("capture_check"):
+        return capture_result(run, rows, failures, require_match)
 
     def labels(event):
         counts = Counter()
@@ -235,8 +375,11 @@ def summarize(run, audit, *, require_match=False):
     # Accept both current run manifests and older evidence with only the
     # audit events. Explicit probe IDs prevent a missing probe from passing.
     probe = int(run.get("equipment", 0))
-    check_exercise(probe, run["bots"], rows, failures)
-    if probe in (4, 5, 10, 11) and "exercise" in run:
+    controlled = probe == 20 and run.get("exercise") != ["scan"]
+    if probe == 20:
+        check_air_support(rows, run.get("exercise"), failures)
+    check_exercise(4 if controlled else probe, run["bots"], rows, failures)
+    if (probe in (4, 5, 10, 11) or controlled) and "exercise" in run:
         # A misspelled ID does not emit a calling event. Check the original
         # slot assignments, including any repeated rewards on different slots.
         requested = Counter((str(i), key) for i, key in enumerate(run["exercise"]))
@@ -407,6 +550,11 @@ def summarize(run, audit, *, require_match=False):
         "strike_boundaries": len(rows["strike_level"]),
         "specialist_steps": len(rows["perk_step"]), "specialist_respawns": len(rows["perk_return"]),
         "quick_resets": len(rows["restored"]), "blocked_sites": len(rows["blocked_site"]),
+        "air_samples": len(rows["airspace"]), "clear_sites": sum(r[8] == "1" for r in rows["airspace"]),
+        "reaper_sight": sum(r[10] == "1" for r in rows["airspace"]),
+        "service_checks": len(rows["services"]), "native_pickups": len(rows["crate_claimed"]),
+        "flight_samples": len(rows["flight"]), "flight_sight": sum(r[8] != "0" for r in rows["flight"]),
+        "cargo": sum(r[5] == "cargo" for r in rows["bw_air"] if len(r) > 5),
         "device_hits": sum(int(r[8]) for r in rows["counterfire"] if r[8].isdigit()),
         "failures": dict(sorted(failures.items())),
     }
@@ -415,6 +563,11 @@ def summarize(run, audit, *, require_match=False):
 
 def read_run(folder, *, require_match=False):
     run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    if run.get("capture_check") and run["mode"] == "gtnw":
+        games = folder / "games_mp.log"
+        if games.is_file():
+            with games.open(encoding="utf-8", errors="replace") as events:
+                run["nuke_receipts"] = nuke_receipts(events)
     with (folder / "audit.log").open(encoding="utf-8", errors="replace") as log:
         return summarize(run, log, require_match=require_match)
 

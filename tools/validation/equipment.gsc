@@ -4,6 +4,8 @@ init()
 	if ( !getdvarint( "sv_lanonly" ) || !getdvarint( "bw_arsenal_test" ) )
 		return;
 	level thread devices();
+	if ( getdvarint( "bw_arsenal_test" ) == 20 )
+		level thread mapSupport();
 	for ( ;; )
 	{
 		level waittill( "connected", player );
@@ -36,6 +38,12 @@ exercise()
 	self thread events( "bw_stat_weapon" );
 	self thread events( "bw_profile" );
 	self thread downed();
+	if ( getdvarint( "bw_arsenal_test" ) == 20 )
+	{
+		if ( getdvar( "bw_exercise" ) != "scan" )
+			self fieldTrial();
+		return;
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 19 )
 	{
 		self specialistTrial();
@@ -1282,4 +1290,196 @@ specialistTrial()
 	newState = self.pers["bw_counter"];
 	self audit( "perk_return", self passives() + "|" + newState.perks.size + "|" + newState.points + "|" +
 		newState.direct + "|" + ( self.pers["deaths"] - deaths ) + "|" + next + "|" + self passives( loadout ) );
+}
+
+// Sample the live callbacks after map initialization, including the bonus.
+// Some maps support crate physics without an authored collision template.
+mapSupport()
+{
+	level endon( "game_ended" );
+	if ( getdvar( "bw_exercise" ) == "scan" )
+		level thread surveyAirspace();
+	wait 2.5;
+	for ( pass = 0; pass < 2; pass++ )
+	{
+		count = 0;
+		missing = "";
+		foreach ( def in level.bw_defs )
+		{
+			count++;
+			if ( !scripts\mp\bw_strikes::available( def.id ) )
+				missing += "," + def.id;
+		}
+		scripts\mp\bw_observer::emit( "services", pass + "|" + count + "|" + int( isdefined( level.airDropCrateCollision ) ) +
+			"|" + int( isdefined( level.heli_start_nodes ) && level.heli_start_nodes.size > 0 ) +
+			"|" + int( isdefined( level.heli_loop_nodes ) && level.heli_loop_nodes.size > 0 ) +
+			"|" + int( isdefined( level.heli_crash_nodes ) && level.heli_crash_nodes.size > 0 ) +
+			"|" + int( isdefined( level.heli_leave_nodes ) && level.heli_leave_nodes.size > 0 ) + "|" + missing );
+		wait 4;
+	}
+	if ( getdvar( "bw_exercise" ) == "scan" )
+		return;
+	for ( ;; )
+	{
+		foreach ( item in getentarray( "care_package", "targetname" ) )
+		{
+			if ( !isdefined( item.dropType ) || isdefined( item.bw_flight_test ) )
+				continue;
+			item.bw_flight_test = true;
+			item thread followCrate();
+		}
+		if ( isdefined( level.chopper ) && !isdefined( level.chopper.bw_flight_test ) )
+		{
+			level.chopper.bw_flight_test = true;
+			level.chopper thread followFlight();
+		}
+		wait 0.1;
+	}
+}
+
+followFlight()
+{
+	self endon( "death" );
+	level endon( "game_ended" );
+	kind = "heli";
+	if ( self.heliType == "minigun" )
+		kind = "osprey";
+	else if ( self.heliType == "flares" )
+		kind = "pave";
+	while ( isdefined( self ) )
+	{
+		sight = 0;
+		foreach ( other in level.players )
+		{
+			if ( other.team != self.team && isalive( other ) && distance( self.origin, other.origin ) < 3500 &&
+				bullettracepassed( self.origin, other geteye(), false, self ) )
+				sight++;
+		}
+		crew = isdefined( self.gunner ) && isdefined( self.owner ) && self.gunner == self.owner;
+		turrets = isdefined( self.mgTurretLeft ) && isdefined( self.mgTurretRight );
+		scripts\mp\bw_observer::emit( "flight", kind + "|" + int( self.origin[0] ) + "|" + int( self.origin[1] ) +
+			"|" + int( self.origin[2] ) + "|" + sight + "|" + int( crew ) + "|" + int( turrets ) );
+		wait 1;
+	}
+}
+
+followCrate()
+{
+	self endon( "death" );
+	level endon( "game_ended" );
+	expected = self.crateType;
+	info = self.dropType + "|" + expected + "|" + self getentitynumber();
+	scripts\mp\bw_observer::emit( "crate_flight", info );
+	while ( !isdefined( self.mode ) )
+		wait 0.1;
+	scripts\mp\bw_observer::emit( "crate_landed", info );
+	if ( isdefined( self.owner ) && isalive( self.owner ) )
+		self.owner thread claimDelivery( self );
+	self waittill( "captured", player );
+	player thread checkDelivery( info, expected );
+}
+
+claimDelivery( item )
+{
+	self endon( "disconnect" );
+	self endon( "death" );
+	level endon( "game_ended" );
+	// A fixed offset can place the frozen operator in a wall on a narrow
+	// street. Find actual standing room and let the actor land before Use.
+	standing = false;
+	for ( i = 0; i < 12; i++ )
+	{
+		if ( !isdefined( item ) )
+			return;
+		center = item.origin + (0,0,35);
+		test = center + anglestoforward( (0,i * 30,0) ) * 43;
+		pos = maps\mp\bots\_bw_field::floorPoint( test, self );
+		if ( !isdefined( pos ) || abs( pos[2] - item.origin[2] ) > 30 ||
+			!bullettracepassed( test, center, false, item ) ||
+			!bullettracepassed( pos, pos + (0,0,65), true, self ) )
+			continue;
+		self setorigin( pos + (0,0,3) );
+		wait 0.35;
+		if ( self isonground() )
+		{
+			standing = true;
+			break;
+		}
+	}
+	if ( !standing || !isdefined( item ) )
+		return;
+	if ( item.crateType == "ammo" )
+	{
+		// Deplete a real equipped weapon so that the native refill is observable.
+		self.bw_empty_gun = undefined;
+		foreach ( gun in self getweaponslistprimaries() )
+		{
+			if ( self getweaponammostock( gun ) < 1 )
+				continue;
+			self setweaponammostock( gun, 0 );
+			if ( self getweaponammostock( gun ) != 0 )
+				continue;
+			self.bw_empty_gun = gun;
+			self audit( "crate_empty", item getentitynumber() );
+			break;
+		}
+	}
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( vectortoangles( item.origin - self geteye() ) );
+	wait 0.25;
+	self maps\mp\bots\_bot_utility::BotPressUse( 4 );
+}
+
+checkDelivery( info, expected )
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	wait 0.25;
+	got = "none";
+	if ( expected == "ammo" && isdefined( self.bw_empty_gun ) && self getweaponammostock( self.bw_empty_gun ) > 0 )
+		got = "ammo";
+	else if ( isdefined( self.pers["killstreaks"][0] ) )
+		got = self.pers["killstreaks"][0].streakName;
+	self audit( "crate_claimed", info + "|" + got );
+}
+
+// Compare the old vertical trace and camera with the live placement code
+// on a bounded sample of connected walkable points. No item is awarded.
+surveyAirspace()
+{
+	level endon( "game_ended" );
+	wait 4;
+	if ( !isdefined( level.mapCenter ) || !isdefined( level.waypoints ) )
+		return;
+	oldEye = level.mapCenter + (0,0,1704);
+	eye = maps\mp\bots\_bw_air::reaperOrigin( level.mapCenter ) - (0,0,96);
+	limit = 0;
+	if ( isdefined( level.bw_ceiling ) )
+		limit = level.bw_ceiling;
+	step = int( level.waypoints.size / 112 ) + 1;
+	count = 0;
+	for ( i = 0; i < level.waypoints.size; i += step )
+	{
+		wp = level.waypoints[i];
+		if ( wp.children.size < 2 )
+			continue;
+		at = maps\mp\bots\_bw_field::floorPoint( wp.origin + (0,0,45), undefined );
+		if ( !isdefined( at ) )
+			continue;
+
+		start = at + (0,0,32);
+		tr = bullettrace( start, start + (0,0,4096), false, undefined );
+		direct = tr["fraction"] > 0.99 || tr["surfacetype"] == "sky";
+		open = maps\mp\bots\_bw_field::sky( at );
+		visible = bullettracepassed( eye, start, false, undefined );
+		oldVisible = bullettracepassed( oldEye, start, false, undefined );
+		approach = maps\mp\bots\_bw_field::clearApproach( start, undefined );
+		cover = maps\mp\bots\_bot_script::bot_get_air_cover_protection( wp, undefined );
+		scripts\mp\bw_observer::emit( "airspace", i + "|" + int( start[2] ) + "|" + int( tr["position"][2] ) +
+			"|" + int( direct ) + "|" + int( open ) + "|" + int( oldVisible ) + "|" + int( visible ) + "|" + tr["surfacetype"] +
+			"|" + int( approach ) + "|" + cover );
+		count++;
+		if ( !( count % 8 ) )
+			wait 0.05;
+	}
+	scripts\mp\bw_observer::emit( "airspace_done", count + "|" + limit );
 }

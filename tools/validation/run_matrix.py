@@ -71,6 +71,14 @@ def scenario_settings(drop: bool = True) -> dict:
     }
 
 
+def capture_settings():
+    """Play the full GTNW objective and a radio handoff with eligible classes."""
+    return dict(bw_capture_check=1, bots_loadout_rank=45, bots_loadout_allow_op=1,
+                scr_game_perks=1, scr_game_hardpoints=1, scr_gtnw_scorelimit=101,
+                scr_gtnw_timelimit=4, scr_nuketimer=8, scr_koth_scorelimit=65,
+                scr_koth_timelimit=2.5)
+
+
 def latest(file: Path, previous: int):
     """Keep enough overlap for records split between two reads of a growing log."""
     with file.open("rb") as stream:
@@ -124,9 +132,11 @@ def check_lab(root: Path, drill: bool = False, walking: bool = False, equipment:
 
 def equipment_settings(test, ids="", chance=None):
     """Keep simulated inputs separate from observations of unassisted combat."""
-    if test not in range(1, 20):
-        raise ValueError("Choose an equipment probe from 1 to 19")
-    fields = {4, 5, 10, 11}
+    if test not in range(1, 21):
+        raise ValueError("Choose an equipment probe from 1 to 20")
+    if test == 20 and ids not in ("scan", "heli", "pave", "osprey", "airdrop", "sentry", "airdrop,sentry"):
+        raise ValueError("Choose scan, one helicopter type or a native delivery test")
+    fields = {4, 5, 10, 11, 20}
     if test in fields:
         if not re.fullmatch(r"[a-z0-9_]+(?:,[a-z0-9_]+){0,17}", ids):
             raise ValueError("Supply the comma-separated reward IDs for the exercise")
@@ -139,6 +149,8 @@ def equipment_settings(test, ids="", chance=None):
                       bots_loadout_allow_op=1, bots_play_take_carepackages=0)
     if test in (14, 15, 16, 17, 18, 19):
         values.update(bots_play_aim=0, bots_play_move=0, bots_play_ads=0, bots_weapon_profile_chance=0)
+    if test == 20:
+        values.update(scr_game_perks=1, scr_game_hardpoints=1)
     if test == 19:
         values.update(bots_play_adaptive_loadouts=0, scr_game_perks=1)
     if ids:
@@ -226,9 +238,11 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
                   mod_sha256=sha256((mod / "z_svr_bots.iwd").read_bytes()).hexdigest(),
                   start=time.time(), port=port, cpu_s=0, peak_working_set=0, peak_private=0,
                   status="time_limit", samples=0, walking=walking)
+    if drill and values.get("bw_capture_check"):
+        report["capture_check"] = True
     if equipment:
         report["equipment"] = int(overrides["bw_arsenal_test"])
-        if report["equipment"] in (4, 5, 10, 11) and values.get("bw_exercise"):
+        if report["equipment"] in (4, 5, 10, 11, 20) and values.get("bw_exercise"):
             report["exercise"] = values["bw_exercise"].split(",")
         report["arsenal_sha256"] = sha256((mod / "bw_arsenal.iwd").read_bytes()).hexdigest()
     wp = mod / f"scriptdata/waypoints/{name}_wp.csv"
@@ -327,12 +341,13 @@ def main() -> None:
     parser.add_argument("--speed", type=int, default=4)
     parser.add_argument("--port", type=int, default=29812)
     parser.add_argument("--scenario", action="store_true", help="Dedicated non-combat objective drill")
+    parser.add_argument("--capture-check", action="store_true", help="Verify package scoring for HQ and GTNW")
     parser.add_argument("--all-hq", action="store_true", help="Exercise all stock radio triggers in one HQ drill")
     parser.add_argument("--approach", type=int, nargs=3, metavar=("X", "Y", "Z"),
                         help="Measure the travel time of both teams to a local objective")
     parser.add_argument("--spawn-check", action="store_true", help="Log spawn exposure and lifetimes on the LAN")
     parser.add_argument("--late-hud", action="store_true", help="Test native cleanup of delayed result elements")
-    parser.add_argument("--equipment", type=int, choices=range(1, 20), help="Isolated arsenal probe number")
+    parser.add_argument("--equipment", type=int, choices=range(1, 21), help="Isolated arsenal probe number")
     parser.add_argument("--exercise", default="", help="Comma-separated field rewards in slot order")
     parser.add_argument("--package-chance", type=int, help="Override the package percentage in a combat trial")
     parser.add_argument("--bomb-feint", action="store_true", help="Hold use briefly and release before completing")
@@ -341,6 +356,10 @@ def main() -> None:
     roots = [r.resolve() for r in args.root]
     if len(set(roots)) != len(roots):
         parser.error("Use a separate private copy for every worker")
+    if args.capture_check:
+        if args.approach or args.all_hq or not set(args.modes) <= {"koth", "gtnw"}:
+            parser.error("Use --capture-check with --modes koth and/or gtnw in a separate run")
+        args.scenario = True
     if args.all_hq:
         args.scenario = True
         args.modes = ("koth",)
@@ -356,6 +375,8 @@ def main() -> None:
         parser.error("Use --late-hud in a combat game with killcams")
     tasks = [(m, g) for m in args.maps for g in args.modes if args.approach or not args.scenario or g not in ("war", "dm")]
     overrides = scenario_settings(not args.no_drop) if args.scenario else {}
+    if args.capture_check:
+        overrides.update(capture_settings())
     if args.equipment:
         if args.scenario:
             parser.error("Use --equipment in an independent run")

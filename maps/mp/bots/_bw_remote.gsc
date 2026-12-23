@@ -62,9 +62,7 @@ start( id )
 		health = 700;
 		height = -96;
 		duration = 39;
-		if ( isdefined( level.mapCenter ) )
-			base = level.mapCenter;
-		base += (0,0,1800);
+		base = maps\mp\bots\_bw_air::reaperOrigin( base );
 	}
 	else
 	{

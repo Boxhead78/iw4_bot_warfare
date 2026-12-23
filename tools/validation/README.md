@@ -94,6 +94,24 @@ py -3 -B tools\validation\replays.py "$work\games" --csv "$work\viewers.csv"
 - **Usermap transitions** can be checked on a private server with a launcher rotation that includes a stock map followed by a port. Time each transition from `Rotating map` to the destination waypoint load. Capture the process read counters independently. With the observer on a LAN server, `bw_rotation_test 1` exempts one synthetic slot from Bot Warfare ownership at intermission. Compare `exempt_slot` with the `port_rotation` release count and the next map's connections. This does not measure a remote player's timeout.
 - **Stability** uses `soak.py ROOT OUTPUT --mode gtnw --map mp_creek --minutes 45 --transitions 11` on a separate marked copy. See `inspect_root` for the private 18-bot settings. A transition counts only once the next map reports ready. Repeated rounds on the same map are grouped. Use `Test-Rotation.ps1 -Launcher PATH -Iterations 350` for read-only preview statistics. Use `-WithoutNukeMode` on that test script to exercise the launcher's `-DisableGtnw` flag.
 
+### Objective points in HQ and Global Thermonuclear War
+
+Use a current build with `--probe scenario` on a private copy. The following
+drill equips six synthetic players with Support, disables competing combat
+and lets the normal game triggers decide which players receive credit.
+
+```powershell
+py -3 -B tools\validation\run_matrix.py --root "$drill" --output "$work\credit" --maps mp_rust --modes koth gtnw --capture-check
+py -3 -B tools\validation\analyze_armory.py "$work\credit\mp_rust\koth" "$work\credit\mp_rust\gtnw"
+```
+
+The check compares each native capture award with a single package point for
+the same slot in the same frame. HQ must include a capture and a destruction.
+GTNW runs through full capture. The scorer compares the winning team and the
+player launching the nuke with all six victims in the first game's kill log.
+Keep `games_mp.log` beside `audit.log` for that check. The scorer exports
+counts only. A timeout, duplicate credit or a missing death fails the check.
+
 ## Arsenal exercises
 
 Build the following pair **only** for a marked LAN lab and place both archives
@@ -131,6 +149,7 @@ py -3 -B tools\validation\analyze_armory.py "$work\transfer\mp_rust\war"
 | 17 | Simultaneous menu frames, invalid input and recovery |
 | 18 | All three starting sets and each package reward XP boundary |
 | 19 | Specialist perk state at each point, Hardline, death and restored class perks |
+| 20 | Map support, airspace, native helicopter paths and crate delivery |
 
 Pass e.g. `--exercise ims,sam,vest` for probes 4, 5, 10 and 11. Choose IDs
 appropriate to the exercise, such as `reaper,remote,recon,assaultdrone` for 5.
@@ -151,10 +170,34 @@ death and shooter columns must be rerun before they can pass.
 For 19, odd-numbered players are given Hardline. The test samples the actual
 engine flags for ten perks before scoring and at each of eight points. On
 respawn the flags must match the new class even if a bot switched classes.
+For 20 choose one of the following with `--exercise`.
+
+* `scan` checks the 38 available callbacks, including the bonus, at two
+  points during initialization. It checks all four helicopter node types.
+  At up to 112 connected waypoints it compares the original sky trace and
+  Reaper viewpoint with the active code. A new clear site must reach the
+  configured upper plane with enough room for the drop. The map needs at
+  least one open site, a viable bot approach and one sight line. It also
+  evaluates the bot's five-ray shelter test. A scan alone proves neither
+  flight nor delivery.
+* `heli`, `pave` or `osprey` exercises the action slot and follows one
+  aircraft. The analyzer needs at least twelve position samples, movement
+  over 1,500 units and line of sight to an opponent. Pave Low needs both
+  turrets. Osprey needs a gunner and one to four cargo releases.
+* `airdrop`, `sentry` or `airdrop,sentry` tests the real native marker and
+  tracks each crate through flight, landing and capture. The fixture moves
+  the frozen recipient to a nearby standing position and holds Use. For an
+  ammo crate, it first empties a carried weapon's reserve. The analyzer checks
+  the resulting inventory against that crate's identity, reward and owner.
+  These controlled inputs measure the handoff, not autonomous pathfinding.
+
+Run flight and delivery tests separately with at least two active teams.
+An occupied landing area or an indoor throw may lose the marker. Check the
+per-map diagnostic events before deciding whether to repeat a test.
 Only 1 and 11 allow `--package-chance`. For 14 use 16 players and for 17 use 18.
 Run controlled tests separately from natural rounds. Only a natural match
 can be used with `--match`. The analyzer checks device and replay lifecycles,
-inventory, and completeness of exercises 14-19. It also checks the results
+inventory, and completeness of exercises 14-20. It also checks the results
 of 2-10, 12 and 13, including quick menu class resets, Hardline, M.O.A.B.
 activation, remote exit, counterfire, armor depletion and reward ordering.
 Review the event log for details such as supply drops, pickups and impacts,
