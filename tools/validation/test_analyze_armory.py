@@ -220,6 +220,29 @@ class AuditTests(unittest.TestCase):
                       "550|1216|0|1|1|1|default", "64|4160|1|0|1|1|default"]:
             self.assertIn("airspace_roof", scan(point))
 
+    def test_dual_inventory_requires_independent_magazines_and_reserves(self):
+        from arsenal_profiles import PROFILES
+        rows = [MATCH[0], "pair_done|0|22"]
+        for key in PROFILES:
+            if key == "mp932":
+                continue
+            for option in ("none", "xmags"):
+                rows.append(f"pair_ready|0|{key}|{option}|1|47|59|9|11")
+                for slot in (0, 1):
+                    rows.append(f"pair_reload|0|{key}|{option}|{slot}|1|1|1|1")
+
+        def check():
+            return summarize(dict(RUN, equipment=24), ["mp_rust|war|50|" + r for r in rows])["failures"]
+        self.assertEqual(check(), {})
+        rows[-1] = rows[-1][:-1] + "0"
+        self.assertIn("pair_reload_result", check())
+        rows[-1] = rows[-2]
+        self.assertIn("pair_reload_result", check())
+        rows[-3] = rows[-3].replace("|47|59|", "|59|59|")
+        self.assertIn("paired_loadout", check())
+        del rows[-3:]
+        self.assertIn("paired_loadout", check())
+
     def test_delivery_matches_the_slot_crate_and_actual_inventory(self):
         rows = [MATCH[0], "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|",
                 "calling|0|sentry", "native|0|sentry|airdrop_sentry_minigun|23|0",

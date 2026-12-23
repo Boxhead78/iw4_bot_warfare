@@ -44,6 +44,11 @@ exercise()
 			self fieldTrial();
 		return;
 	}
+	if ( getdvarint( "bw_arsenal_test" ) == 24 )
+	{
+		self pairedTrial();
+		return;
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 23 )
 	{
 		self fieldTrial();
@@ -955,6 +960,75 @@ protection()
 		self audit( "depleted", id + "|" + left + "|" + finalDamage + "|" + isdefined( self.bw_armor ) );
 		break;
 	}
+}
+
+// Empty or reload one inventory slot and verify the other remains intact.
+pairedTrial()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 12000 )
+		wait 0.1;
+	// The initial spawn can clear the first freeze while setting up input.
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	idx = self getentitynumber();
+	total = getdvarint( "bots_manage_fill" );
+	position = 0;
+	foreach ( id in maps\mp\bots\_bw_profiles::ids() )
+	{
+		if ( id == "mp932" )
+			continue;
+		foreach ( option in strtok( "none,xmags", "," ) )
+		{
+			if ( position % total == idx )
+				self checkPair( id, option );
+			position++;
+		}
+	}
+	self audit( "pair_done", position );
+}
+
+checkPair( id, option )
+{
+	first = maps\mp\bots\_bw_profiles::base( id );
+	name = maps\mp\bots\_bw_profiles::weapon( id, maps\mp\gametypes\_class::buildWeaponName( first, option, "none" ) );
+	side = maps\mp\bots\_bw_profiles::weapon( "mp932", maps\mp\gametypes\_class::buildWeaponName( "tmp", option, "none" ) );
+	self takeallweapons();
+	self giveweapon( name );
+	self giveweapon( side );
+	wait 0.1;
+	self setweaponammostock( name, 47 );
+	self setweaponammostock( side, 59 );
+	self setweaponammoclip( name, 9 );
+	self setweaponammoclip( side, 11 );
+	self switchtoweapon( name );
+	wait 1.65;
+	slots = self hasweapon( name ) && self hasweapon( side ) && self getcurrentweapon() == name;
+	self audit( "pair_ready", id + "|" + option + "|" + slots + "|" + self getweaponammostock( name ) + "|" +
+		self getweaponammostock( side ) + "|" + self getweaponammoclip( name ) + "|" + self getweaponammoclip( side ) );
+	self reloadSlot( name, side, id, option, 0 );
+	self switchtoweapon( side );
+	wait 1.6;
+	self reloadSlot( side, name, id, option, 1 );
+}
+
+reloadSlot( gun, other, id, option, slot )
+{
+	before = self getweaponammostock( gun );
+	held = self getweaponammoclip( gun );
+	reserve = self getweaponammostock( other );
+	clip = self getweaponammoclip( other );
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+reload" );
+	wait 0.3;
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-reload" );
+	wait 3.5;
+	total = self getweaponammostock( gun ) + self getweaponammoclip( gun );
+	full = self getweaponammoclip( gun ) == weaponclipsize( gun );
+	stable = clip == self getweaponammoclip( other ) && reserve == self getweaponammostock( other );
+
+	self audit( "pair_reload", id + "|" + option + "|" + slot + "|" + ( self getcurrentweapon() == gun ) +
+		"|" + full + "|" + ( total == before + held ) + "|" + stable );
 }
 
 // Every physical profile is checked against the parent model, all nine

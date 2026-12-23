@@ -23,6 +23,7 @@ FIELDS = {
     "device": 7, "removed": 6, "bw_remote": 7, "bw_deployed": 6, "bw_reward": 7,
     "bw_collected": 6, "bw_perk": 6, "meter": 8, "replay_begin": 6, "replay_exit": 9,
     "leftover": 10, "catalog": 8, "done": 6, "late_outcome": 7, "art": 7, "locked": 8,
+    "pair_done": 6, "pair_ready": 12, "pair_reload": 12,
     "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8, "recall": 17, "draw": 11,
     "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
@@ -188,6 +189,16 @@ def check_exercise(probe, bots, rows, failures):
         original = Counter(r[4] for r in rows["restored"] if r[5] == "1" and r[6] == r[7])
         if len(rows["restored"]) != bots or original != Counter(map(str, range(bots))):
             failures["quick_restore"] += 1
+    elif probe == 24:
+        from arsenal_profiles import PROFILES
+        pairs = {(gun, option) for gun in PROFILES if gun != "mp932" for option in ("none", "xmags")}
+        fixed("pair_done", bots, len(pairs))
+        valid = {(str(i), key, option) for i in range(bots) for key, option in pairs}
+        ready = [tuple(row[4:7]) for row in rows["pair_ready"]]
+        if (Counter(r[1:] for r in ready) != Counter(pairs) or not set(ready) <= valid or
+                any(r[7:] != ["1", "47", "59", "9", "11"] for r in rows["pair_ready"])):
+            failures["paired_loadout"] += 1
+        expect("pair_reload", ((*r, slot, 1, 1, 1, 1) for r in ready for slot in (0, 1)))
     elif probe == 22:
         from arsenal_menu import catalog
         rewards = catalog()[4]
@@ -672,6 +683,7 @@ def summarize(run, audit, *, require_match=False):
         "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
         "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),
         "class_transfers": len(rows["packet"]), "preset_checks": len(rows["recall"]),
+        "paired_loadouts": len(rows["pair_ready"]), "paired_reloads": len(rows["pair_reload"]),
         "reward_draws": len(rows["draw"]), "vehicle_kills": len(rows["pilot"]),
         "strike_boundaries": len(rows["strike_level"]),
         "specialist_steps": len(rows["perk_step"]), "specialist_respawns": len(rows["perk_return"]),

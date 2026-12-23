@@ -156,6 +156,7 @@ py -3 -B tools\validation\analyze_armory.py "$work\transfer\mp_rust\war"
 | 21 | Restore a saved class through perk, attachment, rank and slot changes |
 | 22 | Draw three eligible bot rewards for every package at six ranks |
 | 23 | End a short Team Deathmatch with a native helicopter kill |
+| 24 | Reload each profile next to an MP9 32 with independent magazines and reserves |
 
 Pass e.g. `--exercise ims,sam,vest` for probes 4, 5, 10 and 11. Choose IDs
 appropriate to the exercise, such as `reaper,remote,recon,assaultdrone` for 5.
@@ -228,13 +229,19 @@ vehicle owner and life, director's camera entity, the Assault chain point,
 unchanged direct counter, round winner and one replay per participant.
 This check fails if a different event ends the game.
 
+For probe 24 use 11 bots and a Team Deathmatch time limit of at least
+one minute. Each actor equips a pair of profiles. Both ordinary and
+extended magazines are tested. The actor reloads its primary, switches
+and reloads its secondary. Each reload must fill only that weapon's
+magazine, conserve rounds and leave the other slot unchanged.
+
 Run flight and delivery tests separately with at least two active teams.
 An occupied landing area or an indoor throw may lose the marker. Check the
 per-map diagnostic events before deciding whether to repeat a test.
 Only 1 and 11 allow `--package-chance`. For 14 use 16 players and for 17 use 18.
 Run controlled tests separately from natural rounds. Only a natural match
 can be used with `--match`. The analyzer checks device and replay lifecycles,
-inventory, and completeness of exercises 14-23. It also checks the results
+inventory, and completeness of exercises 14-24. It also checks the results
 of 2-10, 12 and 13, including quick menu class resets, Hardline, M.O.A.B.
 activation, remote exit, counterfire, armor depletion and reward ordering.
 Review the event log for details such as supply drops, pickups and impacts,
