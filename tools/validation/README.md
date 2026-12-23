@@ -209,7 +209,14 @@ For 20 choose one of the following with `--exercise`.
   for each claim. The last two flags mark a paired Yemen signal and a
   below-street recovery, respectively. Ammo refills use an emptied reserve.
   The analyzer checks the resulting inventory against that crate's identity,
-  reward and owner. Autonomous pathfinding needs a separate moving-bot run.
+  reward and owner.
+* Add `--walk-crates` to a native delivery exercise to release the thrower
+  at landing. The actor chooses a crate, plots a path and holds Use through
+  the play code. No placement command runs on the way to the box. A valid
+  approach starts at least 100 units away, includes actual walking steps
+  and ends with eight or more Use samples within normal reach. The analyzer
+  also checks the largest single step and matches the actor and crate to
+  the native reward receipt. This test isolates walking from combat.
 
 Use probe 21 without `--exercise`. This checks eleven stages on each test
 client, including an equipped Bling class, a switch to One Man Army, a

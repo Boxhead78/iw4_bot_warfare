@@ -253,6 +253,8 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
             report["exercise"] = values["bw_exercise"].split(",")
         if report["equipment"] == 20 and set(report.get("exercise", [])) & {"airdrop", "sentry"}:
             report["require_route"] = True
+            if values.get("bw_walk_crates"):
+                report["walk_crates"] = True
         report["arsenal_sha256"] = sha256((mod / "bw_arsenal.iwd").read_bytes()).hexdigest()
     wp = mod / f"scriptdata/waypoints/{name}_wp.csv"
     if wp.is_file():
@@ -358,6 +360,7 @@ def main() -> None:
     parser.add_argument("--archive-trim", action="store_true", help="Shorten a test viewer history twice during a replay")
     parser.add_argument("--late-hud", action="store_true", help="Test native cleanup of delayed result elements")
     parser.add_argument("--equipment", type=int, choices=range(1, 25), help="Isolated arsenal probe number")
+    parser.add_argument("--walk-crates", action="store_true", help="Require a physical bot approach before Use")
     parser.add_argument("--exercise", default="", help="Comma-separated field rewards in slot order")
     parser.add_argument("--package-chance", type=int, help="Override the package percentage in a combat trial")
     parser.add_argument("--bomb-feint", action="store_true", help="Hold use briefly and release before completing")
@@ -404,6 +407,10 @@ def main() -> None:
         overrides.update(bw_all_hq=1, scr_koth_timelimit=24, scr_koth_scorelimit=0,
                          koth_autodestroytime=105, koth_captureTime=4, koth_destroyTime=4,
                          koth_delaySpawn=1, koth_delayBeforeCapture=1)
+    if args.walk_crates:
+        if args.equipment != 20 or args.exercise not in ("airdrop", "sentry", "airdrop,sentry"):
+            parser.error("--walk-crates requires --equipment 20 and a native delivery exercise")
+        overrides["bw_walk_crates"] = 1
     if args.spawn_check:
         overrides["bw_spawn_check"] = 1
     if args.late_hud or args.archive_trim:

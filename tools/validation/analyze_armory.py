@@ -31,7 +31,7 @@ FIELDS = {
     "calling": 6, "called": 8, "gunner": 7, "native": 9, "input": 10, "remote_exit": 11,
     "counterfire": 11, "blocked_site": 7, "stored": 8, "protected": 9, "allowance": 6,
     "air_kit": 6, "pilot": 14, "opponent_kill": 7,
-    "crate_route": 8, "crate_unreachable": 6,
+    "crate_route": 8, "crate_unreachable": 6, "crate_walk": 13,
     "airspace": 14, "airspace_done": 6, "open_site": 6,
     "services": 12, "crate_empty": 6, "crate_flight": 7, "crate_landed": 7, "crate_claimed": 9, "flight": 11,
     "perk_start": 8, "perk_step": 9, "perk_return": 12,
@@ -67,7 +67,7 @@ def check_airspace(rows, failures):
         failures["no_reaper_sight"] += 1
 
 
-def check_air_support(rows, exercise, failures, require_route=False):
+def check_air_support(rows, exercise, failures, require_route=False, walk=False):
     """Distinguish a registered reward from a flown sortie or a recovered crate."""
     gates = rows["services"]
     if ([r[4] for r in gates] != ["0", "1"] or any(
@@ -90,6 +90,18 @@ def check_air_support(rows, exercise, failures, require_route=False):
             if (rows["crate_unreachable"] or len(rows["crate_route"]) != len(exercise)
                     or checks != Counter((r[4], r[7]) for r in claims)):
                 failures["crate_route"] += 1
+        if walk or rows["crate_walk"]:
+            paths = Counter()
+            for row in rows["crate_walk"]:
+                if len(row) != 13 or not all(v.isdigit() for v in row[5:]):
+                    continue
+                start, reach, steps, peak, use, selected, arrived = map(int, row[6:])
+                if (start >= 100 and reach <= 82 and steps >= 3 and 0 < peak <= 40 and
+                        steps * (peak + 1) >= start - reach and use >= 8 and selected == arrived == 1):
+                    paths[row[4], row[5]] += 1
+            if (len(rows["crate_walk"]) != len(exercise) or
+                    paths != Counter((r[4], r[7]) for r in claims)):
+                failures["crate_walk"] += 1
         empty = Counter((r[4], r[5]) for r in rows["crate_empty"])
         if empty != Counter((r[4], r[7]) for r in claims if r[6] == "ammo"):
             failures["crate_ammo"] += 1
@@ -513,7 +525,8 @@ def summarize(run, audit, *, require_match=False):
     if probe == 23:
         check_pilot(rows, run.get("exercise"), run["bots"], failures)
     if probe == 20:
-        check_air_support(rows, run.get("exercise"), failures, run.get("require_route", False))
+        check_air_support(rows, run.get("exercise"), failures, run.get("require_route", False),
+                          run.get("walk_crates", False))
     check_exercise(4 if controlled else probe, run["bots"], rows, failures)
     if (probe in (4, 5, 10, 11) or controlled) and "exercise" in run:
         # A misspelled ID does not emit a calling event. Check the original
@@ -691,6 +704,7 @@ def summarize(run, audit, *, require_match=False):
         "air_samples": len(rows["airspace"]), "clear_sites": sum(r[8] == "1" for r in rows["airspace"]),
         "reaper_sight": sum(r[10] == "1" for r in rows["airspace"]),
         "service_checks": len(rows["services"]), "native_pickups": len(rows["crate_claimed"]),
+        "crate_approaches": len(rows["crate_walk"]),
         "flight_samples": len(rows["flight"]), "flight_sight": sum(r[8] != "0" for r in rows["flight"]),
         "cargo": sum(r[5] == "cargo" for r in rows["bw_air"] if len(r) > 5),
         "device_hits": sum(int(r[8]) for r in rows["counterfire"] if r[8].isdigit()),

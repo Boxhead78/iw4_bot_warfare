@@ -2502,7 +2502,6 @@ onSpawned()
 		self.bot_oma_class = undefined;
 		self.help_time = undefined;
 		self.bot_was_follow_script_update = undefined;
-		self.bot_stuck_on_carepackage = undefined;
 
 		if ( isdefined( self.bot_aa_class_assigned ) && gettime() >= self.bot_aa_class_until )
 		{
@@ -2593,7 +2592,6 @@ start_bot_threads()
 	// airdrop
 	if ( getdvarint( "bots_play_take_carepackages" ) )
 	{
-		self thread bot_watch_stuck_on_crate();
 		self thread bot_crate_think();
 	}
 	
@@ -8361,132 +8359,129 @@ bot_use_stationary_turret()
 	}
 }
 
-/*
-	Checks if the bot is stuck on a carepackage
-*/
-bot_watch_stuck_on_crate_loop()
+// Remember a failed route per player and box. A teammate on a different
+// approach can still try immediately. Never issue a reward from a failed path.
+bot_defer_crate( crate )
 {
-	crates = getentarray( "care_package", "targetname" );
-	
-	if ( crates.size == 0 )
-	{
-		return;
-	}
-	
-	crate = undefined;
-	
-	for ( i = crates.size - 1; i >= 0; i-- )
-	{
-		tempCrate = crates[ i ];
-		
-		if ( !isdefined( tempCrate ) )
-		{
-			continue;
-		}
-		
-		if ( !isdefined( tempCrate.doingphysics ) || tempCrate.doingphysics )
-		{
-			continue;
-		}
-		
-		if ( isdefined( crate ) && distancesquared( crate.origin, self.origin ) < distancesquared( tempCrate.origin, self.origin ) )
-		{
-			continue;
-		}
-		
-		crate = tempCrate;
-	}
-	
 	if ( !isdefined( crate ) )
-	{
 		return;
-	}
-	
-	radius = getdvarfloat( "player_useRadius" );
-	
-	if ( distancesquared( crate.origin, self.origin ) > radius * radius )
-	{
-		return;
-	}
-	
-	self.bot_stuck_on_carepackage = crate;
-	self notify( "crate_physics_done" );
+	if ( !isdefined( crate.bot_retry_at ) )
+		crate.bot_retry_at = [];
+	crate.bot_retry_at[self getentitynumber()] = gettime() + randomintrange( 6500, 10500 );
 }
 
-/*
-	Checks if the bot is stuck on a carepackage
-*/
-bot_watch_stuck_on_crate()
+bot_can_try_crate( crate )
+{
+	if ( !isdefined( crate ) || !isdefined( crate.doingphysics ) || crate.doingphysics ||
+		( isdefined( crate.bot_looter ) && isalive( crate.bot_looter ) && crate.bot_looter != self ) ||
+		( isdefined( crate.bw_type ) && !self maps\mp\bots\_bw_field::canTake( crate ) ) )
+		return false;
+	if ( isdefined( crate.bot_retry_at ) )
+	{
+		until = crate.bot_retry_at[self getentitynumber()];
+		if ( isdefined( until ) && gettime() < until )
+			return false;
+	}
+	if ( isdefined( crate.owner ) && crate.owner == self )
+		return distancesquared( self.origin, crate.origin ) <= 2150 * 2150;
+
+	// Give a living teammate the first chance at their own request.
+	// Public vest racks and shared supply caches are intended for the team.
+	allied = level.teambased && ( ( isdefined( crate.team ) && crate.team == self.team ) ||
+		( isdefined( crate.owner ) && isdefined( crate.owner.team ) && crate.owner.team == self.team ) );
+	if ( allied )
+	{
+		if ( !isdefined( crate.bw_type ) && isdefined( crate.owner ) && isreallyalive( crate.owner ) &&
+			distancesquared( crate.owner.origin, crate.origin ) < 700 * 700 )
+		{
+			if ( !isdefined( crate.bot_reserved_until ) )
+				crate.bot_reserved_until = gettime() + 4500;
+			if ( gettime() < crate.bot_reserved_until )
+				return false;
+		}
+		return distancesquared( self.origin, crate.origin ) <= 1050 * 1050;
+	}
+
+	// Do not react to an enemy package on the far side of the map.
+	return distancesquared( self.origin, crate.origin ) < 900 * 900 &&
+		bot_sees_crate( self geteye(), crate.origin + (0,0,20), crate );
+}
+
+// The native usable entity carries separate friendly and hostile shells.
+// Seeing a shell of this box is sufficient. A different box still blocks it.
+bot_sees_crate( start, destination, crate )
+{
+	hit = bullettrace( start, destination, false, crate );
+	if ( hit["fraction"] >= 1 )
+		return true;
+	if ( !isdefined( hit["entity"] ) )
+		return false;
+	return ( isdefined( crate.friendlyModel ) && hit["entity"] == crate.friendlyModel ) ||
+		( isdefined( crate.enemyModel ) && hit["entity"] == crate.enemyModel );
+}
+
+bot_in_crate_reach( crate )
+{
+	if ( !isdefined( crate ) || !self isonground() )
+		return false;
+	radius = clamp( getdvarfloat( "player_useRadius" ) - 4, 32, 70 );
+	return distancesquared( self.origin, crate.origin ) <= radius * radius &&
+		bot_sees_crate( self geteye(), crate.origin + (0,0,18), crate );
+}
+
+// A path to the model's origin can end in its collision hull or on the
+// wrong side of a fence. Look for an adjacent standing position instead.
+bot_crate_entry( crate, retry )
+{
+	center = crate.origin + (0,0,36);
+	angle = vectortoangles( self.origin - crate.origin );
+	direction = 1;
+	if ( randomint( 2 ) )
+		direction = -1;
+	for ( i = 0; i < 8; i++ )
+	{
+		step = i;
+		if ( retry )
+			step = ( i + 1 ) % 8;
+		side = int( ( step + 1 ) / 2 );
+		if ( step % 2 )
+			side *= -1;
+		yaw = angle[1] + direction * side * 45;
+		test = center + anglestoforward( (0,yaw,0) ) * 39;
+		pos = maps\mp\bots\_bw_field::floorPoint( test, crate );
+		if ( !isdefined( pos ) || abs( pos[2] - crate.origin[2] ) > 35 ||
+			!bot_sees_crate( test, center, crate ) ||
+			!bullettracepassed( pos, pos + (0,0,65), false, crate ) ||
+			!maps\mp\bots\_bw_field::onRoute( pos, crate ) )
+			continue;
+		return pos;
+	}
+	return undefined;
+}
+
+// A moving bot can pass within reach before its route reaches the final
+// node. Never accept proximity through a wall or during a jump.
+bot_watch_crate( crate )
 {
 	self endon( "death" );
 	self endon( "disconnect" );
-	level endon( "game_ended" );
-	
+	self endon( "bad_path" );
+	self endon( "goal" );
+	self endon( "new_goal" );
 	for ( ;; )
 	{
-		wait 3;
-		
-		if ( self hasThreat() )
+		wait 0.1;
+		if ( !isdefined( crate ) || self bot_has_critical_objective_need() || self isusingremote() )
 		{
-			continue;
+			self notify( "bad_path" );
+			return;
 		}
-		
-		self bot_watch_stuck_on_crate_loop();
+		if ( self bot_in_crate_reach( crate ) )
+		{
+			self notify( "goal" );
+			return;
+		}
 	}
-}
-
-/*
-	Only an own or allied package may use the unreachable-package fallback. Enemy
-	packages still have to be stolen through normal movement and the full use time.
-*/
-bot_can_hack_capture_crate( crate )
-{
-	if ( !isdefined( crate ) || !isdefined( crate.doingphysics ) || crate.doingphysics )
-	{
-		return false;
-	}
-
-	if ( isdefined( crate.owner ) && crate.owner == self )
-	{
-		return true;
-	}
-
-	if ( !level.teambased )
-	{
-		return false;
-	}
-
-	if ( isdefined( crate.team ) )
-	{
-		return crate.team == self.team;
-	}
-
-	return isdefined( crate.owner ) && isdefined( crate.owner.team ) && crate.owner.team == self.team;
-}
-
-/*
-	The stock airdrop script grants the reward from its "captured" notification.
-	Using that same path keeps ammo, sentry and normal streak crates consistent.
-*/
-bot_hack_capture_unreachable_crate( crate )
-{
-	if ( isdefined( crate ) && isdefined( crate.bw_type ) )
-		return false;
-
-	if ( !self bot_can_hack_capture_crate( crate ) )
-	{
-		return false;
-	}
-
-	if ( isdefined( crate.bot_hack_claimed ) && crate.bot_hack_claimed )
-	{
-		return false;
-	}
-
-	crate.bot_hack_claimed = true;
-	self BotNotifyBotEvent( "crate_cap", "recover", crate );
-	crate notify( "captured", self );
-	return true;
 }
 
 /*
@@ -8546,18 +8541,8 @@ bot_find_best_crate()
 	{
 		crate = crates[ i ];
 
-		if ( !isdefined( crate ) || !isdefined( crate.doingphysics ) || crate.doingphysics )
-		{
+		if ( !self bot_can_try_crate( crate ) )
 			continue;
-		}
-
-		if ( isdefined( crate.bw_type ) && !self maps\mp\bots\_bw_field::canTake( crate ) )
-			continue;
-
-		if ( isdefined( crate.bot_looter ) && isalive( crate.bot_looter ) && crate.bot_looter != self )
-		{
-			continue;
-		}
 
 		if ( !isdefined( crate.bots ) )
 		{
@@ -8570,6 +8555,8 @@ bot_find_best_crate()
 		}
 
 		score = self bot_get_crate_score( crate );
+		if ( self bot_in_crate_reach( crate ) )
+			score -= 120000;
 
 		if ( score < bestScore )
 		{
@@ -8581,86 +8568,132 @@ bot_find_best_crate()
 	return bestCrate;
 }
 
-bot_release_crate( crate, reason )
+bot_release_crate( crate, reason, replaced )
 {
 	if ( isdefined( crate ) && isdefined( crate.bot_looter ) && crate.bot_looter == self )
 	{
 		crate.bot_looter = undefined;
 	}
 
-	self BotReleaseAction( "objective", reason );
+	// A replacement route owns its own lock, even if it uses the same
+	// objective priority as this one.
+	if ( replaced && self HasScriptGoal() && self.bot_lock_goal )
+	{
+		if ( isdefined( self.bot.intent_reason ) && self.bot.intent_reason == "carepackage" )
+			self.bot.intent_reason = "script_goal";
+		return;
+	}
+	self.bot_lock_goal = false;
+	if ( isdefined( self.bot.intent_reason ) && self.bot.intent_reason == "carepackage" )
+		self BotReleaseAction( "objective", reason );
 }
 
 bot_approach_crate( crate )
 {
-	self BotNotifyBotEvent( "crate_cap", "go", crate );
-
-	if ( !self BotTryClaimAction( "objective", 22000, 1500, "carepackage" ) )
-	{
+	if ( !self bot_can_try_crate( crate ) || self bot_has_critical_objective_need() ||
+		!self BotTryClaimAction( "objective", 18000, 950, "carepackage" ) )
 		return false;
-	}
 
+	self BotNotifyBotEvent( "crate_cap", "go", crate );
 	crate.bot_looter = self;
 	self.bot_lock_goal = true;
-	radius = getdvarfloat( "player_useRadius" ) - 16;
-	self SetScriptGoal( crate.origin, radius );
-	self thread bot_inc_bots( crate );
-	self thread bots_watch_touch_obj( crate );
-	path = self waittill_any_timeout( 14, "bad_path", "goal", "new_goal" );
-
-	if ( path != "new_goal" )
+	path = "blocked";
+	deadline = gettime() + 13500;
+	for ( attempt = 0; attempt < 2; attempt++ )
 	{
+		if ( !isdefined( crate ) || self bot_has_critical_objective_need() || self isusingremote() )
+			break;
+		if ( self bot_in_crate_reach( crate ) )
+		{
+			if ( self HasScriptGoal() )
+				self ClearScriptGoal();
+			return true;
+		}
+		goal = self bot_crate_entry( crate, attempt );
+		if ( !isdefined( goal ) )
+			goal = crate.origin;
+		radius = 19;
+		budget = 7.5;
+		job = "supply";
+		if ( attempt )
+		{
+			if ( self hasThreat() )
+			{
+				path = "threat";
+				break;
+			}
+			budget = ( deadline - gettime() ) / 1000.0;
+			job = "supply_retry";
+			self BotAiWrite( "utility", "crate_approach", "retry", "path=" + path );
+		}
+		self SetScriptGoal( goal, radius, job );
+		self thread bot_inc_bots( crate );
+		self thread bot_watch_crate( crate );
+		path = self waittill_any_timeout( budget, "bad_path", "goal", "new_goal" );
+		if ( path == "new_goal" )
+			break;
 		self ClearScriptGoal();
+		// Finishing a step down may report arrival one frame before landing.
+		if ( path == "goal" && isdefined( crate ) && distancesquared( self.origin, crate.origin ) < 86 * 86 && !self isonground() )
+		{
+			for ( step = 0; step < 5 && !self isonground(); step++ )
+				wait 0.05;
+		}
+		if ( self bot_in_crate_reach( crate ) && !self bot_has_critical_objective_need() )
+			return true;
 	}
 
-	if ( path == "goal" && isdefined( crate ) && distancesquared( self.origin, crate.origin ) <= radius * radius )
+	if ( isdefined( crate ) && path != "new_goal" )
 	{
-		return true;
-	}
-
-	self.bot_lock_goal = false;
-
-	if ( isdefined( crate ) && path != "new_goal" && ( path == "bad_path" || path == "timeout" || distancesquared( self.origin, crate.origin ) > radius * radius ) )
-	{
+		self bot_defer_crate( crate );
 		self BotNotifyBotEvent( "crate_cap", "unreachable", crate );
-		recovered = self bot_hack_capture_unreachable_crate( crate );
-		terminal = "not_eligible";
-
-		if ( recovered )
-		{
-			terminal = "recovered";
-		}
-		else if ( isdefined( crate.bot_hack_claimed ) && crate.bot_hack_claimed )
-		{
-			terminal = "already_claimed";
-		}
-
-		self BotAiWrite( "utility", "crate_unreachable", terminal, "path=" + path + ",eligible=" + self bot_can_hack_capture_crate( crate ) );
+		self BotAiWrite( "utility", "crate_unreachable", "deferred", "path=" + path );
 	}
-
-	self bot_release_crate( crate, "crate_path_failed" );
+	self bot_release_crate( crate, "crate_path_failed", path == "new_goal" );
 	return false;
 }
 
 bot_capture_crate( crate )
 {
-	self BotNotifyBotEvent( "crate_cap", "start", crate );
-	self BotRandomStance();
-	self BotFreezeControls( true );
-	self bot_wait_stop_move();
-	waitTime = 3.25;
-
-	if ( !isdefined( crate.owner ) || crate.owner == self )
+	// Turn toward the box with the same aim controller used in combat.
+	// Keep the normal game trigger and the full owner or theft hold.
+	if ( self bot_in_crate_reach( crate ) && !self HasScriptAimPos() && !self bot_has_critical_objective_need() )
 	{
-		waitTime = 0.75;
+		self BotStopMoving( true );
+		look = crate.origin + (0,0,17);
+		self SetScriptAimPos( look );
+		self bot_wait_stop_move();
+		for ( i = 0; i < 12 && isdefined( crate ); i++ )
+		{
+			if ( vectordot( anglestoforward( self getplayerangles() ), vectornormalize( look - self geteye() ) ) > 0.9 )
+				break;
+			wait 0.05;
+		}
+		if ( self HasScriptAimPos() && self GetScriptAimPos() == look )
+			self ClearScriptAimPos();
+		self BotStopMoving( false );
+		if ( self bot_in_crate_reach( crate ) && !self bot_has_critical_objective_need() && self bot_can_try_crate( crate ) )
+		{
+			self BotNotifyBotEvent( "crate_cap", "start", crate );
+			self BotFreezeControls( true );
+			hold = spawnstruct();
+			hold.active = true;
+			need = 3300;
+			if ( isdefined( crate.bw_type ) )
+				need = 1000;
+			else if ( isdefined( crate.owner ) && crate.owner == self )
+				need = 850;
+			end = gettime() + need;
+			self thread BotPressUse( need / 1000.0, hold );
+			while ( gettime() < end && isdefined( crate ) && !self bot_has_critical_objective_need() )
+				wait 0.05;
+			hold.active = false;
+			self BotFreezeControls( false );
+			self BotNotifyBotEvent( "crate_cap", "stop", crate );
+		}
 	}
-
-	self thread BotPressUse( waitTime );
-	wait waitTime;
-	self BotFreezeControls( false );
-	self.bot_lock_goal = false;
-	self bot_release_crate( crate, "crate_capture_complete" );
-	self BotNotifyBotEvent( "crate_cap", "stop", crate );
+	self bot_defer_crate( crate );
+	self bot_release_crate( crate, "crate_capture_complete", false );
 }
 
 bot_crate_think_loop( data )
@@ -8674,33 +8707,11 @@ bot_crate_think_loop( data )
 		self waittill_any_timeout( randomintrange( 1, 3 ), "crate_physics_done" );
 	}
 
-	crate = self.bot_stuck_on_carepackage;
-	self.bot_stuck_on_carepackage = undefined;
-
-	if ( !isdefined( crate ) )
-	{
-		if ( !self bot_can_seek_crate() )
-		{
-			return;
-		}
-
-		crate = self bot_find_best_crate();
-
-		if ( !isdefined( crate ) || !self bot_approach_crate( crate ) )
-		{
-			return;
-		}
-	}
-	else
-	{
-		if ( !self BotTryClaimAction( "objective", 6000, 500, "carepackage_nearby" ) )
-		{
-			return;
-		}
-
-		self.bot_lock_goal = true;
-	}
-
+	if ( !self bot_can_seek_crate() || self bot_has_critical_objective_need() )
+		return;
+	crate = self bot_find_best_crate();
+	if ( !isdefined( crate ) || !self bot_approach_crate( crate ) )
+		return;
 	self bot_capture_crate( crate );
 }
 
@@ -9685,6 +9696,37 @@ bot_airdrop_marker_aim( position )
 	return eye + anglestoforward( ( angleclamp180( angles[0] ) + pitch, angles[1], 0 ) ) * range;
 }
 
+// Check the downward release separately. A high line of sight to the
+// landing area can miss a nearby low wall, railing or teammate.
+bot_marker_lane( position )
+{
+	eye = self geteye();
+	dir = vectornormalize( self bot_airdrop_marker_aim( position ) - eye );
+	end = eye + dir * clamp( distance( position, eye ) * 0.45, 70, 125 );
+	hit = bullettrace( eye, end, true, self );
+	if ( hit["fraction"] < 1 && ( isdefined( hit["entity"] ) || hit["normal"][2] < 0.78 ||
+		hit["position"][2] > self.origin[2] + 15 ) )
+		return false;
+	// After the first bounce the marker must have a clear low corridor.
+	start = self.origin + (0,0,20);
+	mid = start + ( position - start ) * 0.58;
+	if ( !bullettracepassed( start, mid, false, self ) )
+		return false;
+	// A marker may keep rolling well beyond the intended position.
+	// Reject an open drop-off before it can bounce into an alley below.
+	delta = position - start;
+	ahead = vectornormalize( ( delta[0], delta[1], 0 ) );
+	for ( i = 1; i <= 3; i++ )
+	{
+		probe = position + ahead * ( i * 48 );
+		if ( !bullettracepassed( position, probe, false, self ) )
+			break;
+		if ( bullettracepassed( probe + (0,0,10), probe - (0,0,92), false, self ) )
+			return false;
+	}
+	return true;
+}
+
 // A clear vertical ray down the middle can still put a tumbling crate
 // under an awning or beside a ledge. Prefer a little room on every side.
 bot_airdrop_clearance_cost( position )
@@ -9761,7 +9803,7 @@ bot_get_safe_airdrop_position( streakName )
 			}
 		}
 
-		if ( score >= bestScore )
+		if ( score >= bestScore || !self bot_marker_lane( position ) )
 			continue;
 		cost = self bot_airdrop_clearance_cost( position );
 		if ( isdefined( cost ) && score + cost < bestScore )
@@ -9932,18 +9974,10 @@ bot_call_airdrop_streak( streakName, ksWeap )
 		return;
 	}
 
-	myEye = self geteye();
-	angles = self getplayerangles();
 	dropPosition = self bot_get_safe_airdrop_position( streakName );
-	aim = undefined;
-	if ( isdefined( dropPosition ) )
-		aim = self bot_airdrop_marker_aim( dropPosition );
-	else
-	{
-		forwardTrace = bullettrace( myEye, myEye + anglestoforward( angles ) * 256, false, self );
-		dropPosition = forwardTrace[ "position" ];
-		aim = dropPosition;
-	}
+	if ( !isdefined( dropPosition ) )
+		return;
+	aim = self bot_airdrop_marker_aim( dropPosition );
 
 	if ( self.pers[ "bots" ][ "skill" ][ "base" ] > 3 && ( distancesquared( self.origin, dropPosition ) < 96 * 96 || !self bot_airdrop_position_has_sky( dropPosition, streakName ) ) )
 	{

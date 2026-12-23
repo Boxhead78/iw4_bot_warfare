@@ -1583,6 +1583,27 @@ claimDelivery( item )
 	}
 	self audit( "crate_route", item getentitynumber() + "|" + isdefined( item.bw_delivery_site ) +
 		"|" + isdefined( item.bw_street_recovery ) );
+	if ( item.crateType == "ammo" )
+	{
+		// Deplete a real equipped weapon so that the native refill is observable.
+		self.bw_empty_gun = undefined;
+		foreach ( gun in self getweaponslistprimaries() )
+		{
+			if ( self getweaponammostock( gun ) < 1 )
+				continue;
+			self setweaponammostock( gun, 0 );
+			if ( self getweaponammostock( gun ) != 0 )
+				continue;
+			self.bw_empty_gun = gun;
+			self audit( "crate_empty", item getentitynumber() );
+			break;
+		}
+	}
+	if ( getdvarint( "bw_walk_crates" ) )
+	{
+		self walkDelivery( item );
+		return;
+	}
 	// A fixed offset can place the frozen operator in a wall on a narrow
 	// street. Find actual standing room and let the actor land before Use.
 	standing = false;
@@ -1611,25 +1632,58 @@ claimDelivery( item )
 		self audit( "marker_result", int( distance( item.origin, self.bw_marker_target ) ) + "|" + standing );
 	if ( !standing )
 		return;
-	if ( item.crateType == "ammo" )
-	{
-		// Deplete a real equipped weapon so that the native refill is observable.
-		self.bw_empty_gun = undefined;
-		foreach ( gun in self getweaponslistprimaries() )
-		{
-			if ( self getweaponammostock( gun ) < 1 )
-				continue;
-			self setweaponammostock( gun, 0 );
-			if ( self getweaponammostock( gun ) != 0 )
-				continue;
-			self.bw_empty_gun = gun;
-			self audit( "crate_empty", item getentitynumber() );
-			break;
-		}
-	}
 	self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( vectortoangles( item.origin - self geteye() ) );
 	wait 0.25;
 	self maps\mp\bots\_bot_utility::BotPressUse( 4 );
+}
+
+// Start from the thrower's actual position. Sample physical motion and
+// Use separately from the native reward listener. No positioning shortcut.
+sampleApproach( box, walk )
+{
+	self endon( "disconnect" );
+	self endon( "death" );
+	level endon( "game_ended" );
+	old = self.origin;
+	while ( walk.active && isdefined( box ) )
+	{
+		step = distance( self.origin, old );
+		old = self.origin;
+		if ( step > walk.peak )
+			walk.peak = step;
+		if ( step > 0.1 )
+			walk.steps++;
+		if ( self usebuttonpressed() )
+		{
+			walk.use++;
+			gap = distance( self.origin, box.origin );
+			if ( gap < walk.closest )
+				walk.closest = gap;
+		}
+		wait 0.05;
+	}
+}
+
+walkDelivery( box )
+{
+	id = box getentitynumber();
+	start = int( distance( self.origin, box.origin ) );
+	self maps\mp\bots\_bot_utility::BotFreezeControls( false );
+	walk = spawnstruct();
+	walk.active = true;
+	walk.closest = 9999;
+	walk.peak = 0;
+	walk.use = 0;
+	walk.steps = 0;
+	self thread sampleApproach( box, walk );
+	choice = self maps\mp\bots\_bot_script::bot_find_best_crate();
+	owned = isdefined( choice ) && choice == box;
+	reached = owned && self maps\mp\bots\_bot_script::bot_approach_crate( box );
+	if ( reached )
+		self maps\mp\bots\_bot_script::bot_capture_crate( box );
+	walk.active = false;
+	self audit( "crate_walk", id + "|" + start + "|" + int( walk.closest ) + "|" + walk.steps +
+		"|" + int( walk.peak ) + "|" + walk.use + "|" + owned + "|" + reached );
 }
 
 checkDelivery( info, expected )

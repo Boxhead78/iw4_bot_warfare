@@ -248,3 +248,30 @@ and challenges tied to a previous attachment. The view tests forced
 the lock condition without editing player data. Five further test views
 focused the Heartbeat Sensor, Foregrip, Thermal Scope, Extended Mags and
 Rapid Fire rows. All 29 menu responses matched.
+
+### Walking to a live delivery
+
+[Physical pickup trials](validation/armory_collection.json) use a private
+r5510 host at 4x with ten test bots. The fixture looks for a suitable ground
+position before the throw, freezes other players and disables shooting.
+Once the real marker is thrown the actor must pick its own landed crate,
+walk there, face it and hold Use. The observer measures every 50 ms.
+It checks actual button frames and the granted reward, including a depleted
+weapon's ammunition when the reward is a refill.
+
+* In the first paired run, 34 of 36 deliveries on 18 maps were claimed.
+  Summit had one route timeout. One Terminal bot spotted the opposing
+  thrower and abandoned its retry. Neither received a reward.
+* Two more paired runs on each map yielded four claims on Summit and
+  two on Terminal. Terminal had two more combat deferrals. Separate
+  Terminal runs for the supply and sentry deliveries both succeeded.
+* Across the 46 approaches, all 42 successful claims had at least three
+  movement samples and eight Use samples. The four failures are included
+  in the record. These are isolated path and interaction tests. They do
+  not predict how often a player in combat will collect a package.
+
+Only the original box or its linked team models count as a visible
+target. Ground and collision checks permit a short walk on the same
+street. A blocked path can use the authored waypoint network for a
+second approach. A close fight or a critical mode objective can interrupt
+the trip. No failed path grants a reward.

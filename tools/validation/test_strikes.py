@@ -108,6 +108,24 @@ class StrikeTests(unittest.TestCase):
         for key in ("setorigin(", "setplayerangles(", "physicslaunchserver(", "botbuiltinbotangles("):
             self.assertNotIn(key, (aim + toss).lower())
 
+    def test_bots_must_walk_to_supplies_and_hold_use(self):
+        bots = (ROOT / "maps/mp/bots/_bot_script.gsc").read_text(encoding="latin1")
+        probe = (ROOT / "tools/validation/equipment.gsc").read_text(encoding="ascii")
+        grab = bots.split("\nbot_defer_crate(", 1)[1].split("\nbot_crate_think()", 1)[0]
+        self.assertNotIn("bot_hack_capture_unreachable_crate", bots)
+        for text in ("setorigin(", 'notify( "captured"', "giveweapon(", "givekillstreak(", "setplayerangles("):
+            self.assertNotIn(text, grab.lower())
+        for text in ("bot_crate_entry(", "bot_in_crate_reach(", "bot_reserved_until", "bot_retry_at",
+                     "crate.friendlyModel", "crate.enemyModel", "bot_sees_crate(", "bot_watch_crate(",
+                     "BotPressUse(", "self bot_has_critical_objective_need()", "SetScriptGoal("):
+            self.assertIn(text, grab)
+        walk = probe.split("\nsampleApproach(", 1)[1].split("\ncheckDelivery(", 1)[0]
+        self.assertNotIn("setorigin(", walk.lower())
+        self.assertNotIn("BotPressUse", walk)
+        self.assertIn("self usebuttonpressed()", walk)
+        self.assertIn("_bot_script::bot_approach_crate( box )", walk)
+        self.assertIn("_bot_script::bot_capture_crate( box )", walk)
+
     def test_recovery_is_local_to_a_real_yemen_marker(self):
         field = MODULES["_bw_field.gsc"]
         block = field.split("\nrecoverBelowStreet()", 1)[1].split("\nfloorPoint(", 1)[0]

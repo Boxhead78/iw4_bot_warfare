@@ -7772,6 +7772,32 @@ botHasShortApproach( goal )
 	return foot[ 2 ] > mid[ 2 ] - 38;
 }
 
+// A thrown marker often lands on the same street. When the full player
+// hull fits and each step has ground, avoid routing back to a node behind
+// the thrower. This shortcut is only for the first supply approach.
+botHasSupplyLane( target )
+{
+	if ( !self isonground() || abs( target[2] - self.origin[2] ) > 55 ||
+		distancesquared2d( target, self.origin ) > 485 * 485 )
+		return false;
+	steps = 1 + int( distance( self.origin, target ) / 42 );
+	last = self.origin;
+	rise = (0,0,16);
+	for ( i = 1; i <= steps; i++ )
+	{
+		point = self.origin + ( target - self.origin ) * ( i / ( steps * 1.0 ) );
+		foot = playerphysicstrace( point + (0,0,24), point - (0,0,46), false, self );
+		if ( foot[2] < point[2] - 33 || foot[2] > point[2] + 20 ||
+			foot[2] - last[2] > 16 || last[2] - foot[2] > 25 )
+			return false;
+		hit = playerphysicstrace( last + rise, foot + rise, false, self );
+		if ( distancesquared( hit, foot + rise ) > 4 * 4 )
+			return false;
+		last = foot;
+	}
+	return true;
+}
+
 /*
 	Will walk to the given goal when dist near. Uses AStar path finding with the level's nodes.
 */
@@ -7794,7 +7820,11 @@ doWalk( goal, dist, isScriptGoal )
 	self thread killWalkOnEvents();
 	self thread watchOnGoal( goal, dist );
 	
-	current = self initAStar( goal );
+	current = -1;
+	if ( !isScriptGoal || !isdefined( self.bot.objective_run ) || self.bot.objective_run != "supply" || !self botHasSupplyLane( goal ) )
+		current = self initAStar( goal );
+	else
+		self BotAiWrite( "movement", "crate_lane", "clear", "dist=" + int( distance( self.origin, goal ) ) );
 	
 	// skip waypoints we already completed to prevent rubber banding
 	if ( current > 0 && self.bot.astar[ current ] == self.bot.last_next_wp && self.bot.astar[ current - 1 ] == self.bot.last_second_next_wp &&
