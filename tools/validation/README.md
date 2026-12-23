@@ -125,12 +125,17 @@ configuration and the generated logs private.
 
 ```powershell
 py -3 -B tools\build.py "$work\armory\z_svr_bots.iwd" --base "$base" --probe equipment
-py -3 -B tools\build.py "$work\armory\bw_arsenal.iwd" --menu
+py -3 -B tools\build.py "$work\armory\bw_arsenal.iwd" --menu --iw4x "$lab"
 py -3 -B tools\validation\run_matrix.py --root "$lab" --output "$work\fight" --maps mp_rust --modes war --bots 16 --equipment 1 --late-hud
 py -3 -B tools\validation\analyze_armory.py --match "$work\fight\mp_rust\war"
 py -3 -B tools\validation\run_matrix.py --root "$lab" --output "$work\transfer" --maps mp_rust --modes war --bots 18 --equipment 17
 py -3 -B tools\validation\analyze_armory.py "$work\transfer\mp_rust\war"
 ```
+
+The shared archive includes progression tables generated from the local IW4x
+unlock configuration. Keep it private. When deploying the two copies,
+`tools/deploy.py` checks that all mounted base tables match before writing
+either installation. The deployment neither opens nor rewrites player saves.
 
 | Probe | Exercise |
 | ---: | --- |

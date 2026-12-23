@@ -1180,7 +1180,7 @@ boundary( gun, index )
 {
 	needed = maps\mp\bots\_bw_profiles::unlockLevel( gun );
 	slot = scripts\mp\bw_arsenal::weaponSlot( gun );
-	if ( needed < 1 || needed > 70 || slot < 0 )
+	if ( needed < 1 || needed > level.maxrank + 1 || slot < 0 )
 	{
 		self audit( "bad_level", gun );
 		return;
@@ -1265,7 +1265,7 @@ classTrial()
 	if ( index < 0 )
 		return;
 	self setplayerdata( "customClasses", index, "perks", 1, "specialty_marathon" );
-	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 69 ) );
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( level.maxrank ) );
 	old = self scripts\mp\bw_arsenal::baseSlot( index, 0 );
 	wait 0.1;
 	good = "scar30,none,none,deserteaglegold,none,none,radar,counter,emp";
@@ -1330,7 +1330,7 @@ packetTrial()
 	index = self scripts\mp\bw_arsenal::activeClass();
 	if ( index < 0 || !self istestclient() )
 		return;
-	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 69 ) );
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( level.maxrank ) );
 	while ( gettime() < 10500 )
 		wait 0.05;
 	self audit( "packet_start", index );
@@ -1759,7 +1759,7 @@ recallTrial()
 	side = self scripts\mp\bw_arsenal::baseSlot( index, 1 );
 	stamp = "," + weapon + "," + side;
 	preset = "bw1,scar30,reflex,silencer,deserteaglegold,none,none,radar,counter,emp";
-	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 69 ) );
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( level.maxrank ) );
 	self setplayerdata( "customClasses", index, "perks", 1, "specialty_bling" );
 	self setplayerdata( "challengeProgress", "ch_marksman_scar", 75 );
 	self setplayerdata( "challengeState", "ch_marksman_scar", 4 );
@@ -1785,7 +1785,7 @@ recallTrial()
 	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 5 ) );
 	wait 0.1;
 	self recallPhase( index, stamp, "starter", "bw1,scar30,none,none,deserteaglegold,none,none,radar,counter,sam" + stamp );
-	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 69 ) );
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( level.maxrank ) );
 	self setplayerdata( "customClasses", index, "perks", 1, "specialty_bling" );
 	wait 0.1;
 	self recallPhase( index, stamp, "again", preset + stamp );

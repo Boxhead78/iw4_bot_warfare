@@ -10,6 +10,7 @@ import zipfile
 
 import arsenal_menu
 import arsenal_profiles
+import career
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = "maps/mp/bots/_bot.gsc"
@@ -164,13 +165,14 @@ def build(output: Path, base: Path | None = None, adapters: Path | None = None,
     return sha256(output.read_bytes()).hexdigest()
 
 
-def build_menu(output: Path) -> str:
-    """Only the client UI and original weapon definitions. No server scripts."""
+def build_menu(output: Path, unlock_table: bytes) -> str:
+    """Shared UI, originally authored weapons and local career settings."""
     if output.name != MENU_IWD or output.exists() or output.resolve().is_relative_to(ROOT):
         raise ValueError(f"Use a new {MENU_IWD} outside the repository")
     data = {MENU: (ROOT / MENU).read_bytes().replace(b"\r\n", b"\n")}
     data.update(arsenal_menu.files())
     data.update(arsenal_profiles.weapon_files())
+    data.update(career.files(unlock_table))
     output.parent.mkdir(exist_ok=True, parents=True)
     with zipfile.ZipFile(output, "x") as archive:
         for key in sorted(data):
@@ -189,11 +191,14 @@ def main() -> None:
     parser.add_argument("--probe", action="append", choices=sorted(PROBES), default=[])
     parser.add_argument("--baseline", action="store_true", help="Measure the original package")
     parser.add_argument("--menu", action="store_true", help="Build the shared arsenal menu and raw profiles")
+    parser.add_argument("--iw4x", type=Path, help="Local IW4x root providing the original unlock settings")
     args = parser.parse_args()
+    if args.menu != bool(args.iw4x):
+        parser.error("--menu and --iw4x <game directory> must be used together")
     if args.menu:
         if args.probe or args.baseline or args.base or args.adapters:
             parser.error("--menu does not accept a game archive, adapters or probes")
-        print("Menu package", build_menu(args.output))
+        print("Menu package", build_menu(args.output, career.local(args.iw4x)))
         return
     digest = build(args.output, args.base, args.adapters, tuple(args.probe), args.baseline)
     print("Private validation package" if args.probe else "Play package", digest)

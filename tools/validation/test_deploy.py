@@ -31,6 +31,11 @@ class InstallTest(unittest.TestCase):
             path.parent.mkdir(parents=True)
             with zipfile.ZipFile(path, "x") as z:
                 z.writestr("retained.txt", root.name)
+            settings = root / deploy.career.MOUNTS[0]
+            settings.parent.mkdir(parents=True)
+            self.settings = b"".join(f"{key},weapon,0,\n".encode() for key in deploy.career.NATIVE)
+            with zipfile.ZipFile(settings, "x") as z:
+                z.writestr(deploy.career.UNLOCK, self.settings)
             (root / "iw4x.exe").write_bytes(b"test")
             route = root / deploy.MOD / "scriptdata/waypoints/mp_test_wp.csv"
             route.parent.mkdir(parents=True)
@@ -82,7 +87,7 @@ class InstallTest(unittest.TestCase):
             deploy.change(self.recovery, "apply")
         self.assertEqual(prior, self.contents())
 
-    def test_existing_install_preserves_maps_and_exports_only_menu_and_profiles(self):
+    def test_existing_install_preserves_maps_and_exports_ui_profiles_and_career(self):
         deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True)
         plan = json.loads((self.recovery / "plan.json").read_text())
         self.assertEqual({(item["role"], item["file"]) for item in plan["files"]}, {
@@ -94,6 +99,7 @@ class InstallTest(unittest.TestCase):
             with zipfile.ZipFile(root / deploy.MENU_PACKAGE) as archive:
                 expected = deploy.build.arsenal_profiles.weapon_files()
                 expected.update(deploy.build.arsenal_menu.files())
+                expected.update(deploy.career.files(self.settings))
                 self.assertEqual(archive.namelist(), sorted([deploy.build.MENU, *expected]))
                 self.assertEqual((self.client / deploy.FRONTEND).read_bytes(), archive.read(deploy.build.arsenal_menu.FRONT))
                 self.assertTrue(all(archive.read(k) == v for k, v in expected.items()))
@@ -103,6 +109,14 @@ class InstallTest(unittest.TestCase):
                          self.originals[self.server / "Start-Server.ps1"])
         deploy.change(self.recovery, "restore")
         self.assertEqual(self.originals, self.contents())
+
+    def test_mismatched_progression_blocks_install_before_any_writes(self):
+        with zipfile.ZipFile(self.server / deploy.career.MOUNTS[0], "w") as archive:
+            archive.writestr(deploy.career.UNLOCK, self.settings + b"other,feature,7,\n")
+        before = self.contents()
+        with self.assertRaisesRegex(ValueError, "inconsistent"):
+            deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True)
+        self.assertEqual(self.contents(), before)
 
     def test_protects_unrelated_frontend(self):
         path = self.client / deploy.FRONTEND

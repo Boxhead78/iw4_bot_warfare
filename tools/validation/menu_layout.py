@@ -102,14 +102,14 @@ def quick_text():
         for text in re.findall(r'\.note = "([^"]+)";', body):
             yield Sample(module, text, 6, .31, 556, 21)
     for name in names.values():
-        for suffix in ("  [locked]", "  [Lv 70]"):
+        for suffix in ("  [locked]", "  [Lv 100]"):
             yield Sample("weapon list", name + suffix, 6, line, 238, 26)
     for profile in ui.arsenal_profiles.PROFILES.values():
         fire = "Semi-auto, ACOG" if profile.platform == "m21" else "Full auto"
         yield Sample("magazine size", f"{fire} / {profile.magazine} rounds", 6, .31, 273, 21)
         yield Sample("platform", "IW4x platform    " + names[profile.platform], 6, .31, 273, 21)
     for group in ("Primary", "Secondary", "Custom profile"):
-        yield Sample("weapon details", group + " / Level 70", 6, .43, 280, 26)
+        yield Sample("weapon details", group + " / Level 100", 6, .43, 280, 26)
     for reward in rewards.values():
         for prefix in ("Select  ", "Deploy  ", f"LV {reward.unlock}   ", f"[+] {reward.cost}  "):
             yield Sample("reward list", prefix + reward.name, 6, line, 238, 26)

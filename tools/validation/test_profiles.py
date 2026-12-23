@@ -14,11 +14,11 @@ import arsenal_profiles as guns
 import build
 import menu_layout
 
-LEVELS = {"famasauto": 6, "vectorfast": 15, "scar30": 23, "falauto": 31,
-          "augrifle": 39, "acr68": 51, "m14ebr": 59, "mp5compact": 10, "m4commando": 18,
-          "scar556": 26, "tavorcqb": 34, "mp932": 60}
-PARENTS = {"famas": 1, "kriss": 12, "scar": 8, "fal": 28, "aug": 32, "masada": 48, "m21": 56,
-           "mp5k": 1, "m4": 1, "tavor": 20, "tmp": 58}
+LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
+          "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92}
+PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
+           "aug": 36, "masada": 56, "m21": 72, "tmp": 74}
 PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
 LINK = (ROOT / "maps/mp/bots/_bw_classlink.gsc").read_text(encoding="ascii")
 UI = ui.files()
@@ -67,7 +67,7 @@ class ProfileTests(unittest.TestCase):
                 self.assertNotEqual(status, "open")
                 self.assertEqual(names[weapon], row[name])
                 rank = int(row[level])
-                self.assertTrue(1 <= rank <= 70)
+                self.assertTrue(1 <= rank <= 100)
                 self.assertEqual(ranks.setdefault(weapon, rank), rank)
                 pair = (row["game"], weapon)
                 self.assertNotIn(pair, shown)

@@ -71,24 +71,24 @@ base( id )
 	return id;
 }
 
-// Public, one-based levels. Use empty places in the native IW4x schedule.
+// Public, one-based levels. Alternate base weapons and variants across the career.
 // A profile can never unlock before the platform if a mod changes its table.
 profileLevel( id )
 {
 	switch ( id )
 	{
 		case "famasauto": return 6;
-		case "vectorfast": return 15;
-		case "scar30": return 23;
-		case "falauto": return 31;
-		case "augrifle": return 39;
-		case "acr68": return 51;
-		case "m14ebr": return 59;
+		case "vectorfast": return 28;
+		case "scar30": return 40;
+		case "falauto": return 52;
+		case "augrifle": return 62;
+		case "acr68": return 82;
+		case "m14ebr": return 92;
 		case "mp5compact": return 10;
 		case "m4commando": return 18;
-		case "scar556": return 26;
-		case "tavorcqb": return 34;
-		case "mp932": return 60;
+		case "scar556": return 68;
+		case "tavorcqb": return 76;
+		case "mp932": return 88;
 	}
 	return 1;
 }

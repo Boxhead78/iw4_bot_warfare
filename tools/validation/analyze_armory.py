@@ -595,7 +595,7 @@ def summarize(run, audit, *, require_match=False):
             failures["level_coverage"] += 1
         for row in rows["boundary"]:
             idx = row[5]
-            if (not row[6].isdigit() or not 1 <= int(row[6]) <= 70 or row[6] != row[7]
+            if (not row[6].isdigit() or not 1 <= int(row[6]) <= 100 or row[6] != row[7]
                     or row[8:12] != ["0", "1", "1", "0"]):
                 failures["level_gate"] += 1
             if idx in PROFILES and (row[6] != str(levels[idx]) or row[12] != "1"
