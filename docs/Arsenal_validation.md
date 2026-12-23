@@ -1,0 +1,195 @@
+# Arsenal and strike package verification
+
+These are private LAN tests of the [IW4x implementation](Arsenal.md).
+The [weapon inventory](Weapon_coverage.md) describes the remaining gaps in
+the four reference rosters. No test establishes visual equivalence to another
+game, or certifies that a player will like the controls or the balance.
+
+## Combat and replays
+
+[Run summaries](validation/armory_runs.json) separate ordinary combat from
+targeted exercises. Each of four series used 16 bots in Team Deathmatch,
+Free-for-All, Domination, Headquarters, Sabotage, Search and Destroy,
+Demolition, Capture the Flag, Arena, One Flag and Global Thermonuclear War.
+The first three series ran on r5510, the fourth on r5550. Tests used short
+mode limits at four times speed, synthetic identities and a local server.
+Bot decisions during these 44 matches were autonomous. The server observed
+equipment, scoring and replay events and injected late HUD elements to test
+cleanup. The same 16 bot slots were reused. The counts below are cumulative.
+
+| Observation | Result |
+| --- | ---: |
+| Spawns | 3,993 |
+| Opponent kills | 3,158 |
+| Kills mapped to the underlying weapon for challenges | 386 |
+| Player slots with Assault / Support / Specialist | 68 / 61 / 32 |
+| Package points from direct kills | 582 |
+| Points for plants / defuses / captures / destroyed streaks | 5 / 3 / 3 / 1 |
+| Devices created / removed | 19 / 19 |
+| Remote controls acquired / released | 4 / 4 |
+| Round results with replays | 71 |
+| Viewer starts / exits | 1,136 / 1,136 |
+| Sampled viewer frames / flagged leftover HUD elements | 22,720 / 0 |
+
+An early Demolition trial ran past its time budget. Its replacement was
+allowed to finish. Durations in the JSON are engine time. The replay figures
+come from instrumented server state. They cannot detect an unrelated
+client-side overlay, check the appearance of motion or confirm frame timing
+on a monitor.
+
+## Focused exercises
+
+The 37 runs in `exercises` use the numbered [validation probes](../tools/validation/README.md).
+They include controlled rewards, score events, movement, damage, inventories
+and simulated menu responses. They do not measure how frequently bots earn
+high streaks in ordinary play.
+
+* The weapon sweep covered 1,192 loadouts across the 53 choices. The handling
+  exercise cycled all 212 generated weapon definitions. It inspected the
+  equipped weapon, model and tags, aiming, firing and reloading. The rank
+  tests covered all 53 weapon choices and 37 selectable package rewards.
+  Seven secondary requests in the inventory test were blocked by One Man
+  Army as intended.
+* The class editor exercised 144 transactions. Two 18-player runs, on Rust
+  and Carrier, completed 216 class transfers including invalid input and
+  recovery. Nine quick-menu resets also passed.
+* The union of native action-slot calls and custom deployments covered all
+  27 active selections plus the M.O.A.B. The 10 Specialist passives were
+  sampled through 384 scoring steps and 48 respawns, including Hardline
+  and changed classes. Counterfire tests registered 168 hits against 12
+  targets. Eight denied placements retained the SAM before a successful
+  deployment. Shooters used separate time windows to avoid crossfire.
+* One additional Domination exercise in this set used ordinary play with a
+  forced package selection rate to check objective and assist scoring.
+  These events are excluded from the 44-match totals.
+
+## Menu and client checks
+
+An isolated English r5550 client used a synthetic profile. Local menu actions
+were executed through the engine and checked through responses and state
+queries. A separate r5510 server supplied the network trials. No live player
+profile was imported.
+
+* The 18 additional weapon unlocks and 37 package choices passed 110 checks
+  immediately below and at their XP thresholds. All 12 profile promotions
+  supplied a matching title and visible emblem state. Extended access to 15
+  class slots was simulated. Prestige was not advanced on a real profile.
+* A client verified the equipped weapon and clip for all 212 generated
+  variants. Five pending classes transferred on a cold join. The selected
+  class equipped and all five were restored after a fresh start. Switching
+  to a second server exposed stale previews during development. A repeat
+  with the fix restored all five defaults. Incomplete saves did not switch
+  classes. A custom reward could be deployed while retaining an earned
+  native reward.
+* Controlled kills verified the SCAR challenge counters with zero, one
+  and two attachments. Bling advanced with two. The attachment states
+  changed after 10, 25 and 75 kills. Progress carried from Rust to Terminal.
+* Width checks used the installed English and German font metrics. Each
+  set covered 1,290 fixed labels and 726 combinations without a width
+  overflow. This does not imply full translation or a visual inspection.
+
+## Map rotation
+
+The [rotation log](validation/armory_rotation.csv) covers all 85 configured
+maps with the first installed arsenal build. The private server used the
+play archive without probes at normal speed. It reached 16 bots on every
+map and reported the expected 35,388 waypoint records across the rotation.
+`replies` counts local status responses and `seconds` measures the time
+from the first response on one map to the first on the next, including
+gameplay. It is not a map load benchmark. These were short Team Deathmatch
+games. The [earlier mode coverage](Pruefbericht.md) predates the arsenal.
+
+The menu and combat checks above span several development revisions.
+`shared_menu_sha256` identifies the shared arsenal archive, not the server
+script build. The following tests cover the later air support changes.
+
+## Air support and objective credit
+
+The [airspace survey](validation/armory_air.csv) ran on all 85 configured
+maps under r5510. It checked the 38 reward registrations twice and traced
+6,383 connected waypoint samples. Seventeen maps have a solid upper surface
+where the engine's sky test fails. The additional test accepts only the
+measured elevation within two units, the correct surface and at least 800
+units of empty space below it. Lower obstructions still block the trace.
+
+| Geometry check | Earlier rule | Updated rule |
+| --- | ---: | ---: |
+| Clear sites | 3,658 | 4,517 |
+| Maps with no clear site in the sample | 15 | 0 |
+| Sites visible from the Reaper position | 3,381 | 3,446 |
+| Maps without a visible site in the sample | 1 | 0 |
+
+Registration measures whether the service is available. The following
+[focused tests](validation/armory_ports.json) exercise the underlying mechanics.
+
+* Twelve flights on Carrier and Matmata used Attack Helicopter, Pave Low
+  and Osprey Gunner on both builds. The logs contain 767 flight samples,
+  576 with a visible target. Attack Helicopter and Pave Low caused 56 kills.
+  The four Osprey sorties delivered 16 crates. r5510 can omit damage and
+  kill lines for bots in the game log. The victim's death callback supplied
+  the count there. The r5550 count also matched the native kill records.
+* Eight separate matches ended with a helicopter kill. In every case the
+  last-kill camera used the vehicle, its owner received one Assault point,
+  and the direct-kill counter stayed at zero. All 128 replay viewers exited.
+* Reaper launches on the 17 maps produced 154 missiles and 154 impacts.
+  Escort Airdrop released 84 crates. The two Strafe Run tests are separate
+  in the same group. All 17 remote sessions ended and all 101 tracked
+  devices were removed.
+* Six controlled objective tests produced four HQ captures, three HQ
+  destructions and three GTNW site awards. Each of the ten XP awards
+  produced exactly one package point. The three GTNW matches ended with
+  their own nukes and 18 victim deaths.
+* The class checks cover 165 preset transitions, 288 editor transactions
+  and 216 class transfers. Of 1,728 bot package draws, 288 below level
+  four were denied. Every other draw produced a legal set. The earlier
+  draw rule sometimes exhausted the last cost band on low-level classes.
+* Six ammunition drills paired all eleven primary profiles with the MP9 32,
+  with and without extended magazines. Across both game builds, 132 pairs
+  and 264 reloads conserved rounds and left the other magazine and reserve
+  unchanged.
+
+### Native deliveries
+
+The 16 maps missing a collision template each have a completed Care Package
+and Sentry pickup on both game builds in `supplies`. These 64 pickups
+are successful examples. Earlier attempts also lost drops to roofs or
+awkward terrain. The Winter Crash example on r5550 is also part of
+the subsequent throw series. Do not count it twice.
+
+The `throws` array retains **all** attempts in that series. It covers the
+same maps plus Broadcast and Rust. The median distance from the intended
+position was 84.5 game units for the marker and 92 for the crate across 72
+throws. An early pickup check found standing room and registered inventory
+even when one Yemen crate was 1,316 units below its nearest connected node.
+Only 71 of the 72 deliveries passed the additional proximity check.
+`waypoint_offsets` records distance and height difference. This check is
+a screen for inaccessible drops and does not prove a walking path.
+
+Later builds require a connected waypoint within 256 units, at most 80 units
+of elevation change, a clear trace and actual standing room before Use.
+The `street` drills repeated six ordinary drops and six simulated losses on
+Yemen. One forced loss used the marker and crate coordinates of the original
+fault. The same six lost crates were recovered near their markers. All twelve
+were picked up using the normal game interaction. The fixture positions the
+operator at the site. No test awards an item simply for being close.
+
+## Additional match series
+
+The eleven `matches` in the air support report cover all eleven modes
+with the later changes on r5550. These add 904 spawns, 692 opponent kills,
+18 round results and 288 viewers. The five series together cover 55
+autonomous matches with 4,897 spawns and 3,850 kills. All 1,424 replay
+viewers exited. The cleanup probe found no remaining instrumented HUD
+elements in 28,480 sampled viewer frames.
+
+## Class switcher regressions
+
+In a private client and server pair, a synthetic editor session checked
+four perk combinations, a cancellation with all nine draft fields intact,
+and three back-to-back class transfers. The native Change Class and One Man
+Army menus read both accepted and pending weapon and attachment choices.
+A separate case selected a class the original editor had never marked in
+use. An earlier experimental build could recursively reopen a preview from
+a focus event. The shipped path updates the local display fields inline.
+Tests changed the initial focus in a temporary menu to exercise specific
+rows. They did not send mouse or keyboard input to the user's game.

@@ -20,16 +20,20 @@ custom class, and weapon and streak changes can be undone independently.
 * Choose a weapon group, a weapon and any compatible attachments. Use **Keep
   first attachment** to finish with one attachment on a Bling class. The second
   slot requires the normal secondary Bling unlock. One Man Army reserves the
-  secondary weapon slot.
+  secondary weapon slot. Removing Bling hides the extra attachment and
+  keeps the first one if it is still unlocked. The editor checks the perk
+  again when saving. Cancel leaves the previous selection intact.
 * Pick **Assault**, **Support** or **Specialist**. Select a reward slot on the
   right and an unlocked option on the left. Selecting the same cost replaces
   that cost. Use **Suggested rewards** to reset the three slots. Confirm with
   **Apply package**, then **Save class**. Cancel discards the editor changes.
 * In a match, **Change Class** has **Class arsenal & packages** below the perk
   preview. Highlighting a custom class shows its effective primary weapon, secondary
-  weapon and package at the bottom left. The editor also shows the attachments and
-  reward badges. The original right panel and player card describe the underlying
-  MW2 class.
+  weapon and package at the bottom left. The normal right panel shows the
+  mounted weapon platform and attachments. One Man Army uses the same
+  preview. A class saved only through the arsenal also appears when its
+  original MW2 row is hidden. The editor shows the selected reward badges.
+  The original player card continues to describe the base MW2 class.
 * **Save class** keeps your current selection. In a match, **Save & select** also
   asks the normal class menu to switch to the chosen slot. This works even if
   you have never opened that slot in stock Create-a-Class. The request requires
@@ -60,8 +64,11 @@ Temporary choices also survive map rotations in IW4x memory. A fresh client
 gets the saved choices back on connection. Every eligible slot also receives
 a fresh preview from that server, including classes that use the MW2 defaults.
 Unsaved lobby choices retain priority until the server confirms the save.
-The lobby cannot read an offline server's preferences at startup. The mod never writes the player's MW2
-experience, saved classes, unlock tokens or bindings.
+A rank or perk change can disable a saved attachment, weapon or package.
+The server keeps the other valid choices. Loading a class never rewrites
+its preference file. The lobby cannot read an offline server's preferences
+at startup. The mod never writes the player's MW2 experience, saved classes,
+unlock tokens or bindings.
 
 ### In-match shortcuts and earned rewards
 
@@ -162,8 +169,10 @@ are never upgraded automatically.
   streak destruction adds one point while alive. Hardline reduces thresholds by
   one. With its Pro upgrade, a pair of assists counts for one point.
 * **Assault** resets on death. A qualifying strike earned during the same life
-  can continue the chain. **Support** keeps points through death and excludes
-  strike kills. Either package starts another cycle after the highest chosen cost.
+  can continue the chain. For a helicopter kill the owner receives the
+  point and the vehicle supplies the killcam view. **Support** keeps points
+  through death and excludes strike kills. Either package starts another
+  cycle after the highest chosen cost.
 * **Specialist** grants three extra perks at 2, 4 and 6. Perks already equipped
   are skipped. At 8 the remaining supported passives are applied for that life.
   The set comprises Sleight of Hand, Cold-Blooded, Steady Aim, Marathon,
@@ -218,13 +227,43 @@ end release control. These are IW4x implementations with existing props, flight
 models, weapon effects, radar and controls. In particular there is no imported
 tiltrotor, heavy player model, original MW3 cockpit or new voice-over.
 
+## Map support and objective credit
+
+Carrier and Matmata receive scripted helicopter approaches, patrols, exits
+and a crash path where the corresponding route is absent. The native pilot,
+gunner and weapon code still control the helicopter. Existing mapper routes
+take priority. Native deliveries use the map's registered drop types. Some
+ports support a working crate without defining a collision template.
+
+Some outdoor areas return a solid trace at the upper boundary of the map.
+On surveyed maps only that plane can pass the additional sky check. Lower
+roofs remain cover. The same test helps bots choose drop sites and shelter.
+The Reaper camera on Matmata sits over the playable area below its ceiling.
+Bots prefer connected, level delivery sites with space for a moving crate.
+They angle the throw down at close range to allow for the marker bounce.
+Projectile and crate physics can still move a delivery away from the target.
+On Yemen a single Care Package or Sentry can fall through the street onto
+the bottom of the map. Only a paired, reachable marker can return that
+same crate to open ground. The ordinary pickup and theft rules apply.
+A marker itself thrown off the playable surface cannot trigger this fix.
+
+In Headquarters, capturing a radio and disabling an occupied radio each
+count. In Global Thermonuclear War the players credited by the game for
+securing the site get the package point. Presence alone and repeated score
+ticks do not grant points. The existing XP callback and the objective nuke
+remain responsible for experience and the match result.
+
+See [verification and coverage](Arsenal_validation.md) for measured results.
+
 ## Bot mix
 
 By default each eligible bot has a 24% chance to play a package. Within this
 group, 40% are assigned Support, 22% Specialist when perks are enabled, and
 the rest Assault. The mix is probabilistic. A small match can have no package
 users. The existing occasional high-skill nuke specialist keeps the MW2 path.
-Bot selections respect restrictions on high-end rewards. Bots check threats
+Bot selections respect level and high-end reward restrictions. If a random
+choice blocks the third slot, a legal starter trio can complete the package.
+Bots check threats
 and urgent objectives before using additional equipment or seeking cover.
 Mobile drones can use the current waypoint graph. A visible enemy device can
 be targeted without abandoning a critical objective.
