@@ -441,6 +441,7 @@ drill()
 	self scripts\mp\bw_strikes::beginKit();
 	if ( !isdefined( self.bw_live ) )
 		return;
+	self audit( "allowance", int( self maps\mp\_utility::_hasperk( "specialty_hardline" ) ) );
 	self audit( "kit", kind + "|" + self.bw_live.kind + "|" + self.killstreaks.size );
 	self notify( "objective", "captured" );
 	wait 0.05;

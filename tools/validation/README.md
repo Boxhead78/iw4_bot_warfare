@@ -136,7 +136,10 @@ appropriate to the exercise, such as `reaper,remote,recon,assaultdrone` for 5.
 Only 1 and 11 allow `--package-chance`. For 14 use 16 players and for 17 use 18.
 Run controlled tests separately from natural rounds. Only a natural match
 can be used with `--match`. The analyzer checks device and replay lifecycles,
-inventory, and completeness of the numbered 14-18 exercises. Inspect the
-specific events for all other exercises. A rotation by itself proves only
+inventory, and completeness of exercises 14-18. It also checks the results
+of 3-10, 12 and 13, including each player's Hardline threshold, M.O.A.B.
+activation, remote exit, counterfire, armor depletion and reward ordering.
+Review the event log for details such as supply drops, pickups and impacts,
+and inspect the quick panel separately. A rotation by itself proves only
 that the server reached the following map. Front-end button behavior and
 post-spawn client responsiveness also require a client test.

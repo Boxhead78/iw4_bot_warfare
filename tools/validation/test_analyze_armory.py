@@ -48,6 +48,58 @@ class AuditTests(unittest.TestCase):
         rows[-1] = rows[-1].replace("|famas_silencer_mp", "|famas_mp")
         self.assertEqual(run(rows, False)["failures"], {"stat_weapon": 1, "stat_attachments": 1})
 
+    def test_synthetic_exercises_reject_missing_activity(self):
+        for probe in (3, 4, 5, 6, 7, 8, 9, 10, 12, 13):
+            with self.subTest(probe=probe):
+                result = summarize(dict(RUN, equipment=probe), ["mp_rust|war|100|" + MATCH[0]])
+                self.assertTrue(result["failures"])
+
+    def test_assist_pair_and_assault_chain_are_independent_of_personal_kills(self):
+        rows = [MATCH[0]]
+        for j, kind in enumerate(("assault", "support", "specialist") * 2):
+            for event, val in (("hardline", "1|0"), ("bombs", "2|0"), ("half", "2|1"),
+                               ("pair", "3|0"), ("previous", "3|0"), ("before_bonus", "23|0"),
+                               ("bonus", "24|1"), ("chain", "4|0" if kind == "assault" else "3|0")):
+                rows.append(f"{event}|{j}|{kind}|{val}")
+
+        def score():
+            return summarize(dict(RUN, equipment=12, bots=9), ["mp_rust|war|100|" + r for r in rows])["failures"]
+        self.assertEqual(score(), {})
+        rows[-1] = "chain|5|specialist|4|0"
+        self.assertEqual(score(), {"chain_result": 1})
+        rows[-2] = "bonus|5|specialist|24|0"
+        self.assertIn("bonus_result", score())
+
+    def test_controls_must_be_released_and_the_body_returned_to_play(self):
+        data = [MATCH[0], "calling|0|reaper", "called|0|reaper|0|0", "input|0|reaper|0|0|0|11",
+                "remote_exit|0|reaper|m4_mp|0|0|playing|0"]
+
+        def controls():
+            return summarize(dict(RUN, equipment=5), ["mp_rust|war|100|" + r for r in data])["failures"]
+        self.assertEqual(controls(), {})
+        data[-1] = "remote_exit|0|reaper|m4_mp|1|0|playing|0"
+        self.assertIn("remote_input", controls())
+        data[2] = "called|0|reaper|12|1"
+        self.assertIn("deployment_result", controls())
+
+    def test_specialist_caps_the_meter_one_point_earlier_with_hardline(self):
+        rows = [MATCH[0], "allowance|0|0", "allowance|1|0", "allowance|2|1",
+                "kit|0|assault|assault|0", "kit|1|support|support|0", "kit|2|specialist|specialist|0",
+                "reset|0|assault|0|0", "reset|1|support|2|0", "reset|2|specialist|0|0",
+                "tally|0|8|8", "tally|1|10|8", "tally|2|7|8", "bw_reward|2|moab|24",
+                "moab_ready|2|25|1", "moab_press|2|1|0", "moab_done|2|0|1"]
+
+        def exercise():
+            data = ["mp_rust|war|100|" + r for r in rows]
+            return summarize(dict(RUN, equipment=3, bots=3), data)["failures"]
+        self.assertEqual(exercise(), {})
+        rows[3] = "allowance|2|0"
+        self.assertEqual(exercise(), {"moab_threshold": 1, "tally_result": 1})
+        rows[-1] = "moab_done|2|1|0"
+        self.assertIn("moab_done_result", exercise())
+        rows[-4] = "bw_reward|2|moab"
+        self.assertIn("truncated_record", exercise())
+
     def test_isolate_rotation_and_preserve_rounds(self):
         report = run(MATCH * 2 + ["chat|0|ignore_this_name"], extra=[
             "mp_terminal|war|0|init|ready", "mp_rust|war|0|device|1|sam|23"])
@@ -88,7 +140,7 @@ class AuditTests(unittest.TestCase):
         self.assertIn("missing_leftover", run([r for r in MATCH if not r.startswith("leftover")])["failures"])
         self.assertIn("bad_record", run(MATCH, extra=["mp_creek|war|0|winner|axis"])["failures"])
         self.assertIn("rotation", summarize(dict(RUN, status="time_limit"), [])["failures"])
-        self.assertIn("invalid_key", run(MATCH + ["bw_reward|0|untrusted text"])["failures"])
+        self.assertIn("invalid_key", run(MATCH + ["bw_reward|0|untrusted text|3"])["failures"])
 
     def test_controlled_exercises_cannot_pass_without_the_requested_work(self):
         for probe, key in ((14, "profile_coverage"), (15, "level_coverage"), (16, "editor_coverage"),

@@ -14,14 +14,100 @@ KEY = re.compile(r"[a-z0-9_]{1,48}")
 PACKAGES = {"assault", "support", "specialist"}
 FIELDS = {
     "arms": 10, "issue": 11, "variant": 12, "bw_equipped": 7, "bw_point": 7,
-    "device": 7, "removed": 6, "bw_remote": 7, "bw_deployed": 6, "bw_reward": 6,
+    "device": 7, "removed": 6, "bw_remote": 7, "bw_deployed": 6, "bw_reward": 7,
     "bw_collected": 6, "bw_perk": 6, "meter": 8, "replay_begin": 6, "replay_exit": 9,
     "leftover": 10, "catalog": 8, "done": 6, "late_outcome": 7, "art": 7, "locked": 8,
     "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8,
     "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
     "starter": 7, "strike_level": 10, "strike_done": 6,
+    "calling": 6, "called": 8, "gunner": 7, "input": 10, "remote_exit": 11,
+    "counterfire": 8, "stored": 8, "protected": 9, "allowance": 6,
 }
+
+
+def check_exercise(probe, bots, rows, failures):
+    """Match the scripted drill's outcomes and slot ownership, even if a thread exits early."""
+    packages = ("assault", "support", "specialist")
+
+    def expect(event, values, start=4):
+        actual = Counter(tuple(r[start:]) for r in rows[event])
+        wanted = Counter(tuple(map(str, v)) for v in values)
+        if actual != wanted:
+            failures[event + "_result"] += 1
+
+    def fixed(event, count, *values):
+        expect(event, ((slot, *values) for slot in range(count)))
+
+    if probe == 3:
+        if bots < 3:
+            failures["incomplete_package_test"] += 1
+        kinds = [packages[i % 3] for i in range(bots)]
+        expect("kit", ((i, k, k, 0) for i, k in enumerate(kinds)))
+        expect("reset", ((i, k, 2 if k == "support" else 0, 0) for i, k in enumerate(kinds)))
+        # Specialist stops at its full bonus, even though personal kills
+        # continue to count for a M.O.A.B. Hardline moves both thresholds.
+        if rows["allowance"]:
+            if (Counter(r[4] for r in rows["allowance"] if r[5] in ("0", "1"))
+                    != Counter(map(str, range(bots)))):
+                failures["allowance_coverage"] += 1
+            discounts = {r[4] for r in rows["allowance"] if r[5] == "1"}
+        else:
+            # Older fixtures have an independent threshold only for slot 2.
+            discounts = {r[4] for r in rows["bw_reward"] if r[5:7] == ["moab", "24"]}
+        expect("tally", ((i, 10 if k == "support" else 8 - int(k == "specialist" and str(i) in discounts), 8)
+                         for i, k in enumerate(kinds)))
+        costs = [r[6] for r in rows["bw_reward"] if r[4:6] == ["2", "moab"]]
+        if costs != ["24" if "2" in discounts else "25"]:
+            failures["moab_threshold"] += 1
+        # The bonus must fire and EMP the opponents without ending the match.
+        expect("moab_ready", [(2, 25, 1)])
+        expect("moab_press", [(2, 1, 0)])
+        expect("moab_done", [(2, 0, 1)])
+    elif probe in (4, 5, 10):
+        calls = Counter((r[4], r[5]) for r in rows["calling"])
+        completed = Counter((r[4], r[5]) for r in rows["called"]
+                            if r[6].isdigit() and int(r[6]) < 12 and r[7] == "0")
+        completed.update((r[4], r[5]) for r in rows["gunner"] if r[6] == "1")
+        if not calls or calls != completed:
+            failures["deployment_result"] += 1
+        if probe == 5:
+            keys = Counter((r[4], r[5]) for r in rows["input"] if r[6:8] == ["0", "0"])
+            restored = Counter((r[4], r[5]) for r in rows["remote_exit"]
+                               if r[6] not in ("", "none") and r[7:10] == ["0", "0", "playing"])
+            if not calls or keys != calls or restored != calls:
+                failures["remote_input"] += 1
+        elif probe == 10:
+            destroyed = Counter((r[4], r[5]) for r in rows["counterfire"]
+                                if r[6].isdigit() and int(r[6]) > 0 and r[7] == "0")
+            if not calls or destroyed != calls:
+                failures["counterfire_result"] += 1
+    elif probe == 6:
+        players = min(3, bots)
+        fixed("queue", players, 4, "counter_uav")
+        fixed("reorder", players, "uav", "counter_uav")
+        fixed("stale", players, 1, "vest", 2)
+    elif probe == 7:
+        players = min(3, bots)
+        if Counter(r[4] for r in rows["stored"] if r[6:8] == ["1", "1"]) != Counter(map(str, range(players))):
+            failures["store_result"] += 1
+        fixed("recalled", players, "support", "ak47classic")
+        fixed("forget", players, 1, 0, 0)
+    elif probe == 12:
+        for event, points, extra in (("hardline", 1, 0), ("bombs", 2, 0), ("half", 2, 1),
+                                     ("pair", 3, 0), ("previous", 3, 0), ("chain", 3, 0),
+                                     ("before_bonus", 23, 0), ("bonus", 24, 1)):
+            expect(event, ((i, packages[i % 3], points + int(event == "chain" and i % 3 == 0), extra)
+                           for i in range(6)))
+    elif probe == 13:
+        gear = (("vest", 50), ("jugger", 550), ("reconarmor", 425))
+        expect("bypass", ((i, gear[i % 3][0], 50, 50, 50, 1) for i in range(6)))
+        start = Counter((str(i), gear[i % 3][0], str(gear[i % 3][1])) for i in range(6))
+        shielded = [r for r in rows["protected"] if all(s.isdigit() for s in r[6:9])
+                    and 0 < int(r[7]) < int(r[6]) and 0 < int(r[8]) < 50]
+        if Counter(tuple(r[4:7]) for r in shielded) != start:
+            failures["armor_absorption"] += 1
+        expect("depleted", ((r[4], r[5], r[7], 1000 - int(r[7]), 0) for r in shielded))
 
 
 def summarize(run, audit, *, require_match=False):
@@ -90,6 +176,7 @@ def summarize(run, audit, *, require_match=False):
     # Accept both current run manifests and older evidence with only the
     # audit events. Explicit probe IDs prevent a missing probe from passing.
     probe = int(run.get("equipment", 0))
+    check_exercise(probe, run["bots"], rows, failures)
     if probe in (8, 9):
         from arsenal_menu import SECONDARY, catalog
         _, names, _, _, choices, _ = catalog()
