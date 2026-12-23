@@ -294,6 +294,37 @@ stockImpact( seconds )
 	maps\mp\gametypes\_killcam::doFinalKillCamFX( seconds );
 }
 
+// The snapshot buffer can contract again while a full lobby is watching.
+// Keep all viewers on the same recorded frame and retime the single shared
+// effect. Never restart the camera, its duration, the card or the outcome.
+syncClock( available, remaining )
+{
+	foreach ( viewer in level.players )
+	{
+		if ( !isdefined( viewer.bw_replay ) )
+			continue;
+		if ( int( viewer.archivetime * 1000 + 0.5 ) > available )
+			viewer.archivetime = available / 1000.0;
+		if ( isdefined( viewer.kc_timer ) && remaining > 0 )
+		{
+			viewer.kc_timer setTenthsTimer( remaining / 1000.0 );
+			viewer.kc_timer.alpha = 1;
+		}
+	}
+}
+
+// A trim inside the native one-second ramp must continue from its current
+// scale. Replaying the whole effect there would jump back to full speed.
+resumeImpact( seconds, speed )
+{
+	level endon( "bw_stop_final_fx" );
+	level.doingFinalKillcamFx = true;
+	setslowmotion( speed, 0.3, seconds );
+	wait seconds;
+	setslowmotion( 0.3, 1.0, 1.0 );
+	level.doingFinalKillcamFx = undefined;
+}
+
 play( shot, duration, tail, special )
 {
 	start = gettime();
@@ -347,18 +378,12 @@ play( shot, duration, tail, special )
 		",view=" + shot.view + ",posthumous=" + shot.posthumous );
 	replayLog( "client_started", "watching=" + watching + ",client_duration_ms=" + length );
 	impactMs = available - age - ( gettime() - start );
+	syncClock( available, impactMs );
 	foreach ( player in level.players )
 	{
 		if ( !isdefined( player.bw_replay ) )
 			continue;
 		player.killcamlength = length / 1000.0;
-		// Reset the built-in tenths counter to this shot, after the engine
-		// has trimmed the archive. It must not count down to the map change.
-		if ( isdefined( player.kc_timer ) && impactMs > 0 )
-		{
-			player.kc_timer setTenthsTimer( impactMs / 1000.0 );
-			player.kc_timer.alpha = 1;
-		}
 		player notify( "showing_final_killcam" );
 	}
 
@@ -367,8 +392,49 @@ play( shot, duration, tail, special )
 		level thread stockImpact( impactMs / 1000.0 );
 	replayLog( "presentation", "result=" + getdvarint( "scr_gameended" ) + ",card_slot=7,impact_ms=" + impactMs + ",native_fx=" + useFx );
 
+	ramp = 1000;
+	if ( impactMs < ramp )
+		ramp = impactMs;
+	speed = 1.0;
 	while ( gettime() < start + length && isdefined( shot.attacker ) && ( !shot.posthumous || isdefined( shot.victim ) ) )
+	{
 		wait 0.05;
+		until = shot.at + available - gettime();
+		if ( until <= 50 )
+			continue;
+		observed = available;
+		foreach ( viewer in level.players )
+		{
+			if ( !isdefined( viewer.bw_replay ) )
+				continue;
+			history = int( viewer.archivetime * 1000 + 0.5 );
+			if ( history > 0 && history < observed )
+				observed = history;
+		}
+		if ( observed >= available - 25 )
+			continue;
+
+		available = observed;
+		left = shot.at + available - gettime();
+		if ( left < 50 )
+			left = 50;
+		syncClock( available, left );
+		if ( useFx )
+		{
+			level notify( "bw_stop_final_fx" );
+			level.doingFinalKillcamFx = undefined;
+			if ( until >= ramp )
+				level thread stockImpact( left / 1000.0 );
+			else
+			{
+				speed = 0.3 + ( speed - 0.3 ) * until / ramp;
+				level thread resumeImpact( left / 1000.0, speed );
+			}
+			if ( left < ramp )
+				ramp = left;
+		}
+		replayLog( "retimed", "archive_ms=" + available + ",impact_ms=" + left + ",previous_ms=" + until );
+	}
 
 	if ( useFx )
 	{

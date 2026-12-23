@@ -355,6 +355,7 @@ def main() -> None:
     parser.add_argument("--approach", type=int, nargs=3, metavar=("X", "Y", "Z"),
                         help="Measure the travel time of both teams to a local objective")
     parser.add_argument("--spawn-check", action="store_true", help="Log spawn exposure and lifetimes on the LAN")
+    parser.add_argument("--archive-trim", action="store_true", help="Shorten a test viewer history twice during a replay")
     parser.add_argument("--late-hud", action="store_true", help="Test native cleanup of delayed result elements")
     parser.add_argument("--equipment", type=int, choices=range(1, 25), help="Isolated arsenal probe number")
     parser.add_argument("--exercise", default="", help="Comma-separated field rewards in slot order")
@@ -405,8 +406,10 @@ def main() -> None:
                          koth_delaySpawn=1, koth_delayBeforeCapture=1)
     if args.spawn_check:
         overrides["bw_spawn_check"] = 1
-    if args.late_hud:
+    if args.late_hud or args.archive_trim:
         overrides["bw_hud_test"] = 1
+    if args.archive_trim:
+        overrides["bw_archive_trim"] = 1
     if args.bomb_feint:
         overrides["bw_case_test"] = 1
     if args.approach:

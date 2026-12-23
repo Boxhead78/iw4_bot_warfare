@@ -109,6 +109,29 @@ class ReplayChecks(unittest.TestCase):
         self.assertEqual((sample["impact_ms"], sample["result_signal_delta_ms"]), ("2700", 50))
         self.assertEqual((sample["clock_visible"], sample["submenu"], sample["clock_after"]), (20, 0, "0"))
 
+    def test_live_archive_retimes_clock_and_effect_together(self):
+        self.stage_hud()
+        self.rows += ["500|trim_test|1", "13200|trim_history|5450|600|0", "14350|trim_history|4850|200|0"]
+        for n, row in enumerate(self.rows):
+            stamp = int(row.split("|")[0])
+            if "|replay_frame|" in row and stamp > 13200:
+                self.rows[n] = row.replace("|5450|", "|4850|" if stamp < 14350 else "|4650|")
+            if "|presentation|" in row and stamp >= 14650:
+                self.rows[n] = row.replace("presentation|1|1|0|1|", "presentation|1|1|0|0|")
+        self.assertIn("missed_trim", self.faults())
+        self.messages += [(13250, "retimed", "archive_ms=4850,impact_ms=1600,previous_ms=2200"),
+                          (14400, "retimed", "archive_ms=4650,impact_ms=250,previous_ms=450")]
+        self.assertFalse(self.faults())
+        sample = replays.summarize([("mp_a|war|" + r).split("|") for r in self.rows], self.messages)
+        self.assertEqual((sample["impact_ms"], sample["retimings"]), ("2900", 2))
+        self.rows.append("14550|replay_frame|0|spectator|4|4850|-1|1")
+        self.assertIn("audience_clock", self.faults())
+        self.rows.pop()
+        self.messages[-1] = (14400, "retimed", "archive_ms=4650,impact_ms=250,previous_ms=850")
+        self.assertIn("bad_retime", self.faults())
+        self.rows.pop()
+        self.assertIn("trim_exercise", self.faults())
+
     def test_switch_needs_a_full_window_before_restart(self):
         self.stage_hud("2", 17500)
         self.rows = [row.replace("10000|opponent_kill", "9000|opponent_kill").replace("|5450|", "|6450|")

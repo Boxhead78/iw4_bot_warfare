@@ -48,14 +48,39 @@ def presentation_faults(index, states, target):
         problems.add("wrong_card_or_title")
     if not 0 < impact < target or not start <= time <= start + 100:
         problems.add("impact_time")
-    # The observed history may be shorter than the requested one. Compare
-    # the effect directly with the shot in that history, within one frame.
-    if not history or abs((time + impact) - (shot + min(history))) > 50:
+    # Retiming is valid only for a strictly shorter archive. Check the
+    # chain against both the previous deadline and actual spectator frames.
+    due = time + impact
+    last = time
+    corrections = states["retimed"]
+    for when, update, _ in corrections:
+        archive = int(update.get("archive_ms", "-1"))
+        previous = int(update.get("previous_ms", "-1"))
+        left = int(update.get("impact_ms", "-1"))
+        if (not last < when < due or abs(when + previous - due) > 1
+                or not 0 < left < previous or abs(when + left - shot - archive) > 50):
+            problems.add("bad_retime")
+        last, due = when, when + left
+    if index["trim_history"] or index["trim_test"]:
+        trims = index["trim_history"]
+        if [int(row[5]) for row in trims] != [600, 200]:
+            problems.add("trim_exercise")
+        for row in trims:
+            stamp, before, amount = map(int, row[2:3] + row[4:6])
+            if not any(0 <= when - stamp <= 50 and int(update["archive_ms"]) == before - amount
+                       for when, update, _ in corrections if "archive_ms" in update):
+                problems.add("missed_trim")
+    if corrections:
+        settled = [r for r in index["replay_frame"] if last + 50 <= int(r[2]) <= due + 250]
+        if ({r[4] for r in settled} != {r[4] for r in begin} or
+                any(abs(int(r[7]) + shot - due) > 50 for r in settled)):
+            problems.add("audience_clock")
+    if not history or abs(due - (shot + min(history))) > 50:
         problems.add("impact_alignment")
     active = [int(r[2]) for r in samples if r[7] == "1"]
     if effect.get("native_fx") != "1" or not active:
         problems.add("missing_slow_motion")
-    elif not -300 <= max(active) - (time + impact) <= 50:
+    elif not -300 <= max(active) - due <= 50:
         problems.add("slow_motion_window")
     return problems
 
@@ -75,13 +100,17 @@ def hud_metrics(index, states):
     effect = states["presentation"][0][1] if states["presentation"] else {}
     launch = states["started"][-1][1] if states["started"] else {}
     clock_delay = states["presentation"][0][0] - start if states["presentation"] and start is not None else ""
+    impact = effect.get("impact_ms", "")
+    if states["retimed"] and states["presentation"]:
+        when, update, _ = states["retimed"][-1]
+        impact = str(when + int(update.get("impact_ms", "-1")) - states["presentation"][0][0])
     return dict(result_to_start_ms=delta("end"), result_signal_delta_ms=delta("result_finished"),
                 title=" ".join(sorted({r[4] for r in frames})), hud_samples=len(frames),
                 clock_visible=count(5) if index["hud_test"] else "",
                 clock_after=index["timer_after"][0][4] if index["timer_after"] else "",
                 old_prompt=count(8) if index["hud_test"] else "",
                 submenu=count(9) if index["hud_test"] else "", splash=count(6),
-                slowmo_active=count(7), impact_ms=effect.get("impact_ms", ""),
+                slowmo_active=count(7), impact_ms=impact, retimings=len(states["retimed"]),
                 shot_age_ms=launch.get("age_ms", ""), clock_delay_ms=clock_delay,
                 history_ms=min((int(r[7]) for r in index["replay_frame"]), default=""))
 

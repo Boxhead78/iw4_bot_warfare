@@ -14,6 +14,8 @@ init()
 	if ( getdvarint( "bw_hud_test" ) && getdvarint( "sv_lanonly" ) )
 	{
 		emit( "hud_test", 1 );
+		if ( getdvarint( "bw_archive_trim" ) )
+			emit( "trim_test", 1 );
 		level thread signalResultComplete();
 		level thread stageOldHud();
 	}
@@ -130,8 +132,38 @@ watchReplays()
 				isdefined( self.bw_remote ) + "|" + isdefined( self.bw_panel ) );
 		emit( "replay_begin", self getentitynumber() + "|" + self maps\mp\bots\_bot_utility::is_bot() );
 		self thread watchReplayExit( gettime() );
+		if ( isdefined( self.bw_old_hud ) && self istestclient() && getdvarint( "sv_lanonly" ) && getdvarint( "bw_archive_trim" ) )
+			self thread trimReplay();
 		if ( getdvarint( "bw_hud_test" ) && getdvarint( "sv_lanonly" ) && self maps\mp\bots\_bot_utility::is_bot() )
 			self thread lateOutcome();
+	}
+}
+
+// Reproduce a live buffer contraction on one synthetic viewer. An early
+// change precedes the effect, the second cuts the ramp while it is active.
+trimReplay()
+{
+	self endon( "disconnect" );
+	self endon( "killcam_ended" );
+	wait 0.1;
+	if ( !isdefined( level.bw_last_shot ) )
+		return;
+	shot = level.bw_last_shot.at;
+	while ( shot + int( self.archivetime * 1000 + 0.5 ) - gettime() > 2250 )
+		wait 0.05;
+	self cutHistory( 600 );
+	while ( shot + int( self.archivetime * 1000 + 0.5 ) - gettime() > 500 )
+		wait 0.05;
+	self cutHistory( 200 );
+}
+
+cutHistory( amount )
+{
+	history = int( self.archivetime * 1000 + 0.5 );
+	if ( history > amount )
+	{
+		self.archivetime = ( history - amount ) / 1000.0;
+		emit( "trim_history", history + "|" + amount + "|" + self getentitynumber() );
 	}
 }
 
