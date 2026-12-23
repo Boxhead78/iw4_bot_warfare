@@ -247,7 +247,12 @@ class MenuTests(unittest.TestCase):
                 b"setplayerdata", b"giveweapon", b"setperk", b"bw_arsenal_test", b"bind ", b"vstr ")))
             for command in re.findall(r'exec(?:now)? "([^"]+)"', data.decode("ascii"), re.I):
                 self.assertRegex(command, r"^setfromdvar bw[a-z]_\w+ bw[a-z]_\w+$")
-        self.assertNotIn(b"scriptmenuresponse", UI[ui.MATCH].lower())
+        # A slot which was only saved in the overlay has no visible native
+        # row. Its action is limited to the corresponding stock class token.
+        match = UI[ui.MATCH].decode("ascii").lower()
+        self.assertEqual(match.count("scriptmenuresponse"), len(ui.CLASSES))
+        self.assertEqual(re.findall(r'scriptmenuresponse "(\w+)";', match),
+                         [f"custom{n + 1}" for n in range(len(ui.CLASSES))])
         self.assertIn(b'#include "ui_mp/cac_popup.menu"', UI[ui.FRONT])
         self.assertIn(b'#include "ui_mp/scriptmenus/changeclass.menu"', UI[ui.MATCH])
 
@@ -307,6 +312,31 @@ class MenuTests(unittest.TestCase):
         self.assertIn('game["menu_changeclass"]', block)
         self.assertIn('level.classMap[response] != index', block)
         self.assertNotIn("setplayerdata", block.lower())
+
+    def test_native_preview_respects_unused_slots_without_mutating_the_profile(self):
+        _, labels, *_ = ui.catalog()
+        rows = ui.extra_rows()
+        self.assertEqual(len(rows), len(ui.CLASSES))
+        for n, (prestige, row) in enumerate(zip(ui.CLASSES, rows)):
+            self.assertIn(f'!getplayerdata("customClasses", {n}, "inUse")', row)
+            self.assertIn(f'getplayerdata("prestige") >= {prestige}', row)
+            self.assertIn(f'scriptMenuResponse "custom{n + 1}";', row)
+            self.assertIn(f'setlocalvarint classIndex {n};', row)
+            self.assertIn(f'dvarint("bwa_dirty{n}")', row)
+            for key in "psx":
+                for namespace in ("bwh", "bwa"):
+                    self.assertIn(f'dvarstring("{namespace}_{key}{n}") != "none"', row)
+        read = ui.match_preview(labels)
+        for key in labels:
+            if key != ui.parent(key):
+                self.assertIn(f'== "{key}"', read)
+                self.assertIn(f'"{ui.parent(key)}";', read)
+        self.assertIn('specialty_onemanarmy', read)
+        self.assertIn('specialty_secondarybling', read)
+        self.assertNotIn("setdvar", read.lower())
+        # Opening a menu from the native focus callback can re-enter it.
+        self.assertNotIn('open "', read + "".join(rows))
+        self.assertIn("#undef if", UI[ui.MATCH].decode("ascii"))
 
     def test_perk_changes_protect_the_stored_class_and_each_editor_view(self):
         front = UI[ui.FRONT].decode("ascii")

@@ -693,6 +693,86 @@ def class_summary(labels, choices):
     return items
 
 
+def match_preview(labels):
+    """Update only the platform and attachments used by the stock preview.
+
+    Both menus read the slot's weapon data on focus. Each slot ends with
+    a check for an empty second attachment. Run after the second slot is
+    populated, before the stock perk and camo display. No saved data,
+    equipment commands or editor scratch fields participate in this view.
+    """
+    slot = 'localvarint("classIndex")'
+    pending = f'dvarint("bwa_dirty" + string({slot}))'
+    source = f'dvarstring("bwh_p" + string({slot}))'
+    read = branch(f'!{pending} && {source} != ""',
+                  'setLocalVarString bwReadSource "bwh_";', 'setLocalVarString bwReadSource "bwa_";')
+
+    def field(key):
+        return f'dvarstring(localvarstring("bwReadSource") + "{key}" + string({slot}))'
+
+    for title, (gun, first, second) in (("Primary", "pab"), ("Secondary", "scd")):
+        name = "loadout" + title
+        allowed = [key for key in labels if (key in SECONDARY) == (gun == "s")]
+        read += f'setLocalVarString bwReadGun ( {field(gun)} ); '
+        key = 'localvarstring("bwReadGun")'
+        active = f'{key} != "" && {key} != "none"'
+        if gun == "s":
+            active = f'!( {blocked(gun, slot)} ) && ( {active} )'
+        apply = f'setLocalVarString "{name}" ( {key} ); '
+        for entry in allowed:
+            if parent(entry) != entry:
+                apply += branch(f'{key} == "{entry}"', f'setLocalVarString "{name}" "{parent(entry)}";')
+        apply += f'setLocalVarString "{name}Attachment" ( {field(first)} ); '
+        apply += branch(blocked(second, slot), f'setLocalVarString "{name}Attachment2" "none";',
+                        f'setLocalVarString "{name}Attachment2" ( {field(second)} );')
+        read += branch(active, apply)
+    return branch('dvarint("bwa_connected")', read)
+
+
+def extra_rows():
+    """Expose saved overlays for slots the stock editor has never opened."""
+    rows = []
+    for n, prestige in enumerate(CLASSES):
+        def changed(prefix):
+            return "( " + " || ".join(
+                f'( dvarstring("{prefix}_{f}{n}") != "" && dvarstring("{prefix}_{f}{n}") != "none" )'
+                for f in "psx") + " )"
+
+        dirty = f'dvarint("bwa_dirty{n}")'
+        active = (f'dvarint("bwa_connected") && isitemunlocked("cac") && getplayerdata("prestige") >= {prestige}'
+                  f' && !getplayerdata("customClasses", {n}, "inUse") && '
+                  f'( ( {dirty} && {changed("bwa")} ) || ( !{dirty} && {changed("bwh")} ) )')
+        rows.append(
+            f'itemDef {{ name "bw_unused_{n}" group "mw2_button" rect -64 {128 + n*20} 336 20 1 1 '
+            f'type 1 textfont 3 textalign 6 textalignx -60 textscale .375 style 1 '
+            f'background "menu_button_selection_bar" backcolor 0 0 0 0 forecolor 1 1 1 1 {visible(active)} '
+            f'exp text ( getplayerdata("customClasses", {n}, "name") ) '
+            f'onFocus {{ play "mouse_over"; setItemColor self backcolor 0 0 0 1; '
+            f'setlocalvarbool bwCustomSlot 1; setlocalvarint bwReadStep 2; setlocalvarint classIndex {n}; '
+            f'{extra_preview()} }} leaveFocus {{ setItemColor self backcolor 0 0 0 0; }} '
+            f'action {{ play "mouse_click"; scriptMenuResponse "custom{n+1}"; close "self"; }} }}')
+    return rows
+
+
+def extra_preview():
+    # The hidden stock row cannot fill in the preview. Read its ordinary
+    # class fields first so switching focus also restores unchanged slots.
+    base = 'getplayerdata("customClasses", localvarint("classIndex"), '
+    fields = {"ClassName": '"name"', "Equipment": '"perks", 0', "OffhandSecondary": '"specialGrenade"',
+              "DeathStreak": '"perks", 4'}
+    for n in range(1, 4):
+        fields["Perk" + str(n)] = f'"perks", {n}'
+    for n, title in enumerate(("Primary", "Secondary")):
+        for field, read in (("", '"weapon"'), ("Attachment", '"attachment", 0'),
+                            ("Attachment2", '"attachment", 1'), ("Camo", '"camo"')):
+            fields[title + field] = f'"weaponSetups", {n}, {read}'
+    data = "".join(f'setLocalVarString "loadout{k}" ( {base}{v}) ); ' for k, v in fields.items())
+    data += "".join(branch(f'localvarstring("loadout{title}Attachment2") == ""',
+                           f'setLocalVarString "loadout{title}Attachment2" "none";')
+                    for title in ("Primary", "Secondary"))
+    return data
+
+
 def match_buttons(labels, choices):
     # Leave all original class actions intact. The server requests the
     # preset before forwarding the class response to the original handler.
@@ -703,13 +783,18 @@ def match_buttons(labels, choices):
                       put("live", "rewards") + 'open "bw_live";', 'dvarint("bwa_playing")')
     # The stock default rows set the focus position. Only custom rows
     # then set classIndex. Track that distinction without changing any
-    # playerdata, loadout variables, menu responses or button actions.
-    parts = {f"BW_SUMMARY_{i}": item for i, item in enumerate(class_summary(labels, choices))}
+    # playerdata, menu responses or button actions. Each native custom row
+    # has two attachment checks. The counter resets on every new focus.
+    extras = class_summary(labels, choices) + extra_rows()
+    parts = {f"BW_SUMMARY_{i}": item for i, item in enumerate(extras)}
     macros = "".join(f"#define {key} {item}\n" for key, item in parts.items())
     cleanup = "".join(f"#undef {key}\n" for key in parts)
     return (macros + f'#define onEsc {edit} {quick} {" ".join(parts)} onESC\n'
-            '#define setLocalVarFloat setLocalVarBool bwCustomSlot 0; setlocalvarfloat\n'
-            '#define setLocalVarInt setLocalVarBool bwCustomSlot 1; setlocalvarint\n'
+            '#define setLocalVarFloat setLocalVarBool bwCustomSlot 0; setlocalvarint bwReadStep 0; setlocalvarfloat\n'
+            '#define setLocalVarInt setLocalVarBool bwCustomSlot 1; setlocalvarint bwReadStep 2; setlocalvarint\n'
+            '#define if if ( localvarint("bwReadStep") > 0 ) { '
+            'setlocalvarint bwReadStep ( localvarint("bwReadStep") - 1 ); '
+            'if ( localvarint("bwReadStep") == 0 ) { ' + match_preview(labels) + ' } } if\n'
             '#define focusfirst setFocus "class_choose_1"\n'
             '#include "ui_mp/scriptmenus/changeclass.menu"\n'
             '#undef onEsc\n#undef focusfirst\n'
@@ -717,7 +802,7 @@ def match_buttons(labels, choices):
             # editing or reward controls. Preserve its native item actions.
             f'#define onEsc {" ".join(parts)} onESC\n'
             '#include "ui_mp/scriptmenus/onemanarmy.menu"\n'
-            '#undef onEsc\n#undef setLocalVarFloat\n#undef setLocalVarInt\n' + cleanup)
+            '#undef onEsc\n#undef if\n#undef setLocalVarFloat\n#undef setLocalVarInt\n' + cleanup)
 
 
 def files():
