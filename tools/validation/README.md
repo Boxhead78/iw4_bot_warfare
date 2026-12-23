@@ -108,9 +108,12 @@ py -3 -B tools\validation\analyze_armory.py "$work\credit\mp_rust\koth" "$work\c
 The check compares each native capture award with a single package point for
 the same slot in the same frame. HQ must include a capture and a destruction.
 GTNW runs through full capture. The scorer compares the winning team and the
-player launching the nuke with all six victims in the first game's kill log.
-Keep `games_mp.log` beside `audit.log` for that check. The scorer exports
-counts only. A timeout, duplicate credit or a missing death fails the check.
+player launching the nuke with all six victims in the first game. Keep
+`games_mp.log` and `bot_ai_test.log` beside `audit.log`. Some builds omit bot
+records in the native log. The bot log must pair each kill with the
+corresponding death at the time of the win. If the game records the player
+events as well, both sources must agree. The scorer exports counts only.
+A timeout, duplicate credit or a missing death fails the check.
 
 ## Arsenal exercises
 

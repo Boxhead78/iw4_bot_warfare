@@ -2,7 +2,7 @@
 import json
 import unittest
 
-from analyze_armory import nuke_receipts, summarize
+from analyze_armory import bot_nuke_receipts, nuke_receipts, summarize
 
 
 RUN = {"map": "mp_rust", "mode": "war", "bots": 1, "speed": 4,
@@ -171,6 +171,23 @@ class AuditTests(unittest.TestCase):
         for wrong in ([], hits * 2, [("1", "0", "axis")], [("0", "0", "allies")]):
             self.assertIn("nuke_finish", drill("gtnw", take + nuke, hits=wrong))
         self.assertIn("capture_credit", drill("gtnw", nuke, hits=hits))
+
+    def test_nuke_bot_fallback_needs_both_callbacks_and_the_final_frame(self):
+        kill = (500, 0, "combat", "kill", "MOD_EXPLOSIVE", "victim=0,weapon=nuke_mp", "", "axis")
+        death = (500, 0, "lifecycle", "death", "MOD_EXPLOSIVE", "attacker=0,weapon=nuke_mp", "", "axis")
+        hits = bot_nuke_receipts([kill, death])
+        self.assertEqual(hits, [("500", "0", "0", "axis")])
+        for rows in ([kill], [death], [kill, death, death], [kill, (499, *death[1:])]):
+            self.assertEqual(bot_nuke_receipts(rows), [])
+        data = ["0|scenario|eligible|0", "100|scenario|capture_xp|0", "100|scenario|credit|0|capture|1|0",
+                "100|scenario|nuke_start|axis|0", "500|winner|axis"]
+        events = ["mp_rust|gtnw|" + r for r in data]
+        setup = dict(RUN, mode="gtnw", drill=True, capture_check=True, bot_receipts=hits)
+        self.assertEqual(summarize(setup, events)["failures"], {})
+        self.assertIn("nuke_callbacks", summarize(dict(setup, nuke_receipts=[]), events)["failures"])
+        self.assertIn("nuke_finish", summarize(dict(setup, bot_receipts=hits * 2), events)["failures"])
+        setup["bot_receipts"] = [("499", "0", "0", "axis")]
+        self.assertIn("nuke_callbacks", summarize(setup, events)["failures"])
 
     def test_map_scan_requires_whole_registry_and_each_flight_path(self):
         rows = [MATCH[0], "airspace|12|64|1215|0|1|0|1|default|1|3", "airspace_done|1|1216",

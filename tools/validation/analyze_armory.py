@@ -266,6 +266,24 @@ def nuke_receipts(log):
     return receipts
 
 
+def bot_nuke_receipts(events):
+    """Match both actor callbacks on builds which omit bot records in games_mp."""
+    from report import details
+
+    kills, deaths = [], []
+    for tick, actor, kind, event, cause, detail, _, side in events:
+        if cause != "MOD_EXPLOSIVE":
+            continue
+        fields = details(detail)
+        if fields.get("weapon") != "nuke_mp":
+            continue
+        if (kind, event) == ("combat", "kill"):
+            kills.append((str(tick), fields.get("victim"), str(actor), side))
+        if (kind, event) == ("lifecycle", "death"):
+            deaths.append((str(tick), str(actor), fields.get("attacker")))
+    return kills if Counter(r[:3] for r in kills) == Counter(deaths) else []
+
+
 def capture_result(run, rows, failures, require_match):
     """Match the native objective credit to the receiving package and actor."""
     agenda = defaultdict(list)
@@ -284,6 +302,7 @@ def capture_result(run, rows, failures, require_match):
     if (not expected or max(expected.values()) != 1 or expected != actual
             or sum(actual.values()) != len(agenda["credit"])):
         failures["capture_credit"] += 1
+    hits = Counter(run.get("nuke_receipts", []))
     if run["mode"] == "koth":
         stages = agenda["hq_captured"] + agenda["hq_destroyed"]
         if (not agenda["hq_captured"] or not agenda["hq_destroyed"]
@@ -291,7 +310,12 @@ def capture_result(run, rows, failures, require_match):
             failures["hq_cycle"] += 1
     else:
         call = agenda["nuke_start"]
-        hits = Counter(run.get("nuke_receipts", []))
+        if "bot_receipts" in run:
+            bot_hits = Counter(r[1:] for r in run["bot_receipts"])
+            if ("nuke_receipts" in run and bot_hits != hits or
+                    any(len(rows["winner"]) != 1 or r[0] != rows["winner"][0][2] for r in run["bot_receipts"])):
+                failures["nuke_callbacks"] += 1
+            hits = bot_hits
         if (len({t for t, _ in expected}) != 1 or len(call) != 1 or len(call[0]) != 7
                 or call[0][5] not in ("allies", "axis") or call[0][6] not in eligible
                 or not any(actor == call[0][6] for _, actor in expected)
@@ -302,7 +326,7 @@ def capture_result(run, rows, failures, require_match):
                 rotated=run["status"] == "rotated", capture_awards=sum(expected.values()),
                 package_points=sum(actual.values()), hq_captured=len(agenda["hq_captured"]),
                 hq_destroyed=len(agenda["hq_destroyed"]), nukes=len(agenda["nuke_start"]),
-                nuke_kills=len(run.get("nuke_receipts", [])),
+                nuke_kills=sum(hits.values()),
                 failures=dict(sorted(failures.items())))
 
 
@@ -566,8 +590,13 @@ def read_run(folder, *, require_match=False):
     if run.get("capture_check") and run["mode"] == "gtnw":
         games = folder / "games_mp.log"
         if games.is_file():
-            with games.open(encoding="utf-8", errors="replace") as events:
-                run["nuke_receipts"] = nuke_receipts(events)
+            lines = games.read_text(encoding="utf-8", errors="replace").split("ShutdownGame:", 1)[0].splitlines()
+            if any(re.match(r"\s*\d+:\d+\s+[JDK];", line) for line in lines):
+                run["nuke_receipts"] = nuke_receipts(lines)
+        bot_log = folder / "bot_ai_test.log"
+        if bot_log.is_file():
+            from report import events
+            run["bot_receipts"] = bot_nuke_receipts(events(bot_log, run["map"], "gtnw", with_team=True))
     with (folder / "audit.log").open(encoding="utf-8", errors="replace") as log:
         return summarize(run, log, require_match=require_match)
 
