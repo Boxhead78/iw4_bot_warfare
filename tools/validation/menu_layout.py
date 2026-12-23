@@ -24,6 +24,7 @@ class Sample:
     scale: float
     width: float
     height: float
+    wrapped: bool = False
 
 
 def metrics(zone):
@@ -81,12 +82,16 @@ def fixed_text():
                 if button[1].startswith("bw_offer_"):
                     width -= 64 + (24 if menu == "bw_specialist" else 71)
                 else:
-                    width = min(width, 225 - 320 - left)
+                    # Left anchored native rows end at the first pixel
+                    # of the lock badge or the Bling conflict label.
+                    stop = 146 if button[1].startswith("bw_fit_") else 162
+                    width = min(width, stop - left)
             if inset := re.search(r"\btextalignx ([\d.]+)", line):
                 width -= float(inset[1])
             if inset := re.search(r"\btextalignx -([\d.]+)", line):
                 width -= float(inset[1])
-            yield Sample(menu, re.sub(r"\^[0-9]", "", literal[1]), int(font[1]), float(size[1]), width, height)
+            yield Sample(menu, re.sub(r"\^[0-9]", "", literal[1]), int(font[1]), float(size[1]), width, height,
+                         "autowrapped" in line)
 
 
 def quick_text():
@@ -96,11 +101,11 @@ def quick_text():
     selected = float(re.search(r'BW_TEXT\(-9,92,280,23,([\d.]+),', source)[1])
     _, names, attachments, _, rewards, _ = ui.catalog()
     for part, description in ui.MOUNT_NOTES.items():
-        yield Sample("attachment title", attachments[part], 6, .36, 210, 21)
-        yield Sample("attachment function", description, 6, .29, 210, 21)
+        yield Sample("attachment title", attachments[part], 3, .375, 128, 20)
+        yield Sample("attachment function", description, 3, .375, 128, 62, True)
     for task in ["Kills with this weapon", *(title for _, title in ui.TASKS.values())]:
-        yield Sample("attachment challenge", task, 6, .32, 267, 21)
-    yield Sample("attachment count", "1000 / 1000", 6, .32, 91, 21)
+        yield Sample("attachment challenge", task, 3, .375, 192, 20)
+    yield Sample("attachment count", "1000 / 1000", 3, .375, 82, 20)
     for module in ("bw_arsenal", "bw_strikes"):
         body = (ROOT / "scripts/mp" / (module + ".gsc")).read_text(encoding="ascii")
         for text in re.findall(r'\.note = "([^"]+)";', body):
@@ -125,8 +130,19 @@ def quick_text():
 
 
 def overflow(item, fonts):
-    width = sum(fonts[item.font][char] for char in item.text) * item.scale
-    return max(0, width - item.width, 48 * item.scale - item.height)
+    def line_width(s):
+        return sum(fonts[item.font][char] for char in s) * item.scale
+
+    lines = [item.text]
+    if item.wrapped:
+        lines = [""]
+        for word in item.text.split():
+            extended = (lines[-1] + " " + word).lstrip()
+            if lines[-1] and line_width(extended) > item.width:
+                lines.append(word)
+            else:
+                lines[-1] = extended
+    return max(0, max(map(line_width, lines)) - item.width, 48 * item.scale * len(lines) - item.height)
 
 
 def main():

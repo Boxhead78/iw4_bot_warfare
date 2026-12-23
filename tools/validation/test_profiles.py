@@ -188,33 +188,40 @@ class ProfileTests(unittest.TestCase):
 
 
 class MenuTests(unittest.TestCase):
-    def test_every_group_has_complete_paging_and_separate_stat_readouts(self):
+    def test_native_placement_and_stats_do_not_duplicate_stock_weapons(self):
         front = UI[ui.FRONT].decode("ascii")
-        for group, items in ui.catalog()[0].items():
-            screen = front.split(f'menuDef {{ name "bw_{group}"', 1)[1].split("menuDef", 1)[0]
-            heading = next(line for line in screen.splitlines() if "textscale .64 " in line)
-            self.assertIn(f'text "{ui.TITLES[group].upper()}"', heading)
-            self.assertIn("bwPlatform", screen)
-            self.assertIn("bwRPM", screen)
+        for group in ui.TITLES:
+            self.assertNotIn(f'menuDef {{ name "bw_{group}"', front)
+        self.assertNotIn("bw_more_", front)
+        self.assertNotIn("bw_extra_", front)
+        self.assertNotIn("BOT WARFARE", front)
+        for key in ("popup_callsign", "bw_primary", "bw_secondary", "bw_loadouts", "bw_editor"):
+            self.assertEqual(front.count(f'menuDef {{ name "{key}"'), 1)
+        for page in ("menu_playercard_title_popup", "menu_playercard_icon_popup", "menu_cas_popup",
+                     "callsign_popup_preview", "bw_loadouts"):
+            self.assertIn(f'open "{page}";', front)
+        self.assertEqual(front.count('getplayerdata("killstreaks", 0)'),
+                         front.count('getplayerdata("killstreaks", 2)'))
+        for title, (stock, variants) in ui.CATEGORIES.items():
+            screen = front.split(f'menuDef {{ name "popup_cac_{title}"', 1)[1].split("menuDef", 1)[0]
             self.assertIn("@MPUI_ACCURACY", screen)
             self.assertIn("@MPUI_MOBILITY", screen)
-            self.assertLessEqual(screen.count("itemDef"), 230)
-            for i, key in enumerate(items):
-                line = next(s for s in screen.splitlines() if s.startswith(f'itemDef {{ name "bw_pick_{key}"'))
-                self.assertIn(f'localvarint("bwPage") == {i//12}', line)
-                self.assertIn(f"setLocalVarInt bwCustom {int(key in guns.PROFILES)};", line)
-            for page in range((len(items) - 1) // 12):
-                self.assertIn(f'"bw_page_{page}_180"', screen)
-                self.assertIn(f'"bw_page_{page + 1}_34"', screen)
+            self.assertIn('ui_mp/popup_cac_background.inc', screen)
+            self.assertIn("ui_tabDepth", screen)
+            self.assertLessEqual(screen.count("itemDef") + 3*len(stock.split()) + 32, 230)
+            for key in variants.split():
+                info = guns.PROFILES[key]
+                self.assertIn(f'text "{round(60000 / info.interval)} RPM"', screen)
+                self.assertIn(f'text "{info.magazine} rounds"', screen)
 
     def test_layout_checker_visits_all_screens_and_reserves_the_lock_column(self):
         fixed = list(menu_layout.fixed_text())
         pages = {sample.menu for sample in fixed}
         self.assertTrue({"bw_editor", "bw_loadouts", "bw_assault", "bw_support", "bw_specialist"} <= pages)
-        self.assertTrue({"bw_" + key for key in ui.TITLES} <= pages)
-        self.assertTrue({"bw_extra_" + key for key in ui.CATEGORY_LINKS} <= pages)
-        entries = [item for item in fixed if item.menu == "bw_mw1" and item.text == "Gold Desert Eagle"]
-        self.assertIn(182, [item.width for item in entries])
+        self.assertTrue({"popup_callsign", "bw_primary", "bw_secondary"} <= pages)
+        self.assertTrue({"popup_cac_" + key for key in ui.CATEGORIES} <= pages)
+        entries = [item for item in fixed if item.menu == "popup_cac_assault_primary" and item.text == "M4 Commando"]
+        self.assertIn(158, [item.width for item in entries])
         self.assertTrue(all(item.width > 0 and item.height >= 48 * item.scale for item in fixed))
         cases = {sample.text for sample in menu_layout.quick_text()}
         self.assertIn("Precision Airstrike / Attack Helicopter", cases)
@@ -226,22 +233,23 @@ class MenuTests(unittest.TestCase):
     def test_native_categories_reach_each_profile_in_the_selected_class(self):
         front = UI[ui.FRONT].decode("ascii")
         offered = Counter()
-        for key, (y, _, names) in ui.CATEGORY_LINKS.items():
-            popup = "popup_cac_" + key
-            screen = "bw_extra_" + key
-            shortcut = next(line for line in front.splitlines() if f'name "bw_more_{key}"' in line)
-            self.assertIn(f'#include "ui_mp/{popup}.menu"', front)
-            self.assertIn(ui.open_editor('localvarint("classIndex")') + f' open "{screen}";', shortcut)
-            self.assertGreater(y, 204 if key == "assault_primary" else 184)
+        for key, (stock, names) in ui.CATEGORIES.items():
+            screen = "popup_cac_" + key
             panel = front.split(f'menuDef {{ name "{screen}"', 1)[1].split("menuDef", 1)[0]
-            self.assertEqual(re.findall(r'name "bw_pick_(\w+)"', panel), list(names))
-            for gun in names:
+            self.assertIn('setLocalVarInt bwSlot ( localvarint("classIndex") ); open "bw_stage";', panel)
+            order = sorted(stock.split() + names.split(), key=ui.career.LEVELS.get)
+            native = re.findall(r'CAC_(?:PRIMARY|SECONDARY)_WEAPON\((\d+),"(\w+)"\)', panel)
+            self.assertEqual([(int(i), k) for i, k in native], [(order.index(k), k) for k in order if k in stock.split()])
+            self.assertEqual(re.findall(r'name "bw_pick_(\w+)"', panel), [k for k in order if k in names.split()])
+            for gun in names.split():
                 self.assertEqual(key.endswith("_secondary"), gun in ui.SECONDARY)
                 row = next(line for line in panel.splitlines() if f'name "bw_pick_{gun}"' in line)
                 self.assertIn(f'isitemunlocked("{ui.parent(gun)}")', row)
+                self.assertIn(f'rect -64 {4 + 20*order.index(gun)} 336 20 1 1', row)
                 self.assertIn(ui.RANK, row)
-                if gun in guns.PROFILES:
-                    offered[gun] += 1
+                self.assertIn(f'open "{ui.category_fit(gun)}";', row)
+                self.assertIn('setDvar "bwe_inline" "1"', row)
+                offered[gun] += 1
         self.assertEqual(offered, Counter(guns.PROFILES.keys()))
 
     def test_attachment_challenges_and_compatibility_are_independent(self):
@@ -255,7 +263,8 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(ui.mount_task("scar556", "heartbeat")[:2], ("silencer", 1))
         self.assertIsNone(ui.mount_task("ak74u", "xmags"))
         for name, group, parts in ui.mount_groups():
-            if not parts:
+            if group[0] not in guns.PROFILES:
+                self.assertNotIn(f'menuDef {{ name "{name}"', front)
                 continue
             block = front.split(f'menuDef {{ name "{name}"', 1)[1].split("menuDef", 1)[0]
             self.assertIn('tablelookup("mp/attachmentTable.csv", 4, localvarstring("bwPart"), 6)', block)
@@ -308,8 +317,16 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(UI, ui.files())
         for data in UI.values():
             self.assertTrue(data.startswith(ui.HEADER.encode("ascii")))
+            # Only wrap the stock weapon action. Even that macro must
+            # never introduce a new call or nominate a player data field.
+            lines = data.splitlines()
+            for line in lines:
+                if b"setplayerdata" not in line.lower():
+                    continue
+                self.assertRegex(line, rb'^#(?:define setPlayerData if .* setplayerdata|undef setPlayerData)$')
+                self.assertNotIn(b'setplayerdata(', line.lower().replace(b" ", b""))
             self.assertFalse(any(token in data.lower() for token in (
-                b"setplayerdata", b"giveweapon", b"setperk", b"bw_arsenal_test", b"bind ", b"vstr ")))
+                b"giveweapon", b"setperk", b"bw_arsenal_test", b"bind ", b"vstr ")))
             for command in re.findall(r'exec(?:now)? "([^"]+)"', data.decode("ascii"), re.I):
                 self.assertRegex(command, r"^setfromdvar bw[a-z]_\w+ bw[a-z]_\w+$")
         # A slot which was only saved in the overlay has no visible native
@@ -343,7 +360,8 @@ class MenuTests(unittest.TestCase):
                 self.assertIn(f"setfromdvar bwa_{f}{i} bwe_{f}", front)
                 self.assertIn(f"setfromdvar bwe_{f} bwh_{f}{i}", front)
         for k in names:
-            self.assertIn(f'name "bw_pick_{k}"', front)
+            count = 2 if k in levels else 0
+            self.assertEqual(front.count(f'name "bw_pick_{k}"'), count)
         for k in rewards:
             self.assertIn(f'name "bw_offer_{k}"', front)
         responses = re.findall(r'scriptMenuResponse "([^"]+)"', UI[ui.PACKET].decode())
@@ -411,7 +429,8 @@ class MenuTests(unittest.TestCase):
         self.assertIn('#include "ui_mp/scriptmenus/onemanarmy.menu"', match)
         self.assertEqual(match.count('name "bw_choose"'), 1)
         self.assertIn('text "One Man Army"', match)
-        self.assertIn('text "Secondary slot reserved"', front)
+        self.assertIn('text "One Man Army"', front)
+        self.assertIn(f'disabled when ( {ui.blocked("s")} )', front)
         self.assertIn(ui.blocked("s", 'localvarint("classIndex")'), match)
         for f in "bscd":
             self.assertIn(ui.blocked(f), ui.stage(False))
