@@ -124,8 +124,8 @@ def check_lab(root: Path, drill: bool = False, walking: bool = False, equipment:
 
 def equipment_settings(test, ids="", chance=None):
     """Keep simulated inputs separate from observations of unassisted combat."""
-    if test not in range(1, 19):
-        raise ValueError("Choose an equipment probe from 1 to 18")
+    if test not in range(1, 20):
+        raise ValueError("Choose an equipment probe from 1 to 19")
     fields = {4, 5, 10, 11}
     if test in fields:
         if not re.fullmatch(r"[a-z0-9_]+(?:,[a-z0-9_]+){0,17}", ids):
@@ -137,8 +137,10 @@ def equipment_settings(test, ids="", chance=None):
         values.update(bots_pointstreak_chance=0, bots_play_killstreak=0, bots_loadout_rank=80,
                       bots_play_fire=0, bots_play_knife=0, bots_play_nade=0,
                       bots_loadout_allow_op=1, bots_play_take_carepackages=0)
-    if test in (14, 15, 16, 17, 18):
+    if test in (14, 15, 16, 17, 18, 19):
         values.update(bots_play_aim=0, bots_play_move=0, bots_play_ads=0, bots_weapon_profile_chance=0)
+    if test == 19:
+        values.update(bots_play_adaptive_loadouts=0, scr_game_perks=1)
     if ids:
         values["bw_exercise"] = ids
     if chance is not None:
@@ -330,7 +332,7 @@ def main() -> None:
                         help="Measure the travel time of both teams to a local objective")
     parser.add_argument("--spawn-check", action="store_true", help="Log spawn exposure and lifetimes on the LAN")
     parser.add_argument("--late-hud", action="store_true", help="Test native cleanup of delayed result elements")
-    parser.add_argument("--equipment", type=int, choices=range(1, 19), help="Isolated arsenal probe number")
+    parser.add_argument("--equipment", type=int, choices=range(1, 20), help="Isolated arsenal probe number")
     parser.add_argument("--exercise", default="", help="Comma-separated field rewards in slot order")
     parser.add_argument("--package-chance", type=int, help="Override the package percentage in a combat trial")
     parser.add_argument("--bomb-feint", action="store_true", help="Hold use briefly and release before completing")

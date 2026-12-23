@@ -130,6 +130,7 @@ py -3 -B tools\validation\analyze_armory.py "$work\transfer\mp_rust\war"
 | 16 | Class transaction validation and physical spawn |
 | 17 | Simultaneous menu frames, invalid input and recovery |
 | 18 | All three starting sets and each package reward XP boundary |
+| 19 | Specialist perk state at each point, Hardline, death and restored class perks |
 
 Pass e.g. `--exercise ims,sam,vest` for probes 4, 5, 10 and 11. Choose IDs
 appropriate to the exercise, such as `reaper,remote,recon,assaultdrone` for 5.
@@ -140,11 +141,21 @@ target if required, and checks that the game consumes that exact entry.
 Competing calls can block each other when airspace is occupied. Inspect
 `native_actions` and `failures` together. The run manifest records requested
 reward IDs in slot order so missing calls cannot silently pass.
+Probe 10 assigns a fresh enemy shooter to each deployed device. Use enough
+players on both teams (e.g. 14 players for four devices) and allow 9.6 seconds
+per device after setup. Every shooter must survive and register positive
+damage on its own target. After a denied SAM placement, only the frozen test
+actor moves to an outdoor waypoint to try again. A lost item, missing target
+or crossfire casualty fails the run. Older counterfire logs without the hit,
+death and shooter columns must be rerun before they can pass.
+For 19, odd-numbered players are given Hardline. The test samples the actual
+engine flags for ten perks before scoring and at each of eight points. On
+respawn the flags must match the new class even if a bot switched classes.
 Only 1 and 11 allow `--package-chance`. For 14 use 16 players and for 17 use 18.
 Run controlled tests separately from natural rounds. Only a natural match
 can be used with `--match`. The analyzer checks device and replay lifecycles,
-inventory, and completeness of exercises 14-18. It also checks the results
-of 3-10, 12 and 13, including each player's Hardline threshold, M.O.A.B.
+inventory, and completeness of exercises 14-19. It also checks the results
+of 2-10, 12 and 13, including quick menu class resets, Hardline, M.O.A.B.
 activation, remote exit, counterfire, armor depletion and reward ordering.
 Review the event log for details such as supply drops, pickups and impacts,
 and inspect the quick panel separately. A rotation by itself proves only

@@ -43,16 +43,62 @@ class AuditTests(unittest.TestCase):
                 "stat_variant|0|tmp_fmj_none_bwmp932_mp|tmp_fmj_mp|1|fmj|none",
                 "stat_variant|0|scar_fmj_reflex_bwscar30_mp|scar_fmj_reflex_mp|2|fmj|reflex",
                 "bw_stat_weapon|0|famas_silencer_none_bwfamasauto_mp|famas_silencer_mp"]
-        self.assertEqual(run(rows, False)["failures"], {})
+        summary = run(rows, False)
+        self.assertEqual(summary["failures"], {})
+        self.assertEqual(summary["map"], RUN["map"])
         rows[2] = rows[2].replace("|1|none", "|2|none")
         rows[-1] = rows[-1].replace("|famas_silencer_mp", "|famas_mp")
         self.assertEqual(run(rows, False)["failures"], {"stat_weapon": 1, "stat_attachments": 1})
 
     def test_synthetic_exercises_reject_missing_activity(self):
-        for probe in (3, 4, 5, 6, 7, 8, 9, 10, 12, 13):
+        for probe in (2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 19):
             with self.subTest(probe=probe):
                 result = summarize(dict(RUN, equipment=probe), ["mp_rust|war|100|" + MATCH[0]])
                 self.assertTrue(result["failures"])
+
+    def test_quick_panel_checks_catalogue_slot_selection_and_rollback(self):
+        from arsenal_menu import SECONDARY, catalog
+        title, items = next(iter(catalog()[0].items()))
+        rows = [MATCH[0], "reject|0|home", f"selected|0|{items[0]}|{items[0]}|none|none",
+                "restored|0|1|m4|m4"]
+        rows += [f"library|0|{title}|{gun}|{int(gun in SECONDARY)}|1" for gun in items]
+
+        def quick():
+            return summarize(dict(RUN, equipment=2), ["mp_rust|war|100|" + r for r in rows])["failures"]
+        self.assertEqual(quick(), {})
+        rows[1] = "reject|0|weapons"
+        rows[2] = "selected|0|none|none|none|none"
+        rows[3] = "restored|0|1|m4|scar"
+        rows[4] = rows[4][:-3] + "2|1"
+        rows.pop()
+        self.assertEqual(quick(), {key: 1 for key in ("reject_result", "selected_result", "quick_restore",
+                                                     "quick_slot", "quick_library")})
+
+    def test_specialist_requires_every_active_perk_and_a_clean_new_class(self):
+        # The second slot already has Sleight of Hand and earns the next perk at one.
+        normal = ["0000000000", "1000000000", "1000000000", "1001000000",
+                  "1001000000", "1011000000", "1011000000", "1111111111"]
+        reduced = ["1001000000", "1001000000", "1011000000", "1011000000",
+                   "1111000000", "1111000000", "1111111111", "1111111111"]
+        rows = [MATCH[0], "perk_start|0|0000000000|0|0", "perk_start|1|1000000000|1|0"]
+        for slot, masks in enumerate((normal, reduced)):
+            for points, bits in enumerate(masks, 1):
+                count = bits.count("1") - slot
+                rows.append(f"perk_step|{slot}|{points}|{bits}|{count}|{min(points, 8 - slot)}")
+            rows.append(f"perk_return|{slot}|0100000000|0|0|0|1|3|0100000000")
+
+        def perks():
+            data = ["mp_rust|war|100|" + r for r in rows]
+            return summarize(dict(RUN, equipment=19, bots=2), data)["failures"]
+        self.assertEqual(perks(), {})
+        rows[3] = "perk_step|0|1|1000000000|1|1"
+        self.assertEqual(perks(), {"perk_step_result": 1})
+        rows[-1] = "perk_return|1|1100000000|0|0|0|1|3|0100000000"
+        self.assertIn("specialist_reset", perks())
+        rows.pop()
+        self.assertIn("specialist_roster", perks())
+        rows[2] = "perk_start|1|1000000000|0|0"
+        self.assertIn("specialist_initial", perks())
 
     def test_assist_pair_and_assault_chain_are_independent_of_personal_kills(self):
         rows = [MATCH[0]]
@@ -83,6 +129,23 @@ class AuditTests(unittest.TestCase):
                     "native|0|radar|uav|23|1", "native|1|radar|uav|15|0"):
             self.assertIn("deployment_result", exercise(bad)["failures"])
         self.assertEqual(exercise(row, ("radar", "radar"))["failures"], {"missing_exercise": 1})
+
+    def test_counterfire_requires_hits_from_a_surviving_distinct_shooter(self):
+        rows = [MATCH[0], "calling|0|vest", "called|0|vest|0|0", "calling|1|sam", "called|1|sam|0|0",
+                "counterfire|0|vest|32|0|12|0|2", "counterfire|1|sam|32|0|10|0|3"]
+
+        def counterfire():
+            data = ["mp_rust|war|100|" + r for r in rows]
+            return summarize(dict(RUN, equipment=10, bots=4), data)["failures"]
+        rows.insert(-1, "blocked_site|1|sam|1")
+        self.assertEqual(counterfire(), {})
+        rows[-2] = "blocked_site|1|sam|0"
+        self.assertEqual(counterfire(), {"blocked_inventory": 1})
+        rows.pop(-2)
+        for detail in ("100|0|1|1|3", "32|0|0|0|3", "32|0|33|0|3", "32|0|4|0|2",
+                       "32|0|4|0|0", "32|0|4|0|4", "32|1|10|0|3", "32|0"):
+            rows[-1] = "counterfire|1|sam|" + detail
+            self.assertIn("counterfire_result", counterfire())
 
     def test_controls_must_be_released_and_the_body_returned_to_play(self):
         data = [MATCH[0], "calling|0|reaper", "called|0|reaper|0|0", "input|0|reaper|0|0|0|11",

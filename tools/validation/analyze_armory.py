@@ -28,7 +28,9 @@ FIELDS = {
     "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
     "starter": 7, "strike_level": 10, "strike_done": 6,
     "calling": 6, "called": 8, "gunner": 7, "native": 9, "input": 10, "remote_exit": 11,
-    "counterfire": 8, "stored": 8, "protected": 9, "allowance": 6,
+    "counterfire": 11, "blocked_site": 7, "stored": 8, "protected": 9, "allowance": 6,
+    "perk_start": 8, "perk_step": 9, "perk_return": 12,
+    "library": 9, "reject": 6, "selected": 9, "restored": 8,
 }
 
 
@@ -45,7 +47,49 @@ def check_exercise(probe, bots, rows, failures):
     def fixed(event, count, *values):
         expect(event, ((slot, *values) for slot in range(count)))
 
-    if probe == 3:
+    if probe == 2:
+        from arsenal_menu import SECONDARY, catalog
+        groups = list(catalog()[0].items())
+        known = Counter((str(i), title, weapon) for i in range(bots)
+                        for title, items in [groups[i % len(groups)]] for weapon in items)
+        if known != Counter(tuple(r[4:7]) for r in rows["library"]):
+            failures["quick_library"] += 1
+        for r in rows["library"]:
+            if r[7] != str(int(r[6] in SECONDARY)) or r[8] not in ("0", "1"):
+                failures["quick_slot"] += 1
+        fixed("reject", bots, "home")
+        primary = [groups[i % len(groups)][1][0] for i in range(bots)]
+        expect("selected", ((i, gun, gun, "none", "none") for i, gun in enumerate(primary)))
+        original = Counter(r[4] for r in rows["restored"] if r[5] == "1" and r[6] == r[7])
+        if len(rows["restored"]) != bots or original != Counter(map(str, range(bots))):
+            failures["quick_restore"] += 1
+    elif probe == 19:
+        roster = Counter(map(str, range(bots)))
+        if any(Counter(r[4] for r in rows[k]) != roster for k in ("perk_start", "perk_return")):
+            failures["specialist_roster"] += 1
+        valid_slots = set(map(str, range(15)))
+        expected = []
+        for r in rows["perk_start"]:
+            slot, bits, discount = r[4:7]
+            if (not re.fullmatch("[01]{10}", bits) or bits.count("1") > 3 or r[7] not in valid_slots
+                    or discount not in ("0", "1") or (slot.isdigit() and int(slot) % 2 and discount != "1")):
+                failures["specialist_initial"] += 1
+                continue
+            # The starter set prioritizes Sleight of Hand, Marathon and Steady Aim.
+            # Skip owned perks, then consider the others in registration order.
+            order = (0, 3, 2, 1, 4, 5, 6, 7, 8, 9)
+            remaining = [i for i in order if bits[i] == "0"]
+            for score in range(1, 9):
+                tier = min(8, score + int(discount))
+                count = len(remaining) if tier == 8 else tier // 2
+                current = "".join("1" if i in remaining[:count] else bit for i, bit in enumerate(bits))
+                expected.append((slot, score, current, count, tier - int(discount)))
+        expect("perk_step", expected)
+        for r in rows["perk_return"]:
+            if (r[6:10] != ["0", "0", "0", "1"] or not re.fullmatch("[01]{10}", r[5])
+                    or r[5] != r[11] or r[5].count("1") > 3 or r[10] not in valid_slots):
+                failures["specialist_reset"] += 1
+    elif probe == 3:
         if bots < 3:
             failures["incomplete_package_test"] += 1
         kinds = [packages[i % 3] for i in range(bots)]
@@ -86,9 +130,16 @@ def check_exercise(probe, bots, rows, failures):
             if not calls or keys != calls or restored != calls:
                 failures["remote_input"] += 1
         elif probe == 10:
-            destroyed = Counter((r[4], r[5]) for r in rows["counterfire"]
-                                if r[6].isdigit() and int(r[6]) > 0 and r[7] == "0")
-            if not calls or destroyed != calls:
+            denied = Counter((r[4], r[5]) for r in rows["blocked_site"])
+            if any(not calls[k] or k[1] != "sam" for k in denied) or any(r[6] != "1" for r in rows["blocked_site"]):
+                failures["blocked_inventory"] += 1
+            targets = rows["counterfire"]
+            shooters = {r[10] for r in targets}
+            eligible = set(map(str, range(sum(calls.values()), bots)))
+            destroyed = Counter((r[4], r[5]) for r in targets
+                                if r[6].isdigit() and r[8].isdigit() and 0 < int(r[8]) <= int(r[6])
+                                and r[7] == "0" and r[9] == "0")
+            if not calls or destroyed != calls or len(shooters) != len(targets) or not shooters <= eligible:
                 failures["counterfire_result"] += 1
     elif probe == 6:
         players = min(3, bots)
@@ -220,12 +271,12 @@ def summarize(run, audit, *, require_match=False):
     if probe == 9:
         paired("missing_stat_variant", [r[8] for r in rows["variant"]], [r[5] for r in rows["stat_variant"]])
     for row in rows["stat_variant"] + rows["bw_stat_weapon"]:
-        name, normal = row[5:7]
-        parts = name.split("_")
+        weapon, normal = row[5:7]
+        parts = weapon.split("_")
         if len(parts) == 5 and parts[3].startswith("bw"):
             expected = "_".join([parts[0], *(a for a in parts[1:3] if a != "none"), "mp"])
         else:
-            expected = name
+            expected = weapon
         if normal != expected:
             failures["stat_weapon"] += 1
         if row[3] == "stat_variant":
@@ -354,6 +405,9 @@ def summarize(run, audit, *, require_match=False):
         "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),
         "class_transfers": len(rows["packet"]),
         "strike_boundaries": len(rows["strike_level"]),
+        "specialist_steps": len(rows["perk_step"]), "specialist_respawns": len(rows["perk_return"]),
+        "quick_resets": len(rows["restored"]), "blocked_sites": len(rows["blocked_site"]),
+        "device_hits": sum(int(r[8]) for r in rows["counterfire"] if r[8].isdigit()),
         "failures": dict(sorted(failures.items())),
     }
     return result

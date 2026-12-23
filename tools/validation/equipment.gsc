@@ -36,6 +36,11 @@ exercise()
 	self thread events( "bw_stat_weapon" );
 	self thread events( "bw_profile" );
 	self thread downed();
+	if ( getdvarint( "bw_arsenal_test" ) == 19 )
+	{
+		self specialistTrial();
+		return;
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 18 )
 	{
 		self packageTrial();
@@ -219,6 +224,26 @@ nativeTrial( id )
 	self audit( "native", id + "|" + name + "|" + i + "|" + self.pers["killstreaks"].size );
 }
 
+// Frozen actors cannot walk out of a terminal building after a rejected
+// activation. Move only this test actor to an outdoor waypoint and repeat
+// the normal deployment. The real placement and inventory checks still run.
+outdoorRetry( attempt )
+{
+	skip = attempt;
+	foreach ( wp in level.waypoints )
+	{
+		if ( !maps\mp\bots\_bw_field::sky( wp.origin ) || !maps\mp\bots\_bw_field::clearance( wp.origin, self ) )
+			continue;
+		if ( skip > 0 )
+		{
+			skip--;
+			continue;
+		}
+		self setorigin( wp.origin + (0,0,4) );
+		return;
+	}
+}
+
 fieldTrial()
 {
 	self waittill( "spawned_player" );
@@ -233,7 +258,12 @@ fieldTrial()
 	self scripts\mp\bw_strikes::reward( id, level.bw_defs[id].cost );
 	if ( getdvarint( "bw_arsenal_test" ) == 11 )
 		return;
-	while ( gettime() < 8500 )
+	// Reserve a firing window per device so a second test shooter does
+	// not kill the first while it is still collecting the hit count.
+	startAt = 8500;
+	if ( getdvarint( "bw_arsenal_test" ) == 10 )
+		startAt += idx * 9600;
+	while ( gettime() < startAt )
 		wait 0.1;
 	self audit( "calling", id );
 	if ( level.bw_defs[id].native != "" )
@@ -245,6 +275,11 @@ fieldTrial()
 	{
 		if ( self scripts\mp\bw_strikes::deploy() )
 			break;
+		if ( getdvarint( "bw_arsenal_test" ) == 10 && id == "sam" )
+		{
+			self audit( "blocked_site", id + "|" + self.pers["bw_ready"].size );
+			self outdoorRetry( i );
+		}
 		self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( (0,i * 30,0) );
 		wait 0.2;
 	}
@@ -305,6 +340,18 @@ fieldTrial()
 	}
 }
 
+countHits( sample, shooter )
+{
+	self endon( "bw_removed" );
+	shooter endon( "disconnect" );
+	for ( ;; )
+	{
+		self waittill( "damage", damage, attacker );
+		if ( isdefined( attacker ) && attacker == shooter && damage > 0 )
+			sample.hits++;
+	}
+}
+
 counterFire( reserved )
 {
 	wait 0.1;
@@ -318,6 +365,10 @@ counterFire( reserved )
 			!maps\mp\bots\_bw_field::hostile( self, other ) )
 			continue;
 		other.bw_actor = true;
+		sample = spawnstruct();
+		sample.hits = 0;
+		deaths = other.pers["deaths"];
+		device thread countHits( sample, other );
 		where = self.origin;
 		foreach ( wp in level.waypoints )
 		{
@@ -343,7 +394,9 @@ counterFire( reserved )
 			hit = bullettrace( eye, point + vectornormalize( point - eye ) * 32, true, other );
 			if ( isdefined( hit["entity"] ) && hit["entity"] == device )
 			{
-				offset = height;
+				// Prefer the center used by botCounter, never the top edge of the hitbox.
+				if ( !traces || abs( height - 16 ) < abs( offset - 16 ) )
+					offset = height;
 				traces++;
 			}
 		}
@@ -359,7 +412,8 @@ counterFire( reserved )
 		left = 0;
 		if ( isdefined( device ) )
 			left = device.bw_hp;
-		self audit( "counterfire", id + "|" + ( ammo - other getweaponammoclip( "m240_mp" ) ) + "|" + left );
+		self audit( "counterfire", id + "|" + ( ammo - other getweaponammoclip( "m240_mp" ) ) + "|" + left +
+			"|" + sample.hits + "|" + ( other.pers["deaths"] - deaths ) + "|" + other getentitynumber() );
 		break;
 	}
 }
@@ -1167,4 +1221,65 @@ packageTrial()
 		self audit( "strike_level", d.id + "|" + x + "|" + early + "|" + valid + "|" + isdefined( self.bw_live ) );
 	}
 	self audit( "strike_done", i );
+}
+
+// Count the actual perks in the engine, including those granted in the
+// same frame. A notification listener alone can miss simultaneous grants.
+passives( loadout )
+{
+	result = "";
+	foreach ( d in level.bw_defs )
+	{
+		if ( d.kind != "specialist" )
+			continue;
+		name = "specialty_" + d.id;
+		if ( !isdefined( loadout ) )
+			result += "" + int( self maps\mp\_utility::_hasperk( name ) );
+		else
+			result += "" + int( name == loadout[1] || name == loadout[2] || name == loadout[3] );
+	}
+	return result;
+}
+
+specialistTrial()
+{
+	self waittill( "spawned_player" );
+	wait 0.6;
+	while ( level.inGracePeriod )
+		wait 0.1;
+	index = self scripts\mp\bw_arsenal::activeClass();
+	if ( index < 0 || !isalive( self ) )
+		return;
+	if ( self getentitynumber() % 2 )
+		self maps\mp\perks\_perks::givePerk( "specialty_hardline" );
+	picks = scripts\mp\bw_strikes::starterList( "specialist" );
+	for ( i = 0; i < 15; i++ )
+		self.pers["bw_set_" + i] = picks;
+	self scripts\mp\bw_strikes::beginKit();
+	if ( !isdefined( self.bw_live ) || self.bw_live.kind != "specialist" )
+		return;
+	state = self.pers["bw_counter"];
+	before = self passives();
+	deaths = self.pers["deaths"];
+	self audit( "perk_start", before + "|" + state.bonus + "|" + index );
+	for ( i = 1; i <= 8; i++ )
+	{
+		self scripts\mp\bw_strikes::score( "direct" );
+		wait 0.1;
+		self audit( "perk_step", i + "|" + self passives() + "|" + state.perks.size + "|" + state.points );
+	}
+	self suicide();
+	self waittill( "spawned_player" );
+	wait 0.6;
+	next = self scripts\mp\bw_arsenal::activeClass();
+	if ( !isdefined( self.bw_live ) || self.bw_live.kind != "specialist" || next < 0 )
+		return;
+	// Bots may choose another class or rebuild the same slot on death.
+	// Compare against the fresh loadout, never the first spawn's class.
+	loadout = [];
+	for ( i = 1; i <= 3; i++ )
+		loadout[i] = maps\mp\perks\_perks::validatePerk( i, self maps\mp\gametypes\_class::cac_getPerk( next, i ) );
+	newState = self.pers["bw_counter"];
+	self audit( "perk_return", self passives() + "|" + newState.perks.size + "|" + newState.points + "|" +
+		newState.direct + "|" + ( self.pers["deaths"] - deaths ) + "|" + next + "|" + self passives( loadout ) );
 }
