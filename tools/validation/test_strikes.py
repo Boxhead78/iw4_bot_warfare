@@ -93,6 +93,30 @@ class StrikeTests(unittest.TestCase):
         self.assertNotIn(b"armCaptureCheck", earlier[key])
         self.assertNotIn(b"bw_strikes", earlier[key])
 
+    def test_marker_aim_is_shared_and_never_teleports_supplies(self):
+        bots = (ROOT / "maps/mp/bots/_bot_script.gsc").read_text(encoding="latin1")
+        probe = (ROOT / "tools/validation/equipment.gsc").read_text(encoding="ascii")
+        toss = bots.split("\nbot_call_airdrop_streak(", 1)[1].split("\nbot_killstreak_is_redundant(", 1)[0]
+        aim = bots.split("\nbot_airdrop_marker_aim(", 1)[1].split("\nisAnyEnemyPlanes(", 1)[0]
+        for name in ("bot_airdrop_marker_aim", "bot_get_safe_airdrop_position"):
+            self.assertIn("self " + name + "(", toss)
+            self.assertIn("_bot_script::" + name + "(", probe)
+        self.assertIn("self SetScriptAimPos( aim )", toss)
+        self.assertIn('5, "grenade_fire"', toss)
+        self.assertIn("::clearance(", aim)
+        self.assertIn("::clearApproach(", aim)
+        for key in ("setorigin(", "setplayerangles(", "physicslaunchserver(", "botbuiltinbotangles("):
+            self.assertNotIn(key, (aim + toss).lower())
+
+    def test_vehicle_kills_only_continue_the_current_assault_life(self):
+        record = STRIKES.split("\nrecord( victim,", 1)[1].split("\nscore( reason )", 1)[0]
+        self.assertIn("attacker = BotKillOwner( actor )", record)
+        self.assertIn("actor != attacker || isKillstreakWeapon( weapon )", record)
+        self.assertIn('attacker.bw_live.kind == "assault"', record)
+        self.assertIn('life == attacker.pers["deaths"]', record)
+        self.assertIn('attacker score( "streak" );\n\t\treturn;', record)
+        self.assertIn("BotKillOwner(", (ROOT / "scripts/mp/final_killcam.gsc").read_text(encoding="ascii"))
+
     def test_combat_observations_do_not_disable_input_or_grant_rewards(self):
         import run_matrix
         self.assertEqual(run_matrix.equipment_settings(1), {"bw_arsenal_test": 1, "developer": 1})
@@ -102,7 +126,10 @@ class StrikeTests(unittest.TestCase):
         self.assertEqual(run_matrix.equipment_settings(4, "sam")["bots_play_fire"], 0)
         self.assertEqual(run_matrix.equipment_settings(19)["bots_play_adaptive_loadouts"], 0)
         self.assertEqual(run_matrix.equipment_settings(20, "scan")["bw_exercise"], "scan")
-        for args in [(21,), (20,), (20, "heli,pave"), (20, "ims"), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
+        self.assertEqual(run_matrix.equipment_settings(21)["scr_game_perks"], 1)
+        self.assertEqual(run_matrix.equipment_settings(22)["bots_loadout_reasonable"], 0)
+        self.assertEqual(run_matrix.equipment_settings(23, "pave")["scr_war_scorelimit"], 100)
+        for args in [(24,), (23,), (23, "osprey"), (22, "heli"), (21, "scan"), (20,), (20, "heli,pave"), (20, "ims"), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
             with self.assertRaises(ValueError):
                 run_matrix.equipment_settings(*args)
 

@@ -132,11 +132,14 @@ def check_lab(root: Path, drill: bool = False, walking: bool = False, equipment:
 
 def equipment_settings(test, ids="", chance=None):
     """Keep simulated inputs separate from observations of unassisted combat."""
-    if test not in range(1, 21):
-        raise ValueError("Choose an equipment probe from 1 to 20")
-    if test == 20 and ids not in ("scan", "heli", "pave", "osprey", "airdrop", "sentry", "airdrop,sentry"):
-        raise ValueError("Choose scan, one helicopter type or a native delivery test")
-    fields = {4, 5, 10, 11, 20}
+    if test not in range(1, 24):
+        raise ValueError("Choose an equipment probe from 1 to 23")
+    if test == 20 and ids not in ("scan", "heli", "pave", "osprey", "airdrop", "sentry", "airdrop,sentry",
+                                  "escort,reaper"):
+        raise ValueError("Choose scan, one helicopter, a native delivery test or escort,reaper")
+    if test == 23 and ids not in ("heli", "pave"):
+        raise ValueError("Choose heli or pave to check owner credit and the final replay")
+    fields = {4, 5, 10, 11, 20, 23}
     if test in fields:
         if not re.fullmatch(r"[a-z0-9_]+(?:,[a-z0-9_]+){0,17}", ids):
             raise ValueError("Supply the comma-separated reward IDs for the exercise")
@@ -147,11 +150,15 @@ def equipment_settings(test, ids="", chance=None):
         values.update(bots_pointstreak_chance=0, bots_play_killstreak=0, bots_loadout_rank=80,
                       bots_play_fire=0, bots_play_knife=0, bots_play_nade=0,
                       bots_loadout_allow_op=1, bots_play_take_carepackages=0)
-    if test in (14, 15, 16, 17, 18, 19):
+    if test in (14, 15, 16, 17, 18, 19, 21, 22):
         values.update(bots_play_aim=0, bots_play_move=0, bots_play_ads=0, bots_weapon_profile_chance=0)
-    if test == 20:
+    if test in (20, 23):
         values.update(scr_game_perks=1, scr_game_hardpoints=1)
-    if test == 19:
+    if test == 23:
+        values.update(scr_war_scorelimit=100, scr_war_timelimit=1.5, bw_hud_test=1)
+    if test == 22:
+        values.update(bots_loadout_reasonable=0)
+    if test in (19, 21, 22):
         values.update(bots_play_adaptive_loadouts=0, scr_game_perks=1)
     if ids:
         values["bw_exercise"] = ids
@@ -242,7 +249,7 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
         report["capture_check"] = True
     if equipment:
         report["equipment"] = int(overrides["bw_arsenal_test"])
-        if report["equipment"] in (4, 5, 10, 11, 20) and values.get("bw_exercise"):
+        if report["equipment"] in (4, 5, 10, 11, 20, 23) and values.get("bw_exercise"):
             report["exercise"] = values["bw_exercise"].split(",")
         report["arsenal_sha256"] = sha256((mod / "bw_arsenal.iwd").read_bytes()).hexdigest()
     wp = mod / f"scriptdata/waypoints/{name}_wp.csv"
@@ -347,7 +354,7 @@ def main() -> None:
                         help="Measure the travel time of both teams to a local objective")
     parser.add_argument("--spawn-check", action="store_true", help="Log spawn exposure and lifetimes on the LAN")
     parser.add_argument("--late-hud", action="store_true", help="Test native cleanup of delayed result elements")
-    parser.add_argument("--equipment", type=int, choices=range(1, 21), help="Isolated arsenal probe number")
+    parser.add_argument("--equipment", type=int, choices=range(1, 24), help="Isolated arsenal probe number")
     parser.add_argument("--exercise", default="", help="Comma-separated field rewards in slot order")
     parser.add_argument("--package-chance", type=int, help="Override the package percentage in a combat trial")
     parser.add_argument("--bomb-feint", action="store_true", help="Hold use briefly and release before completing")

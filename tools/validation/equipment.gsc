@@ -44,6 +44,21 @@ exercise()
 			self fieldTrial();
 		return;
 	}
+	if ( getdvarint( "bw_arsenal_test" ) == 23 )
+	{
+		self fieldTrial();
+		return;
+	}
+	if ( getdvarint( "bw_arsenal_test" ) == 22 )
+	{
+		self rewardDraws();
+		return;
+	}
+	if ( getdvarint( "bw_arsenal_test" ) == 21 )
+	{
+		self recallTrial();
+		return;
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 19 )
 	{
 		self specialistTrial();
@@ -208,6 +223,29 @@ nativeTrial( id )
 	if ( !self hasweapon( weapon ) )
 		return;
 
+	// An idle frozen actor otherwise throws horizontally, often onto an
+	// inaccessible roof. Use the same nearby sky and cover search as a bot.
+	if ( getdvarint( "bw_arsenal_test" ) == 20 && ( id == "airdrop" || id == "sentry" ) )
+	{
+		aim = undefined;
+		for ( move = 0; move < 4; move++ )
+		{
+			aim = self maps\mp\bots\_bot_script::bot_get_safe_airdrop_position( name );
+			if ( isdefined( aim ) )
+				break;
+			self outdoorRetry( self getentitynumber() * 5 + move * 2 );
+			wait 0.35;
+		}
+		if ( isdefined( aim ) )
+		{
+			target = self maps\mp\bots\_bot_script::bot_airdrop_marker_aim( aim );
+			self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( vectortoangles( target - self geteye() ) );
+			self audit( "marker_target", move + "|" + int( distance( self.origin, aim ) ) );
+			self.bw_marker_target = aim;
+			self thread observeThrow();
+			wait 0.2;
+		}
+	}
 	self switchtoweapon( weapon );
 	confirmed = false;
 	for ( i = 0; i < 160; i++ )
@@ -232,6 +270,29 @@ nativeTrial( id )
 	self audit( "native", id + "|" + name + "|" + i + "|" + self.pers["killstreaks"].size );
 }
 
+// Compare the intended landing site to the native marker at detonation.
+// Only record positions. The projectile, bounce and delivery are native.
+observeThrow()
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	self waittill( "grenade_fire", marker, weapon );
+	if ( !isdefined( marker ) || !isdefined( self.bw_marker_target ) )
+		return;
+	start = self geteye();
+	aim = self.bw_marker_target;
+	view = self getplayerangles();
+	delta = aim - start;
+	az = vectortoangles( delta );
+	self audit( "marker_release", int( angleclamp180( view[0] ) * 10 ) + "|" + int( angleclamp180( view[1] - az[1] ) * 10 ) +
+		"|" + int( delta[2] ) + "|" + int( length( ( delta[0], delta[1], 0 ) ) ) + "|" + weapon );
+	marker waittill( "explode", position );
+	offset = position - start;
+	impact = vectortoangles( offset );
+	self audit( "marker_impact", int( length( ( offset[0], offset[1], 0 ) ) ) + "|" + int( offset[2] ) +
+		"|" + int( angleclamp180( impact[1] - az[1] ) * 10 ) + "|" + int( distance( position, aim ) ) );
+}
+
 // Frozen actors cannot walk out of a terminal building after a rejected
 // activation. Move only this test actor to an outdoor waypoint and repeat
 // the normal deployment. The real placement and inventory checks still run.
@@ -252,16 +313,54 @@ outdoorRetry( attempt )
 	}
 }
 
+// Frozen test clients cannot leave enclosed spawn rooms. Start them at
+// separate connected outdoor sites with a view from the Reaper. No change
+// to the actual pilot, targeting, perks or cargo checks.
+openRange()
+{
+	id = self getentitynumber();
+	while ( gettime() < 5000 + id * 100 )
+		wait 0.05;
+	eye = maps\mp\bots\_bw_air::reaperOrigin( level.mapCenter ) - (0,0,96);
+	for ( i = 0; i < level.waypoints.size; i++ )
+	{
+		index = ( i + id * 37 ) % level.waypoints.size;
+		point = level.waypoints[index];
+		if ( point.children.size < 2 || point.type == "climb" || point.type == "prone" )
+			continue;
+		pos = maps\mp\bots\_bw_field::floorPoint( point.origin + (0,0,40), self );
+		if ( !isdefined( pos ) || !maps\mp\bots\_bw_field::sky( pos ) ||
+			!bullettracepassed( eye, pos + (0,0,48), false, undefined ) || !maps\mp\bots\_bw_field::clearance( pos, self ) )
+			continue;
+		self setorigin( pos + (0,0,4) );
+		self audit( "open_site", index );
+		return;
+	}
+}
+
 fieldTrial()
 {
 	self waittill( "spawned_player" );
 	wait 0.6;
 	if ( getdvarint( "bw_arsenal_test" ) != 11 )
 		self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	if ( getdvarint( "bw_arsenal_test" ) == 20 && getdvar( "bw_exercise" ) == "escort,reaper" )
+		self openRange();
 	choices = strtok( getdvar( "bw_exercise" ), "," );
 	idx = self getentitynumber();
 	if ( idx >= choices.size || !isdefined( level.bw_defs[choices[idx]] ) )
 		return;
+	if ( getdvarint( "bw_arsenal_test" ) == 23 )
+	{
+		while ( gettime() < 7100 )
+			wait 0.1;
+		for ( classNum = 0; classNum < 15; classNum++ )
+			self.pers["bw_set_" + classNum] = scripts\mp\bw_strikes::starterList( "assault" );
+		self scripts\mp\bw_strikes::beginKit();
+		if ( !isdefined( self.bw_live ) )
+			return;
+		self audit( "air_kit", self.bw_live.kind );
+	}
 	id = choices[idx];
 	self scripts\mp\bw_strikes::reward( id, level.bw_defs[id].cost );
 	if ( getdvarint( "bw_arsenal_test" ) == 11 )
@@ -1406,7 +1505,11 @@ claimDelivery( item )
 			break;
 		}
 	}
-	if ( !standing || !isdefined( item ) )
+	if ( !isdefined( item ) )
+		return;
+	if ( isdefined( self.bw_marker_target ) )
+		self audit( "marker_result", int( distance( item.origin, self.bw_marker_target ) ) + "|" + standing );
+	if ( !standing )
 		return;
 	if ( item.crateType == "ammo" )
 	{
@@ -1482,4 +1585,129 @@ surveyAirspace()
 			wait 0.05;
 	}
 	scripts\mp\bw_observer::emit( "airspace_done", count + "|" + limit );
+}
+
+// Reopen a symbolic preset on a private bot after changes in the normal
+// Create-a-Class menu. The disk format and the live dispatcher are distinct.
+recallTrial()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	if ( !self istestclient() || !getdvarint( "sv_lanonly" ) )
+		return;
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 8500 )
+		wait 0.1;
+	index = self scripts\mp\bw_arsenal::activeClass();
+	if ( index < 0 )
+		return;
+	weapon = self scripts\mp\bw_arsenal::baseSlot( index, 0 );
+	side = self scripts\mp\bw_arsenal::baseSlot( index, 1 );
+	stamp = "," + weapon + "," + side;
+	preset = "bw1,scar30,reflex,silencer,deserteaglegold,none,none,radar,counter,emp";
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 69 ) );
+	self setplayerdata( "customClasses", index, "perks", 1, "specialty_bling" );
+	self setplayerdata( "challengeProgress", "ch_marksman_scar", 75 );
+	self setplayerdata( "challengeState", "ch_marksman_scar", 4 );
+	wait 0.1;
+	self recallPhase( index, stamp, "bling", preset + stamp );
+	self setplayerdata( "customClasses", index, "perks", 1, "specialty_onemanarmy" );
+	wait 0.1;
+	self recallPhase( index, stamp, "switch" );
+	self recallPhase( index, stamp, "reserved", preset + stamp );
+	// Live frames cannot silently downgrade an invalid selection.
+	self frame( index, "m4,none,none,usp,none,none,uav,predator,ac130", 9 );
+	self recallPhase( index, stamp, "blocked" );
+	self setplayerdata( "customClasses", index, "perks", 1, "specialty_marathon" );
+	wait 0.1;
+	self recallPhase( index, stamp, "ordinary", preset + stamp );
+	self frame( index, "scar30,reflex,silencer,none,none,none,uav,predator,ac130", 9 );
+	self recallPhase( index, stamp, "pair" );
+	self recallPhase( index, stamp, "replaced", preset + ",changed," + side );
+	self recallPhase( index, stamp, "invalid", "bw1,unknown,none,none,none,none,none,none,none,none" + stamp );
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 29 ) );
+	wait 0.1;
+	self recallPhase( index, stamp, "demoted", preset + stamp );
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 5 ) );
+	wait 0.1;
+	self recallPhase( index, stamp, "starter", "bw1,scar30,none,none,deserteaglegold,none,none,radar,counter,sam" + stamp );
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 69 ) );
+	self setplayerdata( "customClasses", index, "perks", 1, "specialty_bling" );
+	wait 0.1;
+	self recallPhase( index, stamp, "again", preset + stamp );
+}
+
+recallPhase( index, stamp, stage, data )
+{
+	ok = true;
+	if ( isdefined( data ) )
+		ok = self maps\mp\bots\_bw_classlink::restoreOne( index, data );
+	raw = self maps\mp\bots\_bw_classlink::record( index );
+	tag = "";
+	for ( i = 0; i < 9; i++ )
+		tag += "|" + raw[i];
+	same = stamp == ( "," + self scripts\mp\bw_arsenal::baseSlot( index, 0 ) + "," + self scripts\mp\bw_arsenal::baseSlot( index, 1 ) );
+	self audit( "recall", stage + "|" + ok + "|" + same + tag );
+}
+
+// Guard the bot package lottery against dead ends at low ranks.
+rewardDraws()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	if ( !self istestclient() || !getdvarint( "sv_lanonly" ) )
+		return;
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 8500 )
+		wait 0.1;
+	foreach ( n in strtok( "3,4,8,14,30,70", "," ) )
+	{
+		rank = int( n );
+		self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( rank - 1 ) );
+		wait 0.1;
+		foreach ( kind in strtok( "assault,support,specialist", "," ) )
+		{
+			for ( turn = 0; turn < 8; turn++ )
+			{
+				ids = self scripts\mp\bw_strikes::pickRewards( kind );
+				kit = self scripts\mp\bw_strikes::kit( ids );
+				picks = "none|none|none";
+				if ( isdefined( kit ) && kit.kind == kind )
+					picks = ids[0] + "|" + ids[1] + "|" + ids[2];
+				self audit( "draw", rank + "|" + kind + "|" + turn + "|" + picks );
+				wait 0.1;
+			}
+		}
+	}
+}
+
+// Check the pre-score bot callback independently against the raw vehicle
+// and its native owner. The package and replay are production code.
+pilotEvent( source, actor, weapon )
+{
+	if ( !getdvarint( "sv_lanonly" ) || getdvarint( "bw_arsenal_test" ) != 23 ||
+		!isdefined( weapon ) || ( weapon != "cobra_20mm_mp" && weapon != "pavelow_minigun_mp" ) )
+		return;
+	if ( !isdefined( actor ) || !isdefined( actor.owner ) || !isplayer( actor.owner ) )
+	{
+		self audit( "pilot_unknown", weapon );
+		return;
+	}
+	owner = actor.owner;
+	shot = level.bw_last_shot;
+	matched = isdefined( shot ) && shot.at == gettime() && shot.attacker == owner &&
+		shot.victim == self && shot.weapon == weapon;
+	view = maps\mp\gametypes\_damage::getKillcamEntity( owner, source, weapon );
+	camera = -1;
+	if ( isdefined( view ) && !isplayer( view ) )
+		camera = view getentitynumber();
+	seen = matched && shot.index == camera;
+	life = -1;
+	if ( isdefined( actor.lifeId ) )
+		life = actor.lifeId;
+	direct = -1;
+	if ( isdefined( owner.pers["bw_counter"] ) )
+		direct = owner.pers["bw_counter"].direct;
+	self audit( "pilot", owner getentitynumber() + "|" + actor.code_classname + "|" + weapon +
+		"|" + life + "|" + owner.pers["deaths"] + "|" + direct + "|" + int( matched ) + "|" + int( seen ) + "|" + camera );
 }

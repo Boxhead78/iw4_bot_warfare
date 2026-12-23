@@ -93,6 +93,9 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
                      marker + b'\n\tif ( getdvarint( "bw_capture_check" ) && event == "capture" )\n\t\t' +
                      rb'scripts\mp\bw_scenario::record( "capture_xp", self getentitynumber() );')
     if "equipment" in probes and "maps/mp/bots/_bw_remote.gsc" in data:
+        marker = rb"scripts\mp\bw_strikes::record( self, eInflictor, eAttacker, sMeansOfDeath, sWeapon );"
+        replace_once(data, MAIN, marker, marker + b"\n\t" +
+                     rb"self scripts\mp\bw_equipment::pilotEvent( eInflictor, eAttacker, sWeapon );")
         # Keep test shooters from killing one another before the final
         # timed reload. Combat and the separate armor exercise use damage.
         marker = b"if ( isdefined( self.bw_armor ) )"

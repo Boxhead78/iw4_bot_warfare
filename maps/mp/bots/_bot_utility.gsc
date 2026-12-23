@@ -14,6 +14,20 @@
 #include maps\mp\_utility;
 #include maps\mp\gametypes\_hud_util;
 
+// The early kill callback can receive a vehicle, turret or crate. IW4
+// attributes these to their owner later. Resolve just the player here
+// without changing the engine callback or the original camera entity.
+BotKillOwner( actor )
+{
+	if ( !isdefined( actor ) || isplayer( actor ) || !isdefined( actor.code_classname ) )
+		return actor;
+	kind = actor.code_classname;
+	if ( ( kind == "script_vehicle" || kind == "misc_turret" || kind == "script_model" ) &&
+		isdefined( actor.owner ) && isplayer( actor.owner ) )
+		return actor.owner;
+	return actor;
+}
+
 /*
 	Waits for the built-ins to be defined
 */

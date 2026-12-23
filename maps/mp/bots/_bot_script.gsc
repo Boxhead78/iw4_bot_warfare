@@ -9670,6 +9670,46 @@ bot_airdrop_position_has_sky( position, streakName )
 	return true;
 }
 
+// The marker bounces before signaling. Aim at the ground short of the
+// intended site, especially at close range. Leave the normal turn rate,
+// release timing, projectile and crate physics entirely to the game.
+bot_airdrop_marker_aim( position )
+{
+	eye = self geteye();
+	delta = position - eye;
+	range = length( ( delta[0], delta[1], 0 ) );
+	angles = vectortoangles( delta );
+	pitch = clamp( 16 + ( 300 - range ) * 0.06, 5, 28 );
+	if ( position[2] > self.origin[2] + 35 )
+		pitch *= 0.4;
+	return eye + anglestoforward( ( angleclamp180( angles[0] ) + pitch, angles[1], 0 ) ) * range;
+}
+
+// A clear vertical ray down the middle can still put a tumbling crate
+// under an awning or beside a ledge. Prefer a little room on every side.
+bot_airdrop_clearance_cost( position )
+{
+	ground = maps\mp\bots\_bw_field::floorPoint( position + ( 0, 0, 19 ), self );
+	if ( !isdefined( ground ) || !maps\mp\bots\_bw_field::clearance( ground, self ) )
+		return undefined;
+
+	cost = 0;
+	center = ground + ( 0, 0, 37 );
+	for ( j = 0; j < 4; j++ )
+	{
+		edge = center + anglestoforward( ( 0, j * 90, 0 ) ) * 72;
+		if ( !bullettracepassed( center, edge, false, self ) || !maps\mp\bots\_bw_field::clearApproach( edge, self ) )
+		{
+			cost += 260;
+			continue;
+		}
+		test = maps\mp\bots\_bw_field::floorPoint( edge, self );
+		if ( !isdefined( test ) || abs( test[2] - ground[2] ) > 30 )
+			cost += 230;
+	}
+	return cost;
+}
+
 // Prefer a drop near friendly cover. Estimate danger from observations,
 // never by tracing a line from the eyes of an unobserved opponent.
 bot_get_safe_airdrop_position( streakName )
@@ -9684,7 +9724,8 @@ bot_get_safe_airdrop_position( streakName )
 		wp = level.waypoints[ i ];
 		distSq = distancesquared( self.origin, wp.origin );
 
-		if ( distSq < 128 * 128 || distSq > 520 * 520 || wp.type == "climb" || wp.type == "prone" )
+		if ( distSq < 128 * 128 || distSq > 520 * 520 || wp.type == "climb" || wp.type == "prone" ||
+			wp.children.size < 2 || abs( wp.origin[2] - self.origin[2] ) > 100 )
 		{
 			continue;
 		}
@@ -9697,7 +9738,7 @@ bot_get_safe_airdrop_position( streakName )
 		}
 
 		dist = sqrt( distSq );
-		score = int( abs( dist - 300 ) * 5 );
+		score = int( abs( dist - 300 ) * 5 + abs( wp.origin[2] - self.origin[2] ) * 6 );
 
 		if ( isdefined( contact ) )
 		{
@@ -9720,9 +9761,12 @@ bot_get_safe_airdrop_position( streakName )
 			}
 		}
 
-		if ( score < bestScore )
+		if ( score >= bestScore )
+			continue;
+		cost = self bot_airdrop_clearance_cost( position );
+		if ( isdefined( cost ) && score + cost < bestScore )
 		{
-			bestScore = score;
+			bestScore = score + cost;
 			bestPosition = position;
 		}
 	}
@@ -9891,11 +9935,14 @@ bot_call_airdrop_streak( streakName, ksWeap )
 	myEye = self geteye();
 	angles = self getplayerangles();
 	dropPosition = self bot_get_safe_airdrop_position( streakName );
-
-	if ( !isdefined( dropPosition ) )
+	aim = undefined;
+	if ( isdefined( dropPosition ) )
+		aim = self bot_airdrop_marker_aim( dropPosition );
+	else
 	{
 		forwardTrace = bullettrace( myEye, myEye + anglestoforward( angles ) * 256, false, self );
 		dropPosition = forwardTrace[ "position" ];
+		aim = dropPosition;
 	}
 
 	if ( self.pers[ "bots" ][ "skill" ][ "base" ] > 3 && ( distancesquared( self.origin, dropPosition ) < 96 * 96 || !self bot_airdrop_position_has_sky( dropPosition, streakName ) ) )
@@ -9905,7 +9952,7 @@ bot_call_airdrop_streak( streakName, ksWeap )
 
 	self BotNotifyBotEvent( "killstreak", "call", streakName );
 	self BotStopMoving( true );
-	self SetScriptAimPos( dropPosition );
+	self SetScriptAimPos( aim );
 
 	if ( !self changeToWeapon( ksWeap ) )
 	{

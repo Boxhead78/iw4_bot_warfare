@@ -486,6 +486,13 @@ botKit()
 	return self kit( self.pers["bw_botset"] );
 }
 
+botOffer( def, reasonable, allowOp )
+{
+	if ( !allowOp && def.cost >= 15 )
+		return false;
+	return def.native == "" || maps\mp\bots\_bot_script::bot_loadout_allows_killstreak( def.native, reasonable, allowOp );
+}
+
 // Choose from bounded cost bands. A support bot can earn the last tier
 // over several lives. Lower-skill assault bots favor attainable rewards.
 pickRewards( kind )
@@ -502,9 +509,7 @@ pickRewards( kind )
 		{
 			if ( d.kind != kind || !available( d.id ) || rank < packageLevel( d.id ) )
 				continue;
-			if ( d.native != "" && !maps\mp\bots\_bot_script::bot_loadout_allows_killstreak( d.native, reasonable, allowOp ) )
-				continue;
-			if ( !allowOp && d.cost >= 15 )
+			if ( !botOffer( d, reasonable, allowOp ) )
 				continue;
 			if ( kind == "assault" )
 			{
@@ -525,7 +530,20 @@ pickRewards( kind )
 				choices[choices.size] = d.id;
 		}
 		if ( !choices.size )
-			return undefined;
+		{
+			// Early choices can exhaust a later cost band, for example
+			// taking SAM second at level four. Retain the rolled package
+			// only if its starter trio passes the same restrictions.
+			ids = starterList( kind );
+			if ( !isdefined( self kit( ids ) ) )
+				return undefined;
+			foreach ( pick in ids )
+			{
+				if ( !botOffer( level.bw_defs[pick], reasonable, allowOp ) )
+					return undefined;
+			}
+			return ids;
+		}
 		ids[slot] = choices[randomint( choices.size )];
 	}
 	return ids;
@@ -692,18 +710,23 @@ record( victim, source, attacker, cause, weapon )
 	if ( isdefined( victim.useLastStandParams ) && isdefined( victim.lastStandParams ) )
 	{
 		attacker = victim.lastStandParams.attacker;
+		source = victim.lastStandParams.eInflictor;
 		cause = victim.lastStandParams.sMeansOfDeath;
 		weapon = victim.lastStandParams.sWeapon;
 	}
+	actor = attacker;
+	attacker = BotKillOwner( actor );
 	if ( !isdefined( attacker ) || !isplayer( attacker ) || !isdefined( attacker.bw_live ) || attacker == victim ||
 		isdefined( victim.switching_teams ) || ( level.teambased && victim.team == attacker.team ) ||
 		!isdefined( weapon ) || weapon == "" || weapon == "none" || weapon == "nuke_mp" ||
 		cause == "MOD_SUICIDE" || cause == "MOD_FALLING" || cause == "MOD_CRUSH" )
 		return;
 
-	if ( isKillstreakWeapon( weapon ) )
+	// An autonomous kill must never advance the direct-kill bonus. If
+	// the owner has respawned, the original entity still has the old life.
+	if ( actor != attacker || isKillstreakWeapon( weapon ) )
 	{
-		life = attacker.lifeId;
+		life = actor.lifeId;
 		if ( issubstr( weapon, "ac130_" ) )
 			life = attacker.ac130LifeId;
 		else if ( weapon == "cobra_player_minigun_mp" || weapon == "weapon_cobra_mk19_mp" )

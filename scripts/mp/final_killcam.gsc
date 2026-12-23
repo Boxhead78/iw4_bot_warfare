@@ -48,6 +48,7 @@ record_kill( victim, inflictor, attacker, cause, weapon, offset )
 		at = params.lastStandStartTime;
 	}
 
+	attacker = maps\mp\bots\_bot_utility::BotKillOwner( attacker );
 	if ( !eligible( victim, attacker, weapon ) || cause == "MOD_SUICIDE" || cause == "MOD_FALLING" )
 		return;
 

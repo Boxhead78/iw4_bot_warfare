@@ -252,6 +252,85 @@ class AuditTests(unittest.TestCase):
         self.assertIn("crate_ammo", check(["crate_empty|0|132"]))
         self.assertEqual(check(["crate_empty|0|133"]), {})
 
+    def test_outdoor_trial_requires_escort_crates_and_reaper_impact(self):
+        rows = [MATCH[0], "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|",
+                "calling|0|escort", "called|0|escort|0|0", "calling|1|reaper", "called|1|reaper|0|0",
+                "bw_air|0|escort|81", "device|0|supply|118", "removed|0|supply",
+                "bw_remote|1|start|reaper", "bw_remote|1|missile|11", "bw_remote|1|release|reaper"]
+
+        def launch(slots=True, cargo=81, impact=330):
+            data = ["mp_rust|war|150|" + r for r in rows + ["bw_air|0|cargo|" + str(cargo)]]
+            if slots:
+                data += ["mp_rust|war|10|open_site|0|10", "mp_rust|war|10|open_site|1|36"]
+            if impact:
+                data.append(f"mp_rust|war|{impact}|bw_remote|1|impact|4")
+            return summarize(dict(RUN, equipment=20, exercise=["escort", "reaper"]), data)["failures"]
+        self.assertEqual(launch(), {})
+        self.assertIn("open_field", launch(slots=False))
+        self.assertIn("escort_delivery", launch(cargo=11))
+        self.assertIn("reaper_hits", launch(impact=0))
+        self.assertIn("reaper_hits", launch(impact=120))
+
+    def test_vehicle_kill_needs_owner_life_and_the_correct_camera(self):
+        actions = ["air_kit|0|assault", "calling|0|pave", "native|0|pave|helicopter_flares|15|0",
+                   "opponent_kill|0|1|pavelow_minigun_mp", "bw_point|0|streak|1", "winner|axis"]
+        for n in (0, 1):
+            actions.extend([f"leftover|{n}|0|0|0|0|0", f"replay_begin|{n}|1", f"replay_exit|{n}|0|-1|0|-1"])
+
+        def check(pilot, rows=actions):
+            data = [MATCH[0], *rows, "pilot|1|0|misc_turret|pavelow_minigun_mp|" + pilot]
+            return summarize(dict(RUN, bots=2, equipment=23, exercise=["pave"]),
+                             ["mp_rust|war|100|" + r for r in data])["failures"]
+        self.assertEqual(check("0|0|0|1|1|19"), {})
+        for pilot in ("0|1|0|1|1|19", "0|0|1|1|1|19"):
+            self.assertIn("pilot_credit", check(pilot))
+        for pilot in ("0|0|0|0|1|19", "0|0|0|1|0|19", "0|0|0|1|1|-1"):
+            self.assertIn("pilot_replay", check(pilot))
+        self.assertIn("pilot_credit", check("0|0|0|1|1|19", [r.replace("streak", "direct") for r in actions]))
+        self.assertIn("pilot_replay", check("0|0|0|1|1|19", actions[:-1]))
+
+    def test_draws_respect_rank_and_never_lose_the_last_cost_band(self):
+        defaults = dict(assault="uav|predator|heli", support="radar|counter|sam",
+                        specialist="fastreload|marathon|bulletaccuracy")
+        records = [MATCH[0]]
+        for rank in (3, 4, 8, 14, 30, 70):
+            for name, picks in defaults.items():
+                kit = picks if rank > 3 else "none|none|none"
+                records.extend(f"draw|0|{rank}|{name}|{n}|{kit}" for n in range(8))
+
+        def check(data):
+            return summarize(dict(RUN, equipment=22), ["mp_rust|war|100|" + r for r in data])["failures"]
+        self.assertEqual(check(records), {})
+        self.assertIn("draw_coverage", check(records[:-1]))
+        self.assertIn("draw_locked", check([*records[:1], "draw|0|3|assault|0|uav|predator|heli", *records[2:]]))
+        for bad in ["uav|predator|pave", "none|none|none", "radar|counter|sam"]:
+            copy = records[:]
+            copy[25] = "draw|0|4|assault|0|" + bad
+            self.assertIn("draw_kit", check(copy))
+        self.assertIn("draw_cost", check([r.replace("70|support|0|radar|counter|sam", "70|support|0|vest|counter|sam")
+                                          for r in records]))
+
+    def test_preset_rechecks_both_slots_at_every_perk_and_level_change(self):
+        full = "scar30|reflex|silencer|deserteaglegold|none|none|radar|counter|emp"
+        single = full.replace("silencer", "none")
+        empty = "none|none|none"
+        stages = dict(bling=full, again=full, ordinary=single, pair=single,
+                      starter=empty + "|" + empty + "|radar|counter|sam",
+                      demoted="scar30|reflex|none|" + empty + "|" + empty)
+        for key in ("switch", "reserved", "blocked"):
+            stages[key] = single.replace("deserteaglegold", "none")
+        for key in ("replaced", "invalid"):
+            stages[key] = full.replace("scar30|reflex|silencer", empty)
+
+        def evaluate():
+            rows = [MATCH[0]] + [f"recall|0|{k}|{int(k != 'invalid')}|1|{v}" for k, v in stages.items()]
+            return summarize(dict(RUN, equipment=21), ["mp_rust|war|100|" + r for r in rows])["failures"]
+        self.assertEqual(evaluate(), {})
+        stages["reserved"] = single
+        self.assertIn("recall_result", evaluate())
+        del stages["reserved"]
+        self.assertIn("recall_result", evaluate())
+
     def test_aircraft_needs_movement_visibility_and_equipment(self):
         rows = [MATCH[0], "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|"]
 

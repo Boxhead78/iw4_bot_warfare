@@ -24,12 +24,13 @@ FIELDS = {
     "bw_collected": 6, "bw_perk": 6, "meter": 8, "replay_begin": 6, "replay_exit": 9,
     "leftover": 10, "catalog": 8, "done": 6, "late_outcome": 7, "art": 7, "locked": 8,
     "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
-    "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8,
+    "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8, "recall": 17, "draw": 11,
     "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
     "starter": 7, "strike_level": 10, "strike_done": 6,
     "calling": 6, "called": 8, "gunner": 7, "native": 9, "input": 10, "remote_exit": 11,
     "counterfire": 11, "blocked_site": 7, "stored": 8, "protected": 9, "allowance": 6,
-    "airspace": 14, "airspace_done": 6,
+    "air_kit": 6, "pilot": 14, "opponent_kill": 7,
+    "airspace": 14, "airspace_done": 6, "open_site": 6,
     "services": 12, "crate_empty": 6, "crate_flight": 7, "crate_landed": 7, "crate_claimed": 9, "flight": 11,
     "perk_start": 8, "perk_step": 9, "perk_return": 12,
     "library": 9, "reject": 6, "selected": 9, "restored": 8,
@@ -89,6 +90,23 @@ def check_air_support(rows, exercise, failures):
                     for event in ("crate_flight", "crate_landed"))):
             failures["crate_delivery"] += 1
         return
+    if exercise == ["escort", "reaper"]:
+        places = [r[4] for r in rows["open_site"] if r[5].isdigit()]
+        pilot = [r[6] for r in rows["bw_air"] if r[4:6] == ["0", "escort"]]
+        cargo = [r[6] for r in rows["bw_air"] if r[4:6] == ["0", "cargo"]]
+        supplies = [r for r in rows["device"] if r[4:6] == ["0", "supply"]]
+        launches = [r for r in rows["bw_remote"] if r[4:6] == ["1", "missile"]]
+        impacts = [r for r in rows["bw_remote"] if r[4:6] == ["1", "impact"]]
+        if "0" not in places or len(places) < 2 or len(set(places)) != len(places):
+            failures["open_field"] += 1
+        if (len(pilot) != 1 or not 1 <= len(cargo) <= 5 or set(pilot) != set(cargo)
+                or len(cargo) != len(supplies)):
+            failures["escort_delivery"] += 1
+        if (not 1 <= len(launches) <= 12 or len(impacts) != len(launches)
+                or any(int(a[2]) >= int(b[2]) for a, b in zip(launches, impacts))
+                or [r[6] for r in launches] != [str(11-i) for i in range(len(launches))]):
+            failures["reaper_hits"] += 1
+        return
     if exercise not in (["heli"], ["pave"], ["osprey"]):
         failures["air_exercise"] += 1
         return
@@ -108,6 +126,30 @@ def check_air_support(rows, exercise, failures):
         drops = [row for row in rows["bw_air"] if row[4:6] == ["0", "cargo"]]
         if not any(row[9] == "1" for row in samples) or not 1 <= len(drops) <= 4:
             failures["gunner_delivery"] += 1
+
+
+def check_pilot(rows, exercise, bots, failures):
+    """The last kill of this short round must come from an unmanned gun."""
+    types = {("heli",): ["script_vehicle", "cobra_20mm_mp"],
+             ("pave",): ["misc_turret", "pavelow_minigun_mp"]}
+    identity = types.get(tuple(exercise or ()))
+    pilots = rows["pilot"]
+    if (identity is None or rows["pilot_unknown"] or len(pilots) != 1
+            or [r[4:] for r in rows["air_kit"]] != [["0", "assault"]]):
+        failures["pilot_actor"] += 1
+        return
+    row = pilots[0]
+    when, victim, owner = row[2], row[4], row[5]
+    if (owner != "0" or victim == owner or row[6:8] != identity or not row[8].isdigit()
+            or row[8] != row[9] or row[10] != "0"
+            or [(r[2], *r[4:7]) for r in rows["opponent_kill"]] != [(when, owner, victim, identity[1])]
+            or [(r[2], *r[4:]) for r in rows["bw_point"]] != [(when, owner, "streak", "1")]):
+        failures["pilot_credit"] += 1
+    roster = Counter(map(str, range(bots)))
+    if (row[11:13] != ["1", "1"] or not row[13].isdigit() or len(rows["winner"]) != 1
+            or victim not in roster or any(Counter(r[4] for r in rows[k]) != roster
+                                           for k in ("replay_begin", "leftover", "replay_exit"))):
+        failures["pilot_replay"] += 1
 
 
 def check_exercise(probe, bots, rows, failures):
@@ -139,6 +181,56 @@ def check_exercise(probe, bots, rows, failures):
         original = Counter(r[4] for r in rows["restored"] if r[5] == "1" and r[6] == r[7])
         if len(rows["restored"]) != bots or original != Counter(map(str, range(bots))):
             failures["quick_restore"] += 1
+    elif probe == 22:
+        from arsenal_menu import catalog
+        rewards = catalog()[4]
+        desired = Counter((str(slot), str(rank), kind, str(turn)) for slot in range(bots)
+                          for rank in (3, 4, 8, 14, 30, 70) for kind in packages for turn in range(8))
+        if Counter(tuple(row[4:8]) for row in rows["draw"]) != desired:
+            failures["draw_coverage"] += 1
+        for row in rows["draw"]:
+            slot, rank, kind, turn = row[4:8]
+            if (slot, rank, kind, turn) not in desired:
+                continue
+            picks = row[8:]
+            if int(rank) < 4:
+                if picks != ["none"] * 3:
+                    failures["draw_locked"] += 1
+                continue
+            if (len(picks) != 3 or len(set(picks)) != 3 or
+                    any(k not in rewards or rewards[k].kind != kind or rewards[k].unlock > int(rank) for k in picks)):
+                failures["draw_kit"] += 1
+                continue
+            costs = [rewards[k].cost for k in picks]
+            if kind != "specialist" and len(set(costs)) != 3:
+                failures["draw_cost"] += 1
+            if kind == "assault" and int(rank) < 15 and max(costs) > 9:
+                failures["draw_tier"] += 1
+    elif probe == 21:
+        # The baseline survives all reads. Only a deliberately unknown token
+        # makes restoreOne itself fail. Rejected live frames are inspected
+        # via the unchanged, still valid selection.
+        rifle = ("scar30", "reflex", "none")
+        bling = ("scar30", "reflex", "silencer")
+        side = ("deserteaglegold", "none", "none")
+        support = ("radar", "counter", "emp")
+        starter = ("radar", "counter", "sam")
+        none = ("none",) * 3
+        phases = {
+            "bling": bling + side + support,
+            "switch": rifle + none + support,
+            "reserved": rifle + none + support,
+            "blocked": rifle + none + support,
+            "ordinary": rifle + side + support,
+            "pair": rifle + side + support,
+            "replaced": none + side + support,
+            "invalid": none + side + support,
+            "demoted": rifle + none + none,
+            "starter": none + none + starter,
+            "again": bling + side + support,
+        }
+        expect("recall", ((slot, phase, int(phase != "invalid"), 1, *contents)
+                          for slot in range(bots) for phase, contents in phases.items()))
     elif probe == 19:
         roster = Counter(map(str, range(bots)))
         if any(Counter(r[4] for r in rows[k]) != roster for k in ("perk_start", "perk_return")):
@@ -399,7 +491,9 @@ def summarize(run, audit, *, require_match=False):
     # Accept both current run manifests and older evidence with only the
     # audit events. Explicit probe IDs prevent a missing probe from passing.
     probe = int(run.get("equipment", 0))
-    controlled = probe == 20 and run.get("exercise") != ["scan"]
+    controlled = probe == 23 or (probe == 20 and run.get("exercise") != ["scan"])
+    if probe == 23:
+        check_pilot(rows, run.get("exercise"), run["bots"], failures)
     if probe == 20:
         check_air_support(rows, run.get("exercise"), failures)
     check_exercise(4 if controlled else probe, run["bots"], rows, failures)
@@ -570,7 +664,8 @@ def summarize(run, audit, *, require_match=False):
         "stat_variants": len(rows["stat_variant"]), "profile_kills": len(rows["bw_stat_weapon"]),
         "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
         "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),
-        "class_transfers": len(rows["packet"]),
+        "class_transfers": len(rows["packet"]), "preset_checks": len(rows["recall"]),
+        "reward_draws": len(rows["draw"]), "vehicle_kills": len(rows["pilot"]),
         "strike_boundaries": len(rows["strike_level"]),
         "specialist_steps": len(rows["perk_step"]), "specialist_respawns": len(rows["perk_return"]),
         "quick_resets": len(rows["restored"]), "blocked_sites": len(rows["blocked_site"]),

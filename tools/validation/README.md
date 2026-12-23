@@ -153,6 +153,9 @@ py -3 -B tools\validation\analyze_armory.py "$work\transfer\mp_rust\war"
 | 18 | All three starting sets and each package reward XP boundary |
 | 19 | Specialist perk state at each point, Hardline, death and restored class perks |
 | 20 | Map support, airspace, native helicopter paths and crate delivery |
+| 21 | Restore a saved class through perk, attachment, rank and slot changes |
+| 22 | Draw three eligible bot rewards for every package at six ranks |
+| 23 | End a short Team Deathmatch with a native helicopter kill |
 
 Pass e.g. `--exercise ims,sam,vest` for probes 4, 5, 10 and 11. Choose IDs
 appropriate to the exercise, such as `reaper,remote,recon,assaultdrone` for 5.
@@ -187,12 +190,39 @@ For 20 choose one of the following with `--exercise`.
   aircraft. The analyzer needs at least twelve position samples, movement
   over 1,500 units and line of sight to an opponent. Pave Low needs both
   turrets. Osprey needs a gunner and one to four cargo releases.
+* `escort,reaper` moves frozen actors to connected outdoor locations.
+  The escort must create supply crates and the Reaper must acquire its
+  own targets and fire one to twelve missiles. The number of impacts must
+  agree with the number of launches. The actor teams, pilot, perks, sight
+  tests and ammunition rules still apply.
 * `airdrop`, `sentry` or `airdrop,sentry` tests the real native marker and
-  tracks each crate through flight, landing and capture. The fixture moves
+  tracks each crate through flight, landing and capture. The frozen thrower
+  tries the bot's usual sky and cover search. If there is no candidate it
+  can move to another waypoint. `marker_target` and `marker_result` record
+  the approach distance and the eventual error. The fixture moves
   the frozen recipient to a nearby standing position and holds Use. For an
   ammo crate, it first empties a carried weapon's reserve. The analyzer checks
   the resulting inventory against that crate's identity, reward and owner.
   These controlled inputs measure the handoff, not autonomous pathfinding.
+
+Use probe 21 without `--exercise`. This checks eleven stages on each test
+client, including an equipped Bling class, a switch to One Man Army, a
+return to a regular perk, conflicting live frames, a changed base weapon,
+an unknown token, lower XP and a return to the original unlocks. It calls
+the preference decoder with in-memory records. Bot clients cannot save to
+the server's class preference folder.
+
+Probe 22 tests eight draws per package at each of levels 3, 4, 8, 14, 30 and
+70. It uses the unrestricted bot item pool. Level 3 must give no package.
+Every higher level needs three distinct unlocked items at compatible costs.
+Allow at least 30 seconds of match time for each bot to complete its draws.
+
+For probe 23 use Team Deathmatch with `--exercise heli` or `--exercise pave`
+and a full 16-bot roster. The fixture awards one aircraft to the first
+player. The native pilot must score a kill. The observer checks the
+vehicle owner and life, director's camera entity, the Assault chain point,
+unchanged direct counter, round winner and one replay per participant.
+This check fails if a different event ends the game.
 
 Run flight and delivery tests separately with at least two active teams.
 An occupied landing area or an indoor throw may lose the marker. Check the
@@ -200,7 +230,7 @@ per-map diagnostic events before deciding whether to repeat a test.
 Only 1 and 11 allow `--package-chance`. For 14 use 16 players and for 17 use 18.
 Run controlled tests separately from natural rounds. Only a natural match
 can be used with `--match`. The analyzer checks device and replay lifecycles,
-inventory, and completeness of exercises 14-20. It also checks the results
+inventory, and completeness of exercises 14-23. It also checks the results
 of 2-10, 12 and 13, including quick menu class resets, Hardline, M.O.A.B.
 activation, remote exit, counterfire, armor depletion and reward ordering.
 Review the event log for details such as supply drops, pickups and impacts,

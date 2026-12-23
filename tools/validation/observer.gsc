@@ -105,6 +105,11 @@ deathEvent( shooter, weapon, cause )
 		weapon = self.lastStandParams.sWeapon;
 		cause = self.lastStandParams.sMeansOfDeath;
 	}
+	// Native attribution occurs after this observer. Include autonomous
+	// equipment owners in the independent last-opponent check.
+	if ( isdefined( shooter ) && !isplayer( shooter ) && isdefined( shooter.owner ) &&
+		( shooter.code_classname == "script_vehicle" || shooter.code_classname == "misc_turret" || shooter.code_classname == "script_model" ) )
+		shooter = shooter.owner;
 	if ( !isdefined( shooter ) || !isplayer( shooter ) || shooter == self || !isdefined( weapon ) ||
 		( level.teambased && shooter.team == self.team ) || cause == "MOD_FALLING" || cause == "MOD_SUICIDE" || weapon == "nuke_mp" )
 		return;
