@@ -160,9 +160,10 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 19 | Specialist perk state at each point, Hardline, death and restored class perks |
 | 20 | Map support, airspace, native helicopter paths and crate delivery |
 | 21 | Restore a saved class through perk, attachment, rank and slot changes |
-| 22 | Draw three eligible bot rewards for every package at six ranks |
+| 22 | Draw three eligible bot rewards for every package at nine ranks |
 | 23 | End a short Team Deathmatch with a native helicopter kill |
 | 24 | Reload each profile next to an MP9 32 with independent magazines and reserves |
+| 25 | Point grants, duplicate spends, demotion, prestige separation and invalid account data |
 
 Pass e.g. `--exercise ims,sam,vest` for probes 4, 5, 10 and 11. Choose IDs
 appropriate to the exercise, such as `reaper,remote,recon,assaultdrone` for 5.

@@ -105,7 +105,7 @@ class AuditTests(unittest.TestCase):
         for j, kind in enumerate(("assault", "support", "specialist") * 2):
             for event, val in (("hardline", "1|0"), ("bombs", "2|0"), ("half", "2|1"),
                                ("pair", "3|0"), ("previous", "3|0"), ("before_bonus", "23|0"),
-                               ("bonus", "24|1"), ("chain", "4|0" if kind == "assault" else "3|0")):
+                               ("bonus", "24|0"), ("chain", "4|0" if kind == "assault" else "3|0")):
                 rows.append(f"{event}|{j}|{kind}|{val}")
 
         def score():
@@ -113,7 +113,7 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(score(), {})
         rows[-1] = "chain|5|specialist|4|0"
         self.assertEqual(score(), {"chain_result": 1})
-        rows[-2] = "bonus|5|specialist|24|0"
+        rows[-2] = "bonus|5|specialist|24|1"
         self.assertIn("bonus_result", score())
 
     def test_native_activation_must_consume_the_requested_reward(self):
@@ -334,7 +334,7 @@ class AuditTests(unittest.TestCase):
         defaults = dict(assault="uav|predator|heli", support="radar|counter|sam",
                         specialist="fastreload|marathon|bulletaccuracy")
         records = [MATCH[0]]
-        for rank in (3, 4, 8, 14, 30, 70):
+        for rank in (3, 4, 8, 14, 30, 70, 94, 95, 100):
             for name, picks in defaults.items():
                 kit = picks if rank > 3 else "none|none|none"
                 records.extend(f"draw|0|{rank}|{name}|{n}|{kit}" for n in range(8))
@@ -406,13 +406,21 @@ class AuditTests(unittest.TestCase):
         rows = [MATCH[0], "allowance|0|0", "allowance|1|0", "allowance|2|1",
                 "kit|0|assault|assault|0", "kit|1|support|support|0", "kit|2|specialist|specialist|0",
                 "reset|0|assault|0|0", "reset|1|support|2|0", "reset|2|specialist|0|0",
-                "tally|0|8|8", "tally|1|10|8", "tally|2|7|8", "bw_reward|2|moab|24",
-                "moab_ready|2|25|1", "moab_press|2|1|0", "moab_done|2|0|1"]
+                "tally|0|8|8", "tally|1|10|8", "tally|2|7|8", "moab_wait|1|24|0",
+                "no_automatic|0|assault|25|0", "no_automatic|2|specialist|25|0", "bw_reward|1|moab|25",
+                "moab_ready|1|23|1", "moab_press|1|1|0", "moab_done|1|0|1"]
 
         def exercise():
             data = ["mp_rust|war|100|" + r for r in rows]
             return summarize(dict(RUN, equipment=3, bots=3), data)["failures"]
         self.assertEqual(exercise(), {})
+        rows[2] = "allowance|1|1"
+        rows[-7] = "moab_wait|1|23|0"
+        rows[-3] = "moab_ready|1|22|1"
+        self.assertEqual(exercise(), {})
+        rows[-4] = "bw_reward|1|moab|24"
+        self.assertEqual(exercise(), {"moab_threshold": 1})
+        rows[-4] = "bw_reward|2|moab|24"
         rows[3] = "allowance|2|0"
         self.assertEqual(exercise(), {"moab_threshold": 1, "tally_result": 1})
         rows[-1] = "moab_done|2|1|0"
@@ -481,7 +489,7 @@ class AuditTests(unittest.TestCase):
 
     def test_strike_check_needs_starting_choices_and_each_rank_boundary(self):
         from arsenal_menu import catalog
-        data = [MATCH[0], "strike_done|0|37", "starter|0|assault|1",
+        data = [MATCH[0], "strike_done|0|38", "starter|0|assault|1",
                 "starter|0|support|1", "starter|0|specialist|1"]
         rows = [f"strike_level|0|{key}|{reward.unlock}|0|1|0" for key, reward in catalog()[4].items()]
         self.assertEqual(run(data + rows, False)["failures"], {})

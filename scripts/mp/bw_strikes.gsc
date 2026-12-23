@@ -29,7 +29,7 @@ init()
 	register( "counter", "support", 5, "Counter-UAV", "Jam hostile radar", "counter_uav" );
 	register( "bomber", "support", 14, "Stealth Bomber", "Strike a designated area", "stealth_airstrike" );
 	register( "emp", "support", 18, "EMP", "Disable enemy electronics", "emp" );
-	register( "moab", "bonus", 25, "M.O.A.B.", "Eliminate the opposing team", "", ::startMoab );
+	register( "moab", "support", 25, "M.O.A.B.", "Eliminate the opposing team", "", ::startMoab );
 
 	perk( "fastreload", "Sleight of Hand" );
 	perk( "coldblooded", "Cold-Blooded" );
@@ -113,8 +113,8 @@ defaultList( kind )
 	return strtok( "fastreload,coldblooded,bulletaccuracy", "," );
 }
 
-// Public player levels for the optional package editor. The original MW2
-// class, its unlock tokens and all earned reward queues remain independent.
+// Gates for standard rewards and for bots drawing a package. Human players
+// spend separate points for the additional Assault and Support rewards.
 packageLevel( id )
 {
 	switch ( id )
@@ -148,7 +148,7 @@ packageLevel( id )
 		case "remote": return 35;
 		case "detectexplosive": return 37;
 		case "ac130": return 38;
-		case "bomber": return 41;
+		case "bomber": return 4;
 		case "reaper": return 43;
 		case "pave": return 46;
 		case "jugger": return 53;
@@ -156,12 +156,15 @@ packageLevel( id )
 		case "reconarmor": return 62;
 		case "osprey": return 66;
 		case "escort": return 68;
+		case "moab": return 95;
 	}
 	return -1;
 }
 
 unlocked( id )
 {
+	if ( !self istestclient() && maps\mp\bots\_bw_unlocks::paid( id ) )
+		return self maps\mp\bots\_bw_unlocks::has( id );
 	needed = packageLevel( id );
 	if ( needed < 1 || needed > level.maxRank + 1 )
 		return false;
@@ -173,7 +176,7 @@ starterList( kind )
 	if ( kind == "assault" )
 		return strtok( "uav,predator,heli", "," );
 	if ( kind == "support" )
-		return strtok( "radar,counter,sam", "," );
+		return strtok( "radar,counter,bomber", "," );
 	return strtok( "fastreload,marathon,bulletaccuracy", "," );
 }
 
@@ -194,7 +197,7 @@ promotions( last, now )
 	foreach ( d in level.bw_defs )
 	{
 		needed = packageLevel( d.id );
-		if ( needed <= 4 || last >= needed || needed > now )
+		if ( needed <= 4 || last >= needed || needed > now || maps\mp\bots\_bw_unlocks::paid( d.id ) )
 			continue;
 		title = "Assault reward unlocked";
 		if ( d.kind == "support" )
@@ -224,7 +227,7 @@ kit( ids )
 		d = level.bw_defs[id];
 		if ( !i )
 			result.kind = d.kind;
-		if ( result.kind != d.kind || d.kind == "bonus" )
+		if ( result.kind != d.kind )
 			return undefined;
 		for ( j = 0; j < i; j++ )
 		{
@@ -509,6 +512,8 @@ pickRewards( kind )
 		{
 			if ( d.kind != kind || !available( d.id ) || rank < packageLevel( d.id ) )
 				continue;
+			if ( d.id == "bomber" && rank < 41 )
+				continue;
 			if ( !botOffer( d, reasonable, allowOp ) )
 				continue;
 			if ( kind == "assault" )
@@ -535,6 +540,8 @@ pickRewards( kind )
 			// taking SAM second at level four. Retain the rolled package
 			// only if its starter trio passes the same restrictions.
 			ids = starterList( kind );
+			if ( kind == "support" )
+				ids = strtok( "radar,counter,sam", "," );
 			if ( !isdefined( self kit( ids ) ) )
 				return undefined;
 			foreach ( pick in ids )
@@ -722,8 +729,8 @@ record( victim, source, attacker, cause, weapon )
 		cause == "MOD_SUICIDE" || cause == "MOD_FALLING" || cause == "MOD_CRUSH" )
 		return;
 
-	// An autonomous kill must never advance the direct-kill bonus. If
-	// the owner has respawned, the original entity still has the old life.
+	// Only Assault can chain rewards, and only during the earning life.
+	// Support objectives carry over independently of the direct-kill count.
 	if ( actor != attacker || isKillstreakWeapon( weapon ) )
 	{
 		life = actor.lifeId;
@@ -752,11 +759,7 @@ score( reason )
 	set = self.bw_live;
 	state = self.pers["bw_counter"];
 	if ( reason == "direct" )
-	{
 		state.direct++;
-		if ( state.direct == 25 - state.bonus && ( !self istestclient() || getdvarint( "bots_loadout_allow_op" ) ) )
-			self reward( "moab", state.direct );
-	}
 
 	if ( set.kind == "specialist" && state.points + state.bonus >= 8 )
 		return;

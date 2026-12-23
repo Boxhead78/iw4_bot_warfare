@@ -28,10 +28,11 @@ custom class, and weapon and streak changes can be undone independently.
   tables define a matching challenge. **Conflict** means the attachment is
   unlocked but cannot be paired with the current selection. The progress
   bar uses the underlying weapon's normal challenge data.
-* Pick **Assault**, **Support** or **Specialist**. Select a reward slot on the
-  right and an unlocked option on the left. Selecting the same cost replaces
-  that cost. Use **Suggested rewards** to reset the three slots. Confirm with
-  **Apply package**, then **Save class**. Cancel discards the editor changes.
+* Pick **Assault**, **Support** or **Specialist**. Select three rewards in
+  the list. Selecting a checked reward removes it. A different reward at
+  the same cost replaces it. Use **F1** to clear the three selections or
+  **Suggested Rewards** for a complete set. Confirm with **Apply Package**,
+  then **Save Class**. Cancelling an edit leaves confirmed purchases intact.
 * In a match, **Change Class** has **Class arsenal & packages** below the perk
   preview. Highlighting a custom class shows its effective primary weapon, secondary
   weapon and package at the bottom left. The normal right panel shows the
@@ -126,25 +127,30 @@ can make a previous choice unavailable. The class then
 uses its regular loadout. Unlocks on a modified server cannot precede the
 corresponding MW2 platform.
 
+The [100-level career](Career.md) keeps the original XP thresholds and
+redistributes weapon unlocks. New handling variants and IW4x weapons follow
+the schedule below. All other base items use the same [local generator](../tools/career.py).
+
 | Level | Weapon | Mounted platform or source |
 | ---: | --- | --- |
 | 6 | FAMAS Auto | FAMAS, full auto |
 | 10 | MP5 Compact | MP5K, lighter handling |
-| 15 | Vector 36 | Vector, 36 rounds |
 | 18 | M4 Commando | M4A1, close-range handling |
-| 23 | SCAR-H 30 | SCAR-H, 30 rounds |
-| 26 | SCAR 5.56 | SCAR-H, lighter round |
-| 31 | FAL Auto | FAL, full auto |
-| 34 | Tavor CQB | TAR-21, compact configuration |
-| 39 | AUG 30 | AUG HBAR, rifle handling |
-| 49 | AK-74u | IW4x |
-| 51 | ACR 6.8 | ACR, heavier round |
-| 55 | Peacekeeper | IW4x |
-| 59 | M14 EBR | M21 EBR, semi-auto, standard ACOG |
-| 60 | MP9 32 | TMP, secondary weapon, 32 rounds |
-| 61 | M40A3 | IW4x |
-| 63 | Dragunov | IW4x |
-| 70 | AK-47 Classic, Gold Desert Eagle | IW4x |
+| 28 | Vector 36 | Vector, 36 rounds |
+| 40 | SCAR-H 30 | SCAR-H, 30 rounds |
+| 52 | FAL Auto | FAL, full auto |
+| 58 | AK-74u | IW4x |
+| 62 | AUG 30 | AUG HBAR, rifle handling |
+| 68 | SCAR 5.56 | SCAR-H, lighter round |
+| 70 | Peacekeeper | IW4x |
+| 76 | Tavor CQB | TAR-21, compact configuration |
+| 80 | M40A3 | IW4x |
+| 82 | ACR 6.8 | ACR, heavier round |
+| 86 | Dragunov | IW4x |
+| 88 | MP9 32 | TMP, secondary weapon, 32 rounds |
+| 92 | M14 EBR | M21 EBR, semi-auto, standard ACOG |
+| 96 | Gold Desert Eagle | IW4x |
+| 98 | AK-47 Classic | IW4x |
 
 These twelve configurations use original text definitions for damage falloff,
 rate of fire, recoil, handling, clip size and reload timing. All twelve take
@@ -170,13 +176,21 @@ The package concept and reference costs follow the original 2011 game's
 [pointstreak overview](https://gameinformer.com/b/features/archive/2011/11/05/the-complete-guide-to-modern-warfare-3-39-s-killstreaks)
 and [multiplayer guide](https://gamefaqs.gamespot.com/xbox360/679121-call-of-duty-modern-warfare-3-collection-4/faqs/63501).
 The implementation is specific to IW4x. Package selections start at level 4.
-The **Level** column is the player level needed to select a reward. **Points**
-is its cost within a match. The progression belongs only to the new packages.
-It does not spend the original MW2 killstreak unlocks. At level 4 the suggested
-Assault set uses UAV, Predator and Attack Helicopter. Support starts with UAV,
-Counter-UAV and SAM. Specialist starts with Sleight of Hand, Marathon and Steady
-Aim. Later suggestions can include AC-130, EMP and Cold-Blooded. Existing choices
-are never upgraded automatically.
+The **Unlock** column gives the player level for an automatic unlock or
+**1 token** for a player purchase. **Points** is the in-match threshold.
+
+Earn one unlock point at levels **5, 11, 17, 25, 31, 37, 43, 49, 57, 65,
+71, 77, 83, 89, 95 and 99**. Choose any added Assault or Support reward
+and confirm. These 16 purchases apply to all classes in the current prestige.
+The original MW2 tokens remain independent. A click on a locked item opens
+the dialog with Cancel focused. Clearing selections does not refund purchases.
+A reconnect restores verified unlocks from the server. A lower level temporarily
+suspends the newest purchases that exceed the current allowance.
+
+At level 4 the suggested Assault set uses UAV, Predator and Attack Helicopter.
+Support starts with UAV, Counter-UAV and Stealth Bomber. Specialist starts
+with Sleight of Hand, Marathon and Steady Aim. Later suggestions can include
+AC-130, EMP and Cold-Blooded. Existing choices are never upgraded automatically.
 
 * A personal kill, a player capture event, planting, defusing or a credited
   streak destruction adds one point while alive. Hardline reduces thresholds by
@@ -190,44 +204,45 @@ are never upgraded automatically.
   are skipped. At 8 the remaining supported passives are applied for that life.
   The set comprises Sleight of Hand, Cold-Blooded, Steady Aim, Marathon,
   Lightweight, Scavenger, SitRep, Ninja, Stopping Power and Commando.
-* **M.O.A.B.** is a bonus for 25 personal kills in one life, or 24 with Hardline.
-  Streak kills, assists and objectives cannot advance that counter. After a
+* **M.O.A.B.** requires a selected Support slot and 25 points, or 24 with
+  Hardline. Objective credit counts and death preserves progress. After a
   ten-second warning it strikes opponents and applies the IW4x EMP. The mode
   still decides when play ends. The original MW2 Tactical Nuke and GTNW's
   objective detonation use their own code. An incoming native nuke takes priority.
 
-| Assault | Level | Points | IW4x implementation |
+| Assault | Unlock | Points | IW4x implementation |
 | --- | ---: | ---: | --- |
 | UAV | 4 | 3 | Native radar sweep |
 | Care Package | 5 | 4 | Native drop marker |
-| I.M.S. | 11 | 5 | Four proximity charges, line-of-sight and warning delay |
+| I.M.S. | 1 token | 5 | Four proximity charges, line-of-sight and warning delay |
 | Predator Missile | 4 | 5 | Native guided missile |
 | Sentry Gun | 14 | 5 | Native sentry delivery |
 | Precision Airstrike | 9 | 6 | Native directional strike |
 | Attack Helicopter | 4 | 7 | Native patrol |
-| Strafe Run | 27 | 9 | Five Little Birds fly two passes |
-| AH-6 Overwatch | 21 | 9 | Little Bird protects the operator |
-| Reaper | 43 | 9 | Aim and steer up to twelve air-to-ground missiles |
-| Assault Drone | 33 | 10 | Steer a ground unit with a burst-limited gun |
+| Strafe Run | 1 token | 9 | Five Little Birds fly two passes |
+| AH-6 Overwatch | 1 token | 9 | Little Bird protects the operator |
+| Reaper | 1 token | 9 | Aim and steer up to twelve air-to-ground missiles |
+| Assault Drone | 1 token | 10 | Steer a ground unit with a burst-limited gun |
 | AC-130 | 38 | 12 | Native gunship |
 | Pave Low | 46 | 12 | Native armored helicopter |
-| Juggernaut | 53 | 15 | Delivered armor, M240, USP, slower movement |
-| Osprey Gunner | 66 | 17 | IW4x Chopper Gunner and up to four supply crates |
+| Juggernaut | 1 token | 15 | Delivered armor, M240, USP, slower movement |
+| Osprey Gunner | 1 token | 17 | IW4x Chopper Gunner and up to four supply crates |
 
-| Support | Level | Points | IW4x implementation |
+| Support | Unlock | Points | IW4x implementation |
 | --- | ---: | ---: | --- |
 | UAV | 4 | 4 | Native radar sweep |
 | Counter-UAV | 4 | 5 | Native radar jammer |
-| Ballistic Vests | 7 | 5 | One vest per friendly player per crate |
-| Airdrop Trap | 17 | 5 | Explodes after an opponent attempts to claim it |
-| SAM Turret | 4 | 8 | Launches Stingers at hostile aerial targets |
-| Recon Drone | 19 | 10 | Mark an exposed enemy and briefly disrupt the target |
-| Advanced UAV | 30 | 12 | Native UAV plus short-lived contacts with headings |
-| Remote Sentry | 35 | 12 | Aim and fire a stationary gun |
-| Stealth Bomber | 41 | 14 | Native stealth airstrike |
+| Ballistic Vests | 1 token | 5 | One vest per friendly player per crate |
+| Airdrop Trap | 1 token | 5 | Explodes after an opponent attempts to claim it |
+| SAM Turret | 1 token | 8 | Launches Stingers at hostile aerial targets |
+| Recon Drone | 1 token | 10 | Mark an exposed enemy and briefly disrupt the target |
+| Advanced UAV | 1 token | 12 | Native UAV plus short-lived contacts with headings |
+| Remote Sentry | 1 token | 12 | Aim and fire a stationary gun |
+| Stealth Bomber | 4 | 14 | Native stealth airstrike |
 | EMP | 57 | 18 | Native disruption |
-| Recon Juggernaut | 62 | 18 | Delivered armor, riot shield, USP and local sweeps |
-| Escort Airdrop | 68 | 18 | Guarded drop with up to five supply crates |
+| Recon Juggernaut | 1 token | 18 | Delivered armor, riot shield, USP and local sweeps |
+| Escort Airdrop | 1 token | 18 | Guarded drop with up to five supply crates |
+| M.O.A.B. | 1 token | 25 | Enemy blast and EMP without ending the match |
 
 Specialist can select six initial perks at level 4. Scavenger unlocks at 13,
 Cold-Blooded at 25, Ninja at 29 and SitRep at 37. The eight-point bonus

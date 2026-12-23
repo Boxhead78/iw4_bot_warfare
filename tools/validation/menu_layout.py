@@ -38,7 +38,7 @@ def metrics(zone):
     result = {}
     # The stage stores a 64-bit Font header and 24-byte glyphs. UI scales
     # are fractions of a 48-unit em. No textures or font data are exported.
-    for font, name in ((3, b"smallFont"), (6, b"objectiveFont")):
+    for font, name in ((3, b"smallFont"), (6, b"objectiveFont"), (9, b"hudBigFont")):
         offset = data.index(b"fonts/" + name + b"\0")
         height, count = struct.unpack_from("<ii", data, offset - 32)
         start = offset + len(name) + 7
@@ -78,11 +78,15 @@ def fixed_text():
                 raise ValueError(f"Missing font information in {menu}")
             if button := re.search(r'name "(bw_(?:offer|pick|fit)_\w+)"', line):
                 # Reserve the right part of this button for the level or lock indicator.
-                right = 249 if button[1].startswith("bw_offer_") else 225
-                width = min(width, right - 320 - left)
+                if button[1].startswith("bw_offer_"):
+                    width -= 64 + (24 if menu == "bw_specialist" else 71)
+                else:
+                    width = min(width, 225 - 320 - left)
             if inset := re.search(r"\btextalignx ([\d.]+)", line):
                 width -= float(inset[1])
-            yield Sample(menu, literal[1], int(font[1]), float(size[1]), width, height)
+            if inset := re.search(r"\btextalignx -([\d.]+)", line):
+                width -= float(inset[1])
+            yield Sample(menu, re.sub(r"\^[0-9]", "", literal[1]), int(font[1]), float(size[1]), width, height)
 
 
 def quick_text():

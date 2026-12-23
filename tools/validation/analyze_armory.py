@@ -27,6 +27,8 @@ FIELDS = {
     "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8, "recall": 17, "draw": 11,
     "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
+    "point_level": 9, "point_tier": 8, "point_checks": 7,
+    "no_automatic": 8, "moab_wait": 7, "moab_ready": 7, "moab_done": 7, "moab_press": 7,
     "starter": 7, "strike_level": 10, "strike_done": 6,
     "calling": 6, "called": 8, "gunner": 7, "native": 9, "input": 10, "remote_exit": 11,
     "counterfire": 11, "blocked_site": 7, "stored": 8, "protected": 9, "allowance": 6,
@@ -201,6 +203,12 @@ def check_exercise(probe, bots, rows, failures):
         original = Counter(r[4] for r in rows["restored"] if r[5] == "1" and r[6] == r[7])
         if len(rows["restored"]) != bots or original != Counter(map(str, range(bots))):
             failures["quick_restore"] += 1
+    elif probe == 25:
+        from career import POINTS
+        expect("point_level", ((0, rank, count, count, 1) for rank in range(1, 101)
+                               for count in (sum(rank >= gate for gate in POINTS),)))
+        expect("point_tier", ((0, tier, 1, 0) for tier in range(11)))
+        expect("point_checks", [(0, 0, 16)])
     elif probe == 24:
         from arsenal_profiles import PROFILES
         pairs = {(gun, option) for gun in PROFILES if gun != "mp932" for option in ("none", "xmags")}
@@ -215,7 +223,7 @@ def check_exercise(probe, bots, rows, failures):
         from arsenal_menu import catalog
         rewards = catalog()[4]
         desired = Counter((str(slot), str(rank), kind, str(turn)) for slot in range(bots)
-                          for rank in (3, 4, 8, 14, 30, 70) for kind in packages for turn in range(8))
+                          for rank in (3, 4, 8, 14, 30, 70, 94, 95, 100) for kind in packages for turn in range(8))
         if Counter(tuple(row[4:8]) for row in rows["draw"]) != desired:
             failures["draw_coverage"] += 1
         for row in rows["draw"]:
@@ -293,25 +301,25 @@ def check_exercise(probe, bots, rows, failures):
         kinds = [packages[i % 3] for i in range(bots)]
         expect("kit", ((i, k, k, 0) for i, k in enumerate(kinds)))
         expect("reset", ((i, k, 2 if k == "support" else 0, 0) for i, k in enumerate(kinds)))
-        # Specialist stops at its full bonus, even though personal kills
-        # continue to count for a M.O.A.B. Hardline moves both thresholds.
-        if rows["allowance"]:
-            if (Counter(r[4] for r in rows["allowance"] if r[5] in ("0", "1"))
-                    != Counter(map(str, range(bots)))):
-                failures["allowance_coverage"] += 1
-            discounts = {r[4] for r in rows["allowance"] if r[5] == "1"}
-        else:
-            # Older fixtures have an independent threshold only for slot 2.
-            discounts = {r[4] for r in rows["bw_reward"] if r[5:7] == ["moab", "24"]}
+        # Only the selected Support package may earn the M.O.A.B. Two
+        # objective points survive death. Hardline moves the trigger by one.
+        if (Counter(r[4] for r in rows["allowance"] if r[5] in ("0", "1"))
+                != Counter(map(str, range(bots)))):
+            failures["allowance_coverage"] += 1
+        discounts = {r[4] for r in rows["allowance"] if r[5] == "1"}
         expect("tally", ((i, 10 if k == "support" else 8 - int(k == "specialist" and str(i) in discounts), 8)
                          for i, k in enumerate(kinds)))
-        costs = [r[6] for r in rows["bw_reward"] if r[4:6] == ["2", "moab"]]
-        if costs != ["24" if "2" in discounts else "25"]:
+        threshold = 24 if "1" in discounts else 25
+        costs = [r[4:7] for r in rows["bw_reward"] if r[5] == "moab"]
+        # The reward event reports its catalogue cost, including the
+        # Hardline credit. The two surrounding samples count actual points.
+        if costs != [["1", "moab", "25"]]:
             failures["moab_threshold"] += 1
-        # The bonus must fire and EMP the opponents without ending the match.
-        expect("moab_ready", [(2, 25, 1)])
-        expect("moab_press", [(2, 1, 0)])
-        expect("moab_done", [(2, 0, 1)])
+        expect("no_automatic", [(0, "assault", 25, 0), (2, "specialist", 25, 0)])
+        expect("moab_wait", [(1, threshold - 1, 0)])
+        expect("moab_ready", [(1, threshold - 2, 1)])
+        expect("moab_press", [(1, 1, 0)])
+        expect("moab_done", [(1, 0, 1)])
     elif probe in (4, 5, 10):
         calls = Counter((r[4], r[5]) for r in rows["calling"])
         completed = Counter((r[4], r[5]) for r in rows["called"]
@@ -353,7 +361,7 @@ def check_exercise(probe, bots, rows, failures):
     elif probe == 12:
         for event, points, extra in (("hardline", 1, 0), ("bombs", 2, 0), ("half", 2, 1),
                                      ("pair", 3, 0), ("previous", 3, 0), ("chain", 3, 0),
-                                     ("before_bonus", 23, 0), ("bonus", 24, 1)):
+                                     ("before_bonus", 23, 0), ("bonus", 24, 0)):
             expect(event, ((i, packages[i % 3], points + int(event == "chain" and i % 3 == 0), extra)
                            for i in range(6)))
     elif probe == 13:
@@ -544,7 +552,7 @@ def summarize(run, audit, *, require_match=False):
         for row in rows["catalog"]:
             if row[6] != str(int(row[5] in SECONDARY)) or not row[7]:
                 failures["catalog_slot"] += 1
-        if Counter(r[5] for r in rows["art"]) != Counter([*choices, "moab"]):
+        if Counter(r[5] for r in rows["art"]) != Counter(choices.keys()):
             failures["badge_coverage"] += 1
         if len(set(by_slot("done"))) != run["bots"] or len(rows["done"]) != run["bots"]:
             failures["catalog_incomplete"] += 1

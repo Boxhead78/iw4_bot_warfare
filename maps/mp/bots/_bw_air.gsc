@@ -8,7 +8,7 @@ setup()
 	restorePaths();
 	scripts\mp\bw_strikes::register( "strafe", "assault", 9, "Strafe Run", "Five Little Birds sweep ahead", "", ::flight );
 	scripts\mp\bw_strikes::register( "overwatch", "assault", 9, "AH-6 Overwatch", "A close protection helicopter", "", ::flight );
-	scripts\mp\bw_strikes::register( "osprey", "assault", 17, "Osprey Gunner", "IW4x gunship and supply drops", "helicopter_minigun" );
+	scripts\mp\bw_strikes::register( "osprey", "assault", 17, "Osprey Gunner", "Man a gunship and drop supplies", "helicopter_minigun" );
 	scripts\mp\bw_strikes::register( "escort", "support", 18, "Escort Airdrop", "Guard a multi-crate drop", "", ::flight );
 	level thread connections();
 }

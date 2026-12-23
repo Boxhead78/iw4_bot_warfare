@@ -275,3 +275,32 @@ target. Ground and collision checks permit a short walk on the same
 street. A blocked path can use the authored waypoint network for a
 second approach. A close fight or a critical mode objective can interrupt
 the trip. No failed path grants a reward.
+
+## Level 100 and selectable Support M.O.A.B.
+
+The [progression results](validation/armory_progression.json) cover 16
+dedicated exercises and four remote-client checks. Earlier reports describe
+the previous 70-level build with automatic M.O.A.B. credit. The current
+requirements and boundaries are in [Career](Career.md) and [Arsenal](Arsenal.md).
+
+* Both dedicated builds exercised all 100 purchase allowances and eleven
+  separate prestige states. Malformed data, duplicate orders, invalid rewards,
+  ineligible levels and overspending were rejected by the isolated ledger test.
+* The Support drill crossed death with two objective points. It earned the
+  chosen M.O.A.B. at 25 total points, or 24 with Hardline. Both runs verified
+  a single deployment, enemy EMP and continued play. Neither Assault nor
+  Specialist earned an automatic M.O.A.B. after 25 direct kills.
+* Six bots drew 1,296 packages at nine ranks. The exercise checked cost,
+  eligibility and duplicate exclusions independently of human purchases.
+  The rank distribution for randomly generated bots scales with the new cap.
+* The r5550 LAN client tried a locked Osprey, bought it and tried again.
+  The first order cost one point and the retry was free. A lobby batch
+  submitted the remaining rewards, saved two distinct classes and retained
+  them after both processes restarted. The fresh client received no extra
+  points on a repeated order.
+* A separate, session-only profile exercised 18 checks using the generated
+  menu actions, including cancelling a purchase, two confirmed purchases,
+  three valid selections, and a Specialist removal and replacement. The
+  frames reached the server on three independent classes. Test acknowledgments
+  run in separate frames from the actions to avoid masking a menu response.
+  No desktop input was simulated.

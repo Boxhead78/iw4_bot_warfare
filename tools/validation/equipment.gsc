@@ -44,6 +44,11 @@ exercise()
 			self fieldTrial();
 		return;
 	}
+	if ( getdvarint( "bw_arsenal_test" ) == 25 )
+	{
+		self pointsTrial();
+		return;
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 24 )
 	{
 		self pairedTrial();
@@ -641,6 +646,11 @@ drill()
 	self scripts\mp\bw_arsenal::closeArsenal();
 	if ( !isdefined( self.pers["bw_set_" + index] ) )
 		return;
+	if ( id == 1 && getdvarint( "bw_test_discount" ) )
+		self maps\mp\perks\_perks::givePerk( "specialty_hardline" );
+	// Exercise the selectable Support item. Other kits must never receive it.
+	if ( id == 1 )
+		self.pers["bw_set_" + index] = strtok( "radar,counter,moab", "," );
 	self scripts\mp\bw_strikes::beginKit();
 	if ( !isdefined( self.bw_live ) )
 		return;
@@ -658,17 +668,29 @@ drill()
 		wait 0.05;
 	}
 	self audit( "tally", self.pers["bw_counter"].points + "|" + self.pers["bw_counter"].direct );
-	if ( id != 2 )
+	if ( id != 1 )
+	{
+		if ( id == 0 || id == 2 )
+		{
+			for ( i = 8; i < 25; i++ )
+				self scripts\mp\bw_strikes::score( "direct" );
+			self audit( "no_automatic", kind + "|" + self.pers["bw_counter"].direct + "|" + self.pers["bw_ready"].size );
+		}
 		return;
-	for ( i = 8; i < 25; i++ )
+	}
+	state = self.pers["bw_counter"];
+	for ( i = 10; i < 24 - state.bonus; i++ )
 		self scripts\mp\bw_strikes::score( "direct" );
-	self audit( "moab_ready", self.pers["bw_counter"].direct + "|" + self.pers["bw_ready"].size );
+	self audit( "moab_wait", state.points + "|" + self.pers["bw_ready"].size );
+	wait 0.1;
+	self scripts\mp\bw_strikes::score( "direct" );
+	self audit( "moab_ready", state.direct + "|" + self.pers["bw_ready"].size );
 	self scripts\mp\bw_strikes::updatePrompt();
 	wait 0.1;
 	self scripts\mp\bw_strikes::hidePrompt();
 	while ( level.inGracePeriod )
 		wait 0.1;
-	self audit( "moab_press", self scripts\mp\bw_strikes::deploy() + "|" + self.pers["bw_ready"].size );
+	self audit( "moab_press", self scripts\mp\bw_strikes::deploy( self.pers["bw_ready"][0] ) + "|" + self.pers["bw_ready"].size );
 	level waittill( "bw_moab_ended" );
 	wait 0.15;
 	if ( level.teambased )
@@ -1388,8 +1410,6 @@ packageTrial()
 	i = 0;
 	foreach ( d in level.bw_defs )
 	{
-		if ( d.kind == "bonus" )
-			continue;
 		i++;
 		if ( ( i - 1 ) % getdvarint( "bots_manage_fill" ) != self getentitynumber() )
 			continue;
@@ -1482,7 +1502,7 @@ specialistTrial()
 		newState.direct + "|" + ( self.pers["deaths"] - deaths ) + "|" + next + "|" + self passives( loadout ) );
 }
 
-// Sample the live callbacks after map initialization, including the bonus.
+// Sample the live callbacks after map initialization, including the M.O.A.B.
 // Some maps support crate physics without an authored collision template.
 mapSupport()
 {
@@ -1779,7 +1799,7 @@ recallTrial()
 	self recallPhase( index, stamp, "pair" );
 	self recallPhase( index, stamp, "replaced", preset + ",changed," + side );
 	self recallPhase( index, stamp, "invalid", "bw1,unknown,none,none,none,none,none,none,none,none" + stamp );
-	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 29 ) );
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 42 ) );
 	wait 0.1;
 	self recallPhase( index, stamp, "demoted", preset + stamp );
 	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( 5 ) );
@@ -1814,7 +1834,7 @@ rewardDraws()
 	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
 	while ( gettime() < 8500 )
 		wait 0.1;
-	foreach ( n in strtok( "3,4,8,14,30,70", "," ) )
+	foreach ( n in strtok( "3,4,8,14,30,70,94,95,100", "," ) )
 	{
 		rank = int( n );
 		self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( rank - 1 ) );
@@ -1864,4 +1884,53 @@ pilotEvent( source, actor, weapon )
 		direct = owner.pers["bw_counter"].direct;
 	self audit( "pilot", owner getentitynumber() + "|" + actor.code_classname + "|" + weapon +
 		"|" + life + "|" + owner.pers["deaths"] + "|" + direct + "|" + int( matched ) + "|" + int( seen ) + "|" + camera );
+}
+
+// Pure progression exercise. No account files, player stat changes or grants.
+pointsTrial()
+{
+	if ( self getentitynumber() != 0 )
+		return;
+	self waittill( "spawned_player" );
+	keys = maps\mp\bots\_bw_unlocks::catalogue();
+	order = [];
+	for ( n = 1; n <= 100; n++ )
+	{
+		allowance = maps\mp\bots\_bw_unlocks::earned( n );
+		cart = [];
+		if ( order.size < keys.size )
+			cart[0] = keys[order.size];
+		else
+			cart[0] = "unknown";
+		next = maps\mp\bots\_bw_unlocks::extend( order, allowance, cart );
+		if ( isdefined( next ) )
+			order = next;
+		repeat = maps\mp\bots\_bw_unlocks::extend( order, allowance, cart );
+		stable = !isdefined( repeat ) || repeat.size == order.size;
+		self audit( "point_level", n + "|" + allowance + "|" + order.size + "|" + stable );
+		if ( n % 5 == 0 )
+			wait 0.05;
+	}
+	for ( prestige = 0; prestige <= 10; prestige++ )
+	{
+		data = maps\mp\bots\_bw_unlocks::encode( order, prestige );
+		decoded = maps\mp\bots\_bw_unlocks::decode( data, prestige );
+		valid = isdefined( decoded ) && decoded.size == 16 && maps\mp\bots\_bw_unlocks::encode( decoded, prestige ) == data;
+		other = maps\mp\bots\_bw_unlocks::decode( data, ( prestige + 1 ) % 11 );
+		self audit( "point_tier", prestige + "|" + valid + "|" + isdefined( other ) );
+		wait 0.05;
+	}
+	bad = 0;
+	foreach ( value in strtok( "other,0;points1,1;points1,0,;points1,0,ims,ims;points1,0,unknown;points1,0,uav;points1,0,,ims", ";" ) )
+	{
+		if ( isdefined( maps\mp\bots\_bw_unlocks::decode( value, 0 ) ) )
+			bad++;
+	}
+	if ( isdefined( maps\mp\bots\_bw_unlocks::extend( [], 1, strtok( "ims,osprey", "," ) ) ) )
+		bad++;
+	if ( isdefined( maps\mp\bots\_bw_unlocks::extend( [], 16, strtok( "ims,uav", "," ) ) ) )
+		bad++;
+	if ( !maps\mp\bots\_bw_unlocks::owns( order, 16, "moab" ) || maps\mp\bots\_bw_unlocks::owns( order, 15, "moab" ) )
+		bad++;
+	self audit( "point_checks", bad + "|" + order.size );
 }

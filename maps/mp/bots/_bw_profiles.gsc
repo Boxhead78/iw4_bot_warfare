@@ -127,6 +127,8 @@ promotions()
 		self waittill( "update_rank" );
 		waittillframeend;
 		now = maps\mp\gametypes\_rank::getrankforxp( self getplayerdata( "experience" ) ) + 1;
+		if ( now != last && !level.gameEnded )
+			self maps\mp\bots\_bw_unlocks::promoted( last, now );
 		// A restored profile can cross many levels in one update. Avoid
 		// queuing a whole prestige of announcements during live play.
 		if ( now > last + 2 && !level.gameEnded )

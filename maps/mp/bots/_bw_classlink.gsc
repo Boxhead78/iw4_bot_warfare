@@ -46,8 +46,6 @@ setup()
 	{
 		foreach ( d in level.bw_defs )
 		{
-			if ( d.kind == "bonus" )
-				continue;
 			for ( i = 6; i <= 8; i++ )
 				level.bw_fields[i][d.id] = fields[i] + "_" + d.id;
 		}
@@ -226,6 +224,9 @@ collect( index )
 	self.bw_fetched = gettime();
 	batch = spawnstruct();
 	batch.fields = [];
+	batch.cart = [];
+	foreach ( key in maps\mp\bots\_bw_unlocks::catalogue() )
+		self thread maps\mp\bots\_bw_unlocks::listen( batch, key );
 	batch.done = false;
 	batch.empty = false;
 	batch.invalid = false;
@@ -254,8 +255,9 @@ collect( index )
 		wait 0.05;
 	self notify( "bw_packet_done" );
 	self.bw_fetching = undefined;
-	if ( batch.empty && !batch.done && !batch.fields.size && batch.addressed )
+	if ( batch.empty && !batch.done && !batch.fields.size && batch.addressed && !batch.invalid )
 	{
+		self maps\mp\bots\_bw_unlocks::confirm( batch.cart );
 		self.bw_requested[index] = 1;
 		self checkLobby( batch );
 		return false;
@@ -265,6 +267,9 @@ collect( index )
 	{
 		return false;
 	}
+	// A confirmed purchase is independent of the chosen class. Resolve it
+	// before checking ownership of a reward used by the same lobby edit.
+	self maps\mp\bots\_bw_unlocks::confirm( batch.cart );
 	self receive( "start_" + index );
 	for ( i = 0; i < 9; i++ )
 		self receive( batch.fields[i] );
@@ -414,6 +419,8 @@ openLive( reply )
 {
 	self endon( "disconnect" );
 	level endon( "game_ended" );
+	if ( self maps\mp\bots\_bw_unlocks::purchase( reply ) )
+		return;
 	if ( reply != "rewards" && reply != "weapons" && reply != "packages" )
 		return;
 	if ( !isalive( self ) || self.sessionstate != "playing" )
@@ -511,6 +518,7 @@ restore()
 	level endon( "game_ended" );
 	while ( !isdefined( level.bw_fields ) )
 		wait 0.05;
+	self maps\mp\bots\_bw_unlocks::sync();
 	for ( i = 0; i < 15; i++ )
 	{
 		if ( !self classAvailable( i ) )

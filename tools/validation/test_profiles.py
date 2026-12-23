@@ -286,12 +286,15 @@ class MenuTests(unittest.TestCase):
                 "uav": 4, "radar": 4, "scavenger": 13, "coldblooded": 25, "heartbreaker": 29,
                 "detectexplosive": 37, "advanced": 30, "jugger": 53, "osprey": 66, "escort": 68})
         for key, reward in choices.items():
-            self.assertTrue(4 <= reward.unlock <= 70)
+            self.assertTrue(4 <= reward.unlock <= 100)
             line = next(s for s in UI[ui.FRONT].decode("ascii").splitlines()
                         if s.startswith(f'itemDef {{ name "bw_offer_{key}"'))
-            self.assertIn(f'if ( {ui.RANK} + 1 >= {reward.unlock} )', line)
+            self.assertIn(f'if ( {ui.eligible(key, reward)} )', line)
+            if key in ui.PAID:
+                self.assertIn('open "bw_unlock";', line)
+                self.assertNotIn(f'setDvar "bwu_{key}" 1;', line)
         for kind in starters:
-            for rank in range(4, 71):
+            for rank in range(4, 101):
                 pick = preferred[kind]
                 if max(choices[k].unlock for k in pick) > rank:
                     pick = starters[kind]
@@ -320,7 +323,7 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (53, 37))
+        self.assertEqual((len(names), len(rewards)), (53, 38))
         self.assertEqual(sum(map(len, groups.values())), 74)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
@@ -350,7 +353,8 @@ class MenuTests(unittest.TestCase):
                        {k for k in names if (k in ui.SECONDARY) == (f == "s")} | {"none"}
                        if f in "ps" else set(att))
             self.assertEqual({r[2:] for r in responses if r.startswith(f + "_")}, allowed)
-        self.assertNotIn("moab", " ".join(responses))
+        self.assertEqual({key[4:] for key in responses if key.startswith("buy_")}, set(ui.PAID))
+        self.assertTrue({"x_moab", "y_moab", "z_moab", "buy_moab"} <= set(responses))
 
     def test_native_class_preview_and_explicit_pick(self):
         _, labels, _, _, choices, _ = ui.catalog()

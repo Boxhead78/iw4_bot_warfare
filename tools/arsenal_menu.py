@@ -11,6 +11,8 @@ from pathlib import Path
 import re
 
 import arsenal_profiles
+import arsenal_style as mw
+import career
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONT = "ui_mp/bw_loadouts.txt"
@@ -20,6 +22,8 @@ PACKET = "ui_mp/scriptmenus/bw_packet.menu"
 LIVE = "ui_mp/scriptmenus/bw_live.menu"
 HEADER = "// Bot Warfare | class editor v1\n"
 ORDER = "pabscdxyz"
+PAID = "ims strafe overwatch reaper assaultdrone jugger osprey vest trap sam recon advanced remote escort reconarmor moab".split()
+PRESTIGE = 'getplayerdata("prestige")'
 CLASSES = (0, 0, 0, 0, 0, 1, 3, 5, 7, 9, 10, 10, 10, 10, 10)
 TITLES = {"mw1": "Modern Warfare", "bo1": "Black Ops", "bo2": "Black Ops II", "mw3": "Modern Warfare 3"}
 # IW4x ships these four category menus as includable source. Add the
@@ -83,8 +87,7 @@ def catalog():
     icons.update(dict.fromkeys(("vest", "jugger", "reconarmor"), "equipment_blast_shield"))
     choices = {}
     for k, kind, cost, name, desc in re.findall(r'register\( "(\w+)", "(\w+)", (\d+), "([^"]+)", "([^"]+)"', sources):
-        if kind != "bonus":
-            choices[k] = Reward(kind, int(cost), name, desc, '"' + icons[k] + '"', required[k])
+        choices[k] = Reward(kind, int(cost), name, desc, '"' + icons[k] + '"', required[k])
     for k, name in re.findall(r'perk\( "(\w+)", "([^"]+)" \);', strikes):
         choices[k] = Reward("specialist", 0, name, "Bonus perk for this life",
                             f'tablelookup("mp/perkTable.csv", 1, "specialty_{k}", 3)', required[k])
@@ -92,7 +95,7 @@ def catalog():
                  re.findall(r'return strtok\( "([a-z0-9_,]+)", "," \);', strikes)[:3])}
     if set(levels) != set(arsenal_profiles.PROFILES) or set(labels) != {k for group in guns.values() for k in group}:
         raise ValueError("Arsenal profile or label mismatch")
-    if not SECONDARY <= set(labels) or (set(icons) - {"moab"}) - set(choices) or set(choices) != set(required):
+    if not SECONDARY <= set(labels) or set(icons) - set(choices) or set(choices) != set(required):
         raise ValueError("Class slot or reward mismatch")
     return guns, labels, attachments, levels, choices, defaults
 
@@ -605,66 +608,185 @@ def mounts(name, gun, options, attachments):
     return screen(name, "ATTACHMENTS", body, idle, footer="Bling allows a second compatible attachment.")
 
 
+def eligible(key, reward):
+    if key in PAID:
+        return (f'( ( dvarint("bwk_prestige") == {PRESTIGE} && dvarint("bwk_{key}") ) || '
+                f'( dvarint("bwu_prestige") == {PRESTIGE} && dvarint("bwu_{key}") ) )')
+    return f"{RANK} + 1 >= {reward.unlock}"
+
+
+POINTS = 'localvarint("bwPoints")'
+SELECTED = [f'dvarstring("bwe_r{i}")' for i in range(3)]
+COUNT = 'localvarint("bwCount")'
+
+
+def refresh(choices):
+    # Recalculate instead of incrementing a client balance. A pending
+    # purchase already acknowledged by the server still counts only once.
+    drop = "".join(f'setDvar "bwu_{key}" 0; ' for key in PAID)
+    for n in range(11):
+        drop += branch(f'{PRESTIGE} == {n}', f'setDvar "bwu_prestige" {n}; ')
+    action = branch(f'dvarint("bwu_prestige") != {PRESTIGE}', drop)
+    action += 'setLocalVarInt bwPoints 0; setLocalVarInt bwCount 0; '
+    for level in career.POINTS:
+        action += branch(f"{RANK} + 1 >= {level}", f"setLocalVarInt bwPoints ( {POINTS} + 1 ); ")
+    for key in PAID:
+        action += branch(eligible(key, choices[key]), f"setLocalVarInt bwPoints ( {POINTS} - 1 ); ")
+    action += branch(f'{POINTS} < 0 || dvarint("bwk_invalid")', "setLocalVarInt bwPoints 0; ")
+    for i, selected in enumerate(SELECTED):
+        action += branch(f'{selected} != "none" && {selected} != ""',
+                         f'setLocalVarInt bwCount ( {COUNT} + 1 ); ')
+        for key, reward in choices.items():
+            caption = f"{reward.cost} Pts" if reward.cost else f"{2*(i+1)} Pts"
+            action += branch(f'{selected} == "{key}"', f'setLocalVarString bwAward{i} ( {reward.art} ); '
+                             f'setLocalVarString bwPrice{i} "{caption}";')
+    return child("bw_refresh", action)
+
+
+def confirm_purchase(choices):
+    buy = ""
+    for key in PAID:
+        r = choices[key]
+        action = (f'setDvar "bwu_{key}" 1; ' +
+                  branch(MATCHED, put("live", "buy_" + key) + 'open "bw_live"; '))
+        buy += branch(f'dvarstring("bwe_buy") == "{key}" && !( {eligible(key, r)} )', action)
+    accept = ('open "bw_refresh"; ' + branch(f"{POINTS} > 0", buy) +
+              'open "bw_refresh"; close "self";')
+    # Match the confirmation focus convention in Barracks. Cancel is
+    # always the initial choice, including after navigating with a keyboard.
+    body = [
+        mw.art(-64, 0, 854, 164, "white", tint=".20 .20 .20 .45"),
+        mw.words(-145, 3, 290, "UNLOCK KILLSTREAK", anchor=2, font=9, align=5),
+        mw.words(-145, 28, 290, 'localvarstring("bwPayName")', anchor=2, font=9, color=mw.GOLD, expr=True),
+        mw.words(-145, 53, 290, "Use 1 killstreak unlock point?", anchor=2),
+        mw.words(-145, 75, 290, 'string(' + POINTS + ' - 1) + " unlock points left"',
+                 anchor=2, expr=True, color=mw.DIM, show=f"{POINTS} > 0"),
+        mw.row("bw_confirm", 116, "Unlock", accept, x=-145, width=298, anchor=2, align=4, inset=4,
+               disabled=f"{POINTS} < 1", bar="ks_button_selection_bar"),
+        mw.row("bw_cancel", 136, "Cancel", 'close "self";', x=-145, width=298, anchor=2, align=4,
+               inset=4, bar="ks_button_selection_bar"),
+    ]
+    return mw.panel("bw_unlock", body, 8, 'open "bw_refresh";', top=122, focus='setFocus "bw_cancel";')
+
+
+def choose_reward(key, choices):
+    reward = choices[key]
+    # The same entry toggles off. A different reward at the same cost
+    # replaces that cost. Compact the slots to preserve Specialist order.
+    result = ""
+    for j in reversed(range(3)):
+        result = branch(f'{SELECTED[j]} == "none"', put(f"r{j}", key), result)
+    if reward.cost:
+        siblings = [name for name, peer in choices.items()
+                    if peer.kind == reward.kind and peer.cost == reward.cost and name != key]
+        if siblings:
+            for j in reversed(range(3)):
+                result = branch(member(SELECTED[j], siblings), put(f"r{j}", key), result)
+    for j in reversed(range(3)):
+        result = branch(f'{SELECTED[j]} == "{key}"', remove_reward(j), result)
+    return result + 'open "bw_refresh";'
+
+
+def remove_reward(j):
+    return "".join(copy_field(f"bwe_r{i}", f"bwe_r{i+1}") for i in range(j, 2)) + put("r2", "none")
+
+
 def package(kind, choices, defaults):
     options = sorted(((k, v) for k, v in choices.items() if v.kind == kind), key=lambda row: row[1].cost)
-    selected = {i: 'dvarstring("bwe_r' + str(i) + '")' for i in range(3)}
-    target = 'dvarint("bwe_target")'
     current = member(KEYS["x"], [k for k, _ in options])
     load = "".join(copy_field("bwe_r" + str(i), "bwe_" + f) for i, f in enumerate("xyz"))
     starter = "".join(put("r" + str(i), key) for i, key in enumerate(starter_lists()[kind]))
     preferred = "".join(put("r" + str(i), key) for i, key in enumerate(defaults))
     needed = max(choices[k].unlock for k in defaults)
     initial = branch(f"{RANK} + 1 >= {needed}", preferred, starter)
-    for expr in selected.values():
+    for expr in SELECTED:
         for key, reward in options:
-            if reward.unlock > 4:
-                load += branch(f'{expr} == "{key}" && {RANK} + 1 < {reward.unlock}', initial)
-    opening = put("target", "0") + branch(current, load, initial)
-    summary = {
-        "assault": "Streak kills can earn points. Death resets progress.",
-        "support": "Progress survives death. Streak kills do not count.",
-        "specialist": "Perks at 2, 4 and 6. Bonus at 8. Death resets progress.",
+            if key in PAID or reward.unlock > 4:
+                load += branch(f'{expr} == "{key}" && !( {eligible(key, reward)} )', initial)
+    clear = "".join(put(f"r{i}", "none") for i in range(3)) + 'open "bw_refresh"; '
+    opening = branch(current, load + 'open "bw_refresh"; ', clear)
+    help_text = {
+        "assault": "Death resets your pointstreak.",
+        "support": "Your points carry over after death.",
+        "specialist": "Perks at 2, 4 and 6. Specialist Bonus at 8.",
     }
-    body = [rule(326, 239, 265), label(326, 247, 265, "SELECT A REWARD SLOT", ".32", ACCENT)]
-    for i in range(3):
-        y = 273 + 30*i
-        index = str(i+1) if kind != "specialist" else str(2*(i+1))
-        body += [rule(326, y, 262, 25, ".75 .85 .46 .22", f"{target} == {i}"),
-                 button(f"bw_slot_{i}", 326, y, 262, index, put("target", str(i)), height=25)]
+    specialist = kind == "specialist"
+    descriptions = {
+        "fastreload": "Reload weapons faster.", "coldblooded": "Avoid detection by enemy support.",
+        "bulletaccuracy": "Improve accuracy from the hip.", "marathon": "Sprint without tiring.",
+        "lightweight": "Move faster.", "scavenger": "Resupply from fallen players.",
+        "detectexplosive": "Spot enemy explosives.", "heartbreaker": "Stay off heartbeat sensors.",
+        "bulletdamage": "Increase bullet damage.", "extendedmelee": "Increase melee range.",
+    }
+    body = [
+        mw.art(-64, 0, 854, 344, "white", tint=".15 .15 .15 .43"),
+        mw.words(0, -31, 373, "KILLSTREAK REWARDS", font=9, scale=".45", h=27),
+        mw.words(-302, -31, 300, kind.upper(), anchor=3, align=6, font=9, scale=".45", h=27),
+        mw.row("bw_clear", 2, "^3F1 ^7- Clear " + ("Perks" if specialist else "Killstreaks"),
+               clear, inset=-22, width=254),
+        mw.art(-319, 0, 400, 344, "white", anchor=3, tint=".185 .185 .185 .97"),
+        mw.art(-319, 0, -140, 344, "gradient_fadein", anchor=3, tint=".18 .18 .18 .95"),
+        mw.words(-303, 8, 226, 'localvarstring("bwAwardName")', anchor=3, font=9, expr=True,
+                 scale=".46", color=mw.GOLD, h=25),
+        mw.art(-68, 8, 64, 64, 'localvarstring("bwAwardIcon")', anchor=3, expr=True),
+        mw.words(-303, 33, 225, 'localvarstring("bwAwardCost")', anchor=3, expr=True, color=mw.DIM),
+        mw.words(-303, 58, 223, 'localvarstring("bwAwardInfo")', anchor=3, expr=True, wrap=True, h=72),
+        mw.words(-303, 131, 295, help_text[kind], anchor=3, color=mw.DIM),
+    ]
+    if not specialist:
+        body.append(mw.words(-303, 106, 291, 'string(' + POINTS + ') + " unlock points"',
+                             anchor=3, expr=True, color=mw.GOLD))
     for i, (k, r) in enumerate(options):
-        # Replacing a reward at the same cost is valid. Two copies or
-        # two rewards with the same threshold are never offered together.
-        siblings = [name for name, peer in options if name == k or (r.cost and peer.cost == r.cost)]
-        insert = change = ""
-        for j in reversed(range(3)):
-            pick = put("r" + str(j), k) + put("target", str((j + 1) % 3))
-            insert = branch(f"{target} == {j}", pick, insert)
-        change = insert
-        for j in reversed(range(3)):
-            change = branch(member(selected[j], siblings), put("r" + str(j), k), change)
-        active = " || ".join(f'{v} == "{k}"' for v in selected.values())
-        focus = f'localvarint("bwReward") == {i}'
-        y = 76 + 21*i
-        title = f"{r.cost:2}     {r.name}" if r.cost else r.name
-        allowed = f"{RANK} + 1 >= {r.unlock}"
+        allowed = eligible(k, r)
+        active = " || ".join(f'{v} == "{k}"' for v in SELECTED)
+        y = 30 + 20*i
+        cost = f"{r.cost} Points" if r.cost else "Specialist Perk"
+        focus = (f'setLocalVarString bwAwardName "{r.name}"; setLocalVarString bwAwardIcon ( {r.art} ); '
+                 f'setLocalVarString bwAwardCost "{cost}"; setLocalVarString bwAwardInfo "{descriptions.get(k, r.description)}"; ')
+        locked = ""
+        if k in PAID:
+            locked = branch(f"{POINTS} > 0", put("buy", k) +
+                            f'setLocalVarString bwPayName "{r.name}"; open "bw_unlock";')
+            tip = 'setLocalVarString bwAwardCost "Unlock for 1 point"; '
+        else:
+            tip = f'setLocalVarString bwAwardCost "Unlocked at level {r.unlock}"; '
+        focus += branch(f"!( {allowed} )", tip)
+        action = branch(allowed, choose_reward(k, choices), locked)
         body += [
-            rule(34, y, 3, 20, ".75 .85 .46 1", active),
-            button("bw_offer_" + k, 39, y, 260, title, branch(allowed, change),
-                   f"setLocalVarInt bwReward {i};", height=21, scale=".35"),
-            label(249, y, 49, f"LV {r.unlock}", ".27", MUTED, f"!( {allowed} )"),
-            image(412, 79, 82, 82, r.art, focus),
-            label(326, 170, 272, r.name, ".42", WHITE, focus, height=28),
-            label(326, 199, 272, r.description, ".31", MUTED, focus),
-            label(326, 218, 272, f"Unlock at level {r.unlock}", ".30", ACCENT, focus + f" && !( {allowed} )"),
+            mw.art(0, y, 18, 18, "ks_button_check_bg", tint="0 0 0 .84"),
+            mw.row("bw_offer_" + k, y, r.name, action, focus, x=-64, width=270, inset=-18,
+                   bar="ks_button_selection_bar", extra=(
+                       f'exp forecolor r ( .62 + .38 * ( {allowed} ) ) '
+                       f'exp forecolor g ( .56 + .44 * ( {allowed} ) ) '
+                       f'exp forecolor b ( .56 + .44 * ( {allowed} ) )')),
+            mw.art(0, y, 18, 18, "ks_button_check_locked", show=f"!( {allowed} )"),
+            mw.art(0, y, 18, 18, "ks_button_check_fg", show=active),
         ]
-        for j in range(3):
-            body.append(label(367, 275 + 30*j, 222, title, ".33", WHITE, f'{selected[j]} == "{k}"'))
+        if r.cost:
+            body.append(mw.words(24, y, 52, f"{r.cost} Pts", color=mw.DIM))
+    for i in range(3):
+        x = -282 + 84*i
+        active = f'{SELECTED[i]} != "none"'
+        body += [
+            mw.art(x, 168, 74, 74, "gradient_inset_rect", anchor=3, tint="0 0 0 .89"),
+            mw.art(x+13, 173, 48, 48, f'localvarstring("bwAward{i}")', anchor=3, show=active, expr=True),
+            mw.words(x, 220, 74, f'localvarstring("bwPrice{i}")', anchor=3, align=5,
+                     color=mw.DIM, expr=True, show=active),
+            mw.row(f"bw_slot_{i}", 168, "", remove_reward(i) + 'open "bw_refresh";',
+                   x=x, width=74, height=74, anchor=3, bar="gradient_inset_rect", show=active),
+        ]
     save = "".join(copy_field("bwe_" + f, "bwe_r" + str(i)) for i, f in enumerate("xyz")) + preview_badges(choices)
     body += [
-        button("bw_use", 326, 373, 262, "Apply package", save + 'close "self";', height=29, color=ACCENT, scale=".41"),
-        button("bw_defaults", 34, 394, 260, "Suggested rewards", initial + put("target", "0"), color=MUTED, height=20),
+        mw.words(-314, 244, 306, f'string({COUNT}) + "/3 SELECTED"', anchor=3,
+                 font=9, align=5, scale=".49", h=30, color=".88 .88 .88", expr=True),
+        mw.row("bw_use", 282, "Apply Package", save + 'close "self";', x=-286, width=250, anchor=3,
+               align=5, bar="popup_button_selection_bar", disabled=f'{COUNT} != 3'),
+        mw.row("bw_defaults", 305, "Suggested Rewards", initial + 'open "bw_refresh";',
+               x=-286, width=250, anchor=3, align=5, bar="popup_button_selection_bar", color=mw.DIM),
+        mw.back(348),
     ]
-    return screen("bw_" + kind, kind.upper(), body, opening, summary[kind])
+    return mw.panel("bw_" + kind, body, 17, opening, focus=f'setFocus "bw_offer_{options[0][0]}";',
+                    top=46, extra=f'fullscreen 1 execKeyInt 167 {{ {clear} }}', bounds=False)
 
 
 def child(name, actions):
@@ -708,14 +830,18 @@ def packet(labels, attachments, choices):
                f'scriptMenuResponse "pending_{n}";')
         for n in range(len(CLASSES))
     )
+    # Only the confirmation dialog can queue a purchase. Class choices
+    # never imply consent to use a point.
+    buys = "".join(branch(f'dvarint("bwu_{key}")', f'scriptMenuResponse "buy_{key}";') for key in PAID)
+    pending_buy = branch(f'dvarint("bwu_prestige") == {PRESTIGE}', buys)
     return child("bw_packet", 'setLocalVarInt bwPacketSlot ( dvarint("bwa_pull") ); ' + address +
-                 branch('dvarint("bwa_scan")', pending) +
+                 branch('dvarint("bwa_scan")', pending) + pending_buy +
                  branch(check, actions + 'scriptMenuResponse "apply";', 'scriptMenuResponse "empty";'))
 
 
 def live():
     return child("bw_live", "".join(branch(f'dvarstring("bwe_live") == "{k}"', f'scriptMenuResponse "{k}";')
-                                    for k in ("weapons", "packages", "rewards")))
+                                    for k in ("weapons", "packages", "rewards", *("buy_" + key for key in PAID))))
 
 
 def hook_item(key, place, title, action, test):
@@ -917,6 +1043,7 @@ def files():
     for name, keys, options in mount_groups():
         if options:
             front += mounts(name, keys[0], options, att)
+    front += refresh(choices) + confirm_purchase(choices)
     for kind, selection in defaults.items():
         front += package(kind, choices, selection)
     return {path: (HEADER + data).encode("ascii") for path, data in (

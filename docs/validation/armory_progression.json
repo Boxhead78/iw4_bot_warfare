@@ -1,0 +1,261 @@
+{
+  "probes": [
+    {
+      "probe": 3,
+      "bots": 6,
+      "language": "German",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "points_until_moab": 25,
+      "moab_direct_kills": 23,
+      "no_automatic_award": [
+        "assault",
+        "specialist"
+      ]
+    },
+    {
+      "probe": 12,
+      "bots": 12,
+      "language": "English",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": []
+    },
+    {
+      "probe": 18,
+      "bots": 12,
+      "language": "German",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "strike_level": 38
+    },
+    {
+      "probe": 22,
+      "bots": 6,
+      "language": "German",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "draw": 1296,
+      "moab_picks": 13
+    },
+    {
+      "probe": 21,
+      "bots": 10,
+      "language": "English",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "recall": 110
+    },
+    {
+      "probe": 19,
+      "bots": 10,
+      "language": "English",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "perk_step": 80
+    },
+    {
+      "probe": 17,
+      "bots": 12,
+      "language": "German",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "packet": 72
+    },
+    {
+      "probe": 16,
+      "bots": 16,
+      "language": "English",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "editor": 256
+    },
+    {
+      "probe": 25,
+      "bots": 4,
+      "language": "German",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "point_level": 100,
+      "point_tier": 11,
+      "point_checks": 1
+    },
+    {
+      "probe": 3,
+      "bots": 6,
+      "language": "German",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "points_until_moab": 24,
+      "moab_direct_kills": 22,
+      "no_automatic_award": [
+        "assault",
+        "specialist"
+      ]
+    },
+    {
+      "probe": 15,
+      "bots": 14,
+      "language": "German",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "boundary": 53
+    },
+    {
+      "probe": 3,
+      "bots": 6,
+      "language": "English",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "points_until_moab": 24,
+      "moab_direct_kills": 22,
+      "no_automatic_award": [
+        "assault",
+        "specialist"
+      ]
+    },
+    {
+      "probe": 25,
+      "bots": 6,
+      "language": "English",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "point_level": 100,
+      "point_tier": 11,
+      "point_checks": 1
+    },
+    {
+      "probe": 9,
+      "bots": 16,
+      "language": "German",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "variant": 1330
+    },
+    {
+      "probe": 7,
+      "bots": 8,
+      "language": "English",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": []
+    },
+    {
+      "probe": 8,
+      "bots": 14,
+      "language": "English",
+      "mode": "war",
+      "map": "mp_rust",
+      "rotated": true,
+      "failures": [],
+      "issue": 63
+    }
+  ],
+  "lan": {
+    "Career2": {
+      "checks": [
+        "passed_1",
+        "passed_2",
+        "passed_3",
+        "passed_4",
+        "passed_5",
+        "passed_6"
+      ]
+    },
+    "Paid1": {
+      "checks": [
+        "ok_purchases"
+      ],
+      "state": [
+        "joined 0 0 16 0 0 radar/counter/emp radar/counter/emp",
+        "locked 0 0 16 0 0 radar/counter/emp radar/counter/emp",
+        "live 0 1 15 1 0 radar/counter/emp radar/counter/emp",
+        "duplicate 0 1 15 1 0 radar/counter/emp radar/counter/emp",
+        "lobby 0 16 0 1 1 uav/predator/osprey radar/counter/moab"
+      ]
+    },
+    "Paid2": {
+      "checks": [
+        "ok_purchases"
+      ],
+      "state": [
+        "joined_again 0 16 0 1 1 uav/predator/osprey radar/counter/moab",
+        "duplicate_after_reload 0 16 0 1 1 uav/predator/osprey radar/counter/moab"
+      ]
+    },
+    "PayUI3": {
+      "checks": [
+        "ok_start",
+        "ok_assault",
+        "ok_price",
+        "ok_cancelled",
+        "ok_confirm",
+        "ok_paid",
+        "ok_all_three",
+        "ok_assault_sync",
+        "ok_support",
+        "ok_moab_gate",
+        "ok_moab",
+        "ok_support_pick",
+        "ok_support_sync",
+        "ok_perks",
+        "ok_three_perks",
+        "ok_removed",
+        "ok_newperk",
+        "ok_perks_sync"
+      ],
+      "state": [
+        "joined 0 0 16 0 0 none/none/none none/none/none",
+        "server 0 1 15 1 0 uav/predator/osprey none/none/none",
+        "server 0 2 14 1 1 uav/predator/osprey radar/counter/moab",
+        "final 0 2 14 1 1 uav/predator/osprey radar/counter/moab"
+      ]
+    }
+  },
+  "grants": [
+    5,
+    11,
+    17,
+    25,
+    31,
+    37,
+    43,
+    49,
+    57,
+    65,
+    71,
+    77,
+    83,
+    89,
+    95,
+    99
+  ]
+}

@@ -114,6 +114,8 @@ bot_get_rank()
 {
 	rank = 1;
 	rank_dvar = getdvarint( "bots_loadout_rank" );
+	// Keep the same relative spread when the career extends past level 70.
+	rankScale = level.maxrank / 69.0;
 	
 	if ( rank_dvar == -1 )
 	{
@@ -147,7 +149,7 @@ bot_get_rank()
 		
 		if ( !human_ranks.size )
 		{
-			human_ranks[ human_ranks.size ] = Round( random_normal_distribution( 45, 20, 0, level.maxrank ) );
+			human_ranks[ human_ranks.size ] = Round( random_normal_distribution( 45 * rankScale, 20 * rankScale, 0, level.maxrank ) );
 		}
 		
 		human_avg = array_average( human_ranks );
@@ -168,7 +170,7 @@ bot_get_rank()
 	}
 	else if ( rank_dvar == 0 )
 	{
-		rank = Round( random_normal_distribution( 45, 20, 0, level.maxrank ) );
+		rank = Round( random_normal_distribution( 45 * rankScale, 20 * rankScale, 0, level.maxrank ) );
 	}
 	else
 	{

@@ -23,7 +23,7 @@ ASSAULT = {
 SUPPORT = {
     "radar": 4, "counter": 5, "vest": 5, "trap": 5, "sam": 8, "recon": 10,
     "advanced": 12, "remote": 12, "bomber": 14, "emp": 18, "reconarmor": 18,
-    "escort": 18,
+    "escort": 18, "moab": 25,
 }
 
 
@@ -40,7 +40,7 @@ class StrikeTests(unittest.TestCase):
                     self.assertRegex(source, rf"(?m)^{action}\( id \)")
                 self.assertLessEqual(len(label), 24)
                 self.assertLessEqual(len(detail), 40)
-        self.assertEqual(groups, {"assault": ASSAULT, "support": SUPPORT, "bonus": {"moab": 25}})
+        self.assertEqual(groups, {"assault": ASSAULT, "support": SUPPORT})
         self.assertTrue(all(n == 1 for n in Counter(ids).values()))
         perks = re.findall(r'perk\( "(\w+)", "[^"]+" \);', STRIKES)
         self.assertEqual(len(set(perks)), len(perks))
@@ -162,7 +162,8 @@ class StrikeTests(unittest.TestCase):
         self.assertEqual(run_matrix.equipment_settings(22)["bots_loadout_reasonable"], 0)
         self.assertEqual(run_matrix.equipment_settings(23, "pave")["scr_war_scorelimit"], 100)
         self.assertEqual(run_matrix.equipment_settings(24)["bots_play_move"], 0)
-        for args in [(25,), (24, "sentry"), (23,), (23, "osprey"), (22, "heli"), (21, "scan"), (20,), (20, "heli,pave"), (20, "ims"), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
+        self.assertEqual(run_matrix.equipment_settings(25)["bots_play_fire"], 0)
+        for args in [(26,), (24, "sentry"), (23,), (23, "osprey"), (22, "heli"), (21, "scan"), (20,), (20, "heli,pave"), (20, "ims"), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
             with self.assertRaises(ValueError):
                 run_matrix.equipment_settings(*args)
 
@@ -178,7 +179,8 @@ class StrikeTests(unittest.TestCase):
                        'self maps\\mp\\bots\\_bot_script::bot_has_critical_objective_need()'):
             self.assertIn(marker, field)
         self.assertIn("self.pers[\"bw_ready\"] = queue;", STRIKES)
-        self.assertIn("state.direct == 25 - state.bonus", STRIKES)
+        self.assertNotIn('self reward( "moab"', STRIKES)
+        self.assertIn('register( "moab", "support", 25,', STRIKES)
         self.assertIn("life == attacker.pers[\"deaths\"]", STRIKES)
 
     def test_remote_view_and_scope_have_release_paths(self):
