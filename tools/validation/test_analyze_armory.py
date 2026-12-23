@@ -2,9 +2,11 @@
 import json
 import unittest
 
+from arsenal_menu import catalog
 from analyze_armory import bot_nuke_receipts, nuke_receipts, summarize
 
 
+OFFERS = len(catalog()[4])
 RUN = {"map": "mp_rust", "mode": "war", "bots": 1, "speed": 4,
        "sentinel": "mp_terminal", "status": "rotated"}
 MATCH = [
@@ -189,9 +191,13 @@ class AuditTests(unittest.TestCase):
         setup["bot_receipts"] = [("499", "0", "0", "axis")]
         self.assertIn("nuke_callbacks", summarize(setup, events)["failures"])
 
+    def test_missing_mod_zone_cannot_pass_on_rotation(self):
+        failed = summarize(dict(RUN, zone_errors=1), ["mp_rust|war|500|" + event for event in MATCH])
+        self.assertEqual(failed["failures"]["asset_zone"], 1)
+
     def test_map_scan_requires_whole_registry_and_each_flight_path(self):
         rows = [MATCH[0], "airspace|12|64|1215|0|1|0|1|default|1|3", "airspace_done|1|1216",
-                "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|"]
+                f"services|0|{OFFERS}|0|1|1|1|1|", f"services|1|{OFFERS}|0|1|1|1|1|"]
 
         def scan():
             return summarize(dict(RUN, equipment=20, exercise=["scan"]),
@@ -199,14 +205,14 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(scan(), {})
         rows[-1] += ",heli"
         self.assertIn("map_services", scan())
-        rows[-1] = "services|1|38|1|1|1|0|1|"
+        rows[-1] = f"services|1|{OFFERS}|1|1|1|0|1|"
         self.assertIn("map_services", scan())
         rows.pop()
         self.assertIn("map_services", scan())
 
     def test_sky_trace_must_keep_roofs_and_provide_a_visible_site(self):
         def scan(sample, end="1|1216", bot="1|3"):
-            data = [MATCH[0], "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|",
+            data = [MATCH[0], f"services|0|{OFFERS}|0|1|1|1|1|", f"services|1|{OFFERS}|0|1|1|1|1|",
                     "airspace|12|" + sample + "|" + bot, "airspace_done|" + end]
             return summarize(dict(RUN, equipment=20, exercise=["scan"]),
                              ["mp_rust|war|100|" + r for r in data])["failures"]
@@ -244,7 +250,7 @@ class AuditTests(unittest.TestCase):
         self.assertIn("paired_loadout", check())
 
     def test_delivery_matches_the_slot_crate_and_actual_inventory(self):
-        rows = [MATCH[0], "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|",
+        rows = [MATCH[0], f"services|0|{OFFERS}|0|1|1|1|1|", f"services|1|{OFFERS}|0|1|1|1|1|",
                 "calling|0|sentry", "native|0|sentry|airdrop_sentry_minigun|23|0",
                 "crate_flight|airdrop_sentry_minigun|sentry|180",
                 "crate_landed|airdrop_sentry_minigun|sentry|180",
@@ -280,7 +286,7 @@ class AuditTests(unittest.TestCase):
         self.assertIn("crate_delivery", drop())
 
     def test_ammo_refill_requires_the_same_empty_weapon_owner_and_crate(self):
-        rows = [MATCH[0], "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|",
+        rows = [MATCH[0], f"services|0|{OFFERS}|0|1|1|1|1|", f"services|1|{OFFERS}|0|1|1|1|1|",
                 "calling|0|airdrop", "native|0|airdrop|airdrop|21|0",
                 "crate_flight|airdrop|ammo|133", "crate_landed|airdrop|ammo|133",
                 "crate_claimed|0|airdrop|ammo|133|ammo"]
@@ -294,7 +300,7 @@ class AuditTests(unittest.TestCase):
         self.assertEqual(check(["crate_empty|0|133"]), {})
 
     def test_outdoor_trial_requires_escort_crates_and_reaper_impact(self):
-        rows = [MATCH[0], "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|",
+        rows = [MATCH[0], f"services|0|{OFFERS}|0|1|1|1|1|", f"services|1|{OFFERS}|0|1|1|1|1|",
                 "calling|0|escort", "called|0|escort|0|0", "calling|1|reaper", "called|1|reaper|0|0",
                 "bw_air|0|escort|81", "device|0|supply|118", "removed|0|supply",
                 "bw_remote|1|start|reaper", "bw_remote|1|missile|11", "bw_remote|1|release|reaper"]
@@ -373,7 +379,7 @@ class AuditTests(unittest.TestCase):
         self.assertIn("recall_result", evaluate())
 
     def test_aircraft_needs_movement_visibility_and_equipment(self):
-        rows = [MATCH[0], "services|0|38|0|1|1|1|1|", "services|1|38|0|1|1|1|1|"]
+        rows = [MATCH[0], f"services|0|{OFFERS}|0|1|1|1|1|", f"services|1|{OFFERS}|0|1|1|1|1|"]
 
         def flight(kind="pave", step=250, seen=1, crew=0, guns=1, cargo=0):
             native = "helicopter_flares" if kind == "pave" else "helicopter_minigun"
@@ -489,7 +495,7 @@ class AuditTests(unittest.TestCase):
 
     def test_strike_check_needs_starting_choices_and_each_rank_boundary(self):
         from arsenal_menu import catalog
-        data = [MATCH[0], "strike_done|0|38", "starter|0|assault|1",
+        data = [MATCH[0], f"strike_done|0|{OFFERS}", "starter|0|assault|1",
                 "starter|0|support|1", "starter|0|specialist|1"]
         rows = [f"strike_level|0|{key}|{reward.unlock}|0|1|0" for key, reward in catalog()[4].items()]
         self.assertEqual(run(data + rows, False)["failures"], {})

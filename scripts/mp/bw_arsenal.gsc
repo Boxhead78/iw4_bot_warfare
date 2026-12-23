@@ -96,7 +96,7 @@ hint()
 	if ( isalive( self ) && !level.gameEnded )
 	{
 		self.pers["bw_hint"] = true;
-		self iprintln( "Arsenal    [{+actionslot 1}]    ^2!arsenal    !streaks    !rewards" );
+		self iprintln( "Strike Packages   [{+actionslot 1}]" );
 	}
 }
 
@@ -179,11 +179,14 @@ openArsenal( strikes, rewards )
 		return;
 	self.bw_opened = gettime();
 	index = self activeClass();
-	if ( index < 0 )
+	if ( !self istestclient() && ( !isdefined( rewards ) || !rewards || !isdefined( level.bw_strikes ) ) )
 	{
-		self iprintln( "Choose a custom class to use the arsenal." );
+		self setclientdvars( "bw_badge", 0, "bwa_class", index );
+		self openmenu( "bw_arsenal" );
 		return;
 	}
+	if ( index < 0 && ( !isdefined( rewards ) || !rewards ) )
+		return;
 	panel = spawnstruct();
 	panel.index = index;
 	panel.page = "home";
@@ -244,7 +247,7 @@ respond( reply )
 	}
 	if ( command == "" )
 		return;
-	if ( command == "exit" || ( command == "back" && panel.page == "home" ) )
+	if ( command == "exit" || ( command == "back" && ( panel.page == "home" || panel.page == "rewards" ) ) )
 	{
 		self closeArsenal();
 		return;

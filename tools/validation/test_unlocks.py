@@ -1,4 +1,4 @@
-"""Separate purchase ledger, class protocol and native reward selector checks."""
+"""Shared purchase ledger, class protocol and native reward selector checks."""
 from collections import Counter
 import re
 import sys
@@ -17,16 +17,24 @@ UI = ui.files()
 
 
 class UnlockTests(unittest.TestCase):
-    def test_grants_are_earned_once_and_spends_are_separate(self):
-        points, products = re.findall(r'return strtok\( "([^"]+)", "," \);', WALLET)
+    def test_single_balance_includes_native_purchases(self):
+        points, products, native = re.findall(r'return strtok\( "([^"]+)", "," \);', WALLET)
         self.assertEqual(list(map(int, points.split(","))), list(career.POINTS))
         self.assertEqual(products.split(","), ui.PAID)
-        self.assertEqual(len(set(ui.PAID)), 16)
-        self.assertEqual(len(set(career.POINTS)), 16)
+        self.assertEqual(len(set(ui.PAID)), 26)
+        self.assertEqual(len(set(career.POINTS)), len(ui.PAID))
+        self.assertEqual(native.split(","), list(ui.STOCK))
+        self.assertTrue(set(ui.STOCK) < set(ui.PAID))
+        self.assertIn('earned( rank ) - book.native.size', WALLET)
+        self.assertIn('self getplayerdata( "killstreakUnlocked", level.bw_defs[id].native )', WALLET)
+        for key in ui.STOCK:
+            self.assertIn('getplayerdata("killstreakUnlocked", "' + ui.STOCK[key] + '")',
+                          ui.eligible(key, ui.catalog()[4][key]))
         self.assertEqual(tuple(sorted(career.POINTS)), career.POINTS)
         self.assertEqual((career.POINTS[0], career.POINTS[-1]), (5, 99))
-        self.assertFalse(set(career.POINTS) & set(career.LEVELS.values()))
-        self.assertFalse(set(career.POINTS) & {10, 15, 23, 35, 47, 51, 55, 59, 63, 66, 68, 69})
+        original = {10, 15, 23, 35, 47, 51, 55, 59, 63, 66, 68, 69}
+        self.assertTrue(original < set(career.POINTS))
+        self.assertFalse((set(career.POINTS) - original) & set(career.LEVELS.values()))
         self.assertNotIn("setplayerdata", (WALLET + STRIKES + LINK).lower())
         self.assertIn('self getplayerdata( "experience" )', WALLET)
         self.assertIn('self getplayerdata( "prestige" )', WALLET)
@@ -36,7 +44,7 @@ class UnlockTests(unittest.TestCase):
 
     def test_menu_confirmations_and_server_recheck(self):
         choices = ui.catalog()[4]
-        self.assertEqual(Counter(choices[k].kind for k in ui.PAID), {"assault": 7, "support": 9})
+        self.assertEqual(Counter(choices[k].kind for k in ui.PAID), {"assault": 15, "support": 11})
         self.assertFalse(set(ui.PAID) & {v for group in ui.starter_lists().values() for v in group})
         self.assertIn(r'self maps\mp\bots\_bw_unlocks::has( id )', STRIKES)
         self.assertIn(r'self maps\mp\bots\_bw_unlocks::confirm( batch.cart )', LINK)
@@ -54,7 +62,7 @@ class UnlockTests(unittest.TestCase):
 
     def test_every_offer_fits_and_the_lowest_and_highest_can_be_selected(self):
         choices, defaults = ui.catalog()[4:]
-        for kind, count, last in (("assault", 15, "osprey"), ("support", 13, "moab"),
+        for kind, count, last in (("assault", 18, "nuke"), ("support", 14, "moab"),
                                   ("specialist", 10, "extendedmelee")):
             scene = ui.package(kind, choices, defaults[kind])
             self.assertIn("popup_cac_background.inc", scene)
@@ -62,7 +70,18 @@ class UnlockTests(unittest.TestCase):
             entries = re.findall(r'name "bw_offer_(\w+)" rect -64 (\d+) (\d+) (\d+)', scene)
             self.assertEqual(len(entries), count)
             self.assertEqual(entries[-1][0], last)
-            self.assertEqual([int(y) for _, y, _, _ in entries], list(range(30, 30 + 20 * count, 20)))
+            self.assertEqual([int(y) for _, y, _, _ in entries], [30+20*(i % ui.VISIBLE_ROWS) for i in range(count)])
+            if count > ui.VISIBLE_ROWS:
+                self.assertIn("ui_scrollbar_thumb", scene)
+                for key in (163, 164, 165, 166, 205, 206):
+                    self.assertIn(f'execKeyInt {key} ', scene)
+                self.assertIn(f'setLocalVarInt bwTop {count-ui.VISIBLE_ROWS}; setFocus "bw_offer_{last}";', scene)
+                seen = set()
+                for top in range(count-ui.VISIBLE_ROWS+1):
+                    visible = [i for i in range(count) if top <= i < top+ui.VISIBLE_ROWS]
+                    self.assertEqual([30+20*i-20*top for i in visible], list(range(30,330,20)))
+                    seen.update(visible)
+                self.assertEqual(seen, set(range(count)))
             self.assertTrue(all(int(y) + int(h) <= 344 for _, y, _, h in entries))
             for key, *_ in entries:
                 self.assertIn(ui.choose_reward(key, choices), scene)

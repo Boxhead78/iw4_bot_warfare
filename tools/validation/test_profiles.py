@@ -224,8 +224,9 @@ class MenuTests(unittest.TestCase):
         self.assertIn(158, [item.width for item in entries])
         self.assertTrue(all(item.width > 0 and item.height >= 48 * item.scale for item in fixed))
         cases = {sample.text for sample in menu_layout.quick_text()}
-        self.assertIn("Precision Airstrike / Attack Helicopter", cases)
-        self.assertIn("Semi-auto, ACOG / 20 rounds", cases)
+        self.assertIn("Select  Precision Airstrike", cases)
+        self.assertIn("Deploy  Assault Drone", cases)
+        self.assertIn("16-30 / 30", cases)
         sample = menu_layout.Sample("test", "AW", 3, .5, 15, 24)
         self.assertEqual(menu_layout.overflow(sample, {3: {"A": 10, "W": 20}}), 0)
         self.assertEqual(menu_layout.overflow(sample, {3: {"A": 10, "W": 24}}), 2)
@@ -340,7 +341,7 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (53, 38))
+        self.assertEqual((len(names), len(rewards)), (53, 42))
         self.assertEqual(sum(map(len, groups.values())), 74)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
@@ -379,7 +380,9 @@ class MenuTests(unittest.TestCase):
         rows = "\n".join(ui.class_summary(labels, choices))
         self.assertIn('localvarint("classIndex")', rows)
         self.assertNotIn(ui.SLOT, rows)
-        for label in [*labels.values(), "Classic MW2", "Assault", "Support", "Specialist"]:
+        self.assertNotIn("Classic MW2", rows)
+        self.assertNotIn("bw_set_classic", UI[ui.FRONT].decode("ascii"))
+        for label in [*labels.values(), "Assault", "Support", "Specialist"]:
             self.assertIn(f'text "{label}"', rows)
         self.assertIn('localvarbool("bwCustomSlot")', rows)
         for f in ("p", "s", "x"):

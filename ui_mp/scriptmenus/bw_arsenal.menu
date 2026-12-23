@@ -1,70 +1,81 @@
-// Load as an IW4x script menu. The server supplies a fixed set of choices.
-// Only the position is sent back. No weapon name or DVAR from a client is trusted.
-#define BW_PANEL(X,Y,W,H,R,G,B,A) \
-	itemDef { rect X Y W H 2 2 decoration visible 1 style 1 backcolor R G B A }
-
-#define BW_TEXT(X,Y,W,H,S,R,G,B,T) \
-	itemDef { rect X Y W H 2 2 decoration visible 1 textalign 12 textfont 6 textscale S forecolor R G B 1 exp text (T) }
-
-#define BW_OPTION(ID,Y,LABEL,HINT,DETAIL,ART,REPLY) \
+// IW4 script menu for choosing an earned reward. Class shortcuts hand off
+// to the same editor as the lobby and Change Class menus.
+#define BW_READY(ID,Y,LABEL,HINT,DETAIL,ART,REPLY) \
 	itemDef { \
-		rect -280 Y 247 26 2 2 decoration style 1 backcolor 0.63 0.78 0.29 0.23 \
-		visible when (dvarInt("bw_focus") == ID && dvarString(LABEL) != ""); \
-	} \
-	itemDef { \
-		name REPLY rect -280 Y 247 26 2 2 type 1 textalign 12 textalignx 9 \
-		textfont 6 textscale 0.35 forecolor 0.88 0.90 0.91 1 \
-		visible when (dvarString(LABEL) != ""); exp text (dvarString(LABEL)) \
-		onFocus { setDvar "bw_focus" ID; } \
+		name REPLY rect -64 Y 280 20 1 1 type 1 textalign 6 textalignx -8 \
+		style 1 background "menu_button_selection_bar" backcolor 1 1 1 0 \
+		textfont 3 textscale .375 forecolor 1 1 1 1 \
+		visible when (dvarString(LABEL) != "") exp text (dvarString(LABEL)) \
+		onFocus { play "mouse_over"; setItemColor self backcolor 0 0 0 1; setDvar "bw_focus" ID; } \
+		leaveFocus { setItemColor self backcolor 1 1 1 0; } \
 		action { play "mouse_click"; scriptMenuResponse REPLY; close self; } \
 	} \
 	itemDef { \
-		rect -9 -118 274 98 2 2 decoration style 3 forecolor 1 1 1 1 \
-		visible when (dvarInt("bw_focus") == ID && !dvarInt("bw_badge") && dvarString(ART) != ""); exp material (dvarString(ART)) \
+		rect -182 20 80 80 3 1 decoration style 3 forecolor 1 1 1 1 \
+		visible when (dvarInt("bw_focus") == ID && dvarString(ART) != "") exp material (dvarString(ART)) \
 	} \
 	itemDef { \
-		rect 77 -119 98 98 2 2 decoration style 3 forecolor 1 1 1 1 \
-		visible when (dvarInt("bw_focus") == ID && dvarInt("bw_badge") && dvarString(ART) != ""); exp material (dvarString(ART)) \
+		rect -278 106 272 27 3 1 decoration textalign 5 textfont 9 textscale .45 forecolor 1 .79 .25 1 \
+		visible when (dvarInt("bw_focus") == ID) exp text (dvarString(HINT)) \
 	} \
 	itemDef { \
-		rect -9 0 280 26 2 2 decoration textalign 12 textfont 6 textscale 0.43 forecolor 0.79 0.90 0.51 1 \
-		visible when (dvarInt("bw_focus") == ID); exp text (dvarString(HINT)) \
-	} \
-	itemDef { \
-		rect -9 27 280 26 2 2 decoration textalign 12 textfont 6 textscale 0.31 forecolor 0.87 0.9 0.9 1 \
-		visible when (dvarInt("bw_focus") == ID); exp text (dvarString(DETAIL)) \
+		rect -278 136 272 44 3 1 decoration textalign 5 textfont 3 textscale .375 forecolor 1 1 1 1 autowrapped \
+		visible when (dvarInt("bw_focus") == ID) exp text (dvarString(DETAIL)) \
 	}
 
 {
 	menuDef
 	{
 		name "bw_arsenal"
-		rect 0 0 640 480 0 0
-		focuscolor 0.86 1 0.53 1
+		rect 0 92 854 244 1 1
+		popup
+		style 1 background "white" forecolor 1 1 1 0 backcolor 1 1 1 0
+		focuscolor 1 1 1 1
 		blurWorld 4
-		onOpen { setDvar "bw_focus" 0; focusFirst; }
+		onOpen {
+			if ( dvarInt("bw_badge") ) {
+				setDvar "bw_focus" 0;
+				focusFirst;
+			} else {
+				if ( isitemunlocked("cac") ) {
+					if ( dvarInt("bwa_class") >= 0 ) {
+						setLocalVarInt bwSlot ( dvarInt("bwa_class") );
+						open "bw_editor";
+					} else {
+						open "bw_loadouts";
+					}
+				}
+				close self;
+			}
+		}
 		onEsc { scriptMenuResponse "bw_back"; close self; }
-		BW_PANEL(-296,-202,592,404,0.038,0.05,0.06,0.95)
-		BW_PANEL(-296,-202,592,3,0.72,0.85,0.4,1)
-		BW_PANEL(-280,-145,560,1,0.75,0.84,0.78,0.28)
-		BW_PANEL(-22,-132,1,268,0.75,0.84,0.78,0.20)
-		BW_PANEL(-280,147,560,1,0.75,0.84,0.78,0.28)
-		BW_TEXT(-280,-195,420,48,0.65,0.97,0.99,0.98,dvarString("bw_page"))
-		BW_TEXT(177,-190,108,38,0.30,0.71,0.83,0.51,"BOT WARFARE")
-		BW_TEXT(-9,69,280,23,0.31,0.65,0.73,0.75,dvarString("bw_context"))
-		BW_TEXT(-9,92,280,23,0.28,0.94,0.96,0.97,dvarString("bw_current"))
-		BW_TEXT(-9,115,280,23,0.31,0.94,0.96,0.97,dvarString("bw_next"))
-		BW_TEXT(-280,152,556,21,0.31,0.77,0.88,0.56,dvarString("bw_note"))
-		BW_TEXT(-280,173,556,21,0.29,0.67,0.73,0.76,"Click or press ENTER to select        ESC to go back")
-		BW_OPTION(0,-133,"bw_line0","bw_hint0","bw_info0","bw_art0","bw_pick0")
-		BW_OPTION(1,-106,"bw_line1","bw_hint1","bw_info1","bw_art1","bw_pick1")
-		BW_OPTION(2,-79,"bw_line2","bw_hint2","bw_info2","bw_art2","bw_pick2")
-		BW_OPTION(3,-52,"bw_line3","bw_hint3","bw_info3","bw_art3","bw_pick3")
-		BW_OPTION(4,-25,"bw_line4","bw_hint4","bw_info4","bw_art4","bw_pick4")
-		BW_OPTION(5,2,"bw_line5","bw_hint5","bw_info5","bw_art5","bw_pick5")
-		BW_OPTION(6,29,"bw_line6","bw_hint6","bw_info6","bw_art6","bw_pick6")
-		BW_OPTION(7,56,"bw_line7","bw_hint7","bw_info7","bw_art7","bw_pick7")
-		BW_OPTION(8,83,"bw_line8","bw_hint8","bw_info8","bw_art8","bw_pick8")
-		BW_OPTION(9,110,"bw_line9","bw_hint9","bw_info9","bw_art9","bw_pick9")
+#undef ITEMNUM
+#define ITEMNUM 12
+#include "ui_mp/popup_cac_background.inc"
+#undef ITEMNUM
+		itemDef { rect -64 0 280 22 1 1 style 3 background "gradient_fadein" forecolor 1 1 1 .35 visible 1 decoration }
+		itemDef { rect -60 0 272 22 1 1 textfont 9 textalign 6 textscale .375 forecolor 1 1 1 1 exp text (dvarString("bw_page")) visible 1 decoration }
+		itemDef { rect -290 0 370 244 3 1 style 3 background "white" forecolor .18 .18 .18 .94 visible 1 decoration }
+		itemDef { rect -290 0 -95 244 3 1 style 3 background "gradient_fadein" forecolor .18 .18 .18 .94 visible 1 decoration }
+		itemDef { rect -272 186 260 48 3 1 textfont 3 textalign 5 textscale .35 forecolor .74 .74 .74 1 autowrapped exp text (dvarString("bw_note")) visible 1 decoration }
+		BW_READY(0,24,"bw_line0","bw_hint0","bw_info0","bw_art0","bw_pick0")
+		BW_READY(1,44,"bw_line1","bw_hint1","bw_info1","bw_art1","bw_pick1")
+		BW_READY(2,64,"bw_line2","bw_hint2","bw_info2","bw_art2","bw_pick2")
+		BW_READY(3,84,"bw_line3","bw_hint3","bw_info3","bw_art3","bw_pick3")
+		BW_READY(4,104,"bw_line4","bw_hint4","bw_info4","bw_art4","bw_pick4")
+		BW_READY(5,124,"bw_line5","bw_hint5","bw_info5","bw_art5","bw_pick5")
+		BW_READY(6,144,"bw_line6","bw_hint6","bw_info6","bw_art6","bw_pick6")
+		BW_READY(7,164,"bw_line7","bw_hint7","bw_info7","bw_art7","bw_pick7")
+		BW_READY(8,184,"bw_line8","bw_hint8","bw_info8","bw_art8","bw_pick8")
+		BW_READY(9,204,"bw_line9","bw_hint9","bw_info9","bw_art9","bw_pick9")
+		itemDef {
+			name "bw_exit" rect -64 224 280 20 1 1 type 1 textalign 6 textalignx -8
+			style 1 background "menu_button_selection_bar" backcolor 1 1 1 0
+			textfont 3 textscale .375 forecolor 1 1 1 1 text "BACK - ^3ESC" visible 1
+			onFocus { play "mouse_over"; setItemColor self backcolor 0 0 0 1; }
+			leaveFocus { setItemColor self backcolor 1 1 1 0; }
+			action { play "mouse_click"; scriptMenuResponse "bw_back"; close self; }
+		}
 	}
 }
+#undef BW_READY

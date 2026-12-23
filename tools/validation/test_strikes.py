@@ -19,11 +19,12 @@ ASSAULT = {
     "uav": 3, "airdrop": 4, "ims": 5, "predator": 5, "sentry": 5, "precision": 6,
     "heli": 7, "strafe": 9, "overwatch": 9, "reaper": 9, "assaultdrone": 10,
     "ac130": 12, "pave": 12, "jugger": 15, "osprey": 17,
+    "harrier": 7, "chopper": 11, "nuke": 25,
 }
 SUPPORT = {
     "radar": 4, "counter": 5, "vest": 5, "trap": 5, "sam": 8, "recon": 10,
     "advanced": 12, "remote": 12, "bomber": 14, "emp": 18, "reconarmor": 18,
-    "escort": 18, "moab": 25,
+    "escort": 18, "moab": 25, "emergency": 8,
 }
 
 
@@ -63,8 +64,10 @@ class StrikeTests(unittest.TestCase):
         for module in ("_bw_field", "_bw_intel", "_bw_air", "_bw_remote"):
             self.assertIn(f"maps/mp/bots/{module}.gsc", build.SOURCES)
             self.assertIn(f"{module}::setup();", STRIKES)
-        self.assertIn('setdvar( "bots_pointstreak_chance", 24 )', STRIKES)
-        self.assertIn('["streak_specialist"]', STRIKES)
+        self.assertIn('setdvar( "bots_pointstreak_chance", 100 )', STRIKES)
+        self.assertIn("self BotStreakSpecialist()", STRIKES)
+        self.assertIn('"harrier," + gunner + ",nuke"', STRIKES)
+        self.assertIn("self.killstreaks = [];", STRIKES)
         for forbidden in ("bw_arsenal_test", "bw_exercise", "setplayerdata(", "setorigin(",
                           'setdvar( "bots_streak_chance"', "tryusenuke(", "endgame("):
             self.assertNotIn(forbidden, ALL.lower())

@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import argparse
 from dataclasses import dataclass
-from itertools import permutations
 from pathlib import Path
 import re
 import struct
@@ -97,36 +96,24 @@ def fixed_text():
 def quick_text():
     """Long combinations in the ten-row in-match menu and the weapon statistics panel."""
     source = (ROOT / "ui_mp/scriptmenus/bw_arsenal.menu").read_text(encoding="ascii")
-    line = float(re.search(r"textfont 6 textscale ([\d.]+) forecolor", source)[1])
-    selected = float(re.search(r'BW_TEXT\(-9,92,280,23,([\d.]+),', source)[1])
-    _, names, attachments, _, rewards, _ = ui.catalog()
+    line = float(re.search(r"textfont 3 textscale ([\d.]+) forecolor", source)[1])
+    _, _, attachments, _, rewards, _ = ui.catalog()
     for part, description in ui.MOUNT_NOTES.items():
         yield Sample("attachment title", attachments[part], 3, .375, 128, 20)
         yield Sample("attachment function", description, 3, .375, 128, 62, True)
     for task in ["Kills with this weapon", *(title for _, title in ui.TASKS.values())]:
         yield Sample("attachment challenge", task, 3, .375, 192, 20)
     yield Sample("attachment count", "1000 / 1000", 3, .375, 82, 20)
-    for module in ("bw_arsenal", "bw_strikes"):
-        body = (ROOT / "scripts/mp" / (module + ".gsc")).read_text(encoding="ascii")
-        for text in re.findall(r'\.note = "([^"]+)";', body):
-            yield Sample(module, text, 6, .31, 556, 21)
-    for name in names.values():
-        for suffix in ("  [locked]", "  [Lv 100]"):
-            yield Sample("weapon list", name + suffix, 6, line, 238, 26)
-    for profile in ui.arsenal_profiles.PROFILES.values():
-        fire = "Semi-auto, ACOG" if profile.platform == "m21" else "Full auto"
-        yield Sample("magazine size", f"{fire} / {profile.magazine} rounds", 6, .31, 273, 21)
-        yield Sample("platform", "IW4x platform    " + names[profile.platform], 6, .31, 273, 21)
-    for group in ("Primary", "Secondary", "Custom profile"):
-        yield Sample("weapon details", group + " / Level 100", 6, .43, 280, 26)
     for reward in rewards.values():
-        for prefix in ("Select  ", "Deploy  ", f"LV {reward.unlock}   ", f"[+] {reward.cost}  "):
-            yield Sample("reward list", prefix + reward.name, 6, line, 238, 26)
-        yield Sample("reward details", reward.description, 6, .31, 280, 26)
-    for a, b in permutations(rewards.values(), 2):
-        if a.kind == b.kind and (a.cost != b.cost or not a.cost):
-            text = f"2  {a.name} / 4  {b.name}" if not a.cost else f"{a.name} / {b.name}"
-            yield Sample("selected rewards", text, 6, selected, 280, 23)
+        for prefix in ("Select  ", "Deploy  "):
+            yield Sample("ready list", prefix + reward.name, 3, line, 208, 20)
+        yield Sample("ready details", reward.description, 3, .375, 272, 44, True)
+        yield Sample("ready title", reward.name, 9, .45, 272, 27)
+        yield Sample("package title", reward.name, 9, .46, 226, 25)
+        yield Sample("package details", reward.description, 3, .375, 223, 72, True)
+    yield Sample("ready note", "Select for the reward key or deploy immediately.", 3, .35, 260, 48, True)
+    yield Sample("package count", "16-30 / 30", 3, .33, 69, 20)
+    yield Sample("package price", "40 unlock points", 3, .375, 291, 20)
 
 
 def overflow(item, fonts):

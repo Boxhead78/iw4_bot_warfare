@@ -474,6 +474,12 @@ record( index )
 			raw[i + 2] = choice.second;
 	}
 	picks = self.pers["bw_set_" + index];
+	if ( !isdefined( picks ) && !self istestclient() && isdefined( level.bw_strikes ) )
+	{
+		fallback = self scripts\mp\bw_strikes::classicKit();
+		if ( isdefined( fallback ) )
+			picks = fallback.ids;
+	}
 	if ( isdefined( picks ) )
 	{
 		for ( i = 0; i < 3; i++ )
@@ -537,6 +543,11 @@ restore()
 			self scripts\mp\bw_strikes::recallPackage( i );
 		self publish( i, self record( i ), true );
 	}
+	// A lobby purchase or class edit is saved on joining, including when
+	// the player chooses to spectate. Never change that player's team.
+	wait 1;
+	if ( !level.gameEnded && !isdefined( self.bw_scanned ) && self classAvailable( 0 ) )
+		self fetch( 0 );
 }
 
 restoreOne( index, data )

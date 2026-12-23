@@ -1,15 +1,42 @@
-// Separate progression for the added Assault and Support rewards. Derive
-// the grant from current XP so reconnects and repeated promotions are safe.
-// The new milestones avoid the original token grants and weapon levels.
+// One balance across all packages. Derive grants from the current career.
 // A prestige tier owns an independent purchase history.
 milestones()
 {
-	return strtok( "5,11,17,25,31,37,43,49,57,65,71,77,83,89,95,99", "," );
+	return strtok( "5,10,11,15,17,23,25,31,35,37,43,47,49,51,55,57,59,63,65,66,68,69,77,83,89,99", "," );
 }
 
 catalogue()
 {
-	return strtok( "ims,strafe,overwatch,reaper,assaultdrone,jugger,osprey,vest,trap,sam,recon,advanced,remote,escort,reconarmor,moab", "," );
+	return strtok( "counter,sentry,precision,harrier,heli,emergency,pave,bomber,chopper,ac130,emp,nuke,ims,strafe,overwatch,reaper,assaultdrone,jugger,osprey,trap,recon,advanced,remote,escort,reconarmor,moab", "," );
+}
+
+// Read MW2 ownership directly, once per connection and prestige.
+// The three MW2 starter series and both free Support items cost nothing.
+// Platform purchases and purchases from this server share one allowance.
+stock()
+{
+	return strtok( "counter,sentry,precision,harrier,heli,emergency,pave,bomber,chopper,ac130,emp,nuke", "," );
+}
+
+inherit( native, order )
+{
+	// A later MW2 purchase outside this mod can overlap an existing
+	// receipt. Count the item once and retain the other receipts in order.
+	unique = [];
+	foreach ( id in order )
+	{
+		if ( !isdefined( native[id] ) && paid( id ) )
+			unique[unique.size] = id;
+	}
+	return unique;
+}
+
+allowance( book, rank )
+{
+	available = earned( rank ) - book.native.size;
+	if ( available < 0 )
+		return 0;
+	return available;
 }
 
 paid( id )
@@ -55,17 +82,17 @@ owns( order, allowance, id )
 
 decode( data, prestige )
 {
-	if ( !isdefined( data ) || data.size > 256 )
+	if ( !isdefined( data ) || data.size > 480 )
 		return undefined;
 	parts = strtok( data, "," );
-	if ( parts.size < 2 || parts.size > 18 || parts[0] != "points1" || parts[1] != "" + prestige )
+	if ( parts.size < 2 || parts.size > 48 || parts[0] != "points1" || parts[1] != "" + prestige )
 		return undefined;
 	order = [];
 	check = "points1," + prestige;
 	for ( i = 2; i < parts.size; i++ )
 	{
 		id = parts[i];
-		if ( !paid( id ) || owns( order, order.size, id ) )
+		if ( ( !paid( id ) && id != "vest" && id != "sam" ) || owns( order, order.size, id ) )
 			return undefined;
 		order[order.size] = id;
 		check += "," + id;
@@ -86,7 +113,7 @@ encode( order, prestige )
 // Produce a new list so a rejected request cannot partially spend points.
 extend( order, allowance, requested )
 {
-	if ( !isdefined( order ) || !isdefined( requested ) || !requested.size || requested.size > 16 )
+	if ( !isdefined( order ) || !isdefined( requested ) || !requested.size || requested.size > 46 )
 		return undefined;
 	next = [];
 	foreach ( old in order )
@@ -143,6 +170,16 @@ account()
 		else
 			book.invalid = true;
 	}
+	book.native = [];
+	if ( !self istestclient() && isdefined( level.bw_defs ) )
+	{
+		foreach ( id in stock() )
+		{
+			if ( self getplayerdata( "killstreakUnlocked", level.bw_defs[id].native ) )
+				book.native[id] = true;
+		}
+	}
+	book.order = inherit( book.native, book.order );
 	self.bw_points = book;
 	return book;
 }
@@ -150,13 +187,13 @@ account()
 has( id )
 {
 	book = self account();
-	return !isdefined( book.invalid ) && owns( book.order, earned( self rank() ), id );
+	return isdefined( book.native[id] ) || ( !isdefined( book.invalid ) && owns( book.order, allowance( book, self rank() ), id ) );
 }
 
 balance()
 {
 	book = self account();
-	free = earned( self rank() ) - book.order.size;
+	free = allowance( book, self rank() ) - book.order.size;
 	if ( free < 0 )
 		return 0;
 	return free;
@@ -169,11 +206,11 @@ sync()
 	if ( self istestclient() )
 		return;
 	book = self account();
-	count = earned( self rank() );
+	count = allowance( book, self rank() );
 	if ( isdefined( book.invalid ) )
 		count = 0;
 	keys = catalogue();
-	for ( i = 0; i < keys.size; i += 8 )
+	for ( i = 0; i + 7 < keys.size; i += 8 )
 	{
 		self setclientdvars( "bwk_" + keys[i], int( owns( book.order, count, keys[i] ) ),
 			"bwk_" + keys[i + 1], int( owns( book.order, count, keys[i + 1] ) ),
@@ -184,6 +221,8 @@ sync()
 			"bwk_" + keys[i + 6], int( owns( book.order, count, keys[i + 6] ) ),
 			"bwk_" + keys[i + 7], int( owns( book.order, count, keys[i + 7] ) ) );
 	}
+	for ( ; i < keys.size; i++ )
+		self setclientdvar( "bwk_" + keys[i], int( owns( book.order, count, keys[i] ) ) );
 	self setclientdvars( "bwk_prestige", book.prestige, "bwk_invalid", int( isdefined( book.invalid ) ) );
 }
 
@@ -216,7 +255,15 @@ spend( requested )
 	book = self account();
 	if ( isdefined( book.invalid ) || book.prestige < 0 || book.prestige > level.maxprestige )
 		return false;
-	next = extend( book.order, earned( self rank() ), requested );
+	cart = [];
+	foreach ( key in requested )
+	{
+		if ( !isdefined( book.native[key] ) )
+			cart[cart.size] = key;
+	}
+	if ( !cart.size )
+		return true;
+	next = extend( book.order, allowance( book, self rank() ), cart );
 	if ( !isdefined( next ) )
 		return false;
 	if ( next.size == book.order.size )

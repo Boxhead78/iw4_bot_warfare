@@ -13,6 +13,7 @@ import re
 import arsenal_profiles
 import arsenal_style as mw
 import career
+import strike_assets
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONT = "ui_mp/bw_loadouts.txt"
@@ -22,7 +23,14 @@ PACKET = "ui_mp/scriptmenus/bw_packet.menu"
 LIVE = "ui_mp/scriptmenus/bw_live.menu"
 HEADER = "// Bot Warfare | class editor v1\n"
 ORDER = "pabscdxyz"
-PAID = "ims strafe overwatch reaper assaultdrone jugger osprey vest trap sam recon advanced remote escort reconarmor moab".split()
+PAID = ("counter sentry precision harrier heli emergency pave bomber chopper ac130 emp nuke "
+        "ims strafe overwatch reaper assaultdrone jugger osprey trap recon advanced remote escort reconarmor moab").split()
+STOCK = {
+    "counter": "counter_uav", "sentry": "airdrop_sentry_minigun", "precision": "precision_airstrike",
+    "harrier": "harrier_airstrike", "heli": "helicopter", "emergency": "airdrop_mega",
+    "pave": "helicopter_flares", "bomber": "stealth_airstrike", "chopper": "helicopter_minigun",
+    "ac130": "ac130", "emp": "emp", "nuke": "nuke",
+}
 PRESTIGE = 'getplayerdata("prestige")'
 CLASSES = (0, 0, 0, 0, 0, 1, 3, 5, 7, 9, 10, 10, 10, 10, 10)
 TITLES = {"mw1": "Modern Warfare", "bo1": "Black Ops", "bo2": "Black Ops II", "mw3": "Modern Warfare 3"}
@@ -38,15 +46,12 @@ CATEGORIES = {
 SECONDARY = set("glock tmp mp932 beretta393 beretta usp deserteagle coltanaconda deserteaglegold rpg stinger javelin "
                 "model1887 striker aa12 m1014 spas12".split())
 BADGES = {
-    "uav": "uav radar advanced recon", "carepackage": "airdrop trap",
-    "predator_missile": "predator reaper", "airdrop_sentry_minigun": "sentry ims sam assaultdrone remote",
-    "precision_airstrike": "precision strafe", "helicopter_support": "heli overwatch", "ac130": "ac130",
-    "helicopter_flares": "pave", "counter_uav": "counter", "stealth_bomber": "bomber", "emp": "emp",
-    "cobra_gunner": "osprey", "airdrop_emergency": "escort", "nuke": "moab",
+    "uav": "uav radar", "carepackage": "airdrop", "predator_missile": "predator",
+    "airdrop_sentry_minigun": "sentry", "precision_airstrike": "precision", "helicopter_support": "heli",
+    "ac130": "ac130", "helicopter_flares": "pave", "counter_uav": "counter", "stealth_bomber": "bomber",
+    "emp": "emp", "cobra_gunner": "chopper", "airdrop_emergency": "emergency",
+    "nuke": "nuke", "harrier_strike": "harrier",
 }
-ACCENT = "0.78 0.88 0.51"
-WHITE = "0.96 0.97 0.95"
-MUTED = "0.69 0.75 0.76"
 SLOT = 'localvarint("bwSlot")'
 PLAYER = 'getplayerdata("customClasses", ' + SLOT
 PERK = PLAYER + ', "perks", 1)'
@@ -83,7 +88,7 @@ def catalog():
     sources = strikes + "\n" + "\n".join((ROOT / f"maps/mp/bots/_bw_{n}.gsc").read_text(encoding="ascii")
                                          for n in ("air", "field", "intel", "remote"))
     icons = {k: "specialty_" + asset for asset, names in BADGES.items() for k in names.split()}
-    icons.update(dict.fromkeys(("vest", "jugger", "reconarmor"), "equipment_blast_shield"))
+    icons.update({k: name for k, name in strike_assets.ICONS.items() if k in required})
     choices = {}
     for k, kind, cost, name, desc in re.findall(r'register\( "(\w+)", "(\w+)", (\d+), "([^"]+)", "([^"]+)"', sources):
         choices[k] = Reward(kind, int(cost), name, desc, '"' + icons[k] + '"', required[k])
@@ -225,11 +230,13 @@ def loadout_preview(labels, choices, editing):
                 check = selected(f, [key])
                 body += [mw.art(x+2, 33, 118, 59, art(key), anchor=3, expr=True, show=check),
                          mw.words(x, 93, 122, labels[key], anchor=3, align=5, scale=".33", show=check)]
-    for kind in ("classic", "assault", "support", "specialist"):
-        classic = kind == "classic"
-        ids = ["none"] if classic else [k for k, r in choices.items() if r.kind == kind]
-        title = "@MPUI_KILLSTREAKS" if classic else kind.upper()
-        body.append(mw.words(-254, 121, 248, title, anchor=3, align=5, font=9, show=selected("x", ids, classic)))
+    for kind in ("assault", "support", "specialist"):
+        ids = [k for k, r in choices.items() if r.kind == kind]
+        check = selected("x", ids)
+        if not editing and kind != "specialist":
+            inherited_kind = ("" if kind == "support" else "!") + 'localvarbool("bwImportedSupport")'
+            check += f' || ( {selected("x", ["none"], True)} && {inherited_kind} )'
+        body.append(mw.words(-254, 121, 248, kind.upper(), anchor=3, align=5, font=9, show=check))
     return body
 
 
@@ -244,63 +251,101 @@ def class_picker(labels, choices):
     body += [
         mw.words(-254, 152, 248, "Choose a strike package for this class.", anchor=3, wrap=True,
                  h=44, color=mw.DIM, show="!" + pending),
-        mw.words(-254, 152, 248, "Select a custom class in a match to save.", anchor=3, wrap=True,
+        mw.words(-254, 152, 248, "Join the server to save this class.", anchor=3, wrap=True,
                  h=44, color=mw.GOLD, show=pending + f" && !( {MATCHED} )"),
         mw.words(-254, 152, 248, "Awaiting confirmation.", anchor=3, wrap=True, h=44, color=mw.DIM,
                  show=pending + f" && ( {MATCHED} )"),
         mw.back(324),
     ]
-    return mw.panel("bw_loadouts", body, 17, top=36, focus='setFocus "bw_class_0";')
+    opening = 'setLocalVarBool bwImportedSupport ( ' + original_support() + ' ); open "bw_balance"; '
+    return mw.panel("bw_loadouts", body, 17, opening, top=36, focus='setFocus "bw_class_0";')
 
 
 def member(expr, names):
     return "( " + " || ".join(f'{expr} == "{k}"' for k in names) + " )"
 
 
+def original_support():
+    """Match the server's one-way import of an old equipped MW2 trio."""
+    source = [f'getplayerdata("killstreaks", {i})' for i in range(3)]
+    groups = [member(p, ["counter_uav", "stealth_airstrike", "emp", "airdrop_mega"]) for p in source]
+    no_nuke = " && ".join(f'{p} != "nuke"' for p in source)
+    return "( " + no_nuke + " && ( " + " + ".join(groups) + " ) >= 2 )"
+
+
+def inherited(choices):
+    # Never write the original killstreaks array. Track used costs while
+    # importing to resolve collisions such as Harrier and Attack Helicopter.
+    native = {"uav": "uav", "airdrop": "airdrop", "predator": "predator_missile", "radar": "uav", **STOCK}
+
+    def assign(key):
+        cost = choices[key].cost
+        action = ""
+        for f in reversed("xyz"):
+            action = branch(KEYS[f] + ' == "none"', put(f, key), action)
+        return branch(f'!localvarbool("bwUsed{cost}")', f'setLocalVarBool bwUsed{cost} 1; ' + action)
+
+    def convert(kind):
+        actions = ""
+        options = [(k, tag) for k, tag in native.items() if choices[k].kind == kind]
+        for i in range(3):
+            for k, tag in options:
+                check = f'getplayerdata("killstreaks", {i}) == "{tag}" && getplayerdata("killstreakUnlocked", "{tag}")'
+                actions += branch(check, assign(k))
+        for k in starter_lists()[kind]:
+            actions += assign(k)
+        return actions
+
+    costs = sorted({choices[k].cost for k in native.keys() | set(starter_lists()["support"])})
+    reset = "".join(f'setLocalVarBool bwUsed{cost} 0; ' for cost in costs)
+    reset += "".join(put(f, "none") for f in "xyz")
+    empty = KEYS["x"] + ' == "none" || ' + KEYS["x"] + ' == ""'
+    return child("bw_inherit", branch(empty, reset + branch(original_support(), convert("support"), convert("assault"))))
+
+
 def preview_badges(choices):
     actions = ""
-    for f in "xyz":
+    for i, f in enumerate("xyz"):
         for key, choice in choices.items():
-            actions += branch(f'{KEYS[f]} == "{key}"', f'setLocalVarString bwIcon_{f} ( {choice.art} );')
+            badge = f'setLocalVarString bwIcon_{f} ( {choice.art} ); '
+            badge += f'setLocalVarInt bwPrice_{f} {choice.cost or (i+1)*2}; '
+            actions += branch(f'{KEYS[f]} == "{key}"', badge)
     return actions
 
 
 def editor(labels, choices):
     body = mw.section("STRIKE PACKAGE", 0)
-    for i, kind in enumerate(("classic", "assault", "support", "specialist")):
-        title = "Killstreak Rewards" if i == 0 else kind.title()
-        activate = "".join(put(f, "none") for f in "xyz") if not i else f'open "bw_{kind}";'
-        selected = KEYS["x"] + ' == "none"' if not i else member(KEYS["x"], [k for k, v in choices.items() if v.kind == kind])
+    for i, kind in enumerate(("assault", "support", "specialist")):
+        selected = member(KEYS["x"], [k for k, v in choices.items() if v.kind == kind])
         y = 24 + i*20
-        body.append(mw.row("bw_set_" + kind, y, title, activate, width=336, inset=-60))
+        body.append(mw.row("bw_set_" + kind, y, kind.title(), f'open "bw_{kind}";', width=336, inset=-60))
         body.append(mw.art(4, y, 18, 18, "ks_button_check_fg", show=selected))
-    body += mw.section("WEAPONS", 108)
+    body += mw.section("WEAPONS", 90)
     body += [
-        mw.row("bw_primary", 132, "Primary Weapon", 'open "bw_primary";', width=336, inset=-60),
-        mw.row("bw_secondary", 152, "Secondary Weapon", 'open "bw_secondary";', width=336, inset=-60,
+        mw.row("bw_primary", 114, "Primary Weapon", 'open "bw_primary";', width=336, inset=-60),
+        mw.row("bw_secondary", 134, "Secondary Weapon", 'open "bw_secondary";', width=336, inset=-60,
                disabled=blocked("s")),
-        mw.row("bw_original", 172, "Restore Class Weapons", "".join(put(f, "none") for f in "pabscd"),
+        mw.row("bw_original", 154, "Restore Class Weapons", "".join(put(f, "none") for f in "pabscd"),
                width=336, inset=-60),
     ]
     body += loadout_preview(labels, choices, True)
     for i, f in enumerate("xyz"):
         x = -250 + 82*i
-        active = KEYS[f] + ' != "none"'
         body += [
-            mw.art(x, 146, 78, 64, "gradient_inset_rect", anchor=3, tint="0 0 0 .66", show=active),
-            mw.art(x+15, 154, 48, 48, f'localvarstring("bwIcon_{f}")', anchor=3, expr=True, show=active),
+            mw.art(x, 146, 78, 76, "gradient_inset_rect", anchor=3, tint="0 0 0 .66"),
+            mw.art(x+15, 152, 48, 48, f'localvarstring("bwIcon_{f}")', anchor=3, expr=True),
+            mw.words(x, 200, 78, f'string(localvarint("bwPrice_{f}")) + " Pts"', anchor=3,
+                     align=5, expr=True, color=mw.DIM),
         ]
     body += [
-        mw.words(-254, 152, 248, "Use your standard killstreak rewards.", anchor=3, wrap=True,
-                 h=44, show=KEYS["x"] + ' == "none"', color=mw.DIM),
-        mw.row("bw_save", 207, "Save Class", put("select", 0) + 'open "bw_write"; close "self";',
+        mw.row("bw_save", 193, "Save Class", put("select", 0) + card_icons() + 'open "bw_write"; close "self";',
                width=336, inset=-60),
-        mw.row("bw_equip", 227, "Save & Select", put("select", 1) + 'open "bw_write"; close "self";',
+        mw.row("bw_equip", 213, "Save & Select", put("select", 1) + card_icons() + 'open "bw_write"; close "self";',
                show=MATCHED, width=336, inset=-60),
-        mw.back(249, label="CANCEL"),
+        mw.back(237, label="CANCEL"),
     ]
-    return mw.panel("bw_editor", body, 14, 'open "bw_stage"; ' + preview_badges(choices),
-                    top=64, focus='setFocus "bw_set_classic";')
+    return mw.panel("bw_editor", body, 13, 'open "bw_stage"; open "bw_inherit"; open "bw_badges";',
+                    top=64, focus='setFocus "bw_set_assault";')
 
 
 def variants(field, labels, levels):
@@ -521,7 +566,8 @@ def mounts(name, gun, options, attachments):
 
 def eligible(key, reward):
     if key in PAID:
-        return (f'( ( dvarint("bwk_prestige") == {PRESTIGE} && dvarint("bwk_{key}") ) || '
+        stock = f'getplayerdata("killstreakUnlocked", "{STOCK[key]}") || ' if key in STOCK else ""
+        return (f'( {stock}( dvarint("bwk_prestige") == {PRESTIGE} && dvarint("bwk_{key}") ) || '
                 f'( dvarint("bwu_prestige") == {PRESTIGE} && dvarint("bwu_{key}") ) )')
     return f"{RANK} + 1 >= {reward.unlock}"
 
@@ -531,19 +577,30 @@ SELECTED = [f'dvarstring("bwe_r{i}")' for i in range(3)]
 COUNT = 'localvarint("bwCount")'
 
 
-def refresh(choices):
+def owned(key):
+    return f'localvarbool("bwOwn_{key}")'
+
+
+def balance(choices):
     # Recalculate instead of incrementing a client balance. A pending
     # purchase already acknowledged by the server still counts only once.
     drop = "".join(f'setDvar "bwu_{key}" 0; ' for key in PAID)
     for n in range(11):
         drop += branch(f'{PRESTIGE} == {n}', f'setDvar "bwu_prestige" {n}; ')
     action = branch(f'dvarint("bwu_prestige") != {PRESTIGE}', drop)
-    action += 'setLocalVarInt bwPoints 0; setLocalVarInt bwCount 0; '
+    action += 'setLocalVarInt bwPoints 0; '
     for level in career.POINTS:
         action += branch(f"{RANK} + 1 >= {level}", f"setLocalVarInt bwPoints ( {POINTS} + 1 ); ")
-    for key in PAID:
-        action += branch(eligible(key, choices[key]), f"setLocalVarInt bwPoints ( {POINTS} - 1 ); ")
+    for key, reward in choices.items():
+        action += f'setLocalVarBool bwOwn_{key} ( {eligible(key, reward)} ); '
+        if key in PAID:
+            action += branch(owned(key), f"setLocalVarInt bwPoints ( {POINTS} - 1 ); ")
     action += branch(f'{POINTS} < 0 || dvarint("bwk_invalid")', "setLocalVarInt bwPoints 0; ")
+    return child("bw_balance", action)
+
+
+def refresh(choices):
+    action = 'open "bw_balance"; setLocalVarInt bwCount 0; '
     for i, selected in enumerate(SELECTED):
         action += branch(f'{selected} != "none" && {selected} != ""',
                          f'setLocalVarInt bwCount ( {COUNT} + 1 ); ')
@@ -602,20 +659,72 @@ def remove_reward(j):
     return "".join(copy_field(f"bwe_r{i}", f"bwe_r{i+1}") for i in range(j, 2)) + put("r2", "none")
 
 
+VISIBLE_ROWS = 15
+TOP = 'localvarint("bwTop")'
+
+
+def scroll_action(options, delta):
+    """Keep the viewport and keyboard focus together, including the last item."""
+    stop = len(options) - VISIBLE_ROWS
+    advance = abs(delta)
+    if stop <= 0 or not advance:
+        return ""
+    offset = VISIBLE_ROWS-1 if delta > 0 else 0
+    if advance >= stop:
+        index = stop if delta > 0 else 0
+        return f'setLocalVarInt bwTop {index}; setFocus "bw_offer_{options[index+offset][0]}";'
+    if delta > 0:
+        clamp, edge, op = f"{TOP} + {advance} >= {stop}", stop, "+"
+    else:
+        clamp, edge, op = f"{TOP} <= {advance}", 0, "-"
+    action = branch(clamp, f'setLocalVarInt bwTop {edge};', f'setLocalVarInt bwTop ( {TOP} {op} {advance} );')
+    for n in range(stop+1):
+        action += branch(f"{TOP} == {n}", f'setFocus "bw_offer_{options[n+offset][0]}";')
+    return action
+
+
+def scrollbar(options, body):
+    """The same mounted arrows, track and thumb as the IW4 list boxes."""
+    stop = len(options) - VISIBLE_ROWS
+    if stop <= 0:
+        return ""
+    by = {v: scroll_action(options, v) for v in (-1, 1, -VISIBLE_ROWS, VISIBLE_ROWS, -100, 100)}
+    y = f"46 + ( 248 * {TOP} / {stop} )"
+    body.extend([
+        mw.words(0, 2, 69, f'string({TOP} + 1) + "-" + string({TOP} + {VISIBLE_ROWS}) + " / {len(options)}"',
+                 expr=True, color=mw.DIM, scale=".33"),
+        mw.art(203, 46, 16, 268, "ui_scrollbar"),
+        mw.row("bw_page_up", 46, "", by[-VISIBLE_ROWS], x=203, width=16, height=1, bar="white",
+               show=f"{TOP} > 0", extra=f'exp rect h ( {y} - 46 )'),
+        mw.row("bw_page_down", 66, "", by[VISIBLE_ROWS], x=203, width=16, height=1, bar="white",
+               show=f"{TOP} < {stop}", extra=f'exp rect y ( {y} + 20 ) exp rect h ( 294 - ( {y} ) )'),
+        mw.art(203, 46, 16, 20, "ui_scrollbar_thumb", extra=f'exp rect y ( {y} )'),
+    ])
+    for key, pos, amount, icon, gate in (("up", 30, -1, "up", f"{TOP} == 0"),
+                                          ("down", 314, 1, "dwn", f"{TOP} == {stop}")):
+        body.append(mw.row("bw_scroll_" + key, pos, "", by[amount], x=203, width=16, height=16,
+                           bar="white", disabled=gate))
+        body.append(mw.art(203, pos, 16, 16, f"ui_scrollbar_arrow_{icon}_a"))
+    # Wheel, Page Down, Page Up, Home and End. Native focus traversal keeps
+    # access to the three slots and the Apply, Suggested and Back controls.
+    keys = [(205, 1), (206, -1), (163, VISIBLE_ROWS), (164, -VISIBLE_ROWS), (165, -100), (166, 100)]
+    return "".join(f' execKeyInt {key} {{ {by[amount]} }}' for key, amount in keys)
+
+
 def package(kind, choices, defaults):
     options = sorted(((k, v) for k, v in choices.items() if v.kind == kind), key=lambda row: row[1].cost)
     current = member(KEYS["x"], [k for k, _ in options])
     load = "".join(copy_field("bwe_r" + str(i), "bwe_" + f) for i, f in enumerate("xyz"))
     starter = "".join(put("r" + str(i), key) for i, key in enumerate(starter_lists()[kind]))
     preferred = "".join(put("r" + str(i), key) for i, key in enumerate(defaults))
-    needed = max(choices[k].unlock for k in defaults)
-    initial = branch(f"{RANK} + 1 >= {needed}", preferred, starter)
+    initial = branch(" && ".join(owned(k) for k in defaults), preferred, starter)
+    # A reset or a new prestige must never turn a stale selection into a purchase.
     for expr in SELECTED:
         for key, reward in options:
             if key in PAID or reward.unlock > 4:
-                load += branch(f'{expr} == "{key}" && !( {eligible(key, reward)} )', initial)
+                load += branch(f'{expr} == "{key}" && !{owned(key)}', starter)
     clear = "".join(put(f"r{i}", "none") for i in range(3)) + 'open "bw_refresh"; '
-    opening = branch(current, load + 'open "bw_refresh"; ', clear)
+    opening = 'setLocalVarInt bwTop 0; open "bw_balance"; ' + branch(current, load + 'open "bw_refresh"; ', clear)
     help_text = {
         "assault": "Death resets your pointstreak.",
         "support": "Your points carry over after death.",
@@ -634,7 +743,7 @@ def package(kind, choices, defaults):
         mw.words(0, -31, 373, "KILLSTREAK REWARDS", font=9, scale=".45", h=27),
         mw.words(-302, -31, 300, kind.upper(), anchor=3, align=6, font=9, scale=".45", h=27),
         mw.row("bw_clear", 2, "^3F1 ^7- Clear " + ("Perks" if specialist else "Killstreaks"),
-               clear, inset=-22, width=254),
+               clear, inset=-2, width=260),
         mw.art(-319, 0, 400, 344, "white", anchor=3, tint=".185 .185 .185 .97"),
         mw.art(-319, 0, -140, 344, "gradient_fadein", anchor=3, tint=".18 .18 .18 .95"),
         mw.words(-303, 8, 226, 'localvarstring("bwAwardName")', anchor=3, font=9, expr=True,
@@ -648,9 +757,12 @@ def package(kind, choices, defaults):
         body.append(mw.words(-303, 106, 291, 'string(' + POINTS + ') + " unlock points"',
                              anchor=3, expr=True, color=mw.GOLD))
     for i, (k, r) in enumerate(options):
-        allowed = eligible(k, r)
+        allowed = owned(k)
         active = " || ".join(f'{v} == "{k}"' for v in SELECTED)
-        y = 30 + 20*i
+        y = 30 + 20*(i % VISIBLE_ROWS)
+        scroll = len(options) > VISIBLE_ROWS
+        view = f'( {TOP} <= {i} && {TOP} + {VISIBLE_ROWS} > {i} )' if scroll else "1"
+        move = f'exp rect y ( {30 + 20*i} - {TOP} * 20 ) ' if scroll else ""
         cost = f"{r.cost} Points" if r.cost else "Specialist Perk"
         focus = (f'setLocalVarString bwAwardName "{r.name}"; setLocalVarString bwAwardIcon ( {r.art} ); '
                  f'setLocalVarString bwAwardCost "{cost}"; setLocalVarString bwAwardInfo "{descriptions.get(k, r.description)}"; ')
@@ -658,23 +770,25 @@ def package(kind, choices, defaults):
         if k in PAID:
             locked = branch(f"{POINTS} > 0", put("buy", k) +
                             f'setLocalVarString bwPayName "{r.name}"; open "bw_unlock";')
-            tip = 'setLocalVarString bwAwardCost "Unlock for 1 point"; '
+            tip = branch(f"{POINTS} > 0", 'setLocalVarString bwAwardCost "Unlock for 1 point"; ',
+                         'setLocalVarString bwAwardCost "Requires 1 unlock point"; ')
         else:
             tip = f'setLocalVarString bwAwardCost "Unlocked at level {r.unlock}"; '
         focus += branch(f"!( {allowed} )", tip)
-        action = branch(allowed, choose_reward(k, choices), locked)
+        action = branch(eligible(k, r), choose_reward(k, choices), locked)
         body += [
-            mw.art(0, y, 18, 18, "ks_button_check_bg", tint="0 0 0 .84"),
+            mw.art(0, y, 18, 18, "ks_button_check_bg", tint="0 0 0 .84", show=view, extra=move),
             mw.row("bw_offer_" + k, y, r.name, action, focus, x=-64, width=270, inset=-18,
-                   bar="ks_button_selection_bar", extra=(
+                   bar="ks_button_selection_bar", show=view, extra=(move +
                        f'exp forecolor r ( .62 + .38 * ( {allowed} ) ) '
                        f'exp forecolor g ( .56 + .44 * ( {allowed} ) ) '
                        f'exp forecolor b ( .56 + .44 * ( {allowed} ) )')),
-            mw.art(0, y, 18, 18, "ks_button_check_locked", show=f"!( {allowed} )"),
-            mw.art(0, y, 18, 18, "ks_button_check_fg", show=active),
+            mw.art(0, y, 18, 18, "ks_button_check_locked", show=f"{view} && !( {allowed} )", extra=move),
+            mw.art(0, y, 18, 18, "ks_button_check_fg", show=f"{view} && ( {active} )", extra=move),
         ]
         if r.cost:
-            body.append(mw.words(24, y, 52, f"{r.cost} Pts", color=mw.DIM))
+            body.append(mw.words(24, y, 52, f"{r.cost} Pts", color=mw.DIM, show=view, extra=move))
+    scrolling = scrollbar(options, body)
     for i in range(3):
         x = -282 + 84*i
         active = f'{SELECTED[i]} != "none"'
@@ -686,7 +800,7 @@ def package(kind, choices, defaults):
             mw.row(f"bw_slot_{i}", 168, "", remove_reward(i) + 'open "bw_refresh";',
                    x=x, width=74, height=74, anchor=3, bar="gradient_inset_rect", show=active),
         ]
-    save = "".join(copy_field("bwe_" + f, "bwe_r" + str(i)) for i, f in enumerate("xyz")) + preview_badges(choices)
+    save = "".join(copy_field("bwe_" + f, "bwe_r" + str(i)) for i, f in enumerate("xyz")) + 'open "bw_badges";'
     body += [
         mw.words(-314, 244, 306, f'string({COUNT}) + "/3 SELECTED"', anchor=3,
                  font=9, align=5, scale=".49", h=30, color=".88 .88 .88", expr=True),
@@ -697,7 +811,7 @@ def package(kind, choices, defaults):
         mw.back(348),
     ]
     return mw.panel("bw_" + kind, body, 17, opening, focus=f'setFocus "bw_offer_{options[0][0]}";',
-                    top=46, extra=f'fullscreen 1 execKeyInt 167 {{ {clear} }}', bounds=False)
+                    top=46, extra=f'fullscreen 1 execKeyInt 167 {{ {clear} }}' + scrolling, bounds=False)
 
 
 def child(name, actions):
@@ -757,10 +871,9 @@ def live():
 
 def hook_item(key, place, title, action, test):
     return (f'itemDef {{ name "bw_{key}" {place} type 1 textfont 3 textalign 4 textalignx 9 '
-            f'textscale .365 style 1 background "menu_button_selection_bar" backcolor .09 .12 .08 .96 '
-            f'forecolor .88 .98 .64 1 text "{title}" visible when ( {test} ) '
-            f'onFocus {{ play "mouse_over"; setItemColor self backcolor 0 0 0 1; }} '
-            f'leaveFocus {{ setItemColor self backcolor .09 .12 .08 .96; }} '
+            f'textscale .375 style 1 background "menu_button_selection_bar" backcolor 1 1 1 0 '
+            f'forecolor 1 1 1 1 text "{title}" visible when ( {test} ) '
+            f'onFocus {{ {mw.FOCUS} }} leaveFocus {{ {mw.LEAVE} }} '
             f'action {{ play "mouse_click"; {action} }} }}')
 
 
@@ -903,44 +1016,49 @@ def categories(labels, levels):
     return result
 
 
+def card_icons():
+    actions = 'setLocalVarInt bwCardSlot ( ' + SLOT + ' ); '
+    for f in "xyz":
+        actions += (f'setLocalVarString bwCard_{f} ( localvarstring("bwIcon_{f}") ); '
+                    f'setLocalVarInt bwCost_{f} ( localvarint("bwPrice_{f}") ); ')
+    return actions
+
+
 def callsign():
-    # Keep Title, Emblem, classic rewards and their live card preview on
-    # their existing paths. Only the fourth choice opens package selection.
+    # Keep one Killstreak Rewards entry and the existing Title, Emblem and
+    # player card. Its three badges follow the last class saved on this page.
     title = 'getplayerdataanybooltrue("titleNew") || getplayerdata("featureNew", "playercard_title")'
     icon = 'getplayerdataanybooltrue("iconNew") || getplayerdata("featureNew", "playercard_icon")'
-    streaks = " || ".join('getplayerdata("featureNew", "' + key + '")'
-                          for key in ["cas", *(f"token_{i}" for i in range(1, 13))])
     entries = [
         ("title", "TITLE", "menu_playercard_title_popup", title),
         ("icon", "EMBLEM", "menu_playercard_icon_popup", icon),
-        ("cas", "KILLSTREAK REWARDS", "menu_cas_popup", streaks),
-        ("package", "STRIKE PACKAGES", "bw_loadouts", ""),
+        ("cas", "KILLSTREAK REWARDS", "menu_cas_popup", f"{POINTS} > 0"),
     ]
     body = mw.section("SELECT YOUR...", 0)
     for n, (key, text, dest, mark) in enumerate(entries):
         y = 24 + n*20
         body.append(mw.row("settings_change_" + key, y, text, f'open "{dest}";',
                            width=336, inset=-60, disabled='!isitemunlocked("cac")'))
-        if mark:
-            body.append(mw.art(4, y, 40, 20, "specialty_new", show=mark))
-    # Read the actual three MW2 slots and prices, not their package costs.
+        body.append(mw.art(4, y, 40, 20, "specialty_new", show=mark))
     body += [
-        mw.art(-276, 0, 340, 164, "white", anchor=3, tint=".16 .16 .16 .92"),
-        mw.art(-276, 0, -104, 164, "gradient_fadein", anchor=3, tint=".16 .16 .16 .92"),
+        mw.art(-276, 0, 340, 184, "white", anchor=3, tint=".16 .16 .16 .92"),
+        mw.art(-276, 0, -104, 184, "gradient_fadein", anchor=3, tint=".16 .16 .16 .92"),
+        mw.words(-246, 115, 214, 'getplayerdata("customClasses", localvarint("bwCardSlot"), "name")',
+                 anchor=3, expr=True, align=5, color=mw.DIM, show='isitemunlocked("cac")'),
     ]
-    for n in range(3):
-        streak = f'getplayerdata("killstreaks", {n})'
-        slot = f'tablelookup("mp/killstreakTable.csv", 1, {streak}, '
+    for n, f in enumerate("xyz"):
         x = -246 + 72*n
-        present = f'{streak} != "none" && {streak} != ""'
+        present = 'isitemunlocked("cac")'
         body += [
-            mw.art(x, 118, 68, 42, "gradient_inset_rect", anchor=3, tint="0 0 0 .76"),
-            mw.art(x+3, 122, 34, 34, slot + '14)', anchor=3, expr=True, show=present),
-            mw.words(x+36, 129, 26, slot + '4)', anchor=3, align=5, expr=True, show=present),
+            mw.art(x, 136, 68, 42, "gradient_inset_rect", anchor=3, tint="0 0 0 .76", show=present),
+            mw.art(x+3, 140, 34, 34, f'localvarstring("bwCard_{f}")', anchor=3, expr=True, show=present),
+            mw.words(x+36, 147, 26, f'string(localvarint("bwCost_{f}"))', anchor=3, align=5, expr=True, show=present),
         ]
-    opening = 'setLocalVarInt ui_leftPopup 1; open "callsign_popup_preview";'
+    opening = ('setLocalVarInt ui_leftPopup 1; setLocalVarInt bwSlot 0; open "bw_stage"; '
+               'open "bw_inherit"; open "bw_badges"; open "bw_balance"; ' + card_icons() +
+               'open "callsign_popup_preview";')
     closing = 'close "callsign_popup_preview"; close "main_background";'
-    return mw.panel("popup_callsign", body, 8, opening, top=0, closing=closing,
+    return mw.panel("popup_callsign", body, 9, opening, top=0, closing=closing,
                     focus='setFocus "settings_change_title";')
 
 
@@ -971,12 +1089,12 @@ def class_summary(labels, choices):
 
     def column(x, width, value, test, *, expr=False, heading=False):
         text = f"exp text ( {value} )" if expr else f'text "{value}"'
-        y, scale, color = (434, ".275", ACCENT) if heading else (451, ".32", WHITE)
+        y, scale, color = (434, ".30", mw.DIM) if heading else (451, ".32", mw.WHITE)
         items.append(f'itemDef {{ rect {x} {y} {width} 19 1 1 decoration textalign 4 '
                      f'textfont 3 textscale {scale} forecolor {color} 1 '
                      f'visible when ( {focus} && {test} ) {text} }}')
 
-    items.append(f'itemDef {{ rect 3 432 349 42 1 1 decoration style 1 backcolor .03 .04 .035 .94 '
+    items.append(f'itemDef {{ rect 3 432 349 42 1 1 decoration style 1 background "gradient_inset_rect" backcolor 0 0 0 .76 '
                  f'visible when ( {focus} ) }}')
     for num, (field, x, width, title) in enumerate((("p", 11, 120, "PRIMARY"), ("s", 135, 117, "SECONDARY"))):
         column(x, width, title, "1", heading=True)
@@ -989,7 +1107,9 @@ def class_summary(labels, choices):
             if (key in SECONDARY) == bool(num):
                 column(x, width, name, selected(field, [key]))
     column(255, 92, "PACKAGE", "1", heading=True)
-    column(255, 92, "Classic MW2", selected("x", ["none"], True))
+    # Between join and the first authoritative server snapshot.
+    column(255, 92, "Support", selected("x", ["none"], True) + " && " + original_support())
+    column(255, 92, "Assault", selected("x", ["none"], True) + " && !" + original_support())
     for kind in ("assault", "support", "specialist"):
         column(255, 92, kind.title(), selected("x", [k for k, v in choices.items() if v.kind == kind]))
     return items
@@ -1079,9 +1199,9 @@ def match_buttons(labels, choices):
     # Leave all original class actions intact. The server requests the
     # preset before forwarding the class response to the original handler.
     # Keep both buttons below the last stock perk preview at y=412.
-    edit = hook_item("choose", "rect -266 -55 248 21 3 3", "Class arsenal & packages",
+    edit = hook_item("choose", "rect -266 -55 248 21 3 3", "Strike Packages",
                      'open "bw_loadouts";', 'dvarint("bwa_connected") && isitemunlocked("cac")')
-    quick = hook_item("quick_rewards", "rect -266 -31 248 21 3 3", "Ready rewards",
+    quick = hook_item("quick_rewards", "rect -266 -31 248 21 3 3", "Ready Rewards",
                       put("live", "rewards") + 'open "bw_live";', 'dvarint("bwa_playing")')
     # The stock default rows set the focus position. Only custom rows
     # then set classIndex. Track that distinction without changing any
@@ -1109,12 +1229,14 @@ def match_buttons(labels, choices):
 
 def files():
     _, names, att, levels, choices, defaults = catalog()
-    front = transfers(names) + class_picker(names, choices) + editor(names, choices)
+    front = transfers(names) + inherited(choices) + child("bw_badges", preview_badges(choices))
+    front += child("menu_cas_popup", 'open "bw_loadouts";')
+    front += class_picker(names, choices) + editor(names, choices)
     front += variants("p", names, levels) + variants("s", names, levels)
     for name, keys, options in mount_groups():
         if keys[0] in levels:
             front += mounts(name, keys[0], options, att)
-    front += refresh(choices) + confirm_purchase(choices)
+    front += balance(choices) + refresh(choices) + confirm_purchase(choices)
     for kind, selection in defaults.items():
         front += package(kind, choices, selection)
     front += callsign() + lobby_buttons(names) + categories(names, levels)

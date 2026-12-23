@@ -8,7 +8,7 @@ init()
 	if ( getdvar( "bw_pointstreaks" ) == "" )
 		setdvar( "bw_pointstreaks", 1 );
 	if ( getdvar( "bots_pointstreak_chance" ) == "" )
-		setdvar( "bots_pointstreak_chance", 24 );
+		setdvar( "bots_pointstreak_chance", 100 );
 	if ( !getdvarint( "bw_pointstreaks" ) )
 		return;
 
@@ -25,6 +25,10 @@ init()
 	register( "heli", "assault", 7, "Attack Helicopter", "Patrol the battlefield", "helicopter" );
 	register( "ac130", "assault", 12, "AC-130", "Control the gunship", "ac130" );
 	register( "pave", "assault", 12, "Pave Low", "Armored support helicopter", "helicopter_flares" );
+	register( "harrier", "assault", 7, "Harrier Strike", "Strike a target and guard the area", "harrier_airstrike" );
+	register( "chopper", "assault", 11, "Chopper Gunner", "Man the helicopter gun", "helicopter_minigun" );
+	register( "nuke", "assault", 25, "Tactical Nuke", "End the match with a nuclear strike", "nuke" );
+	register( "emergency", "support", 8, "Emergency Airdrop", "Drop four care packages", "airdrop_mega" );
 	register( "radar", "support", 4, "UAV", "Scan for moving enemies", "uav" );
 	register( "counter", "support", 5, "Counter-UAV", "Jam hostile radar", "counter_uav" );
 	register( "bomber", "support", 14, "Stealth Bomber", "Strike a designated area", "stealth_airstrike" );
@@ -84,10 +88,10 @@ available( id )
 	if ( def.kind == "specialist" )
 		return getdvarint( "scr_game_perks" ) != 0;
 	// The native handler can deliver crates without a brush collision template.
-	if ( ( id == "airdrop" || id == "sentry" ) &&
+	if ( ( id == "airdrop" || id == "sentry" || id == "emergency" ) &&
 		 ( !isdefined( level.crateTypes ) || !isdefined( level.crateTypes[def.native] ) ) )
 		return false;
-	if ( id == "heli" || id == "pave" || id == "osprey" )
+	if ( id == "heli" || id == "pave" || id == "osprey" || id == "chopper" )
 	{
 		if ( !isdefined( level.heli_start_nodes ) || !level.heli_start_nodes.size ||
 			!isdefined( level.heli_loop_nodes ) || !level.heli_loop_nodes.size )
@@ -113,8 +117,8 @@ defaultList( kind )
 	return strtok( "fastreload,coldblooded,bulletaccuracy", "," );
 }
 
-// Gates for standard rewards and for bots drawing a package. Human players
-// spend separate points for the additional Assault and Support rewards.
+// Bot equipment bands and level gates for free rewards and Specialist.
+// A player can buy any other series from one shared unlock balance.
 packageLevel( id )
 {
 	switch ( id )
@@ -131,13 +135,17 @@ packageLevel( id )
 		case "lightweight": return 4;
 		case "bulletdamage": return 4;
 		case "extendedmelee": return 4;
-		case "airdrop": return 5;
-		case "vest": return 7;
+		case "airdrop": return 4;
+		case "vest": return 4;
 		case "precision": return 9;
 		case "ims": return 11;
 		case "scavenger": return 13;
 		case "sentry": return 14;
 		case "trap": return 17;
+		case "harrier": return 15;
+		case "chopper": return 22;
+		case "emergency": return 25;
+		case "nuke": return 22;
 		case "recon": return 19;
 		case "overwatch": return 21;
 		case "coldblooded": return 25;
@@ -174,9 +182,9 @@ unlocked( id )
 starterList( kind )
 {
 	if ( kind == "assault" )
-		return strtok( "uav,predator,heli", "," );
+		return strtok( "uav,airdrop,predator", "," );
 	if ( kind == "support" )
-		return strtok( "radar,counter,bomber", "," );
+		return strtok( "radar,vest,sam", "," );
 	return strtok( "fastreload,marathon,bulletaccuracy", "," );
 }
 
@@ -253,8 +261,8 @@ draw()
 	p.heading = "STRIKE PACKAGES";
 	if ( p.page == "packages" )
 	{
-		p.current = "Classic MW2";
-		p.next = "Use your original rewards";
+		p.current = "Assault";
+		p.next = "Select three rewards";
 		if ( isdefined( current ) )
 		{
 			p.current = level.bw_defs[current[0]].label + " / " + level.bw_defs[current[1]].label;
@@ -267,7 +275,6 @@ draw()
 			if ( getdvarint( "scr_game_perks" ) )
 				self scripts\mp\bw_arsenal::option( "specialist", "Specialist", "Specialist", "Perks at 2, 4, 6 and 8 points" );
 		}
-		self scripts\mp\bw_arsenal::option( "classic", "Classic MW2", "Restore killstreaks", "Keep your original selection" );
 		self scripts\mp\bw_arsenal::option( "back", "Back", "Arsenal", "Return to class setup" );
 		return;
 	}
@@ -329,8 +336,16 @@ draw()
 		detail = d.detail;
 		if ( !self unlocked( d.id ) )
 		{
-			name = "LV " + packageLevel( d.id ) + "   " + d.label;
-			detail = "Unlock at level " + packageLevel( d.id );
+			if ( maps\mp\bots\_bw_unlocks::paid( d.id ) && !self istestclient() )
+			{
+				name = d.label;
+				detail = "Use 1 killstreak unlock point";
+			}
+			else
+			{
+				name = "LV " + packageLevel( d.id ) + "   " + d.label;
+				detail = "Unlock at level " + packageLevel( d.id );
+			}
 		}
 		self scripts\mp\bw_arsenal::option( d.id, name, d.label, detail, rewardIcon( d ) );
 	}
@@ -364,14 +379,6 @@ selectReward( cmd )
 	}
 	if ( p.page == "packages" )
 	{
-		if ( cmd == "classic" )
-		{
-			self.pers["bw_set_" + p.index] = undefined;
-			self scripts\mp\bw_arsenal::keep( p.index, "package" );
-			self maps\mp\bots\_bw_classlink::mirror( p.index );
-			p.page = "home";
-			return;
-		}
 		p.kind = cmd;
 		p.page = "strike_options";
 		p.picks = self suggested( cmd );
@@ -470,16 +477,23 @@ watchKits()
 
 botKit()
 {
-	if ( !getdvarint( "bots_play_killstreak" ) || isdefined( self.pers["bots"]["streak_specialist"] ) )
+	if ( !getdvarint( "bots_play_killstreak" ) )
 		return undefined;
-	if ( !isdefined( self.pers["bw_roll"] ) )
-		self.pers["bw_roll"] = randomint( 100 );
-	if ( self.pers["bw_roll"] >= getdvarint( "bots_pointstreak_chance" ) )
-		return undefined;
+	if ( self BotStreakSpecialist() && getdvarint( "bots_loadout_allow_op" ) )
+	{
+		gunner = "chopper";
+		if ( self getplayerdata( "killstreaks", 1 ) == "ac130" && self unlocked( "ac130" ) )
+			gunner = "ac130";
+		elite = self kit( strtok( "harrier," + gunner + ",nuke", "," ) );
+		if ( isdefined( elite ) )
+			return elite;
+	}
 	if ( !isdefined( self.pers["bw_botset"] ) )
 	{
 		kind = "assault";
 		r = randomint( 100 );
+		if ( randomint( 100 ) >= getdvarint( "bots_pointstreak_chance" ) )
+			r = 99;
 		if ( r < 40 )
 			kind = "support";
 		else if ( r < 62 && getdvarint( "scr_game_perks" ) )
@@ -491,7 +505,7 @@ botKit()
 
 botOffer( def, reasonable, allowOp )
 {
-	if ( !allowOp && def.cost >= 15 )
+	if ( def.id == "nuke" || ( !allowOp && def.cost >= 15 ) )
 		return false;
 	return def.native == "" || maps\mp\bots\_bot_script::bot_loadout_allows_killstreak( def.native, reasonable, allowOp );
 }
@@ -540,6 +554,8 @@ pickRewards( kind )
 			// taking SAM second at level four. Retain the rolled package
 			// only if its starter trio passes the same restrictions.
 			ids = starterList( kind );
+			if ( kind == "assault" )
+				ids = strtok( "uav,predator,heli", "," );
 			if ( kind == "support" )
 				ids = strtok( "radar,counter,sam", "," );
 			if ( !isdefined( self kit( ids ) ) )
@@ -567,6 +583,61 @@ recallPackage( index )
 	}
 }
 
+// Fit a previously equipped MW2 trio to a single strike package. Give
+// precedence to a selected tactical nuke. Otherwise keep the majority
+// package and fill only incompatible or duplicate costs with free rewards.
+classicKit()
+{
+	if ( isdefined( self.bw_inherited ) && self.bw_inherited.tier == self getplayerdata( "prestige" ) )
+		return self.bw_inherited.set;
+	names = [];
+	support = 0;
+	nuke = false;
+	for ( i = 0; i < 3; i++ )
+	{
+		name = self getplayerdata( "killstreaks", i );
+		names[i] = name;
+		if ( name == "nuke" )
+			nuke = true;
+		if ( name == "counter_uav" || name == "stealth_airstrike" || name == "emp" || name == "airdrop_mega" )
+			support++;
+	}
+	kind = "assault";
+	if ( support >= 2 && !nuke )
+		kind = "support";
+	start = starterList( kind );
+	out = [];
+	used = [];
+	foreach ( name in names )
+	{
+		foreach ( d in level.bw_defs )
+		{
+			if ( d.kind != kind || d.native == "" || d.native != name || d.id == "osprey" ||
+				isdefined( used[d.cost] ) || !self getplayerdata( "killstreakUnlocked", name ) )
+				continue;
+			out[out.size] = d.id;
+			used[d.cost] = true;
+			break;
+		}
+	}
+	foreach ( id in start )
+	{
+		d = level.bw_defs[id];
+		if ( out.size < 3 && !isdefined( used[d.cost] ) )
+		{
+			out[out.size] = id;
+			used[d.cost] = true;
+		}
+	}
+	value = self kit( out );
+	if ( !isdefined( value ) )
+		return self kit( start );
+	self.bw_inherited = spawnstruct();
+	self.bw_inherited.set = value;
+	self.bw_inherited.tier = self getplayerdata( "prestige" );
+	return value;
+}
+
 beginKit()
 {
 	self notify( "bw_kit_monitor" );
@@ -583,17 +654,23 @@ beginKit()
 	self recallPackage( index );
 	if ( index >= 0 && isdefined( self.pers["bw_set_" + index] ) )
 		set = self kit( self.pers["bw_set_" + index] );
-	else if ( self istestclient() && self is_bot() )
-		set = self botKit();
+	if ( !isdefined( set ) )
+	{
+		if ( self istestclient() && self is_bot() )
+			set = self botKit();
+		else if ( !self istestclient() )
+			set = self classicKit();
+	}
 
+	// Suppress the stock counter even when the class is too low to
+	// own a package. Already earned native items stay in their queue.
+	self.killstreaks = [];
 	if ( !isdefined( set ) )
 	{
 		self.pers["bw_counter"] = undefined;
 		return;
 	}
 	self.bw_live = set;
-	// Never change the native playerdata unlocks, streak count, or earned items.
-	self.killstreaks = [];
 	state = self.pers["bw_counter"];
 	if ( !isdefined( state ) || state.key != set.key || state.team != self.team )
 	{
@@ -1121,30 +1198,12 @@ detonate( owner, team )
 
 rewardIcon( def )
 {
-	if ( def.native != "" )
+	// Osprey shares the mounted gun seat, never the ordinary gunner badge.
+	if ( def.native != "" && def.id != "osprey" )
 		return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( def.native );
-	if ( def.kind == "specialist" )
+	if ( def.kind == "specialist" && def.id != "paint" && def.id != "marksman" )
 		return tablelookup( "mp/perkTable.csv", 1, "specialty_" + def.id, 3 );
-	// Use a mounted pictogram for the equipment category.
-	switch ( def.id )
-	{
-		case "moab": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "nuke" );
-		case "strafe": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "precision_airstrike" );
-		case "overwatch": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "helicopter" );
-		case "escort": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "airdrop_mega" );
-		case "trap": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "airdrop" );
-		case "advanced":
-		case "recon": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "uav" );
-		case "reaper": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "predator_missile" );
-		case "vest":
-		case "jugger":
-		case "reconarmor": return tablelookup( "mp/perkTable.csv", 1, "specialty_blastshield", 3 );
-		case "ims":
-		case "sam":
-		case "assaultdrone":
-		case "remote": return maps\mp\killstreaks\_killstreaks::getKillstreakIcon( "airdrop_sentry_minigun" );
-	}
-	return "";
+	return "bw_badge_" + def.id;
 }
 
 hasRewards()
@@ -1170,7 +1229,7 @@ drawRewards()
 	p.heading = "READY REWARDS";
 	p.current = "Choose an earned reward";
 	p.next = "ESC to go back";
-	p.note = "Select for the reward key. Deploy to use immediately.";
+	p.note = "Select for the reward key or deploy immediately.";
 	p.items = [];
 	if ( isdefined( self.pers["bw_ready"] ) )
 	{
@@ -1187,8 +1246,8 @@ drawRewards()
 	}
 	if ( !p.items.size )
 	{
-		p.current = "No package rewards ready";
-		self scripts\mp\bw_arsenal::option( "back", "Back", "Arsenal", "Return to class setup" );
+		p.note = "Earn a killstreak to use it here.";
+		self scripts\mp\bw_arsenal::option( "back", "No rewards ready", "Killstreaks", "No available rewards" );
 		return;
 	}
 	if ( p.offset >= p.items.size )

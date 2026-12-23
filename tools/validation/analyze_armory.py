@@ -16,7 +16,8 @@ NATIVE = {
     "uav": "uav", "radar": "uav", "counter": "counter_uav", "airdrop": "airdrop",
     "predator": "predator_missile", "sentry": "airdrop_sentry_minigun", "precision": "precision_airstrike",
     "heli": "helicopter", "ac130": "ac130", "pave": "helicopter_flares", "osprey": "helicopter_minigun",
-    "bomber": "stealth_airstrike", "emp": "emp",
+    "bomber": "stealth_airstrike", "emp": "emp", "emergency": "airdrop_mega",
+    "harrier": "harrier_airstrike", "chopper": "helicopter_minigun", "nuke": "nuke",
 }
 FIELDS = {
     "arms": 10, "issue": 11, "variant": 12, "bw_equipped": 7, "bw_point": 7,
@@ -71,9 +72,10 @@ def check_airspace(rows, failures):
 
 def check_air_support(rows, exercise, failures, require_route=False, walk=False):
     """Distinguish a registered reward from a flown sortie or a recovered crate."""
+    from arsenal_menu import catalog
     gates = rows["services"]
     if ([r[4] for r in gates] != ["0", "1"] or any(
-            r[5] != "38" or r[6] not in ("0", "1") or r[7:] != ["1", "1", "1", "1", ""] for r in gates)):
+            r[5] != str(len(catalog()[4])) or r[6] not in ("0", "1") or r[7:] != ["1", "1", "1", "1", ""] for r in gates)):
         failures["map_services"] += 1
     if exercise == ["scan"]:
         check_airspace(rows, failures)
@@ -208,7 +210,7 @@ def check_exercise(probe, bots, rows, failures):
         expect("point_level", ((0, rank, count, count, 1) for rank in range(1, 101)
                                for count in (sum(rank >= gate for gate in POINTS),)))
         expect("point_tier", ((0, tier, 1, 0) for tier in range(11)))
-        expect("point_checks", [(0, 0, 16)])
+        expect("point_checks", [(0, 0, len(POINTS))])
     elif probe == 24:
         from arsenal_profiles import PROFILES
         pairs = {(gun, option) for gun in PROFILES if gun != "mp932" for option in ("none", "xmags")}
@@ -483,6 +485,8 @@ def summarize(run, audit, *, require_match=False):
         rows[event].append(row)
     if run["status"] != "rotated":
         failures["rotation"] += 1
+    if run.get("zone_errors"):
+        failures["asset_zone"] += run["zone_errors"]
 
     if run.get("capture_check"):
         return capture_result(run, rows, failures, require_match)
@@ -644,7 +648,8 @@ def summarize(run, audit, *, require_match=False):
         from arsenal_menu import catalog
         choices = catalog()[4]
         tested = Counter(row[5] for row in rows["strike_level"])
-        if tested != Counter(choices.keys()) or len(set(by_slot("strike_done"))) != run["bots"]:
+        if (tested != Counter(choices.keys()) or len(set(by_slot("strike_done"))) != run["bots"]
+                or any(row[5] != str(len(choices)) for row in rows["strike_done"])):
             failures["strike_coverage"] += 1
         paired("starter_coverage", [(slot, kind) for slot in by_slot("strike_done") for kind in PACKAGES],
                by_device("starter"))
@@ -723,6 +728,17 @@ def summarize(run, audit, *, require_match=False):
 
 def read_run(folder, *, require_match=False):
     run = json.loads((folder / "run.json").read_text(encoding="utf-8"))
+    # A match can rotate normally even if an IW4x asset conversion failed.
+    errors = set()
+    for name in ("stdout.txt", "console_mp.log"):
+        console = folder / name
+        if not console.is_file():
+            continue
+        for line in console.read_text(encoding="utf-8", errors="replace").splitlines():
+            if re.search(r"not loading the mod's fastfile|mod\.ff.*could not be converted|"
+                         r"(?:couldn't load|missing|failed to load).*bw_badge_", line, re.I):
+                errors.add(line.strip())
+    run["zone_errors"] = len(errors)
     if run.get("capture_check") and run["mode"] == "gtnw":
         games = folder / "games_mp.log"
         if games.is_file():

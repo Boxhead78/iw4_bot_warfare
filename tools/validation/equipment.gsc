@@ -1436,7 +1436,7 @@ packageTrial()
 		self setplayerdata( "experience", xp - 1 );
 		wait 0.05;
 		self scripts\mp\bw_strikes::beginKit();
-		self audit( "strike_level", d.id + "|" + x + "|" + early + "|" + valid + "|" + isdefined( self.bw_live ) );
+		self audit( "strike_level", d.id + "|" + x + "|" + early + "|" + valid + "|" + ( isdefined( self.bw_live ) && self.bw_live.key == ids[0] + "/" + ids[1] + "/" + ids[2] ) );
 	}
 	self audit( "strike_done", i );
 }
@@ -1915,7 +1915,7 @@ pointsTrial()
 	{
 		data = maps\mp\bots\_bw_unlocks::encode( order, prestige );
 		decoded = maps\mp\bots\_bw_unlocks::decode( data, prestige );
-		valid = isdefined( decoded ) && decoded.size == 16 && maps\mp\bots\_bw_unlocks::encode( decoded, prestige ) == data;
+		valid = isdefined( decoded ) && decoded.size == keys.size && maps\mp\bots\_bw_unlocks::encode( decoded, prestige ) == data;
 		other = maps\mp\bots\_bw_unlocks::decode( data, ( prestige + 1 ) % 11 );
 		self audit( "point_tier", prestige + "|" + valid + "|" + isdefined( other ) );
 		wait 0.05;
@@ -1928,9 +1928,17 @@ pointsTrial()
 	}
 	if ( isdefined( maps\mp\bots\_bw_unlocks::extend( [], 1, strtok( "ims,osprey", "," ) ) ) )
 		bad++;
-	if ( isdefined( maps\mp\bots\_bw_unlocks::extend( [], 16, strtok( "ims,uav", "," ) ) ) )
+	if ( isdefined( maps\mp\bots\_bw_unlocks::extend( [], keys.size, strtok( "ims,uav", "," ) ) ) )
 		bad++;
-	if ( !maps\mp\bots\_bw_unlocks::owns( order, 16, "moab" ) || maps\mp\bots\_bw_unlocks::owns( order, 15, "moab" ) )
+	if ( !maps\mp\bots\_bw_unlocks::owns( order, keys.size, "moab" ) || maps\mp\bots\_bw_unlocks::owns( order, keys.size - 1, "moab" ) )
+		bad++;
+	book = spawnstruct();
+	book.native = [];
+	book.native["harrier"] = true;
+	book.native["nuke"] = true;
+	filtered = maps\mp\bots\_bw_unlocks::inherit( book.native, order );
+	if ( filtered.size != keys.size - 2 || maps\mp\bots\_bw_unlocks::allowance( book, 100 ) != filtered.size ||
+		maps\mp\bots\_bw_unlocks::allowance( book, 1 ) || maps\mp\bots\_bw_unlocks::owns( filtered, filtered.size, "nuke" ) )
 		bad++;
 	self audit( "point_checks", bad + "|" + order.size );
 }
