@@ -1,4 +1,55 @@
 {
+  "cues": {
+    "bw_bark": [
+      0,
+      0.81,
+      0.78,
+      0.99,
+      72,
+      1520
+    ],
+    "bw_rc_motor": [
+      1,
+      0.44,
+      0.96,
+      1.05,
+      32,
+      620
+    ],
+    "bw_rc_idle": [
+      1,
+      0.18,
+      0.98,
+      1.02,
+      22,
+      290
+    ],
+    "bw_rotors": [
+      1,
+      0.5,
+      0.97,
+      1.02,
+      72,
+      1420
+    ],
+    "bw_glide": [
+      1,
+      0.51,
+      0.96,
+      1.04,
+      49,
+      840
+    ],
+    "bw_pulse": [
+      1,
+      0.32,
+      0.96,
+      1.03,
+      45,
+      535
+    ]
+  },
+  "bark": "337bf1c8201a93b0fd9d4b9258535df53891b54ea3fa06daa789a5504fb7edf8",
   "inputs": {
     "package.png": "d5656c9dedd41c217ef37916f2ab68cdf5141e1db9eb45752cb0e541f3189c7e",
     "operations.png": "2ae3207f235272bea321338b8e5305648512023dd38c3b515d64ef31cb3831ae",
@@ -44,8 +95,16 @@
       "marksman"
     ]
   },
+  "models": {
+    "bw_hound": 1024,
+    "bw_guardian": 512,
+    "bw_hunter": 256,
+    "bw_rcxd": 512,
+    "bw_dragon": 512
+  },
+  "credit": "1ae05d389a2e10a4d5e342558b78394a28dbc1b7297882597f7b6b65cdc4018d",
   "outputs": {
-    "mod.ff": "5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d",
-    "bw_assets.iwd": "a54e21c6bd8630317b059ae5aa2dc5880e3c26405f8ff3c1ebdde0ca792698ec"
+    "mod.ff": "bd8a92020e5053f4b4e65a74afee52f16c97aa4f24d0dfaad232a1db8fe32de1",
+    "bw_assets.iwd": "f50b55b7f46acce0529f9b296c07d2403b5ba860993db6a769406e1a4c7906b6"
   }
 }

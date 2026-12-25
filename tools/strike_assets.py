@@ -10,6 +10,8 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import os
+import sys
 import struct
 import subprocess
 import zipfile
@@ -38,6 +40,68 @@ def material(name):
                 gameFlags=[], sortKey=34, stateBits=[state], stateBitsEntry=[-1]*4 + [0] + [-1]*43,
                 stateFlags=3, surfaceTypeBits=0, techniqueSet="2d", textureAtlas=dict(columns=1, rows=1),
                 textures=[dict(image=name, name="colorMap", samplerState=sample, semantic="colorMap")])
+
+
+def field_material(name, metal=False, surface=0):
+    """Lit, depth-writing model surface with a shadow pass and no alpha test."""
+    sample = dict(filter="aniso4x", mipMap="linear", clampU=False, clampV=False, clampW=False)
+    depth = dict(alphaTest="disabled", blendOpAlpha="disabled", blendOpRgb="disabled",
+                 colorWriteAlpha=False, colorWriteRgb=False, cullFace="back", depthTest="less_equal",
+                 depthWrite=True, dstBlendAlpha="zero", dstBlendRgb="zero", gammaWrite=False,
+                 polygonOffset="offset0", polymodeLine=False, srcBlendAlpha="one", srcBlendRgb="one")
+    visible = dict(depth, colorWriteAlpha=True, colorWriteRgb=True)
+    lit = dict(visible, gammaWrite=True)
+    light = dict(lit, blendOpRgb="add", depthTest="equal", depthWrite=False, dstBlendRgb="one",
+                 stencilFront={"fail": "keep", "func": "equal", "pass": "keep", "zfail": "keep"})
+    states = [depth, visible, dict(depth, polygonOffset="offsetShadowmap"), lit, light,
+              dict(depth, colorWriteRgb=True, depthWrite=False, polygonOffset="offset2", polymodeLine=True)]
+    slots = [0, 1, 2, 1, 3] + [-1] * 4 + [3] * 28 + [4] * 3 + [-1] * 4 + [5, -1, 3, 3]
+    tint = [1.0, 1.0, 1.0, 1.0]
+    params = [0.12, 0.4, 1.6, 2.0] if metal else [0.02, 0.15, 1.0, 1.0]
+    return dict(_game="iw4", _type="material", _version=1, cameraRegion="litOpaque",
+                constants=[dict(name="envMapParms", literal=params), dict(name="colorTint", literal=tint)],
+                gameFlags=["10", "40"], sortKey=1, stateBits=states, stateBitsEntry=slots,
+                stateFlags=121, surfaceTypeBits=surface, techniqueSet="mc_l_sm_r0c0",
+                textureAtlas=dict(columns=1, rows=1),
+                textures=[dict(image=name, name="colorMap", samplerState=sample, semantic="colorMap")])
+
+
+def field_image(src, size):
+    """Encode the renderer's albedo as a mipmapped IW4 color map, smallest level first."""
+    data = bytearray(32)
+    offsets = []
+    for power in range(size.bit_length()):
+        edge = 2 ** power
+        block = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(src), "-vf",
+                                         f"scale={edge}:{edge}:flags=area", "-pix_fmt", "bgra",
+                                         "-frames:v", "1", "-f", "rawvideo", "-"])
+        if len(block) != 4 * edge * edge:
+            raise ValueError(f"Bad mip level {edge}")
+        data.extend(block)
+        offsets.insert(0, len(data))
+    struct.pack_into("<4sIBB3H4I", data, 0, b"IWi\x08", 0x100, 1, 0, size, size, 1, *offsets[:4])
+    return bytes(data)
+
+
+FIELD_MODELS = {"bw_hound": 1024, "bw_guardian": 512, "bw_hunter": 256,
+                "bw_rcxd": 512, "bw_dragon": 512}
+
+
+def world(dest, zone, models=None):
+    raw = dest / "raw"
+    save(raw / "partclassification.csv", b"tag_origin,none\nhead,head\nneck1,neck\nchest,torso_upper\nhips,torso_lower\n")
+    zone.append("techset,,mc_l_sm_r0c0")
+    from strike_collision import attach
+    for name in models or FIELD_MODELS:
+        attach(raw, name)
+        edge = FIELD_MODELS[name]
+        save(raw / "images" / (name + ".iwi"), field_image(dest / (name + ".png"), edge))
+        mat = field_material(name, name != "bw_hound")
+        save(raw / "materials" / "mc" / (name + ".json"), json.dumps(mat, indent=2).encode("ascii"))
+        zone.append("material,mc/" + name)
+        zone.append("xmodel," + name)
+    for clip in sorted((raw / "xanim").glob("bw_*")):
+        zone.append("xanim," + clip.name)
 
 
 def texture(atlas: str, i: int, size=128) -> bytes:
@@ -86,16 +150,25 @@ def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def credit():
+    return (ART / "Attribution.md").read_bytes().replace(b"\r\n", b"\n")
+
+
 def manifest(runtime):
+    import strike_sounds
     return {
+        "cues": {name: list(settings) for name, settings in strike_sounds.CUES.items()},
+        "bark": digest(strike_sounds.BARK),
         "inputs": {name + ".png": digest(ART / (name + ".png")) for name in ATLASES},
         "sprites": {name: list(entries) for name, entries in ATLASES.items()},
+        "models": FIELD_MODELS,
+        "credit": hashlib.sha256(credit()).hexdigest(),
         "outputs": {name: digest(runtime / name) for name in FILES},
     }
 
 
 def package(dest):
-    """Export a redistributable pair. Only our own material zone and images."""
+    """Package the linked field models, unit identification artwork and credit."""
     folder = dest / "runtime"
     zone = (dest / "zone_out/mod/mod.ff").read_bytes()
     if zone[:12] != b"IWffu100" + struct.pack("<I", 276):
@@ -104,7 +177,8 @@ def package(dest):
     # field. Pin only that field so identical sprites have identical builds.
     save(folder / "mod.ff", zone[:13] + bytes(8) + zone[21:])
     with zipfile.ZipFile(folder / "bw_assets.iwd", "x") as archive:
-        for sprite in sorted(ICONS.values()):
+        archive.writestr(zipfile.ZipInfo("credits/field-assets.txt"), credit(), compress_type=zipfile.ZIP_DEFLATED)
+        for sprite in sorted([*ICONS.values(), *FIELD_MODELS]):
             key = "images/" + sprite + ".iwi"
             archive.writestr(zipfile.ZipInfo(key), (dest / "raw" / key).read_bytes(),
                              compress_type=zipfile.ZIP_DEFLATED)
@@ -123,13 +197,17 @@ def validate(runtime=RUNTIME):
     if ff[:12] != b"IWffu100" + struct.pack("<I", 276):
         raise ValueError("Expected an IW4 material zone")
     with zipfile.ZipFile(runtime / "bw_assets.iwd") as archive:
-        expected = sorted("images/" + name + ".iwi" for name in ICONS.values())
-        if archive.namelist() != expected:
+        expected = sorted("images/" + name + ".iwi" for name in [*ICONS.values(), *FIELD_MODELS])
+        if (archive.namelist() != ["credits/field-assets.txt", *expected] or
+                archive.read("credits/field-assets.txt") != credit()):
             raise ValueError("Unexpected asset manifest")
         hashes = set()
         for key in expected:
             raw = archive.read(key)
-            if (len(raw) != 32 + 128*128*4 or raw[:16] != struct.pack("<4sIBB3H", b"IWi\x08", 0x173, 1, 0, 128, 128, 1)
+            name = Path(key).stem
+            if name in FIELD_MODELS:
+                check_albedo(raw, FIELD_MODELS[name], key)
+            elif (len(raw) != 32 + 128*128*4 or raw[:16] != struct.pack("<4sIBB3H", b"IWi\x08", 0x173, 1, 0, 128, 128, 1)
                     or struct.unpack_from("<4I", raw, 16) != (len(raw),)*4
                     or max(raw[35::4]) < 245 or min(raw[35::4]) > 5):
                 raise ValueError("Invalid UI texture " + key)
@@ -139,13 +217,36 @@ def validate(runtime=RUNTIME):
     return contents["outputs"]
 
 
+def check_albedo(raw, edge, key):
+    sizes = [32 + sum(4 * (1 << (i * 2)) for i in range(edge.bit_length() - skip)) for skip in range(4)]
+    if (len(raw) != sizes[0] or raw[:32] != struct.pack("<4sIBB3H4I", b"IWi\x08", 0x100, 1, 0,
+                                                       edge, edge, 1, *sizes)):
+        raise ValueError("Invalid field texture " + key)
+    # Detect unbound vertex color attributes and empty renderer output.
+    red = raw[sizes[1] + 2::64]
+    if not red or sum(red) < 14 * len(red) or max(red) < 115:
+        raise ValueError("Missing or dark material " + key)
+
+
 def save(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("xb") as file:
         file.write(data)
 
 
-def generate(dest, linker, selection=None):
+def build_geometry(dest, blender, source):
+    environment = dict(os.environ, TEMP=str(dest), TMP=str(dest), TMPDIR=str(dest),
+                       PYTHONDONTWRITEBYTECODE="1")
+    for builder in ("strike_geometry.py", "strike_devices.py"):
+        # Parallel split-normal reductions can differ at packed-normal boundaries.
+        threads = "1" if builder == "strike_geometry.py" else "5"
+        subprocess.run([str(blender), "--background", "--factory-startup", "--disable-autoexec", "--threads", threads,
+                        "--python-exit-code", "22", "--python", str(Path(__file__).with_name(builder).resolve()),
+                        "--", str(dest), str(source)], cwd=dest, env=environment, check=True,
+                       creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
+
+
+def generate(dest, linker, selection=None, *, blender=None, shepherd=None):
     if dest.exists():
         raise FileExistsError("Use a new empty asset staging directory")
     raw = dest / "raw"
@@ -158,6 +259,13 @@ def generate(dest, linker, selection=None):
             save(raw / "images" / (name + ".iwi"), texture(atlas, i))
             save(raw / "materials" / (name + ".json"), json.dumps(material(name), indent=2).encode("ascii"))
             zone.append("material," + name)
+    if not selection:
+        if not blender or not shepherd:
+            raise ValueError("An asset build needs Blender and the licensed Shepherd input")
+        build_geometry(dest, blender, shepherd)
+        world(dest, zone)
+        import strike_sounds
+        strike_sounds.export(raw, zone, save)
     save(dest / "zone_source/mod.zone", ("\n".join(zone)+"\n").encode("ascii"))
     subprocess.run([str(linker), "--no-color", "mod"], check=True, cwd=dest)
     final = dest / "zone_out/mod/mod.ff"
@@ -170,5 +278,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("staging", type=Path)
     parser.add_argument("linker", type=Path)
+    parser.add_argument("--blender", type=Path, required=True)
+    parser.add_argument("--shepherd", type=Path, required=True)
     args = parser.parse_args()
-    generate(args.staging.resolve(), args.linker.resolve())
+    generate(args.staging.resolve(), args.linker.resolve(),
+             blender=args.blender.resolve(), shepherd=args.shepherd.resolve())
