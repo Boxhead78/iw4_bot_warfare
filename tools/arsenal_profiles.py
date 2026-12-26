@@ -71,6 +71,8 @@ PROFILES = {
                        7, 126, 48, 24, 490, 1140, 155, 1580, 1950, 1040, 1.24, 1.0, single=True, loader="m1911colt"),
     "g3": Profile("fal", "G3", "bw_g3", "bw_g3", "fal", "g3", "bw_g3",
                   20, 148, 51, 36, 1040, 2200, 263, 2340, 3020, 1780, 1.48, 0.94, single=True, loader="g3"),
+    "g36c": Profile("m4", "G36C", "bw_g36c", "bw_g36c", "m4", "g36c", "bw_g36c",
+                    30, 82, 36, 23, 835, 1920, 248, 2060, 2470, 1550, 1.06, 0.96, loader="g36"),
 }
 CAMO = ("woodland", "desert", "arctic", "digital", "red_urban", "red_tiger", "blue_tiger", "orange_fall")
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}

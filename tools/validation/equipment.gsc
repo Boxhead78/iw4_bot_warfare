@@ -1436,6 +1436,10 @@ levelTrial()
 	index = self scripts\mp\bw_arsenal::activeClass();
 	if ( index < 0 || !self istestclient() )
 		return;
+	// Bot initialization resets the early freeze. Leave the spawn
+	// behavior intact and isolate weapon input for the actual test.
+	self audit( "boundary_freeze", self maps\mp\bots\_bot_utility::BotIsFrozen() );
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
 	self setplayerdata( "customClasses", index, "perks", 1, "specialty_marathon" );
 	position = 0;
 	done = [];
@@ -1505,7 +1509,10 @@ boundary( gun, index )
 		for ( trigger = 0; trigger < 2; trigger++ )
 		{
 			if ( self getcurrentweapon() != name )
+			{
+				self audit( "draw_interrupted", gun + "|" + name + "|" + self getcurrentweapon() );
 				break;
+			}
 			self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+fire" );
 			wait 0.6;
 			self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-fire" );

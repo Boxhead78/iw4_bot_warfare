@@ -221,13 +221,15 @@
     "bw_rotary": 2048,
     "bw_cylinder": 2048,
     "bw_service": 1024,
-    "bw_g3": 1024
+    "bw_g3": 1024,
+    "bw_g36c": 1024
   },
   "specular": {
     "bw_rotary_s": 1024,
     "bw_cylinder_s": 1024,
     "bw_service_s": 512,
-    "bw_g3_s": 512
+    "bw_g3_s": 512,
+    "bw_g36c_s": 512
   },
   "portraits": {
     "card_bw_service": [
@@ -235,6 +237,10 @@
       256
     ],
     "card_bw_g3": [
+      512,
+      256
+    ],
+    "card_bw_g36c": [
       512,
       256
     ],
@@ -246,6 +252,10 @@
       128,
       128
     ],
+    "unlock_bw_g36c": [
+      128,
+      128
+    ],
     "hud_bw_service": [
       256,
       128
@@ -253,11 +263,15 @@
     "hud_bw_g3": [
       256,
       64
+    ],
+    "hud_bw_g36c": [
+      256,
+      64
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "110bb9a87ea974b5a026826ac1721c3212c5699dcbc8c60ba39573bbad8c28b0",
-    "bw_assets.iwd": "3547750abcd6e97a390a557f066faa22ce17850e76c8a415c1efe43da5ea92a1"
+    "mod.ff": "5cef7e3533635e30a8ff6f6cc00682ff4e36611c05a72e3c24ff0fd079dd7e3e",
+    "bw_assets.iwd": "1785531e4b197f852f729cdb952d43a70bd133326f85cb05fef2d9718c449a2f"
   }
 }

@@ -202,7 +202,7 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 12 | Hardline, assists, objectives and same-life scoring |
 | 13 | Armor absorption and depletion |
 | 14 | Draw, model, tag, sight, fire and reload checks on every generated variant |
-| 15 | Weapon XP thresholds and downgrade |
+| 15 | Weapon XP thresholds, draw, firing and downgrade with test inputs isolated after spawn |
 | 16 | Class transaction validation and physical spawn |
 | 17 | Simultaneous menu frames, invalid input and recovery |
 | 18 | All three starting sets and each package reward XP boundary |

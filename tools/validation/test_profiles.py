@@ -16,7 +16,7 @@ import menu_layout
 
 LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45}
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "g36c": 21}
 PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
            "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1}
 PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
@@ -81,7 +81,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 368)
+        self.assertEqual(len(files), 379)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -175,11 +175,12 @@ class ProfileTests(unittest.TestCase):
         for key in keys:
             parent = guns.PROFILES[key].platform
             available = {"silencer", "fmj", "xmags"}
-            if key == "g3":
+            custom = key in {"g3", "g36c"}
+            if custom:
                 available.add("reflex")
             elif parent not in {"m21", "usp"}:
                 available.update(("reflex", "eotech"))
-            if parent not in {"tmp", "usp"} and key != "g3":
+            if parent not in {"tmp", "usp"} and not custom:
                 available.update(("thermal", "rof" if parent in {"mp5k", "kriss"} else "heartbeat"))
                 if parent != "m21":
                     available.add("acog")
@@ -392,8 +393,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (55, 58))
-        self.assertEqual(sum(map(len, groups.values())), 77)
+        self.assertEqual((len(names), len(rewards)), (56, 58))
+        self.assertEqual(sum(map(len, groups.values())), 79)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():

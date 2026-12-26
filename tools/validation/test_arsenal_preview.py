@@ -119,11 +119,11 @@ class ClassPreview(unittest.TestCase):
                     self.assertEqual(spec["fireSoundPlayer"], "weap_usp45sd_fire_plr" if "silencer" in mounts
                                      else "weap_m1911colt45_fire_plr")
 
-                elif key == "g3":
-                    self.assertEqual(spec["fireType"], "Single Shot")
+                elif key in {"g3", "g36c"}:
+                    self.assertEqual(spec["fireType"], "Single Shot" if key == "g3" else "Full Auto")
                     self.assertEqual(spec["weaponClass"], "rifle")
                     self.assertEqual(spec["fireSoundPlayer"], "weap_m4silenced_fire_plr" if "silencer" in mounts
-                                     else "weap_g3_fire_plr")
+                                     else f"weap_{key}_fire_plr")
                     tags = set(spec["hideTags"].splitlines())
                     self.assertEqual("tag_red_dot" in tags, "reflex" not in mounts)
                     self.assertEqual("tag_sight_on" in tags, "reflex" in mounts)

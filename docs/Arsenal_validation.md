@@ -478,3 +478,26 @@ cancel and the actual Page Down action to the level 100 AK-47 at the
 bottom of 19 entries. The test scripts set focus in the popup. At both
 1024 x 768 and 1280 x 720 the bottom name, badge and focus remained visible.
 The front end and match menu use the same controls for long weapon lists.
+
+## G36C and class input
+
+The [G36C checks](validation/g36c.json) use a single entry for both game
+rosters. The connected r5550 client saw the locked class at 159,499 XP
+and the unlocked class at 159,500. Both menu sizes passed all 16 steps
+including save, reopen, cancel and moving to the last of 20 rifles. The
+gun fired from the standard and extended magazines, reloaded to 30 and
+45 and returned to 30 with the suppressor. Moving the aperture forward
+gave the player more space around the front post. The post and the
+reflex dot lie at the center in aimed views. Audio references match
+both installations. The private client was muted.
+
+The first English level test recorded a drawn G3 with no rounds spent.
+The probe now samples the input gate after spawning. Eight of sixteen
+bots had regained control by this point in each repeat. Freezing input at
+this boundary allowed two full English tests to complete. Interrupted
+draws are logged and an unfired weapon still fails the test. Combat
+behavior is unchanged.
+
+Both dedicated builds passed the 56 gates, 28 inventory pairs and 56
+reloads. Each applied 1,359 configurations and fired all 379 profile
+combinations. The level 21 bot spent six G36C rounds in each rank test.

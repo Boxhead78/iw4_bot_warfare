@@ -317,3 +317,19 @@ die Menüaktionen im Spiel ausgeführt. Die letzte Version des G3 benutzt
 eigene Modelle, die Hände und Herausforderungen der FAL und beim
 Schalldämpfer den Sound der M4. Die erste Visierung saß zu hoch.
 Nach der Korrektur zeigten Kimme, Korn und Rotpunkt auf die Bildmitte.
+
+## G36C auf dem Testserver
+
+Das [G36C](validation/g36c.json) gibt es für MW1 und MW3 als gemeinsame
+Waffe. Bei 159.499 XP blieb sie gesperrt. Ab 159.500 XP ließ sie sich in
+beiden Bildschirmformaten auswählen und wieder öffnen. Die Klasse behielt
+die gespeicherte Auswahl beim Abbrechen. Im Spiel luden die drei getesteten
+Ausführungen auf 30, 45 und 30 Schuss nach. Das Modell hat eigene Kimme,
+Korn und Rotpunktvisier. Für Hände, Herausforderungen und gedämpfte Schüsse
+verwendet es die M4A1. Die Tonmischung im Spiel ist noch offen.
+
+Im ersten englischen Stufentest blieb beim G3 trotz gezogener Waffe der
+Munitionsverbrauch aus. Nach dem Spawn war bei acht Bots die Sperre für
+die normale KI-Steuerung aufgehoben. Seit der Test die Eingaben erst
+direkt vor der Messung isoliert, bestanden zwei englische Durchgänge mit
+allen 56 Waffen. Das Verhalten in normalen Partien blieb unverändert.

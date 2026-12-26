@@ -41,7 +41,7 @@ TITLES = {"mw1": "Modern Warfare", "bo1": "Black Ops", "bo2": "Black Ops II", "m
 # profiles missing from IW4x, inline, sorted with the native unlocks.
 CATEGORIES = {
     "assault_primary": ("m4 famas scar tavor fal m16 masada fn2000 ak47 ak47classic",
-                        "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3"),
+                        "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3 g36c"),
     "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast"),
     "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr"),
     "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932"),
@@ -975,6 +975,7 @@ def variant_row(gun, index, labels, levels, inline):
 
 DESCRIPTIONS = {
     "service": "High damage at close range.",
+    "g36c": "Good control at medium range.",
     "g3": "Accurate and powerful at long range.",
 }
 

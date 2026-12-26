@@ -119,6 +119,11 @@ filter. The test only covers these controls at this size.
   1024-pixel color atlas gives more space to the near sights. The
   512-pixel specular map shares those coordinates. A separate 4:1 HUD
   silhouette, promotion badge and class portrait use the same geometry.
+* The [G36C](../tools/arsenal_carbines.py) has a skeleton stock, short
+  handguard, raised sight rail and a separate, animated magazine. The
+  game uses M4A1 hands, suppressed fire and challenge requirements. Normal
+  fire and reload use the mounted G36C and G36 references. The G36C has
+  the same texture format and artwork sizes as the G3.
 * Ten short positional cues use 22,050 Hz mono PCM. Five loops are synthesized
   in sample space. One bark uses the attributed source. Four new one-shots
   cover alerts, close attacks, paws and a yip. Three additional stream

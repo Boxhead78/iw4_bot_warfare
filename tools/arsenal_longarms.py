@@ -51,11 +51,10 @@ class Rifle(Equipment):
         self.box((x, sign*y, z), (span, 0.06, 0.22), "dark", 0.023)
         self.box((x+0.094, sign*(y+0.034), z-0.037), (span-0.25, 0.038, 0.055), "blued", 0.014)
 
-    def well(self, x, z, width, body, panel, tilt=0.1, swing=0.24, ribs=3):
+    def well(self, x, z, width, body, panel, tilt=0.1, swing=0.24, ribs=3, h=2.8):
         # The lower surface and its optional extension are children of the
         # action hand's magazine joint. Avoid z-fighting at the contour.
         self.bind("tag_clip")
-        h = 2.8
         tip = x+tilt
         toe = tip+swing
         mid = z-h*0.49
@@ -123,7 +122,7 @@ class Rifle(Equipment):
     def reflex(self, x, base, high):
         self.bind("tag_red_dot")
         self.box((x,0,base+0.137),(3.86,1.711,0.31),"shadow",0.078)
-        mid = (high+base-0.46)*0.5
+        mid = max((high+base-0.46)*0.5, base+0.317)
         self.box((x-0.093,0,mid),(2.876,1.599,max(0.27,high-base-0.905)),"panel",0.099)
         self.ring(x+0.767,high,1.031,0.865,0.401,"black")
         self.ring(x+0.369,high,1.002,0.905,0.049,"alloy")
@@ -134,7 +133,7 @@ class Rifle(Equipment):
         for s in (-1,1):
             self.tube((x-1.534,s*0.586,mid),(x-1.626,s*0.586,mid),0.113,"alloy",14)
             self.tube((x-1.598,s*0.586,mid),(x-1.636,s*0.586,mid),0.069,"dark",8)
-        self.box((x-1.54,0,mid),(0.081,0.731,0.43),"rubber",0.048)
+        self.box((x-1.54,0,mid),(0.081,0.731,min(0.43,high-base-0.49)),"rubber",0.048)
         self.box((x-1.589,0,mid),(0.037,0.602,0.333),"shadow",0.038)
         for y in (-0.145,0.145):
             self.box((x-1.617,y,mid),(0.024,0.16,0.03),"mark")

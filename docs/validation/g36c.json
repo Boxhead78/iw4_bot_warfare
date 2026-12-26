@@ -1,0 +1,214 @@
+{
+  "handling": [
+    {
+      "engine": "r5510",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 56,
+      "arsenal_sha256": "2c4c79c977f5e83d6856bfd3a96b0b39de07715a760dd80fab8706553626bbd3",
+      "g36c_level": 21,
+      "g36c_shots": 6,
+      "freeze_resets": 8
+    },
+    {
+      "engine": "r5510",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 14,
+      "paired_loadouts": 28,
+      "paired_reloads": 56,
+      "arsenal_sha256": "2c4c79c977f5e83d6856bfd3a96b0b39de07715a760dd80fab8706553626bbd3",
+      "reloads_in_g36c_pairs": 4
+    },
+    {
+      "engine": "r5510",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1359,
+      "weapon_types": 56,
+      "stat_variants": 1359,
+      "arsenal_sha256": "2c4c79c977f5e83d6856bfd3a96b0b39de07715a760dd80fab8706553626bbd3",
+      "g36c_clips": {
+        "m4_none_none_bwg36c_mp": 30,
+        "m4_reflex_none_bwg36c_mp": 30,
+        "m4_reflex_silencer_bwg36c_mp": 30,
+        "m4_fmj_reflex_bwg36c_mp": 30,
+        "m4_reflex_xmags_bwg36c_mp": 45,
+        "m4_silencer_none_bwg36c_mp": 30,
+        "m4_fmj_silencer_bwg36c_mp": 30,
+        "m4_silencer_xmags_bwg36c_mp": 45,
+        "m4_fmj_none_bwg36c_mp": 30,
+        "m4_fmj_xmags_bwg36c_mp": 45,
+        "m4_xmags_none_bwg36c_mp": 45
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 379,
+      "arsenal_sha256": "2c4c79c977f5e83d6856bfd3a96b0b39de07715a760dd80fab8706553626bbd3",
+      "g36c_cycles": 11
+    },
+    {
+      "engine": "r5550",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 56,
+      "arsenal_sha256": "2c4c79c977f5e83d6856bfd3a96b0b39de07715a760dd80fab8706553626bbd3",
+      "g36c_level": 21,
+      "g36c_shots": 6,
+      "freeze_resets": 8
+    },
+    {
+      "engine": "r5550",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 14,
+      "paired_loadouts": 28,
+      "paired_reloads": 56,
+      "arsenal_sha256": "2c4c79c977f5e83d6856bfd3a96b0b39de07715a760dd80fab8706553626bbd3",
+      "reloads_in_g36c_pairs": 4
+    },
+    {
+      "engine": "r5550",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1359,
+      "weapon_types": 56,
+      "stat_variants": 1359,
+      "arsenal_sha256": "2c4c79c977f5e83d6856bfd3a96b0b39de07715a760dd80fab8706553626bbd3",
+      "g36c_clips": {
+        "m4_none_none_bwg36c_mp": 30,
+        "m4_reflex_none_bwg36c_mp": 30,
+        "m4_reflex_silencer_bwg36c_mp": 30,
+        "m4_fmj_reflex_bwg36c_mp": 30,
+        "m4_reflex_xmags_bwg36c_mp": 45,
+        "m4_silencer_none_bwg36c_mp": 30,
+        "m4_fmj_silencer_bwg36c_mp": 30,
+        "m4_silencer_xmags_bwg36c_mp": 45,
+        "m4_fmj_none_bwg36c_mp": 30,
+        "m4_fmj_xmags_bwg36c_mp": 45,
+        "m4_xmags_none_bwg36c_mp": 45
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 379,
+      "arsenal_sha256": "2c4c79c977f5e83d6856bfd3a96b0b39de07715a760dd80fab8706553626bbd3",
+      "g36c_cycles": 11
+    }
+  ],
+  "client": "r5550",
+  "server": "r5510",
+  "client_menu": {
+    "class_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "class_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    }
+  },
+  "client_ads": {
+    "names": [
+      "m4_none_none_bwg36c_mp",
+      "m4_reflex_xmags_bwg36c_mp",
+      "m4_silencer_none_bwg36c_mp"
+    ],
+    "ammo_after_burst": [
+      27,
+      41,
+      27
+    ],
+    "ammo_after_empty_reload": [
+      30,
+      45,
+      30
+    ]
+  },
+  "input_control": {
+    "early_freeze_only": {
+      "r5550_g3_rounds_spent": 0,
+      "failures": {
+        "profile_issue": 1
+      }
+    },
+    "second_corrected_run": {
+      "engine": "r5550",
+      "boundaries": 56,
+      "failures": {}
+    }
+  }
+}
