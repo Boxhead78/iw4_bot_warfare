@@ -374,3 +374,8 @@ production manifest before any deployment.
 The [r5550 observations](../../docs/validation/aim_poses.json) cover 21
 poses at 1280 by 720. The estimates are initial placement aids. Idle
 motion and pixel sampling can still move a sight by a few pixels.
+The [additional sample set](../../docs/validation/aim_poses_more.json)
+covers 37 combinations, including the RPD, M240, SPAS-12 and M40A3
+hand sets. Frame numbers are relative to the indicated run. Keep the
+platform's actual idle and ADS clips together. A model without the
+appropriate idle clip can appear at the camera origin in the test build.

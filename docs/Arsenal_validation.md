@@ -576,3 +576,23 @@ The final sweep waited for weapon and model readiness before proceeding.
 It received 401 matching remote acknowledgments with correct magazines.
 This is a technical check. It cannot certify the appearance of each view,
 the sound mix or the handling of every animation.
+
+## Release check and additional hand poses
+
+The camouflage release passed two independent builds. The r5510 pilot
+probe on Rust credited the helicopter to its player and matched the
+recorded replay entity. The stacked delivery run accepted and used the
+Emergency Airdrop. Pool snapshots from Resistance, Nightshift and
+Underground peaked at 3,846 of 4,096 materials and 1,655 of 2,400 weapon
+definitions. With the probes removed, a remote r5550 game stayed connected
+across Resistance and Underground with 16 bots. The server returned 108
+and 93 full-occupancy replies respectively. Each of the eight installed
+package files matched the corresponding tested file.
+
+[Additional sight observations](validation/aim_poses_more.json) contain
+37 distinct platform and optic combinations from two independent passes.
+Only consecutive samples with the full calibration geometry were kept.
+The largest fit residual was 0.0329 in model coordinates. A repeat
+measurement supersedes the older sample for a duplicated pose. Missing
+animations in a test configuration invalidated that measurement. No test
+model or test weapon ships with the release.

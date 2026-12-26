@@ -391,3 +391,19 @@ G3 mit Herbst, die MP44 mit Urban und die Skorpion mit Blauem Tiger
 einzeln in der Egoansicht geprüft. Visier und Bedienelemente blieben
 von der Beschichtung getrennt. Das ist eine Sichtprobe. Ein vollständiger
 optischer Vergleich aller Ansichten und Animationen steht aus.
+
+## Installation der Tarnungen
+
+Der Stand `97292f5` wurde am 26. Dezember 2026 auf Client und Server
+installiert. Die vier Pakete je Installation wurden vorher einzeln
+gesichert. Die Prüfung aller 57 Ziele schloss die unveränderten
+Kartenverweise, die 48 eingebetteten Entity-Anpassungen, die gesicherten
+Profile und die Startkonfiguration ein. Der Start über `Start-Server.ps1`
+ergab Trailer Park in Arena mit 14 Bots. Die Testpakete blieben im Labor.
+
+Zuvor hatte der isolierte Client auf dem Testserver mit 16 Bots einen
+Wechsel von Resistance nach Underground mit den fertigen Paketen
+absolviert. Der Server meldete die vollständige Belegung in 108 und 93
+Netzwerkantworten. Eine getrennte Messung auf Resistance, Nightshift und
+Underground ergab mindestens 250 freie Materialplätze und 745 freie
+Waffeneinträge. Das sind die Werte der drei Karten für diese Version.
