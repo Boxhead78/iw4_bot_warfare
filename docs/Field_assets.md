@@ -153,6 +153,17 @@ filter. The test only covers these controls at this size.
   the CheyTac motion set, separate magazines and folded bipods.
   Their firing aliases are from the mounted M40A3 and AW50 sets. The
   optical overlay is shared with the R700.
+* The [MP7, PM-9, MAC11, PM63 and MSMC](../tools/arsenal_machine.py)
+  have grip-fed magazines and use the Mini-Uzi hand set. Each rear plate
+  is modeled separately, including the slide cap and the stock hardware.
+  Their iron and Red Dot poses use different measured axes.
+* The [MPL, Kiparis, Spectre, PP90M1 and Skorpion EVO](../tools/arsenal_folded.py)
+  use front magazines and MP5K motion. The PP90M1's ridged helical magazine
+  and extension follow the moving magazine joint.
+* The [PDW-57 and Chicom CQB](../tools/arsenal_bullpups.py) use P90
+  and TAR-21 motion for top and rear loading. The PDW-57 has a separate
+  magazine under the sight bridge. The Chicom uses an engine burst of
+  three shots. Its attachment track belongs to the MP5K.
 * [Primary camouflage](../tools/arsenal_finishes.py) uses eight shared
   512-square BC1 tile sets for the original meshes. An independent
   painted surface layout preserves the rig, moving controls and sight
@@ -174,6 +185,16 @@ filter. The test only covers these controls at this size.
   hands and shell lifter use the mounted joints. The separate surface
   for the loose round is omitted from world models, class cards, unlock
   art and silhouettes. Fixed shells on the receiver stay with the gun.
+* The new red dot sights use the mounted `mc/mtl_weapon_red_dot2`
+  material. A separate first-person surface shares the selected sight
+  joint. Removing the sight also removes the red dot. The open housing,
+  mounting plate and adjustment controls use the weapon's own surfaces.
+  The world models and the HUD and class art omit the lens reflection.
+  When measuring placement with
+  [sight_projection.py](../tools/validation/sight_projection.py), use
+  `--reticles` on a settled ADS frame and compare the centroid and red
+  area with the mounted weapons at the same resolution. Sway changes
+  the offset from frame to frame.
 * Ten short positional cues use 22,050 Hz mono PCM. Five loops are synthesized
   in sample space. One bark uses the attributed source. Four new one-shots
   cover alerts, close attacks, paws and a yip. Three additional stream

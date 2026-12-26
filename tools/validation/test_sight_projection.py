@@ -1,7 +1,7 @@
 import math
 import unittest
 
-from sight_projection import MARKS, projection
+from sight_projection import MARKS, projection, red_center
 
 
 class SightGeometry(unittest.TestCase):
@@ -27,6 +27,24 @@ class SightGeometry(unittest.TestCase):
                 self.assertAlmostEqual(rise, 0.016)
                 self.assertEqual(count, 5)
                 self.assertLess(residual, 1e-8)
+
+    def test_red_glow_rejects_neutral_light_and_uses_pixel_centers(self):
+        for w, h in ((1280, 720), (1024, 768), (1920, 1080)):
+            dots = {(x, y): (255, 90, 90) for x in (w//2-2, w//2-1)
+                    for y in (h//2+1, h//2+2)}
+            dots[(2, 1)] = (255, 0, 0)
+            hit = red_center(w, h, lambda pt: dots.get(pt, (244, 224, 172)))
+            self.assertEqual(hit, (4, -1, 2, 255))
+            self.assertIsNone(red_center(w, h, lambda pt: (119, 1, 1)))
+
+    def test_isolated_red_gear_does_not_move_the_dot(self):
+        points = {(639+n, 356+n): (255, 104, 87) for n in range(5)}
+        points.update({(620, 350+n): (210, 80, 57) for n in range(4)})
+
+        def read(xy):
+            return points.get(xy, (235, 220, 202))
+
+        self.assertEqual(red_center(1280, 720, read), (5, 1.5, -1.5, 255))
 
     def test_incomplete_or_inconsistent_fits_are_rejected(self):
         pairs = self.pairs()

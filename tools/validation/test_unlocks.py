@@ -34,7 +34,21 @@ class UnlockTests(unittest.TestCase):
         self.assertEqual((career.POINTS[0], career.POINTS[-1]), (5, 99))
         original = {10, 15, 23, 35, 47, 51, 55, 59, 63, 66, 68, 69}
         self.assertTrue(original < set(career.POINTS))
-        self.assertFalse((set(career.POINTS) - original) & set(career.LEVELS.values()))
+        # Existing loadouts and point milestones keep their original
+        # levels. New weapons can share a promotion with a token. Their
+        # separate award must never spend or replace that token.
+        regular = {level for key, level in career.LEVELS.items() if key not in career.ADDITIONS}
+        self.assertFalse((set(career.POINTS) - original) & regular)
+        shared = (set(career.POINTS) - original) & set(career.ADDITIONS.values())
+        self.assertEqual(shared, {11, 19, 27, 31, 41, 43})
+        ranks = list(map(int, points.split(",")))
+        for level in shared:
+            self.assertEqual(sum(r <= level for r in ranks) - sum(r < level for r in ranks), 1)
+        profiles = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
+        step = profiles.split("promotions()\n{", 1)[1].split("\nids()", 1)[0]
+        self.assertLess(step.index("::promoted( last, now )"), step.index("foreach ( id in ids() )"))
+        self.assertIn('if ( last < required && required <= now && self isitemunlocked( parent ) )', step)
+        self.assertIn('::notice( "Weapon unlocked"', step)
         self.assertNotIn("setplayerdata", (WALLET + STRIKES + LINK).lower())
         self.assertIn('self getplayerdata( "experience" )', WALLET)
         self.assertIn('self getplayerdata( "prestige" )', WALLET)

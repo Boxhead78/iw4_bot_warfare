@@ -165,8 +165,13 @@ def check_compressed(raw, edge, key):
         # endpoint pairs in the top mip instead of only the low byte.
         if len({raw[i:i+4] for i in range(sizes[1], len(raw), 128)}) < 192:
             raise ValueError("Insufficient finish detail " + key)
-    elif len(set(raw[sizes[1]::128])) < 64:
-        raise ValueError("Insufficient armament color detail " + key)
+    else:
+        # A low byte alone loses all five red bits and three green bits.
+        # Check both complete RGB565 endpoints across the top mip. Include
+        # material variation in addition to the size of the first palette.
+        colors = {raw[i:i+4] for i in range(sizes[1], len(raw), 128)}
+        if len({pair[:2] for pair in colors}) < 64 or len(colors) < 512:
+            raise ValueError("Insufficient armament color detail " + key)
 
 
 # Texture edge and HUD aspect ratio for each permanent class weapon.
@@ -175,7 +180,12 @@ INVENTORY = {"bw_service": (1024, 2), "bw_g3": (1024, 4), "bw_g36c": (1024, 4),
              "bw_m60e4": (1024, 4), "bw_m249saw": (1024, 4),
              "bw_w1200": (1024, 4), "bw_r700": (1024, 4),
              "bw_stakeout": (1024, 4), "bw_r870": (1024, 4),
-             "bw_l118a": (1024, 4), "bw_l96a1": (1024, 4)}
+             "bw_l118a": (1024, 4), "bw_l96a1": (1024, 4),
+             "bw_mp7": (1024, 2), "bw_pm9": (1024, 2), "bw_mac11": (1024, 2),
+             "bw_pm63": (1024, 2), "bw_msmc": (1024, 2),
+             "bw_mpl": (1024, 2), "bw_kiparis": (1024, 2), "bw_spectre": (1024, 2),
+             "bw_evo": (1024, 2), "bw_pp90m1": (1024, 2),
+             "bw_pdw57": (1024, 2), "bw_chicom": (1024, 2)}
 PORTRAITS = {**{"card_" + n: (512, 256) for n in INVENTORY},
              **{"unlock_" + n: (128, 128) for n in INVENTORY},
              **{"hud_" + n: (256, 256 // ratio) for n, (_, ratio) in INVENTORY.items()}}
@@ -209,7 +219,9 @@ def world(dest, zone, models=None):
          b"tag_barrel_rotate,none\nj_reload,none\nj_front_end_reload,none\nj_grenade_round,none\n"
          b"j_bolt,none\nj_pump,none\nj_reload_plate,none\nbullet_joint,none\n"
          b"tag_xmags,none\ntag_silencer,none\ntag_red_dot,none\ntag_sight_on,none\n")
-    zone.extend(("techset,,mc_l_sm_r0c0", "techset,,mc_l_sm_r0c0s0"))
+    # Resolve the original MP sight on the client. Never ship a texture
+    # or a replacement for the mounted material in this archive.
+    zone.extend(("material,,mc/mtl_weapon_red_dot2", "techset,,mc_l_sm_r0c0", "techset,,mc_l_sm_r0c0s0"))
     if models is None:
         arsenal_finishes.materials(raw, zone)
     from strike_collision import attach
@@ -397,7 +409,7 @@ def build_geometry(dest, blender, source):
     for builder in ("strike_geometry.py", "strike_devices.py", "strike_loadout.py", "arsenal_sidearms.py",
                     "arsenal_longarms.py", "arsenal_carbines.py", "arsenal_vintage.py",
                     "arsenal_compacts.py", "arsenal_belts.py", "arsenal_actions.py",
-                       "arsenal_patrol.py", "arsenal_precision.py"):
+                       "arsenal_patrol.py", "arsenal_precision.py", "arsenal_machine.py", "arsenal_folded.py", "arsenal_bullpups.py"):
         # Parallel split-normal reductions can differ at packed-normal boundaries.
         threads = "5" if builder == "strike_devices.py" else "1"
         subprocess.run([str(blender), "--background", "--factory-startup", "--disable-autoexec", "--threads", threads,

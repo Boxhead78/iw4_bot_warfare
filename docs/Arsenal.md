@@ -11,7 +11,8 @@ its profile in the lobby.
 * In **Create a Class**, open the regular weapon category. The additional
   handling variants appear in the assault rifle, SMG, sniper rifle and
   machine pistol lists. Find the G3, G36C and MP44 in Assault Rifles,
-  the Skorpion in SMGs, the M60E4 and M249 SAW in Light Machine Guns,
+  the Skorpion and the [twelve other SMGs](#additional-smgs) in Submachine
+  Guns, the M60E4 and M249 SAW in Light Machine Guns,
   the R700, L96A1 and L118A in Sniper Rifles, the W1200, Stakeout and
   Remington 870 MCS in Shotguns and the M1911 .45
   in Handguns. Lists longer than 15 entries support the scroll arrows,
@@ -133,11 +134,11 @@ unlock tokens or bindings.
 
 ## Weapon coverage
 
-The four groups contain **66 distinct choices**. They share 41 weapons already
+The four groups contain **78 distinct choices**. They share 41 weapons already
 mounted by IW4x. Twelve new configurations use their existing models and motion
 sets by name. The M1911, G3, G36C, MP44, Skorpion, M60E4, M249 SAW,
-W1200, R700, Stakeout, Remington 870 MCS, L96A1 and L118A have their
-own models and inventory art.
+W1200, R700, Stakeout, Remington 870 MCS, L96A1, L118A and the twelve SMGs listed below
+have their own models and inventory art.
 A weapon listed in two groups has the same unlock and challenge
 history in both. The labels identify the IW4x configuration you will actually
 receive. Some are related weapon families from the same series. These are
@@ -147,9 +148,9 @@ titles are outside this release.
 | Reference group | IW4x choices by title, including shared entries |
 | --- | --- |
 | Modern Warfare (28) | AK-47 Classic, M16A4, M4A1, G3, G36C, MP44, M14 EBR, MP5 Compact, Skorpion, AK-74u, P90, Mini-Uzi, RPD, M60E4, M249 SAW, M40A3, Dragunov, Barrett .50cal, R700, M21 EBR, W1200, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
-| Black Ops (20) | AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Skorpion, Mini-Uzi, AK-74u, Dragunov, WA2000, L96A1, SPAS-12, Stakeout, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
-| Black Ops II (13) | Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Remington 870 MCS, Riot Shield, M93 Raffica, RPG-7 |
-| Modern Warfare 3 (31) | M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, M60E4, Barrett .50cal, Dragunov, L118A, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Skorpion, Javelin, Stinger, RPG-7 |
+| Black Ops (25) | MPL, Kiparis, Spectre, PM63, MAC11, AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Skorpion, Mini-Uzi, AK-74u, Dragunov, WA2000, L96A1, SPAS-12, Stakeout, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
+| Black Ops II (18) | PDW-57, Skorpion EVO, Chicom CQB, MSMC, MP7, Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Remington 870 MCS, Riot Shield, M93 Raffica, RPG-7 |
+| Modern Warfare 3 (34) | PP90M1, PM-9, MP7, M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, M60E4, Barrett .50cal, Dragunov, L118A, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Skorpion, Javelin, Stinger, RPG-7 |
 
 The [multiplayer coverage table](Weapon_coverage.md) identifies the missing
 weapons and maps every available option to its measured level.
@@ -190,23 +191,34 @@ the schedule below. All other base items use the same [local generator](../tools
 | 6 | FAMAS Auto | FAMAS, full auto |
 | 9 | M1911 .45 | New view and world models, USP animation set |
 | 10 | MP5 Compact | MP5K, lighter handling |
+| 11 | MPL | New view and world models, MP5K hand animations |
 | 15 | L118A | New view and world models, Intervention hand animations |
 | 18 | M4 Commando | M4A1, close-range handling |
+| 19 | Kiparis | New view and world models, MP5K hand animations |
 | 21 | G36C | New view and world models, M4A1 hand animations |
 | 23 | Stakeout | New view and world models, SPAS-12 hand animations |
+| 27 | Spectre | New view and world models, MP5K hand animations |
 | 28 | Vector 36 | Vector, 36 rounds |
+| 31 | PDW-57 | New view and world models, P90 hand animations |
+| 35 | PP90M1 | New view and world models, MP5K hand animations |
 | 39 | Skorpion | New view and world models, MP5K hand animations |
 | 40 | SCAR-H 30 | SCAR-H, 30 rounds |
+| 41 | Skorpion EVO | New view and world models, MP5K hand animations |
+| 43 | Chicom CQB | New view and world models, TAR-21 hand animations |
 | 45 | G3 | New view and world models, FAL hand animations |
 | 47 | Remington 870 MCS | New view and world models, SPAS-12 hand animations |
+| 51 | MAC11 | New view and world models, Mini-Uzi hand animations |
 | 52 | FAL Auto | FAL, full auto |
 | 55 | L96A1 | New view and world models, Intervention hand animations |
 | 58 | AK-74u | IW4x |
+| 59 | PM63 | New view and world models, Mini-Uzi hand animations |
 | 61 | M60E4 | New view and world models, RPD hand animations |
 | 62 | AUG 30 | AUG HBAR, rifle handling |
 | 67 | W1200 | New view and world models, SPAS-12 hand animations |
 | 68 | SCAR 5.56 | SCAR-H, lighter round |
+| 69 | MSMC | New view and world models, Mini-Uzi hand animations |
 | 70 | Peacekeeper | IW4x |
+| 73 | PM-9 | New view and world models, Mini-Uzi hand animations |
 | 76 | Tavor CQB | TAR-21, compact configuration |
 | 79 | M249 SAW | New view and world models, M240 hand animations |
 | 80 | M40A3 | IW4x |
@@ -215,12 +227,13 @@ the schedule below. All other base items use the same [local generator](../tools
 | 87 | R700 | New view and world models, M40A3 hand animations |
 | 88 | MP9 32 | TMP, secondary weapon, 32 rounds |
 | 92 | M14 EBR | M21 EBR, semi-auto, standard ACOG |
+| 93 | MP7 | New view and world models, Mini-Uzi hand animations |
 | 96 | Gold Desert Eagle | IW4x |
 | 97 | MP44 | New view and world models, FAL hand animations |
 | 98 | AK-47 Classic | IW4x |
 
-These 25 configurations use original text definitions for damage falloff,
-rate of fire, recoil, handling, clip size and reload timing. All 25 take
+These 37 configurations use original text definitions for damage falloff,
+rate of fire, recoil, handling, clip size and reload timing. All 37 take
 Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
 
 * The M1911 has seven rounds, or ten with Extended Mags. It uses iron sights
@@ -251,7 +264,7 @@ Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
   the reference weapons. The exact handling and unlocks here are local.
 * The semi-automatic G3 uses 20 or 30 rounds. Red Dot replaces both iron
   sights. Its default finish is olive. It shares the FAL attachment track.
-* Red Dot and Holographic sights fit the remaining profiles except the M14 EBR. The
+* Red Dot and Holographic sights fit the handling variants except the M14 EBR. The
   M14 starts with an ACOG and can switch to Thermal. The other handling
   variants on mounted primary models have both ACOG and Thermal as options.
   The secondary MP9 32 has neither.
@@ -261,13 +274,41 @@ Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
 * MP5 Compact and Vector 36 offer Rapid Fire with increased recoil and
   hip spread. The AUG 30 offers a Foregrip for reduced sway and recoil.
 
-All 477 combinations are registered before map start so remote players can
+All 609 configurations are registered before map start so remote players can
 use them as soon as the server selects them. The lobby shows the original IW4x
 stat bars for the mounted weapons. For each new choice it shows the same five
 comparison bars, the weapon preview, the rank requirement while locked
 and the weapon description after unlock. Bot trigger timing follows the
 weapon in hand, including automatic rifles with a burst or semi-automatic
 challenge parent.
+
+### Additional SMGs
+
+All twelve have their own view model, world model, class portrait,
+killfeed silhouette, level and headshot record. Pick Red Dot to replace
+the iron sights. The linked references identify the weapons. The magazine
+sizes below describe this mod. The same MP7 and progress serve both games.
+
+| Level | XP | SMG | Standard | Extended | IW4x hand animations |
+| ---: | ---: | --- | ---: | ---: | --- |
+| 11 | 36,500 | [MPL](https://www.youtube.com/watch?v=WO2vMZx4y-M) | 32 | 48 | MP5K |
+| 19 | 126,900 | [Kiparis](https://www.youtube.com/watch?v=Nm2Et4ut_Dw) | 20 | 30 | MP5K |
+| 27 | 281,300 | [Spectre](https://www.youtube.com/watch?v=UR27o5ebmS4) | 30 | 45 | MP5K |
+| 31 | 382,700 | [PDW-57](https://www.youtube.com/watch?v=MZyR0IEXIQ4) | 50 | 65 | P90 |
+| 35 | 502,700 | [PP90M1](https://callofduty.jp/mw3/weapons/submachine_gun/pp90m1.html) | 36 | 54 | MP5K |
+| 41 | 718,700 | [Skorpion EVO](https://www.youtube.com/watch?v=YPLScAcSh5k) | 32 | 42 | MP5K |
+| 43 | 800,300 | [Chicom CQB](https://www.youtube.com/watch?v=MHKGrJdZC9w) | 36 | 48 | TAR-21 |
+| 51 | 1,175,000 | [MAC11](https://callofduty.neoseeker.com/wiki/MAC11) | 20 | 30 | Mini-Uzi |
+| 59 | 1,639,400 | [PM63](https://www.youtube.com/watch?v=u1imtJKYa8o) | 20 | 30 | Mini-Uzi |
+| 69 | 2,354,900 | [MSMC](https://www.youtube.com/watch?v=Wxg3Q3Yr19o) | 30 | 40 | Mini-Uzi |
+| 73 | 2,683,100 | [PM-9](https://www.youtube.com/watch?v=jLacdooFdss) | 36 | 54 | Mini-Uzi |
+| 93 | 4,684,100 | [MP7](https://callofduty.jp/mw3/weapons/submachine_gun/mp7.html) | 40 | 60 | Mini-Uzi |
+
+The Chicom CQB fires three rounds per trigger press with a full magazine.
+It uses MP5K attachment challenges. The other eleven weapons fire automatically
+and use the attachment track of the listed platform. The PP90M1 has a helical
+magazine, the PDW-57 feeds from the top and the Chicom loads behind the grip.
+The Skorpion and the Skorpion EVO are separate selections.
 
 ## Scoring and rewards
 

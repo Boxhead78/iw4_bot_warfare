@@ -43,7 +43,7 @@ TITLES = {"mw1": "Modern Warfare", "bo1": "Black Ops", "bo2": "Black Ops II", "m
 CATEGORIES = {
     "assault_primary": ("m4 famas scar tavor fal m16 masada fn2000 ak47 ak47classic",
                         "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3 mp44 g36c"),
-    "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast skorpion"),
+    "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast skorpion chicom pdw57 evo pp90m1 spectre kiparis mpl msmc pm63 mac11 pm9 mp7"),
     "lmg_primary": ("sa80 rpd mg4 aug m240", "m60e4 m249saw"),
     "shotgun_secondary": ("spas12 aa12 striker ranger m1014 model1887", "w1200 r870 stakeout"),
     "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr r700 l96a1 l118a"),
@@ -566,6 +566,14 @@ def mount_details():
     ]
 
 
+def push_title(caption):
+    # The category owns its tab. Name only the next tab, so closing the
+    # attachment or camouflage popup reveals the unchanged parent title.
+    titles = "".join(branch(f'{DEPTH} == {i}', f'setLocalVarString ui_tab{i}Name ( {caption} );')
+                     for i in range(1, 6))
+    return branch('dvarint("bwe_inline")', f'setLocalVarInt ui_tabDepth ( {DEPTH} + 1 ); ' + titles)
+
+
 def mounts(name, gun, options, attachments):
     first = 'dvarstring("bwe_first")'
     base = 'dvarstring("bwe_base")'
@@ -604,7 +612,7 @@ def mounts(name, gun, options, attachments):
             mw.words(-52, 104, 194, "Bling  /  " + attachments[att], anchor=2, show=first + f' == "{att}"'),
         ]
     inline = 'dvarint("bwe_inline")'
-    opening = idle + branch(inline, f'setLocalVarInt ui_tabDepth ( {DEPTH} + 1 );')
+    opening = idle + push_title('dvarstring("bwe_caption")')
     return mw.panel(name, body, rows, opening, top=0, closing=branch(inline, STEP_OUT),
                     hidden='!menuisopen("bw_paint")' if gun not in SECONDARY else "",
                     position=f'min( {400 - 20*rows}, 92 + {DEPTH} * 20 )', focus='setFocus "bw_none";')
@@ -624,7 +632,7 @@ def paint_picker():
     thumb = f'tablelookup({table}, 1, {selected}, 4)'
     caption = f'"@" + tablelookup({table}, 1, {selected}, 2)'
     detail = f'"@" + tablelookup({table}, 1, {selected}, 3)'
-    opening = branch(inline, f'setLocalVarInt ui_tabDepth ( {DEPTH} + 1 );')
+    opening = push_title('"@MENU_CAMO_CAPS"')
     opening += 'setLocalVarInt bwHeadshots 0; '
     opening += branch(f'dvarint("bwc_prestige") == {PRESTIGE}',
                       f'setLocalVarInt bwHeadshots ( dvarint("bwc_" + {category}) );')
@@ -1041,10 +1049,6 @@ def variant_row(gun, index, labels, levels, inline):
     data = (put("gun", gun) + put("base", parent(gun)) + put("first", "none") +
             put("caption", labels[gun]) + put("image", arsenal_preview.preview_key(gun)) +
             put("inline", int(inline)))
-    if inline:
-        for i in range(1, 6):
-            data += branch(f'localvarint("ui_tabDepth") == {i}',
-                           f'setLocalVarString ui_tab{i}Name "{labels[gun]}";')
     clear = f'setDvar "bwn_{gun}" "0"; '
     data += clear + f'open "{category_fit(gun)}";'
     return [
@@ -1060,6 +1064,18 @@ def variant_row(gun, index, labels, levels, inline):
 
 DESCRIPTIONS = {
     "service": "High damage at close range.",
+    "chicom": "Short delay between bursts.",
+    "pdw57": "High capacity. Low recoil.",
+    "evo": "Very high rate of fire.",
+    "pp90m1": "Fast fire. Helical magazine.",
+    "spectre": "Forward grip. Low recoil.",
+    "kiparis": "Fast aim. Short magazine.",
+    "mpl": "Steady bursts. Open ring sight.",
+    "msmc": "High damage at close range.",
+    "pm63": "Low recoil. Small magazine.",
+    "mac11": "Quick draw. Short range.",
+    "pm9": "Very high rate of fire.",
+    "mp7": "Large magazine. Low recoil.",
     "l96a1": "High power. Fixed scope.",
     "r870": "Tight spread. Long tube.",
     "stakeout": "Fast handling. Short tube.",
@@ -1079,6 +1095,8 @@ def variant_note(key, labels):
     info = arsenal_profiles.PROFILES[key]
     action = {"cheytac": "Bolt action", "spas12": "Pump action"}.get(
         info.platform, "Semi-automatic" if info.single else "Fully automatic")
+    if info.burst:
+        action = f"{info.burst}-round burst"
     note = DESCRIPTIONS[key] if info.authored else labels[info.platform].partition(" (")[0] + " variant."
     return f"{action}. {note}"
 

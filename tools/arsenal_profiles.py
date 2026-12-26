@@ -39,6 +39,7 @@ class Profile:
     suppressed: str = ""
     aspect: int = 4
     extended: int = 0
+    burst: int = 0
 
     @property
     def cycle_ms(self):
@@ -120,6 +121,42 @@ PROFILES = {
     "l96a1": Profile("cheytac", "L96A1", "bw_l96a1", "bw_l96a1", "cheytac", "m40a3sniper", "bw_l96a1",
                      5, 233, 73, 73, 2110, 4730, 400, 2267, 3867, 1610, 1.86, 0.932,
                      single=True, loader="m40a3sniper", suppressed="snipersilenced", extended=10),
+    "mp7": Profile("uzi", "MP7", "bw_mp7", "bw_mp7", "miniuzi", "fnp90", "bw_mp7",
+                    40, 67, 34, 20, 529, 1350, 185, 2290, 3140, 1570, 0.83, 1,
+                    loader="miniuzi", suppressed="fnp90silenced", aspect=2),
+    "pm9": Profile("uzi", "PM-9", "bw_pm9", "bw_pm9", "miniuzi", "miniuzi", "bw_pm9",
+                    36, 55, 32, 17, 413, 1023, 176, 2235, 3079, 1510, 1.21, 1,
+                    loader="miniuzi", suppressed="miniuzisd", aspect=2),
+    "mac11": Profile("uzi", "MAC11", "bw_mac11", "bw_mac11", "miniuzi", "pp2000", "bw_mac11",
+                    20, 64, 30, 20, 381, 976, 157, 2130, 3030, 1490, 1.01, 1,
+                    loader="miniuzi", suppressed="mp5sd", aspect=2),
+    "pm63": Profile("uzi", "PM63", "bw_pm63", "bw_pm63", "miniuzi", "skorpion", "bw_pm63",
+                    20, 64, 29, 18, 451, 1138, 169, 2210, 3125, 1515, 0.85, 1,
+                    loader="miniuzi", suppressed="skorpionsd", aspect=2),
+    "msmc": Profile("uzi", "MSMC", "bw_msmc", "bw_msmc", "miniuzi", "ump45", "bw_msmc",
+                    30, 80, 37, 21, 597, 1494, 195, 2310, 3160, 1580, 1.13, 0.99,
+                    loader="miniuzi", suppressed="mp5sd", aspect=2, extended=40),
+    "mpl": Profile("mp5k", "MPL", "bw_mpl", "bw_mpl", "mp5_grip", "miniuzi", "bw_mpl",
+                   32, 64, 33, 18, 484, 1216, 186, 2257, 2880, 1620, 0.931, 1,
+                   loader="mp5", suppressed="miniuzisd", aspect=2),
+    "kiparis": Profile("mp5k", "Kiparis", "bw_kiparis", "bw_kiparis", "mp5_grip", "skorpion", "bw_kiparis",
+                       20, 64, 32, 21, 466, 1088, 149, 2000, 2680, 1510, 1.013, 1,
+                       loader="mp5", suppressed="skorpionsd", aspect=2),
+    "spectre": Profile("mp5k", "Spectre", "bw_spectre", "bw_spectre", "mp5_grip", "mp5", "bw_spectre",
+                       30, 64, 30, 17, 495, 1190, 166, 2170, 2780, 1590, 0.837, 1,
+                       loader="mp5", suppressed="mp5sd", aspect=2),
+    "pp90m1": Profile("mp5k", "PP90M1", "bw_pp90m1", "bw_pp90m1", "mp5_grip", "pp2000", "bw_pp90m1",
+                      36, 60, 35, 17, 420, 940, 169, 2310, 3020, 1680, 1.133, 1,
+                      loader="mp5", suppressed="fnp90silenced", aspect=2),
+    "evo": Profile("mp5k", "Skorpion EVO", "bw_evo", "bw_evo", "mp5_grip", "kriss", "bw_evo",
+                   32, 48, 31, 16, 374, 919, 173, 2100, 2810, 1550, 1.376, 1,
+                   loader="mp5", suppressed="mp5sd", aspect=2, extended=42),
+    "pdw57": Profile("p90", "PDW-57", "bw_pdw57", "bw_pdw57", "p90", "fnp90", "bw_pdw57",
+                     50, 80, 34, 19, 492, 1294, 198, 2870, 3450, 2010, 0.954, 0.991,
+                     loader="p90", suppressed="fnp90silenced", aspect=2, extended=65),
+    "chicom": Profile("mp5k", "Chicom CQB", "bw_chicom", "bw_chicom", "tavor_hb_open", "tavor", "bw_chicom",
+                      36, 48, 33, 18, 544, 1218, 164, 2300, 2890, 1670, 1.067, 1,
+                      loader="m4carbine", suppressed="mp5sd", aspect=2, extended=48, burst=3),
 }
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
 EXTRAS = {
@@ -191,7 +228,8 @@ def hide_tags(info: Profile, optics: str | None, attachments: tuple[str, ...]) -
 
 
 def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) -> dict:
-    weapon = info.platform
+    # A rear-feed SMG uses the bullpup hand set and retains SMG mastery.
+    weapon = "tavor" if info.animation == "tavor_hb_open" else info.platform
     family = "viewmodel_" + info.animation + "_"
     aim = "viewmodel_tavor_ads" if weapon == "tavor" else family + "ads"
     if optics:
@@ -213,6 +251,10 @@ def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) 
         "sprintIn": "sprint_in", "sprintLoop": "sprint_loop", "sprintOut": "sprint_out",
         "adsFire": aimed_fire, "adsLastShot": aimed_fire,
     }
+    if weapon == "uzi":
+        names["reloadEmpty"] = "attachment_reload_empty"
+        if optics:
+            names.update(adsFire="reflex_ads_fire", adsLastShot="reflex_ads_fire")
     if info.animation == "cheytac":
         names.update(quickRaise="pullout_quick", quickDrop="putaway_quick",
                      adsFire="fire_ads", adsLastShot="fire_ads",
@@ -238,7 +280,7 @@ def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) 
         names["raise"] = "pullout1"
     if weapon in {"aug", "m21"}:
         names["firstRaise"] = "pullout_first"
-    if weapon in {"kriss", "scar", "masada", "m4", "mp5k", "tavor"}:
+    if weapon in {"kriss", "scar", "masada", "m4", "mp5k", "tavor", "p90"}:
         names["firstRaise"] = "first_time_pullout"
     if "grip" in attachments:
         family = "viewmodel_aug_grip_"
@@ -329,7 +371,7 @@ def manual_action(w, info, quiet):
 def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     """Materialize one complete profile. Keep optic, timing and audio changes together."""
     gun = info.platform
-    smg = gun in {"kriss", "mp5k", "tmp"}
+    smg = gun in {"kriss", "mp5k", "tmp", "uzi", "p90"}
     quiet = "silencer" in attachments
     optic = next((a for a in attachments if a in OPTICS), None)
     if gun == "m21" and not optic:
@@ -348,6 +390,10 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
              weaponClass="smg" if smg else "rifle", penetrateType="medium", penetrateMultiplier=1,
              impactType="bullet_large", inventoryType="primary", fireType="Single Shot" if info.single else "Full Auto",
              offhandClass="None", stance="stand", hideTags=hide_tags(info, optic, attachments))
+    if info.burst:
+        if info.single or info.burst not in (2, 3, 4):
+            raise ValueError(f"Invalid fire selector for {info.label}")
+        w["fireType"] = f"{info.burst}-Round Burst"
     w.update(models(info))
     w.update(animations(info, optic, attachments))
     w.update(viewFlashEffect=flash if quiet else flash + "view", worldFlashEffect=flash if quiet else flash + "wv",
@@ -420,6 +466,10 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     if "fmj" in attachments:
         w.update(impactType="shotgun_explode" if gun == "spas12" else "bullet_explode",
                  penetrateMultiplier=1.48, tracerType="fmj_tracer")
+    if smg and info.authored:
+        # Keep the two shortest receivers clear of the support hand. This
+        # only selects the third-person pose. The weapon class stays SMG.
+        w["playerAnimType"] = "pistol" if info.view in {"bw_mac11", "bw_pm63"} else "smg"
     if smg:
         w.update(viewShellEjectEffect="shellejects/pistol_view", worldShellEjectEffect="shellejects/pistol",
                  hipSpreadStandMin=2.7, hipSpreadDuckedMin=2.3, hipSpreadProneMin=1.8, hipSpreadMax=6.9,

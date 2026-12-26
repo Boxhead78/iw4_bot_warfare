@@ -80,6 +80,57 @@ def frame(path):
     return projection(pairs, w, h)
 
 
+def red_center(width, height, rgb):
+    """Measure a settled reflex glow against a neutral in-game background.
+
+    Use a 60-pixel square at 720p. Positive offsets mean right and down.
+    Measure the largest eight-connected red region, including its halo.
+    Isolated red pixels elsewhere must not bias the measured offset.
+    A red object overlapping or larger than the glow still invalidates
+    the fixture. The result is a visual measurement.
+    """
+    if width < 60 or height < 60:
+        raise ValueError("Frame is too small")
+    half = round(height / 24)
+    if half * 2 > width:
+        raise ValueError("Frame is too narrow")
+    cx, cy = width // 2, height // 2
+    pixels = {}
+    for y in range(cy-half, cy+half):
+        for x in range(cx-half, cx+half):
+            r, g, b = rgb((x, y))[:3]
+            if r > 119 and r-g > 55 and r-b > 36:
+                pixels[x, y] = r
+
+    hits = []
+    while pixels:
+        seed, red = pixels.popitem()
+        region = [(*seed, red)]
+        # Iterate a growing queue. Each pixel is removed on discovery.
+        for x, y, _ in region:
+            for i in range(x-1, x+2):
+                for j in range(y-1, y+2):
+                    value = pixels.pop((i, j), None)
+                    if value is not None:
+                        region.append((i, j, value))
+        if len(region) > len(hits):
+            hits = region
+    if not hits:
+        return None
+    n = len(hits)
+    ox = sum(x for x, _, _ in hits)/n - (width-1)/2
+    oy = sum(y for _, y, _ in hits)/n - (height-1)/2
+    return n, round(ox, 2), round(oy, 2), max(r for _, _, r in hits)
+
+
+def reticle(path):
+    from PIL import Image
+    with Image.open(path) as src:
+        if src.mode not in {"RGB", "RGBA"}:
+            raise ValueError("Expected RGB game frames")
+        return red_center(src.width, src.height, src.getpixel)
+
+
 def collect(directory, gap):
     """Report consecutive stable marker clusters for comparison with the game log."""
     groups = []
@@ -102,5 +153,10 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("directory", type=Path)
     cli.add_argument("--gap", type=int, default=62)
+    cli.add_argument("--reticles", action="store_true", help="Read optical centers in settled RGB frames")
     args = cli.parse_args()
-    print(json.dumps(collect(args.directory, args.gap), indent=2))
+    if args.reticles:
+        ready = sorted(args.directory.glob("*.ppm"), key=lambda f: int(f.stem))
+        print(json.dumps({p.stem: reticle(p) for p in ready}, indent=2))
+    else:
+        print(json.dumps(collect(args.directory, args.gap), indent=2))

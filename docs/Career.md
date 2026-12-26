@@ -32,6 +32,11 @@ at 4,020,800 XP. Level 97 adds the MP44 at 5,156,300 XP.
 A variant always follows its base weapon. The shield
 stays available through the normal class rules.
 
+The [twelve additional SMGs](Arsenal.md#additional-smgs) unlock between
+11 and 93. Some levels also award a killstreak point. Getting a weapon
+does not spend that point. Each of the twelve has an independent set of
+headshot challenges.
+
 The later schedule can temporarily lock an existing weapon. Weapon-specific
 rank gates on attachments and challenges follow the weapon. Challenge progress,
 camouflage, perks and prestige challenges keep their existing conditions. The AK-47 Classic becomes available at level 98
@@ -63,7 +68,8 @@ The repository only contains the generator, tests and original progression rules
 
 The isolated r5510 and r5550 dedicated runs each checked 100 rank rows,
 both ends of each XP interval, the cap, ten prestige levels and 66 weapon
-references. The 70 original minimum XP values matched the reference run.
+references in the earlier test. The [expanded roster](validation/smg.json)
+checks the weapon boundaries for 78 choices on both builds. The 70 original minimum XP values matched the reference run.
 The r5550 LAN client checked XP, level, AK-47 Classic, AK-47, Peacekeeper and
 the Barracks prestige condition at 2,515,999 / 2,516,000 / 5,526,199 /
 5,526,200 / 5,652,500 / 5,652,499 XP. All six sets passed. These were local

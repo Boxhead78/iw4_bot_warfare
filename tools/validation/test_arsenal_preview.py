@@ -117,6 +117,9 @@ class ClassPreview(unittest.TestCase):
                 for field in ("hudIcon", "ammoCounterIcon", "killIcon"):
                     self.assertEqual(spec[field], "hud_" + info.view)
                     self.assertEqual(spec[field + "Ratio"], str(media.INVENTORY[info.view][1]) + ":1")
+                if spec["weaponClass"] == "smg":
+                    pose = "pistol" if key in {"mac11", "pm63"} else "smg"
+                    self.assertEqual(spec["playerAnimType"], pose)
                 if key == "service":
                     self.assertEqual(spec["fireType"], "Single Shot")
                     self.assertEqual(spec["weaponClass"], "pistol")

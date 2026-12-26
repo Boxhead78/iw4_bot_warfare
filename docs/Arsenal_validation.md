@@ -742,3 +742,62 @@ compare aliases in both game installations. The client was muted.
 A closer 1280x720 comparison with the mounted SPAS-12 confirmed the
 loose shell on the Remington and the R700 cartridge in the hand. The
 side carrier and scope cover part of the insertion in first person.
+
+## Twelve additional submachine guns
+
+[The validation record](validation/smg.json) covers the menu, dedicated
+servers and a remote English client. On both r5510 and r5550 the dedicated
+probes passed 78 level checks, 72 paired inventories with 144 reloads,
+1,589 catalog lookups, 609 firing and handling cycles, 609 bot selections,
+288 finish combinations and the exclusion of five secondaries. All 37
+profiles appeared during the forced bot draw at maximum rank. Each of the
+11 Chicom CQB setups fired three rounds while the trigger was held for
+850 ms. Each engine also completed 16 single-round reload sequences,
+48 editor actions, 33 preset checks and 108 transfers with 18 players.
+
+The private client tested 12 selections at both 1280x720 and 1024x768.
+All 408 responses passed. An additional 14 checks per resolution
+followed the mounted Primary Weapon menu through the last SMG entry,
+attachments, camouflage, back, save and review. The title now follows
+the active page. The English and German font measurements each covered
+681 fixed labels and 461 samples without overflow. Raising a synthetic
+profile from 36,499 XP to 36,500 XP at level 11 granted the MPL and one
+killstreak unlock point. The promotion and weapon notifications lasted
+3.5 seconds each and the longer point message lasted 4.8 seconds.
+
+All twelve guns earned Woodland independently. A synthetic profile
+began with four headshots on each gun. Each lethal headshot against
+an enemy test bot advanced only the equipped primary to five. Expert
+on the underlying gun stayed at zero. Marksman advanced normally. Four
+groups of three classes retained their selections across restarts of
+both processes. A supplementary weapon mapping message was missing in
+one group. The repeat confirmed all three messages. A shot blocked
+by a riot shield gave no credit.
+
+The client recorded iron sights, red dots, firing and empty reloads on
+all twelve guns. A stalled EVO trial left a round in the magazine. A
+repeat of that six-gun group passed. The exterior checks covered all
+twelve dropped models and equipped bots firing with alternating bare
+and Woodland finishes. Additional trials compared MP5K, Mini-Uzi, G18
+and the shorter two-handed grip, now used for the MAC11 and PM63.
+The reward check showed a bot firing the Death Machine and a second
+test with the War Machine. The clip counts changed from 150 to 148
+and from six to five respectively. The client was muted. The check of
+mounted sound aliases does not establish mix quality.
+
+In the release build 66 settled aim frames covered all 21 authored Red
+Dot combinations. The comparison used 36 frames of nine mounted weapons
+on the same map at 1280x720. In each frame the measurement uses the
+largest connected red region near the middle of the screen. This keeps
+an enemy's red equipment separate from the sight. On the additional guns
+the farthest median offset on either axis was 3.11 pixels. On the mounted
+guns it was 5.12. The median glowing area ranged from 122 to 196 pixels
+on the added sights and 115.5 to 220.5 on the mounted sights. A smaller
+quad did not consistently shrink the glow. These measurements describe
+the sight picture and include weapon sway. They do not measure impacts.
+
+After the sight revision, the English client and German server agreed
+on the active weapon and clip for all 609 configurations. The slowest
+measured ready time was 500 ms. The longest interval between replies
+was 1,200 ms. Resistance, Nightshift and Underground rotated with four
+bots and at least 170 free material and 537 free weapon slots.

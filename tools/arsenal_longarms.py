@@ -18,6 +18,7 @@ FINISH.update({
     "slate": ((0.042, 0.046, 0.048), 0.34, 0.53),
     "mark": ((0.43, 0.4, 0.36), 0.16, 0.58),
     "ruby": ((1, 0.012, 0.004), 0.2, 0.3),
+    "emitter": ((.019, .032, .046), .46, .22),
 })
 
 
@@ -119,13 +120,37 @@ class Rifle(Equipment):
         self.tube((x,0,high-spread),(x,0,high),0.091,"black",12,0.062)
         self.tube((x-0.053,0,high-0.063),(x-0.078,0,high-0.063),0.053,"light",14)
 
-    def reflex(self, x, base, high):
+    def reflex(self, x, base, high, *, tube=False):
         self.bind("tag_red_dot")
         self.box((x,0,base+0.137),(3.86,1.711,0.31),"shadow",0.078)
         mid = max((high+base-0.46)*0.5, base+0.317)
         self.box((x-0.093,0,mid),(2.876,1.599,max(0.27,high-base-0.905)),"panel",0.099)
-        self.ring(x+0.767,high,1.031,0.865,0.401,"black")
-        self.ring(x+0.369,high,1.002,0.905,0.049,"alloy")
+        if tube:
+            self.ring(x+0.767,high,1.031,0.865,0.401,"black")
+            self.ring(x+0.369,high,1.002,0.905,0.049,"alloy")
+        else:
+            # Thin open reflex hood with an arched brow and a recessed rim.
+            # Form the aperture as one shell so no end caps cross the sight.
+            edge = [(1.076,-.896),(1.05,.458),(1.035,.584),(.979,.653),
+                    (.758,.762),(.478,.841),(.216,.875),(0,.883)]
+            path = edge + [(-y,z) for y,z in edge[-2::-1]]
+            def lip(u, inset):
+                return [(x+u, y*(1-inset),high+z*(1-inset)) for y,z in path]
+            self.solid([lip(.248,.018),lip(.282,0),lip(.684,0),
+                        lip(.705,.088),lip(.246,.102),lip(.248,.018)],
+                       "black",True,False)
+            self.solid([lip(.308,.097),lip(.388,.096),lip(.398,.112),
+                        lip(.317,.116),lip(.308,.097)],"slate",True,False)
+            # Tie both sides into the platform. Keep a clear sightline even
+            # on a shallow rail and protect the emitter with two shoulders.
+            for side in (-1,1):
+                self.box((x+.48,.957*side,high-.829),(.564,.323,.34),"black",.084)
+                self.box((x+.395,.827*side,high-.923),(.711,.339,.251),"slate",.046)
+                self.tube((x+.098,.93*side,high-.779),(x+.19,.93*side,high-.779),
+                          .081,"alloy",12,bevel=.014)
+            self.box((x+.494,0,high-.872),(.625,2.035,.294),"shadow",.081)
+            self.box((x-.068,0,high-.853),(1.44,.714,.358),"black",.117)
+            self.box((x-.333,0,high-.654),(.188,.317,.045),"emitter",.011)
         for side in (-1,1):
             self.tube((x-0.84,side*0.798,base+0.264),(x-0.84,side*0.976,base+0.264),
                       0.186,"alloy",12,bevel=0.021)
@@ -138,7 +163,7 @@ class Rifle(Equipment):
         for y in (-0.145,0.145):
             self.box((x-1.617,y,mid),(0.024,0.16,0.03),"mark")
         self.box((x-1.617,0.145,mid),(0.024,0.03,0.16),"mark")
-        self.tube((x+0.691,0,high),(x+0.743,0,high),0.025,"ruby",14)
+        self.dot = (x+.697, high)
         self.bind()
 
 

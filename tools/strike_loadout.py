@@ -341,6 +341,32 @@ class Arm(Parts):
                     if name in COAT:
                         mapped = coat_uv(self.vertices[loop.vertex_index], tri.normal) if coat else (u, 1-v)
                         coated.append((pos, (nx, nz, -ny), mapped, skin))
+            if not world and hasattr(self, "dot"):
+                # The MP renderer supplies its own illuminated reticle.
+                # Place it inside the reflex housing on a separate surface.
+                x,h = self.dot
+                # Tune the projected glow for the eye relief of the mounted
+                # hand sets. FAL has a small opposing pitch in settled ADS.
+                tube = name == "bw_chicom"
+                half = .68 if tube or name in {"bw_g36c", "bw_m249saw", "bw_w1200"} else .567
+                if name in {"bw_g3", "bw_mp44"}:
+                    h -= .034
+                    center = 0
+                else:
+                    h += .013
+                    center = .012
+                link = 1+list(self.slots).index("tag_red_dot")
+                skin = ((link,1),(0,0),(0,0),(0,0))
+                corners = [(1,-1),(-1,-1),(-1,1),(1,1)]
+                plate = []
+                for i in (0,1,2,0,2,3):
+                    y,z = corners[i]
+                    pos = local((x,center+half*y,h+half*z),link)
+                    plate.append((pos,(-1,0,0),((1-y)*.5,(1-z)*.5),skin))
+                ref = ("mc/mtl_weapon_red_dot2",link)
+                groups[ref] = plate
+                if painted:
+                    painted[ref] = plate
             rel = f"model/{handle}.glb"
             geometry(out / "raw" / rel, groups, nodes)
             header = dict(_type="xmodel", _version=2, _game="iw4", type="animated", flags=0,

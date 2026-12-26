@@ -29,7 +29,7 @@ FIELDS = {
     "pair_done": 6, "pair_ready": 12, "pair_reload": 12,
     "insert": 16, "insert_done": 6,
     "paint_secondary": 7, "paint_slot": 16, "paint_done": 8,
-    "bot_profile": 10, "draw_retry": 7, "profile_trigger": 10, "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
+    "bot_profile": 10, "draw_retry": 7, "profile_trigger": 10, "profile_burst": 7, "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8, "recall": 17, "draw": 11,
     "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
     "point_level": 9, "point_tier": 8, "point_checks": 7,
@@ -719,8 +719,9 @@ def summarize(run, audit, *, require_match=False):
             mounts = expected.split("_")[1:-1]
             if row[7:10] != [str(max(1, len(mounts))), *(mounts + ["none"] * (2 - len(mounts)))]:
                 failures["stat_attachments"] += 1
-    if probe == 14 or rows["profile_cycle"] or rows["profile_trigger"]:
+    if probe == 14 or rows["profile_cycle"] or rows["profile_trigger"] or rows["profile_burst"]:
         from arsenal_profiles import PROFILES, variants, weapon_name, definition, weapon_files
+        bursts = {}
         triggers = {}
         for key, info in PROFILES.items():
             for attachments in variants(info):
@@ -730,6 +731,10 @@ def summarize(run, audit, *, require_match=False):
                           "smg": "smg", "pistol": "pistol", "mg": "lmg",
                           "spread": "shotgun", "sniper": "sniper"}[spec["weaponClass"]]
                 triggers[weapon_name(key, attachments)] = ([auto, auto, family], float(spec["fireTime"]))
+                if info.burst:
+                    bursts[weapon_name(key, attachments)] = str(info.burst)
+        if Counter((r[5], r[6]) for r in rows["profile_burst"]) != Counter(bursts.items()):
+            failures["burst_coverage"] += 1
         seen = {r[5] for r in rows["profile_trigger"]}
         if seen != set(triggers) or len(seen) != len(rows["profile_trigger"]):
             failures["trigger_coverage"] += 1
@@ -746,6 +751,8 @@ def summarize(run, audit, *, require_match=False):
         if tested != expected or len(tested) != len(rows["profile_cycle"]):
             failures["profile_coverage"] += 1
         for row in rows["profile_cycle"]:
+            if row[5] in bursts and row[10] != bursts[row[5]]:
+                failures["burst_size"] += 1
             if (row[6:10] != ["1"] * 4 or not row[10].isdigit() or int(row[10]) < 1 or row[11] != "1"):
                 failures["profile_handling"] += 1
         if len(set(by_slot("profile_done"))) != run["bots"]:
@@ -860,7 +867,7 @@ def summarize(run, audit, *, require_match=False):
         "weapon_types": len({r[5] for r in rows["variant"]}),
         "stat_variants": len(rows["stat_variant"]), "profile_kills": len(rows["bw_stat_weapon"]),
         "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
-        "trigger_modes": len(rows["profile_trigger"]), "bot_choices": len(rows["bot_profile"]),
+        "burst_modes": len(rows["profile_burst"]), "trigger_modes": len(rows["profile_trigger"]), "bot_choices": len(rows["bot_profile"]),
         "camo_models": len(rows["paint_slot"]),
         "reload_sequences": len(rows["insert"]),
         "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),

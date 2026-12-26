@@ -1536,6 +1536,8 @@ cycleProfile( gun, id, first, second )
 	wait 1.65;
 	clip = weaponclipsize( name );
 	ready = self hasweapon( name ) && self getcurrentweapon() == name && clip == self getweaponammoclip( name );
+	if ( weaponburstcount( name ) > 0 )
+		self audit( "profile_burst", name + "|" + weaponburstcount( name ) );
 	self audit( "profile_trigger", name + "|" + maps\mp\bots\_bot_utility::WeaponIsFullAuto( name ) +
 		"|" + self.bot.is_cur_full_auto + "|" + self maps\mp\bots\_bot_internal::botGetWeaponFamily( name ) +
 		"|" + weaponfiretime( name ) );

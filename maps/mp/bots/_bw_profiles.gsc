@@ -75,6 +75,18 @@ base( id )
 		case "tavorcqb": return "tavor";
 		case "mp932": return "tmp";
 		case "service": return "usp";
+		case "chicom": return "mp5k";
+		case "pdw57": return "p90";
+		case "evo": return "mp5k";
+		case "pp90m1": return "mp5k";
+		case "spectre": return "mp5k";
+		case "kiparis": return "mp5k";
+		case "mpl": return "mp5k";
+		case "msmc": return "uzi";
+		case "pm63": return "uzi";
+		case "mac11": return "uzi";
+		case "pm9": return "uzi";
+		case "mp7": return "uzi";
 		case "l96a1": return "cheytac";
 		case "r870": return "spas12";
 		case "stakeout": return "spas12";
@@ -110,6 +122,18 @@ profileLevel( id )
 		case "tavorcqb": return 76;
 		case "mp932": return 88;
 		case "service": return 9;
+		case "chicom": return 43;
+		case "pdw57": return 31;
+		case "evo": return 41;
+		case "pp90m1": return 35;
+		case "spectre": return 27;
+		case "kiparis": return 19;
+		case "mpl": return 11;
+		case "msmc": return 69;
+		case "pm63": return 59;
+		case "mac11": return 51;
+		case "pm9": return 73;
+		case "mp7": return 93;
 		case "l96a1": return 55;
 		case "r870": return 47;
 		case "stakeout": return 23;
@@ -191,14 +215,14 @@ promotions()
 
 ids()
 {
-	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
 }
 
 // Class weapons built with dedicated view and world art share their
 // parent's mastery record, but never silently display its model.
 authored( id )
 {
-	return id == "service" || id == "l96a1" || id == "r870" || id == "stakeout" || id == "l118a" || id == "r700" || id == "w1200" || id == "m249saw" || id == "m60e4" || id == "skorpion" || id == "mp44" || id == "g36c" || id == "g3";
+	return id == "service" || id == "chicom" || id == "pdw57" || id == "evo" || id == "pp90m1" || id == "spectre" || id == "kiparis" || id == "mpl" || id == "msmc" || id == "pm63" || id == "mac11" || id == "pm9" || id == "mp7" || id == "l96a1" || id == "r870" || id == "stakeout" || id == "l118a" || id == "r700" || id == "w1200" || id == "m249saw" || id == "m60e4" || id == "skorpion" || id == "mp44" || id == "g36c" || id == "g3";
 }
 
 // The first token identifies a mastery record, not the physical trigger.
@@ -206,7 +230,7 @@ authored( id )
 automatic( id )
 {
 	gun = base( id );
-	return gun != "usp" && gun != "spas12" && gun != "cheytac" && id != "g3" && id != "m14ebr";
+	return gun != "usp" && gun != "spas12" && gun != "cheytac" && id != "g3" && id != "m14ebr" && id != "chicom";
 }
 
 supports( id, item )

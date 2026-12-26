@@ -69,8 +69,9 @@ class FieldAssets(unittest.TestCase):
                 found.add(name)
         self.assertEqual(found, expected)
 
-    def test_loose_rounds_only_exist_in_the_first_person_model(self):
+    def test_loose_rounds_and_reticles_only_exist_in_the_first_person_model(self):
         import re
+        import arsenal_profiles as arms
         payload = zlib.decompress((media.RUNTIME / "mod.ff").read_bytes()[21:])
         for joint in (b"bullet_joint", b"j_reload_plate"):
             self.assertIn(joint + b"\0", payload)
@@ -82,12 +83,40 @@ class FieldAssets(unittest.TestCase):
             marker, joints, roots, surfaces = struct.unpack_from("<I3B", payload, match.start() - 304)
             if marker == 0xFFFFFFFF and joints and roots == 1:
                 counts[match[1].decode("ascii")] = surfaces
-        for model in ("bw_w1200", "bw_stakeout", "bw_r870", "bw_r700"):
+        self.assertIn(b",mc/mtl_weapon_red_dot2\0", payload)
+        self.assertNotIn(b"weapon_red_dot_reflexsight\0", payload)
+        for profile in arms.PROFILES.values():
+            if not profile.authored:
+                continue
+            model = profile.view
+            hands = int(model in {"bw_w1200", "bw_stakeout", "bw_r870", "bw_r700"})
+            dot = int("reflex" in arms.profile_options(profile))
             names = [model]
             if model in media.arsenal_finishes.COAT:
                 names += [model + "_" + finish for finish in media.arsenal_finishes.SLOTS]
             for name in names:
-                self.assertEqual(counts["viewmodel_" + name], counts["weapon_" + name] + 1, name)
+                self.assertEqual(counts["viewmodel_" + name], counts["weapon_" + name] + hands + dot, name)
+
+    def test_weapon_detail_checks_both_rgb565_endpoints(self):
+        edge = 512
+        sizes = [32 + sum(8 * max(1, (1 << i) // 4)**2 for i in range(edge.bit_length() - skip))
+                 for skip in range(4)]
+        raw = bytearray(sizes[0])
+        struct.pack_into("<4sIBB3H4I", raw, 0, b"IWi\x08", 0x100, 11, 0, edge, edge, 1, *sizes)
+        key = "images/bw_check.iwi"
+
+        def endpoints(values):
+            for i, pos in enumerate(range(sizes[1], sizes[0], 128)):
+                struct.pack_into("<HH", raw, pos, *values(i))
+            media.check_compressed(bytes(raw), edge, key)
+
+        # Keep the low byte fixed while varying red and green.
+        endpoints(lambda i: ((1 + i % 240) << 8, i % 181))
+        # A flat block or a small repeated table should fail, even if the
+        # first endpoint uses a wide spread of low bytes.
+        for pattern in (lambda i: (0, 0), lambda i: (i % 173, 0), lambda i: (0x1234, i)):
+            with self.assertRaisesRegex(ValueError, "color detail"):
+                endpoints(pattern)
 
     def test_sampler_order_matches_the_iw4_renderer(self):
         # The renderer cannot look up the second sampler of an unsorted

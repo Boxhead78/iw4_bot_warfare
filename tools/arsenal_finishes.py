@@ -15,6 +15,18 @@ LABELS = ("None", "Woodland", "Desert", "Arctic", "Digital", "Urban", "Red Tiger
 EDGE = 512
 PAINT = {"bw_paint_" + s: EDGE for s in SLOTS}
 COAT = {
+    "bw_pdw57": {"palm", "graphite", "clay", "carbon", "slab"},
+    "bw_chicom": {"frame", "groove", "carbon", "resin", "slab"},
+    "bw_mpl": {"parker", "blacked", "oil"},
+    "bw_kiparis": {"tex", "parker", "resin"},
+    "bw_spectre": {"blacked", "parker", "resin"},
+    "bw_evo": {"frame", "groove", "slab"},
+    "bw_pp90m1": {"parker", "resin", "slate"},
+    "bw_mp7": {"polymer", "frame", "groove", "trim"},
+    "bw_pm9": {"kiln", "chestnut", "pressed", "zinc"},
+    "bw_mac11": {"stamped", "oxide", "pressed", "deep"},
+    "bw_pm63": {"zinc", "pressed", "trim", "chestnut"},
+    "bw_msmc": {"dune", "earth", "stamped", "frame"},
     "bw_l118a": {"sand", "loam", "ceramic", "blued"},
     "bw_l96a1": {"moss", "grip", "ceramic", "blued"},
     "bw_r700": {"stock", "olive", "forest", "blued", "enamel"},

@@ -536,3 +536,64 @@ wurden in beiden Installationen geprüft.
 Der Vergleich mit der eingebauten SPAS-12 bei 1280×720 zeigte auch die
 Patronen der Remington und R700 in der Hand. Der seitliche Halter und
 das Zielfernrohr verdecken einen Teil der Bewegung.
+
+## Zwölf zusätzliche Maschinenpistolen
+
+[Die Messwerte](validation/smg.json) enthalten für beide Serverstände
+je 78 Levelprüfungen, 72 Waffenkombinationen mit 144 Nachladevorgängen,
+1.589 Katalogabfragen, 609 Schießprüfungen und 609 Waffenauswahlen
+durch Bots. Bei erzwungener Auswahl auf Höchstlevel kamen alle 37
+Profile vor. Die Chicom CQB feuerte bei allen elf Ausstattungen in
+850 Millisekunden mit gehaltenem Abzug genau drei Schuss. Die Server
+prüften 288 Darstellungen für 32 Primärwaffen. Alle fünf zusätzlichen
+Sekundärwaffen blieben ohne Tarnung. Außerdem bestanden pro Server
+16 Prüfungen der einzeln geladenen Patronen, 48 Bearbeitungen, 33
+Prüfungen gespeicherter Klassen und 108 Übertragungen bei 18 Spielern.
+
+Bei 1280×720 und 1024×768 bestanden im englischen Testclient zusammen
+408 Menüprüfungen für die zwölf neuen Waffen. Je 14 weitere Prüfungen
+führten vom normalen Primärwaffenmenü über die letzte Maschinenpistole
+zu Aufsätzen und Tarnung, wieder zurück und bis zur gespeicherten
+Klasse. Der Titel folgt der aktuellen Seite. Pro Sprache passten 681
+feste Texte und 461 Beispiele in ihre Felder. Beim Aufstieg von 36.499
+auf 36.500 EP stieg das Testprofil auf Level 11. Die Meldungen für
+Beförderung und MPL blieben je 3,5 Sekunden sichtbar. Die Meldung zum
+zusätzlichen Freischaltpunkt für Abschussserien blieb 4,8 Sekunden.
+
+Im Testprofil startete jede Waffe mit vier Kopftreffern. Der fünfte
+Kopftreffer gegen einen gegnerischen Testbot schaltete die Waldtarnung
+jeweils nur für die benutzte Waffe frei. Expert der Basiswaffe blieb
+bei null. Marksman zählte den Abschuss. In allen vier Dreiergruppen
+blieben die Klassen und Zähler nach Neustart beider Prozesse erhalten.
+Bei einer Gruppe fehlte eine zusätzliche Protokollmeldung zur
+Waffenzuordnung. Bei der Wiederholung kamen alle drei Meldungen an.
+Ein vom Schild abgefangener Treffer zählte nicht.
+
+Für alle zwölf Waffen wurden Zielen, Schießen und Nachladen mit offener
+Visierung und Rotpunkt geprüft. Nach einem Hänger mit einer verbliebenen
+Patrone in der EVO bestand die Wiederholung der betroffenen Sechsergruppe.
+Außenansichten zeigten alle zwölf abgelegten Waffen und schießende Bots
+abwechselnd mit und ohne Waldtarnung. Nach dem Vergleich mit MP5K,
+Mini-Uzi und G18 verwenden MAC11 und PM63 die engere Zweihandhaltung.
+Bei zwei weiteren Prüfungen schossen Bots mit Death Machine und War
+Machine. Die Munition sank von 150 auf 148 bzw. von sechs auf fünf.
+Die Verweise auf Geräusche sind geprüft. Der Testclient war stumm.
+
+66 Bilder zeigen die 21 neuen Rotpunktvisiere in ruhiger Zielhaltung.
+Als Vergleich dienten 36 Bilder von neun eingebauten Waffen auf derselben
+Karte bei 1280×720. Pro Bild zählt die größte zusammenhängende rote Fläche
+in der Mitte. Rote Stellen an der Ausrüstung eines Bots neben dem
+Leuchtpunkt blieben so unberücksichtigt. Der größte Median der
+Abweichung pro Achse betrug bei den zusätzlichen Waffen 3,11 Pixel und
+bei den vorhandenen 5,12 Pixel. Die Leuchtfläche lag im Median je nach
+Waffe bei 122 bis 196 bzw. 115,5 bis 220,5 Pixeln. Eine kleinere Fläche
+für die Projektion verkleinerte das Leuchten im Spiel nicht durchgehend.
+Die Messung erfasst das Visier samt Waffenschwanken. Sie lässt keine
+Aussage über den Einschlag der Geschosse zu.
+
+Beim letzten Netzwerktest stimmten Waffe und Munition bei allen 609
+Kombinationen überein. Das Ausrüsten dauerte höchstens 500 Millisekunden.
+Zwischen zwei Bestätigungen vergingen höchstens 1.200 Millisekunden.
+Resistance, Nightshift und Underground liefen mit je vier Bots bis zum
+Kartenwechsel. Mindestens 170 Materialplätze und 537 Waffenplätze waren
+noch verfügbar.

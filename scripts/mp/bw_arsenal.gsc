@@ -77,7 +77,13 @@ notice( title, detail, badge, unlock )
 	card = spawnstruct();
 	card.titleText = title;
 	card.notifyText = detail;
-	card.duration = 1.65;
+	// IW4 reveals the subtitle at 100 ms per character. Leave time to
+	// read the last characters before a queued notice reuses this HUD.
+	card.duration = 2.5;
+	if ( isdefined( unlock ) && unlock )
+		card.duration = 3.5;
+	if ( isstring( detail ) && detail.size * 0.1 + 1.4 > card.duration )
+		card.duration = detail.size * 0.1 + 1.4;
 	card.type = "bw_package";
 	card.glowColor = (0.32, 0.42, 0.12);
 	if ( isdefined( badge ) && badge != "" )
@@ -483,9 +489,9 @@ entries( title )
 	switch ( title )
 	{
 		case "mw1": return strtok( "r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,ak47classic,m16,m4,g3,m14ebr,mp5compact,ak74u,p90,uzi,rpd,m40a3,dragunov,barrett,m21,m1014,beretta,usp,service,deserteagle,deserteaglegold,rpg", "," );
-		case "bo1": return strtok( "l96a1,stakeout,skorpion,ak47classic,famasauto,augrifle,m4commando,m14ebr,m16,fal,mp5k,uzi,ak74u,dragunov,wa2000,spas12,aug,famas,service,rpg", "," );
-		case "bo2": return strtok( "r870,peacekeeper,scar30,vectorfast,falauto,tavorcqb,scar,tavor,fal,kriss,riotshield,beretta393,rpg", "," );
-		case "mw3": return strtok( "l118a,m60e4,skorpion,g36c,m4,acr68,m14ebr,m16,scar556,ak47,masada,mp5compact,ump45,p90,sa80,barrett,dragunov,riotshield,spas12,aa12,striker,model1887,usp,coltanaconda,deserteagle,glock,tmp,mp932,javelin,stinger,rpg", "," );
+		case "bo1": return strtok( "spectre,kiparis,mpl,pm63,mac11,l96a1,stakeout,skorpion,ak47classic,famasauto,augrifle,m4commando,m14ebr,m16,fal,mp5k,uzi,ak74u,dragunov,wa2000,spas12,aug,famas,service,rpg", "," );
+		case "bo2": return strtok( "chicom,pdw57,evo,msmc,mp7,r870,peacekeeper,scar30,vectorfast,falauto,tavorcqb,scar,tavor,fal,kriss,riotshield,beretta393,rpg", "," );
+		case "mw3": return strtok( "pp90m1,pm9,mp7,l118a,m60e4,skorpion,g36c,m4,acr68,m14ebr,m16,scar556,ak47,masada,mp5compact,ump45,p90,sa80,barrett,dragunov,riotshield,spas12,aa12,striker,model1887,usp,coltanaconda,deserteagle,glock,tmp,mp932,javelin,stinger,rpg", "," );
 	}
 	return [];
 }
@@ -544,6 +550,18 @@ gunName( gun )
 		case "tavorcqb": return "Tavor CQB";
 		case "mp932": return "MP9 32";
 		case "service": return "M1911 .45";
+		case "chicom": return "Chicom CQB";
+		case "pdw57": return "PDW-57";
+		case "evo": return "Skorpion EVO";
+		case "pp90m1": return "PP90M1";
+		case "spectre": return "Spectre";
+		case "kiparis": return "Kiparis";
+		case "mpl": return "MPL";
+		case "msmc": return "MSMC";
+		case "pm63": return "PM63";
+		case "mac11": return "MAC11";
+		case "pm9": return "PM-9";
+		case "mp7": return "MP7";
 		case "l96a1": return "L96A1";
 		case "r870": return "Remington 870 MCS";
 		case "stakeout": return "Stakeout";

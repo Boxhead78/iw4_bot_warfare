@@ -379,6 +379,10 @@ class AuditTests(unittest.TestCase):
                 inventory = "47|59|9|11"
                 if key in {"m60e4", "m249saw"}:
                     inventory = "107|59|9|11" if option == "none" else "157|59|9|11"
+                if key == "pdw57" and option == "xmags":
+                    inventory = "72|59|9|11"
+                if key == "mp7" and option == "xmags":
+                    inventory = "67|59|9|11"
                 if key == "l118a":
                     inventory = "15|59|3|11" if option == "none" else "21|59|5|11"
                 if key == "l96a1":
@@ -672,6 +676,21 @@ class AuditTests(unittest.TestCase):
         for bad in ["0|1|assault_rifle|0.068", "1|0|assault_rifle|0.068",
                     "1|1|burst_rifle|0.068", "1|1|assault_rifle|0.059", "1|1|assault_rifle|nan"]:
             self.assertEqual(run([MATCH[0], tag + bad], False)["failures"]["trigger_mode"], 1)
+
+    def test_burst_needs_a_full_trigger_cycle_and_the_real_runtime_count(self):
+        from arsenal_profiles import PROFILES, variants, weapon_name
+        names = [weapon_name("chicom", a) for a in variants(PROFILES["chicom"])]
+        self.assertEqual(len(names), 11)
+        reports = ["profile_burst|0|" + name + "|3" for name in names]
+        cycle = "profile_cycle|0|mp5k_none_none_bwchicom_mp|1|1|1|1|3|1"
+        result = run([MATCH[0], cycle] + reports, False)["failures"]
+        self.assertNotIn("burst_size", result)
+        self.assertNotIn("burst_coverage", result)
+        for missing in (reports[:-1], reports + reports[:1], reports[1:] + [reports[0][:-1] + "2"]):
+            self.assertIn("burst_coverage", run([MATCH[0], cycle] + missing, False)["failures"])
+        for shots in (1, 2, 4, 6):
+            row = cycle[:-3] + str(shots) + "|1"
+            self.assertEqual(run([MATCH[0], row] + reports, False)["failures"]["burst_size"], 1)
 
     def test_profile_handling_and_level_changes_check_each_field(self):
         rows = [MATCH[0], "profile_cycle|0|famas_none_none_bwfamasauto_mp|1|1|1|1|0|1",
