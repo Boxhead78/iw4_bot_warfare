@@ -22,3 +22,26 @@ rewards, notifications, HUD, spectator views and replays.
 * Report technical tests and visual or audio reviews separately. Flag
   substitutions, missing assets and unverified presentation explicitly.
   Keep visual parity open when direct review is unavailable.
+
+## Recognizable equipment in every view
+
+* Apply this rule to existing releases and new work. If the references
+  look different, players must be able to see the difference in game.
+  A new name, handling, fire mode, tint or camouflage alone cannot establish
+  a distinct model. Share parts only where the reference designs agree.
+  Compare silhouette, receiver, stock, barrel, magazine and sights. Include
+  the related and profile entries in the weapon inventory. Check the M14
+  against the M14 EBR, Uzi against Mini-Uzi, SCAR-L against SCAR-H and
+  AUG against AUG HBAR in particular.
+* Match reward equipment, vehicle shape and characteristic motion to the
+  actual reward. Check both Juggernaut suits and their loadouts, including
+  whether the installed MW2 Spec Ops model can be used in IW4x multiplayer.
+  Verify the Osprey Gunner's airframe, Death Machine barrel rotation and
+  the War Machine reload sequence. Use permitted mounted content or original
+  work and keep protected game files out of the repository.
+* Review comparative in-game captures from the isolated client for the
+  class preview, first person, third person and killcam wherever applicable.
+  Correct visible discrepancies. A functional test cannot close visual review.
+  For any remaining substitute or discrepancy, show the user comparison
+  images before sign-off, explain the specific gap and its cause, and agree
+  with the user on how to proceed.
