@@ -541,3 +541,38 @@ weapon, and restoration of the test kit. The 40-point balance stayed intact.
 Both rifles and SMGs now update the same rank line and five-bar comparison
 panel used by all added configurations. No controller or physical mouse
 input was simulated.
+
+## Primary weapon camouflage
+
+[Finish checks](validation/finishes.json) cover 15 primary profiles. Probes
+28, 16, 21, 17 and 27 ran in separate LAN games on both r5510 and r5550.
+Each server checked all 135 weapon and model-slot combinations. Each of the
+90 gated pairs had to fail one headshot early and work exactly at the
+threshold. The tests also covered class migration, invalid counters, invalid
+secondary slots, a different prestige, cancellation, packet validation and
+all 401 bot loadout combinations. The rank, class and challenge fixtures
+were isolated from the installed player data.
+
+A separate English client joined the German server with a synthetic profile
+at 5,652,499 XP. An aimed G36C headshot against an enemy with 36 health took
+Woodland from four to five. M4 Commando remained at two. The stock M4 Expert
+counter remained at zero and the shared Marksman counter advanced to one.
+The server rejected five invalid requests including slot 9, an unearned
+finish, a different profile, the original M4 and the M1911. After both
+processes restarted, the fourth custom class actually spawned with the
+Woodland G36C. This live shot checks the award path. The other thresholds
+use controlled counters.
+
+The MP44 picker passed 16 actions at each of 1024x768 and 1280x720. The
+tests included the Blue Tiger boundary at 74 and 75, saving, backing out,
+and returning to the stock choice. A separate full-rank G3 pass covered
+all nine selections, changing weapons and discarding a pending change.
+The test exercised the real item actions and checked the server records.
+No desktop input was simulated.
+
+An earlier complete sweep had three missing SCAR-H 30 model observations
+despite correct clip counts. A targeted rerun passed all 27 slot checks.
+The final sweep waited for weapon and model readiness before proceeding.
+It received 401 matching remote acknowledgments with correct magazines.
+This is a technical check. It cannot certify the appearance of each view,
+the sound mix or the handling of every animation.

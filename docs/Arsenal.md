@@ -39,7 +39,50 @@ its profile in the lobby.
   allows a single attachment on a Bling class. Secondary Bling requires its
   normal unlock. One Man Army reserves the secondary slot. Removing Bling
   keeps the first attachment if still eligible. The weapon's original
-  challenges provide the attachment progress and camouflage.
+  challenges supply attachment progress. Additional primary weapons track
+  their own camouflage.
+
+### Primary weapon camouflage
+
+Choose a primary weapon, finish attachment selection, then choose its
+camouflage. Back returns to the attachments. On a Bling class the first
+attachment is retained. The final choice commits both attachments and the
+finish to the same class. The green check marks the current finish. A
+locked row shows the weapon's own headshot total and target.
+
+| Enemy headshot kills with this weapon | Additional finish |
+| ---: | --- |
+| 0 | Standard, Desert, Arctic |
+| 5 | Woodland |
+| 15 | Digital |
+| 30 | Urban |
+| 75 | Blue Tiger |
+| 150 | Red Tiger |
+| 250 | Fall |
+
+All added primary weapons and handling variants have their own counters.
+All attachments on the same weapon contribute to that weapon. For example,
+the G36C, M4 Commando and original M4A1 have three separate Expert tracks.
+A headshot with any G36C setup counts toward the G36C alone. A kill can
+still contribute to the platform's Marksman and attachment challenges.
+Kills made before the counter was installed cannot be attributed reliably.
+The two free finishes are immediately available. There is no Gold reward
+or extra weapon XP. The M1911 and MP9 32 stay in the secondary flow.
+
+The server checks the recorded fatal weapon, attacker and native headshot
+classification. A teammate, a nonfatal hit or a client-side value cannot
+award a finish. Bots keep their own round progress and use a stable,
+eligible finish for each primary with a fresh draw after an unlock.
+They never write a file. Real players use a separate record per server
+and prestige in the private class directory. Existing class files without
+a finish remain valid. Prestiging starts a new counter set. An ineligible
+finish falls back to Standard on restore. The server also rechecks the
+choice before issuing the weapon. Join the server once after a fresh
+client launch to load saved progress and class selections.
+
+The progression uses the installed IW4x damage adapter described in
+[Field assets](Field_assets.md). Without a matching local damage script,
+independent headshot credit is unavailable. Menu data cannot supply it.
 
 ### Saving and rejoining
 
@@ -126,9 +169,9 @@ Each new model has its own promotion emblem. A large rank jump produces
 one summary. The weapon menu uses
 your one-based MW2 level. The server checks its experience
 threshold, the original weapon and every selected attachment again. Original
-challenge unlocks, Bling compatibility and camo continue to come from the parent
+attachment unlocks and Bling compatibility continue to come from the parent
 weapon. Profile kills use the underlying gun and its actual attachments for
-stock challenges. The Bling challenge requires two attachments. A rank reset
+stock challenges except the weapon-specific Expert headshot track. The Bling challenge requires two attachments. A rank reset
 can make a previous choice unavailable. The class then
 uses its regular loadout. Unlocks on a modified server cannot precede the
 corresponding MW2 platform.
@@ -170,12 +213,12 @@ Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
 * The M1911 has seven rounds, or ten with Extended Mags. It uses iron sights
   and a fixed finish. Its kills advance the USP challenge track.
 * The G36C uses 30 or 45 rounds. Red Dot replaces the aperture and post.
-  It uses a fixed charcoal finish and advances the M4A1 challenges.
-* The Skorpion uses 20 or 30 rounds. It advances the MP5K challenges.
-  The MP44 uses 30 or 45 rounds and advances the FAL challenges. Both
-  have fixed finishes and accept a Red Dot in place of iron sights.
+  Its default finish is charcoal. It shares the M4A1 attachment track.
+* The Skorpion uses 20 or 30 rounds. It shares the MP5K attachment track.
+  The MP44 uses 30 or 45 rounds and shares the FAL attachment track.
+  Both accept a Red Dot in place of iron sights.
 * The semi-automatic G3 uses 20 or 30 rounds. Red Dot replaces both iron
-  sights. It uses a fixed olive finish and advances the FAL challenges.
+  sights. Its default finish is olive. It shares the FAL attachment track.
 * Red Dot and Holographic sights fit the remaining profiles except the M14 EBR. The
   M14 starts with an ACOG and can switch to Thermal. The other primary
   weapons have both optics as options. The secondary MP9 32 has neither.
@@ -384,7 +427,7 @@ be targeted without abandoning a critical objective.
 | `bw_arsenal` | 1 | In-match menu and weapon overlays |
 | `bw_arsenal_hints` | 0 | Show the optional shortcut reminder after spawning |
 | `bw_weapon_profiles` | 1 | Register and issue the additional weapon profiles |
-| `bw_save_classes` | 1 | Store private symbolic class choices on the server |
+| `bw_save_classes` | 1 | Store private class choices, reward purchases and primary headshot counts on the server |
 | `bots_weapon_profile_chance` | 32 | Percentage chance for an eligible class using a compatible platform |
 | `bw_pointstreaks` | 1 | Enable package rules when the mode allows streaks |
 | `bots_pointstreak_chance` | 100 | Percentage of regular bots drawn from the three-package mix. The rest select Assault. |

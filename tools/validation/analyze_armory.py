@@ -27,6 +27,7 @@ FIELDS = {
     "bw_collected": 6, "bw_perk": 6, "meter": 8, "replay_begin": 6, "replay_exit": 9,
     "leftover": 10, "catalog": 8, "done": 6, "late_outcome": 7, "art": 7, "locked": 8,
     "pair_done": 6, "pair_ready": 12, "pair_reload": 12,
+    "paint_secondary": 7, "paint_slot": 16, "paint_done": 8,
     "bot_profile": 10, "draw_retry": 7, "profile_trigger": 10, "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8, "recall": 17, "draw": 11,
     "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
@@ -224,6 +225,19 @@ def check_exercise(probe, bots, rows, failures):
         original = Counter(r[4] for r in rows["restored"] if r[5] == "1" and r[6] == r[7])
         if len(rows["restored"]) != bots or original != Counter(map(str, range(bots))):
             failures["quick_restore"] += 1
+    elif probe == 28:
+        from arsenal_finishes import TARGETS
+        from arsenal_menu import SECONDARY
+        from arsenal_profiles import PROFILES, models
+        primary = {k: models(p) for k, p in PROFILES.items() if k not in SECONDARY}
+        # The scripts and Python may enumerate in different orders.
+        # Each weapon and every case must be present exactly once.
+        expect("paint_secondary", ((key, 0) for key in PROFILES if key in SECONDARY), 5)
+        expect("paint_slot", (
+            (k, n, gate, 1, 1, n, spec["worldModel" + (str(n+1) if n else "")], 1, 1, 1, 1)
+            for k, spec in primary.items() for n, gate in enumerate(TARGETS)
+        ), 5)
+        fixed("paint_done", bots, len(PROFILES), 6, 2)
     elif probe == 27:
         from arsenal_profiles import PROFILES, variants, weapon_name
         available = defaultdict(set)
@@ -827,6 +841,7 @@ def summarize(run, audit, *, require_match=False):
         "stat_variants": len(rows["stat_variant"]), "profile_kills": len(rows["bw_stat_weapon"]),
         "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
         "trigger_modes": len(rows["profile_trigger"]), "bot_choices": len(rows["bot_profile"]),
+        "camo_models": len(rows["paint_slot"]),
         "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),
         "class_transfers": len(rows["packet"]), "preset_checks": len(rows["recall"]),
         "paired_loadouts": len(rows["pair_ready"]), "paired_reloads": len(rows["pair_reload"]),

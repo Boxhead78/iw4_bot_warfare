@@ -1,0 +1,252 @@
+{
+  "engine_checks": [
+    {
+      "engine": "r5510",
+      "probe": 28,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 4,
+      "camo_models": 135,
+      "gated_targets": 90
+    },
+    {
+      "engine": "r5510",
+      "probe": 16,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 3,
+      "class_editor": 48
+    },
+    {
+      "engine": "r5510",
+      "probe": 21,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 3,
+      "preset_checks": 33
+    },
+    {
+      "engine": "r5510",
+      "probe": 17,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 3,
+      "class_transfers": 18
+    },
+    {
+      "engine": "r5510",
+      "probe": 27,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "bot_choices": 401
+    },
+    {
+      "engine": "r5550",
+      "probe": 28,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 4,
+      "camo_models": 135,
+      "gated_targets": 90
+    },
+    {
+      "engine": "r5550",
+      "probe": 16,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 3,
+      "class_editor": 48
+    },
+    {
+      "engine": "r5550",
+      "probe": 21,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 3,
+      "preset_checks": 33
+    },
+    {
+      "engine": "r5550",
+      "probe": 17,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 3,
+      "class_transfers": 18
+    },
+    {
+      "engine": "r5550",
+      "probe": 27,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "bot_choices": 401
+    }
+  ],
+  "menu_checks": [
+    {
+      "client": "r5550",
+      "server": "r5510",
+      "size": [
+        1280,
+        720
+      ],
+      "cases": [
+        "connected",
+        "card",
+        "part",
+        "locked",
+        "rejected",
+        "back",
+        "earned",
+        "new",
+        "success",
+        "reopen",
+        "alt",
+        "focused",
+        "change",
+        "slots",
+        "restore",
+        "clear"
+      ],
+      "gun": "mp44",
+      "previous": 74,
+      "granted": 75,
+      "first": "blue_tiger",
+      "second": "desert"
+    },
+    {
+      "client": "r5550",
+      "server": "r5510",
+      "size": [
+        1024,
+        768
+      ],
+      "cases": [
+        "connected",
+        "card",
+        "part",
+        "locked",
+        "rejected",
+        "back",
+        "earned",
+        "new",
+        "success",
+        "reopen",
+        "alt",
+        "focused",
+        "change",
+        "slots",
+        "restore",
+        "clear"
+      ],
+      "gun": "mp44",
+      "previous": 74,
+      "granted": 75,
+      "first": "blue_tiger",
+      "second": "desert"
+    }
+  ],
+  "media": {
+    "mod.ff": "c2d23b1c23f193530880426cbef7b9c0da8701dd4ffd8684213d6a0eab1bcab9",
+    "bw_assets.iwd": "b05f8d0258ae0be477f4a227bd0af20a0a6a25139d89a959bc900a9698676c9c"
+  },
+  "reconnect": {
+    "conditions": "Isolated test profile at maximum rank, four previous G36C headshots and two M4 Commando headshots seeded. One real ADS shot against an enemy test client at 36 health. Both game processes restarted.",
+    "counters_before": {
+      "g36c": 4,
+      "m4commando": 2,
+      "m4_expert": 0,
+      "m4_marksman": 0
+    },
+    "counters_after": {
+      "g36c": 5,
+      "m4commando": 2,
+      "m4_expert": 0,
+      "m4_marksman": 1
+    },
+    "denied": [
+      "m4commando woodland",
+      "g36c red_tiger",
+      "g36c slot 9",
+      "m4 desert",
+      "service desert"
+    ],
+    "records_restored": 5,
+    "class_restored": 4,
+    "model_restored": "weapon_bw_g36c_woodland",
+    "verified_real_headshots": 1
+  },
+  "scar30_recheck": {
+    "variants": 3,
+    "each_slots": 9,
+    "confirmed": 27
+  },
+  "network": {
+    "server": "r5510",
+    "client": "r5550",
+    "remote": true,
+    "unique_weapons": 401,
+    "acknowledged": 401,
+    "matching_clips": 401,
+    "camouflage_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ]
+  },
+  "complete_picker": {
+    "engine": "r5550",
+    "server": "r5510",
+    "size": [
+      1280,
+      720
+    ],
+    "gun": "g3",
+    "cases": 37,
+    "slot_order": [
+      0,
+      2,
+      3,
+      1,
+      4,
+      5,
+      7,
+      6,
+      8
+    ],
+    "steps_each": [
+      "select",
+      "save",
+      "reopen"
+    ],
+    "cancel_different_primary": "famasauto",
+    "restored_stock": true
+  }
+}

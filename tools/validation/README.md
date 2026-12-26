@@ -215,6 +215,7 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 25 | Point grants, duplicate spends, demotion, prestige separation and invalid account data |
 | 26 | Recon splash reports and Marksman identification with aim, smoke and cover controls |
 | 27 | Bot profile eligibility, stable draws, attachment retention, issue and launcher exclusion |
+| 28 | Primary finishes, exact headshot gates, class transfer, model identity, revalidation, secondary exclusion and private record parsing |
 
 Pass e.g. `--exercise ims,sam,vest` for probes 4, 5, 10 and 11. Choose IDs
 appropriate to the exercise, such as `reaper,remote,recon,assaultdrone` for 5.

@@ -226,6 +226,48 @@
     "bw_mp44": 1024,
     "bw_skorpion": 1024
   },
+  "finishes": {
+    "bw_g3": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_g36c": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_mp44": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_skorpion": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ]
+  },
   "specular": {
     "bw_rotary_s": 1024,
     "bw_cylinder_s": 1024,
@@ -299,7 +341,7 @@
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "123fc248e5d21ad0028ea54f50ee6e04f222b5763edc94fa1173d654a65544b7",
-    "bw_assets.iwd": "0db159011d1a2cf4295e10bdd3bbaf207e3082294e321e14df12d672c5890fb8"
+    "mod.ff": "c2d23b1c23f193530880426cbef7b9c0da8701dd4ffd8684213d6a0eab1bcab9",
+    "bw_assets.iwd": "b05f8d0258ae0be477f4a227bd0af20a0a6a25139d89a959bc900a9698676c9c"
   }
 }

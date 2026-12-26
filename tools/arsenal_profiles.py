@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from itertools import combinations
 import re
 
+from arsenal_finishes import SLOTS as CAMO
+
 
 @dataclass(frozen=True)
 class Profile:
@@ -81,7 +83,6 @@ PROFILES = {
                         20, 72, 43, 16, 348, 843, 164, 2170, 2780, 1610, 0.914, 1.0, loader="skorpion",
                         suppressed="skorpionsd", aspect=2),
 }
-CAMO = ("woodland", "desert", "arctic", "digital", "red_urban", "red_tiger", "blue_tiger", "orange_fall")
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
 EXTRAS = {
     "mp5k": "", "tmp": "", "m4": "heartbeat m203 shotgun sight_off",
@@ -202,8 +203,10 @@ def models(info: Profile) -> dict:
              "m21": "m14ebr"}.get(info.platform, info.world)
     art = {"handModel": "viewmodel_base_viewhands", "gunModel": "viewmodel_" + info.view,
            "worldModel": "weapon_" + info.world}
-    if info.authored:
+    if info.platform in {"usp", "tmp"}:
         return art
+    if info.authored:
+        view, world = info.view, info.world
     for num, camo in enumerate(CAMO, 2):
         art[f"gunModel{num}"] = f"viewmodel_{view}_{camo}"
         art[f"worldModel{num}"] = f"weapon_{world}_{camo}"

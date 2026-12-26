@@ -449,7 +449,8 @@ class MenuTests(unittest.TestCase):
         responses = re.findall(r'scriptMenuResponse "([^"]+)"', UI[ui.PACKET].decode())
         self.assertEqual(len(responses), len(set(responses)))
         for f in ui.ORDER:
-            allowed = (set(rewards) | {"none"} if f in "xyz" else
+            allowed = (set("12345678") | {"none"} if f == "v" else
+                       set(rewards) | {"none"} if f in "xyz" else
                        {k for k in names if (k in ui.SECONDARY) == (f == "s")} | {"none"}
                        if f in "ps" else set(att))
             self.assertEqual({r[2:] for r in responses if r.startswith(f + "_")}, allowed)

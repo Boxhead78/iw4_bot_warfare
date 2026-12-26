@@ -356,3 +356,38 @@ maximaler Stufe und 100 Prozent Auswahlchance. Beide Versionen zogen
 alle 17 Varianten und konnten jede Kombination gezielt ausgeben. Die
 normale Chance liegt weiter bei 32 Prozent. Der Testclient absolvierte
 für beide Waffen je 16 Menüschritte in 4:3 und 16:9.
+
+## Tarnungen der zusätzlichen Primärwaffen
+
+Die [Tarnungsprüfungen](validation/finishes.json) umfassen die vier neuen
+Modelle G3, G36C, MP44 und Skorpion sowie elf zusätzliche Waffenvarianten.
+Jede Primärwaffe sammelt ihre eigenen Kopfschussabschüsse pro Prestige.
+Wüste und Arktis sind von Beginn an verfügbar. Wald, Digital, Urban,
+Blauer Tiger, Roter Tiger und Herbst folgen bei 5, 15, 30, 75, 150 und
+250 Abschüssen. M1911 und MP9 32 haben als Sekundärwaffen keine Auswahl.
+
+Beide Serverversionen prüften jeweils 135 Kombinationen aus Waffen und
+Tarnstufen. Alle 90 Kombinationen mit Freischaltbedingung waren einen
+Kopfschuss vor dem Ziel gesperrt und ab der Grenze verfügbar. Mit einem
+eigenen Testprofil stieg das G36C durch einen echten Kopfschuss von vier
+auf fünf. Die M4 Commando blieb bei zwei. Die normale M4 bekam einen
+Abschuss für die Aufsatzherausforderung. Ihr Tarnungszähler blieb
+unverändert. Nach dem Neustart beider Testprozesse trug das G36C in der
+vierten Klasse weiter die freigeschaltete Waldtarnung.
+
+Bei der MP44 bestanden jeweils 16 Menüprüfungen in 4:3 und 16:9.
+Beim G3 stimmten alle 37 Rückmeldungen zu Auswahl, Übernahme, erneutem
+Öffnen und Abbrechen eines Wechsels. Eine ältere Messung hatte bei drei
+Varianten der SCAR-H 30 keinen Modellnamen erfasst. Der Wiederholungstest
+bestand alle 27 Kombinationen dieser drei Varianten. Der vollständige
+Netzwerktest mit Abfrage der Modellbereitschaft bestätigte anschließend
+alle 401 Waffen- und Aufsatzkombinationen. Die übrigen Schwellenwerte
+wurden mit vorbereiteten Testständen geprüft. Die Zähler des regulären
+Spielers blieben dabei unangetastet.
+
+Im isolierten englischen Client wurden nach der letzten Materialänderung
+unter anderem das G36C mit Wald, Blauem Tiger, Rotem Tiger und Herbst, das
+G3 mit Herbst, die MP44 mit Urban und die Skorpion mit Blauem Tiger
+einzeln in der Egoansicht geprüft. Visier und Bedienelemente blieben
+von der Beschichtung getrennt. Das ist eine Sichtprobe. Ein vollständiger
+optischer Vergleich aller Ansichten und Animationen steht aus.

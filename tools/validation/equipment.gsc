@@ -3,6 +3,10 @@ init()
 {
 	if ( !getdvarint( "sv_lanonly" ) || !getdvarint( "bw_arsenal_test" ) )
 		return;
+	// Keep the large exercise suite out of the main script's dependency
+	// chain. Only these two callbacks need to enter through a play hook.
+	level.bw_testpilot = ::pilotEvent;
+	level.bw_testmeter = ::audit;
 	level thread devices();
 	level thread watchHardpoints();
 	if ( getdvarint( "bw_arsenal_test" ) == 20 )
@@ -105,6 +109,11 @@ exercise()
 	{
 		if ( getdvar( "bw_exercise" ) != "scan" )
 			self fieldTrial();
+		return;
+	}
+	if ( getdvarint( "bw_arsenal_test" ) == 28 )
+	{
+		self paintTrial();
 		return;
 	}
 	if ( getdvarint( "bw_arsenal_test" ) == 26 )
@@ -1607,13 +1616,99 @@ boundary( gun, index )
 frame( index, values, n )
 {
 	self maps\mp\bots\_bw_classlink::receive( "start_" + index );
-	keys = strtok( "p,a,b,s,c,d,x,y,z", "," );
+	keys = strtok( "p,a,b,s,c,d,x,y,z,v", "," );
 	tokens = strtok( values, "," );
 	for ( i = 0; i < n; i++ )
 	{
 		self maps\mp\bots\_bw_classlink::receive( keys[i] + "_" + tokens[i] );
 	}
-	self maps\mp\bots\_bw_classlink::receive( "apply" );
+	return self maps\mp\bots\_bw_classlink::receive( "apply" );
+}
+
+// Isolated test clients only. Exercise each profile separately, including
+// rejection one headshot early and revalidation after losing eligibility.
+paintTrial()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	if ( !self istestclient() || !getdvarint( "sv_lanonly" ) )
+		return;
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 8500 )
+		wait 0.1;
+	index = self scripts\mp\bw_arsenal::activeClass();
+	if ( index < 0 )
+		return;
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( level.maxrank ) );
+	self setplayerdata( "customClasses", index, "perks", 1, "specialty_marathon" );
+	wait 0.15;
+	book = self maps\mp\bots\_bw_paint::progress();
+	count = 0;
+	foreach ( id in maps\mp\bots\_bw_profiles::ids() )
+	{
+		run = count % getdvarint( "bots_manage_fill" ) == self getentitynumber();
+		count++;
+		if ( !run )
+			continue;
+		if ( !maps\mp\bots\_bw_paint::primary( id ) )
+		{
+			self audit( "paint_secondary", id + "|" + self maps\mp\bots\_bw_paint::eligible( id, "2" ) );
+			continue;
+		}
+		gun = maps\mp\bots\_bw_profiles::base( id );
+		old = gun + "_mp";
+		weapon = maps\mp\bots\_bw_profiles::weapon( id, old );
+		packet = id + ",none,none,none,none,none,none,none,none";
+		keep = self scripts\mp\bw_arsenal::baseSlot( index, 0 );
+		for ( i = 0; i <= 8; i++ )
+		{
+			slot = "" + i;
+			if ( !i )
+				slot = "none";
+			book.counts = [];
+			gate = maps\mp\bots\_bw_paint::target( i );
+			early = true;
+			if ( gate )
+			{
+				self frame( index, packet, 9 );
+				book.counts[id] = gate - 1;
+				blocked = self frame( index, packet + "," + slot, 10 );
+				info = self maps\mp\bots\_bw_classlink::record( index );
+				early = !blocked && info[0] == id && info[9] == "none";
+			}
+			book.counts[id] = gate;
+			valid = self frame( index, packet + "," + slot, 10 );
+			choice = self scripts\mp\bw_arsenal::selection( index, 0 );
+			equipped = self maps\mp\bots\_bw_paint::equipped( index, id, choice );
+			model = getweaponmodel( weapon, equipped );
+			self takeallweapons();
+			self giveweapon( old );
+			self maps\mp\bots\_bw_profiles::issueSlot( index, 0, old, 8 );
+			issued = self hasweapon( weapon ) && !self hasweapon( old );
+			info = self maps\mp\bots\_bw_classlink::record( index );
+			saved = info[0] == id && info[9] == slot && keep == self scripts\mp\bw_arsenal::baseSlot( index, 0 );
+			recheck = true;
+			if ( gate )
+			{
+				book.counts[id] = 0;
+				recheck = self maps\mp\bots\_bw_paint::equipped( index, id, choice ) == 0;
+			}
+			draw = self maps\mp\bots\_bw_paint::equipped( index, id, undefined );
+			stable = ( draw == 0 || draw == 2 || draw == 3 ) &&
+				self maps\mp\bots\_bw_paint::equipped( index, id, undefined ) == draw;
+			self audit( "paint_slot", id + "|" + i + "|" + gate + "|" + early + "|" + valid + "|" + equipped +
+				"|" + model + "|" + issued + "|" + saved + "|" + recheck + "|" + stable );
+			wait 0.1;
+		}
+	}
+	foreach ( bad in strtok( "paint1,2,g3,5;paint1,0,mp932,2;paint1,0,service,8;paint1,0,g3,0;paint1,0,g3,6,g3,2;paint1,0,g3,12a;paint1,0,g3,2,;paint1,0,unknown,12;paint1,0,g3,010;paint1,0,g3,-1;paint1,0,g3,1234567", ";" ) )
+	{
+		if ( isdefined( maps\mp\bots\_bw_paint::decode( bad, 0 ) ) )
+			return;
+	}
+	data = maps\mp\bots\_bw_paint::decode( "paint1,0,g3,6,g36c,2", 0 );
+	same = maps\mp\bots\_bw_paint::decode( maps\mp\bots\_bw_paint::encode( data, 0 ), 0 );
+	self audit( "paint_done", count + "|" + same["g3"] + "|" + same["g36c"] );
 }
 
 classTrial()

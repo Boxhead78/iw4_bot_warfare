@@ -132,8 +132,8 @@ def check_lab(root: Path, drill: bool = False, walking: bool = False, equipment:
 
 def equipment_settings(test, ids="", chance=None):
     """Keep simulated inputs separate from observations of unassisted combat."""
-    if test not in range(1, 28):
-        raise ValueError("Choose an equipment probe from 1 to 27")
+    if test not in range(1, 29):
+        raise ValueError("Choose an equipment probe from 1 to 28")
     if test == 20 and ids not in ("scan", "heli", "pave", "osprey", "airdrop", "sentry", "airdrop,sentry",
                                   "escort,reaper"):
         raise ValueError("Choose scan, one helicopter, a native delivery test or escort,reaper")
@@ -151,7 +151,7 @@ def equipment_settings(test, ids="", chance=None):
         values.update(bots_pointstreak_chance=0, bots_play_killstreak=0, bots_loadout_rank=125,
                       bots_play_fire=0, bots_play_knife=0, bots_play_nade=0,
                       bots_loadout_allow_op=1, bots_play_take_carepackages=0)
-    if test in (14, 15, 16, 17, 18, 19, 21, 22, 24, 25, 26):
+    if test in (14, 15, 16, 17, 18, 19, 21, 22, 24, 25, 26, 28):
         values.update(bots_play_aim=0, bots_play_move=0, bots_play_ads=0, bots_weapon_profile_chance=0)
     if test in (20, 23):
         values.update(scr_game_perks=1, scr_game_hardpoints=1)
@@ -380,7 +380,7 @@ def main() -> None:
     parser.add_argument("--spawn-check", action="store_true", help="Log spawn exposure and lifetimes on the LAN")
     parser.add_argument("--archive-trim", action="store_true", help="Shorten a test viewer history twice during a replay")
     parser.add_argument("--late-hud", action="store_true", help="Test native cleanup of delayed result elements")
-    parser.add_argument("--equipment", type=int, choices=range(1, 28), help="Isolated arsenal probe number")
+    parser.add_argument("--equipment", type=int, choices=range(1, 29), help="Isolated arsenal probe number")
     parser.add_argument("--walk-crates", action="store_true", help="Require a physical bot approach before Use")
     parser.add_argument("--exercise", default="", help="Comma-separated field rewards in slot order")
     parser.add_argument("--package-chance", type=int, help="Override the package percentage in a combat trial")

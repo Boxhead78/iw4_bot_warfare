@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 
 import arsenal_profiles
+import arsenal_finishes
 import arsenal_preview
 import arsenal_style as mw
 import career
@@ -23,7 +24,7 @@ SYNC = "ui_mp/scriptmenus/bw_sync.menu"
 PACKET = "ui_mp/scriptmenus/bw_packet.menu"
 LIVE = "ui_mp/scriptmenus/bw_live.menu"
 HEADER = "// Bot Warfare | class editor v1\n"
-ORDER = "pabscdxyz"
+ORDER = "pabscdxyzv"
 PAID = ("counter sentry precision harrier heli emergency pave bomber chopper ac130 emp nuke "
         "ims strafe overwatch reaper assaultdrone jugger osprey trap recon advanced remote escort reconarmor "
         "rcxd hunter napalm hellstorm valkyrie guardian mortar deathmachine "
@@ -172,7 +173,7 @@ def blocked(field, slot=SLOT):
 
 
 def stage(save):
-    """Stage only the nine fields of the explicitly selected custom class."""
+    """Stage only the ten fields of the explicitly selected custom class."""
     # Normalize only the editor's scratch values. Cancel keeps both the
     # pending lobby draft and the last accepted snapshot intact.
     normalize = "".join(branch(blocked(f), put(f, "none")) for f in "bscd")
@@ -262,7 +263,7 @@ def above_weapons(*menus):
     # A non-visible menu drops out of menuIsOpen. Exclude every descendant
     # so the class list cannot bleed through an attachment or weapon picker.
     fits = sorted(set(map(category_fit, arsenal_profiles.PROFILES)))
-    return " && ".join(f'!menuisopen("{name}")' for name in (*menus, "bw_primary", "bw_secondary", *fits))
+    return " && ".join(f'!menuisopen("{name}")' for name in (*menus, "bw_primary", "bw_secondary", "bw_paint", *fits))
 
 
 def class_picker(labels, choices):
@@ -351,7 +352,7 @@ def editor(labels, choices):
         mw.row("bw_primary", 114, "Primary Weapon", 'open "bw_primary";', width=336, inset=-60),
         mw.row("bw_secondary", 134, "Secondary Weapon", 'open "bw_secondary";', width=336, inset=-60,
                disabled=blocked("s")),
-        mw.row("bw_original", 154, "Restore Class Weapons", "".join(put(f, "none") for f in "pabscd"),
+        mw.row("bw_original", 154, "Restore Class Weapons", "".join(put(f, "none") for f in "pabscdv"),
                width=336, inset=-60),
     ]
     body += loadout_preview(labels, choices, True)
@@ -378,7 +379,7 @@ def editor(labels, choices):
 def variants(field, labels, levels):
     """Class-specific variants are also available while playing, without a second stock roster."""
     keys = [k for k in sorted(levels, key=levels.get) if (k in SECONDARY) == (field == "s")]
-    fields = "pab" if field == "p" else "scd"
+    fields = "pabv" if field == "p" else "scd"
     name = "bw_primary" if field == "p" else "bw_secondary"
     restore = "".join(put(f, "none") for f in fields) + 'close "self";'
     order = [None, *keys]
@@ -396,19 +397,25 @@ def variants(field, labels, levels):
         mw.words(-52, 29, 192, "Keep this class's original weapon and attachments.", anchor=2, wrap=True,
                  color=mw.DIM, h=80, show='localvarstring("ui_selected_ref") == "none"'),
     ]
-    fits = sorted(set(map(category_fit, keys)))
+    fits = ["bw_paint", *sorted(set(map(category_fit, keys)))]
     bar = list_controls(targets, body, "bwGunTop", arsenal_preview.WINDOW, 4)
     return mw.panel(name, body, max(9, min(len(order), arsenal_preview.WINDOW)), opening, top=92, focus=focus, extra=bar,
                     hidden=" && ".join(f'!menuisopen("{fit}")' for fit in fits))
 
 
 def transfer(gun, mount1, mount2):
-    # A direct Create-a-Class choice commits only after attachment selection.
+    # Keep both attachments tentative until the last step. All weapons
+    # sharing a profile layout have the same primary/secondary type.
+    if gun in arsenal_profiles.PROFILES and gun not in SECONDARY:
+        first = copy_field("bwe_nextA", "bwe_first") if mount1 is None else put("nextA", mount1)
+        return first + put("nextB", mount2) + 'open "bw_paint";'
     # A package edit keeps all its changes cancellable until Save Class.
     f, a, b = "scd" if gun in SECONDARY else "pab"
     apply = (copy_field("bwe_" + f, "bwe_gun") +
              (copy_field("bwe_" + a, "bwe_first") if mount1 is None else put(a, mount1)) +
              put(b, mount2))
+    if f == "p":
+        apply += put("v", "none")
     editor_menu = "bw_secondary" if f == "s" else "bw_primary"
     return apply + 'close "self"; ' + branch('dvarint("bwe_inline")', f'open "bw_commit_{f}";',
                                               f'close "{editor_menu}";')
@@ -417,7 +424,7 @@ def transfer(gun, mount1, mount2):
 def transfers(labels):
     out = child("bw_stage", stage(False))
     out += child("bw_write", stage(True) + branch(MATCHED, 'open "bw_sync";'))
-    for f, fields, slot in (("p", "pab", "primary"), ("s", "scd", "secondary")):
+    for f, fields, slot in (("p", "pabv", "primary"), ("s", "scd", "secondary")):
         reset = "".join(put(k, "none") for k in fields)
         save = put("select", 0) + 'open "bw_write";'
         out += child("bw_reset_" + f, reset + save)
@@ -595,7 +602,72 @@ def mounts(name, gun, options, attachments):
     inline = 'dvarint("bwe_inline")'
     opening = idle + branch(inline, f'setLocalVarInt ui_tabDepth ( {DEPTH} + 1 );')
     return mw.panel(name, body, rows, opening, top=0, closing=branch(inline, STEP_OUT),
+                    hidden='!menuisopen("bw_paint")' if gun not in SECONDARY else "",
                     position=f'min( {400 - 20*rows}, 92 + {DEPTH} * 20 )', focus='setFocus "bw_none";')
+
+
+def paint_picker():
+    """The last primary-weapon step. Leave the prior attachment menu alive
+    so Back can resume Bling without committing either tentative choice.
+    """
+    category = 'dvarstring("bwe_gun")'
+    inline = 'dvarint("bwe_inline")'
+    hits = 'localvarint("bwHeadshots")'
+    goal = 'localvarint("bwGoal")'
+    selected = 'localvarstring("bwPattern")'
+    unlocked = f'{hits} >= {goal}'
+    table = '"mp/camoTable.csv"'
+    thumb = f'tablelookup({table}, 1, {selected}, 4)'
+    caption = f'"@" + tablelookup({table}, 1, {selected}, 2)'
+    detail = f'"@" + tablelookup({table}, 1, {selected}, 3)'
+    opening = branch(inline, f'setLocalVarInt ui_tabDepth ( {DEPTH} + 1 );')
+    opening += 'setLocalVarInt bwHeadshots 0; '
+    opening += branch(f'dvarint("bwc_prestige") == {PRESTIGE}',
+                      f'setLocalVarInt bwHeadshots ( dvarint("bwc_" + {category}) );')
+    opening += branch(f'{KEYS["p"]} == {category}', copy_field("bwe_pattern", "bwe_v"),
+                      put("pattern", "none"))
+    check = 'dvarstring("bwe_pattern")'
+    focus = 'setFocus "bw_camo_none"; '
+    close = "".join(f'close "{name}"; ' for name, guns, _ in mount_groups()
+                    if guns[0] in arsenal_profiles.PROFILES and guns[0] not in SECONDARY)
+    finish = (copy_field("bwe_p", "bwe_gun") + copy_field("bwe_a", "bwe_nextA")
+              + copy_field("bwe_b", "bwe_nextB") + 'close "self"; ' + close
+              + branch(inline, 'open "bw_commit_p";', 'close "bw_primary";'))
+    body = []
+    for row, i in enumerate(arsenal_finishes.ORDER):
+        key = ("none", *arsenal_finishes.SLOTS)[i]
+        value = str(i) if i else "none"
+        label = f'"@" + tablelookup({table}, 1, "{key}", 2)'
+        target = arsenal_finishes.TARGETS[i]
+        on_focus = f'setLocalVarString bwPattern "{key}"; setLocalVarInt bwGoal {target}; '
+        unlock = f'{hits} >= {target}'
+        y = 4 + 20*row
+        action = put("v", value) + finish
+        body.append(mw.row("bw_camo_" + key, y, label, branch(unlock, action), on_focus, expr=True,
+                           width=336, align=4, inset=68, bar="popup_button_selection_bar_short"))
+        if i:
+            focus += branch(f'{check} == "{value}" && {unlock}', f'setFocus "bw_camo_{key}";')
+        if target:
+            body.append(mw.art(162, y, 40, 20, "specialty_locked", show=f"{hits} < {target}"))
+        body.append(mw.art(172, y, 18, 18, "ks_button_check_fg", show=f'{check} == "{value}" && {unlock}'))
+    body += [
+        mw.art(0, 0, 200, 184, "small_box_lightfx", anchor=2, tint="1 1 1 .5"),
+        mw.words(20, 0, 280, caption, anchor=2, font=9, expr=True),
+        mw.art(16, 24, -300, 100, thumb, anchor=2, expr=True, show=f'{selected} != "none"'),
+        mw.art(16, 24, -300, 100, 'tablelookup("mp/camoTable.csv", 1, "woodland", 4)', anchor=2, expr=True, tint="1 1 1 .18",
+               show=f'{selected} == "none"'),
+        mw.words(20, 124, 290, detail, anchor=2, expr=True, show=unlocked),
+        mw.words(20, 124, 290, "@MPUI_UNLOCKED_BY_CHALLENGE_PRE", anchor=2, show=f"!({unlocked})"),
+        mw.words(20, 144, 290, 'dvarstring("bwe_caption") + "   " + locstring("@MPUI_HEADSHOTS_PRE")'
+                 f' + " " + string({hits})', anchor=2, expr=True, show=unlocked),
+        mw.words(20, 144, 290, 'dvarstring("bwe_caption") + "   " + locstring("@MPUI_HEADSHOTS_PRE")'
+                 f' + " " + string({hits}) + " / " + string({goal})', anchor=2, expr=True, show=f"!({unlocked})"),
+        mw.art(20, 167, 274, 5, "white", anchor=2, tint="0 0 0 .58", show=f"{goal} > 0"),
+        mw.art(20, 167, 274, 5, "white", anchor=2, tint=".69 .8 .28 1", show=f"{goal} > 0",
+               extra=f"exp rect w ( 274 * min(1, float({hits}) / max(1, {goal})) )"),
+    ]
+    return mw.panel("bw_paint", body, 9, opening, top=0, closing=branch(inline, STEP_OUT),
+                    position=f'min( 220, 92 + {DEPTH} * 20 )', focus=focus)
 
 
 def eligible(key, reward):
@@ -898,10 +970,14 @@ def packet(labels, attachments, choices):
             options = [k for k in labels if (f == "s") == (k in SECONDARY)]
         elif f in "xyz":
             options = list(choices)
+        elif f == "v":
+            options = [str(n) for n in range(1, 9)]
         else:
             options = [k for k in attachments if k != "none"]
         field = saved(f, slot)
         empty = field + ' == "none"'
+        if f == "v":
+            empty += f' || {field} == ""'
         if restricted := blocked(f, slot):
             empty = f"( {restricted} ) || {empty}"
         offered = "".join(branch(field + f' == "{key}"', f'scriptMenuResponse "{f}_{key}";')
@@ -1234,6 +1310,11 @@ def match_preview(labels, *, lobby=False):
             if parent(entry) != entry:
                 image = arsenal_preview.preview_key(entry)
                 apply += branch(f'{key} == "{entry}"', f'setLocalVarString "{name}" "{image}";')
+        if gun == "p":
+            camo = f'tablelookup("mp/camoTable.csv", 0, {field("v")}, 1)'
+            apply += branch(f'{field("v")} == "none" || {field("v")} == ""',
+                            'setLocalVarString "loadoutPrimaryCamo" "none";',
+                            f'setLocalVarString "loadoutPrimaryCamo" ( {camo} );')
         apply += f'setLocalVarString "{name}Attachment" ( {field(first)} ); '
         apply += branch(blocked(second, slot), f'setLocalVarString "{name}Attachment2" "none";',
                         f'setLocalVarString "{name}Attachment2" ( {field(second)} );')
@@ -1326,7 +1407,7 @@ def files():
     for name, keys, options in mount_groups():
         if keys[0] in levels:
             front += mounts(name, keys[0], options, att)
-    front += balance(choices) + refresh(choices) + confirm_purchase(choices)
+    front += paint_picker() + balance(choices) + refresh(choices) + confirm_purchase(choices)
     for kind, selection in defaults.items():
         front += package(kind, choices, selection)
     front += callsign() + lobby_buttons(names) + categories(names, levels)

@@ -753,7 +753,7 @@ savedMounts( index, gun, first, second )
 restoreWeapon( index, slot )
 {
 	data = self recall( index, "gun" + slot );
-	if ( !isdefined( data ) || data.size != 4 )
+	if ( !isdefined( data ) || ( data.size != 4 && ( slot != 0 || data.size != 5 ) ) )
 		return;
 	if ( data[3] != self baseSlot( index, slot ) )
 	{
@@ -768,7 +768,9 @@ restoreWeapon( index, slot )
 			if ( gun != data[0] || weaponSlot( gun ) != slot )
 				continue;
 			mounts = self savedMounts( index, gun, data[1], data[2] );
-			self chooseWeapon( index, gun, mounts[0], mounts[1], true );
+			if ( self chooseWeapon( index, gun, mounts[0], mounts[1], true ) && data.size == 5 &&
+				self maps\mp\bots\_bw_paint::eligible( gun, data[4] ) )
+				self.pers["bw_arm_" + index][slot].paint = data[4];
 			return;
 		}
 	}

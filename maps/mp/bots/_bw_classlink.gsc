@@ -22,11 +22,14 @@ setup()
 		setdvar( "bw_save_classes", 1 );
 	level.bw_ticket = 0;
 	level.bw_fields = [];
-	for ( i = 0; i < 9; i++ )
+	fields = strtok( "p,a,b,s,c,d,x,y,z,v", "," );
+	for ( i = 0; i < fields.size; i++ )
+	{
 		level.bw_fields[i] = [];
-	fields = strtok( "p,a,b,s,c,d,x,y,z", "," );
-	for ( i = 0; i < 9; i++ )
 		level.bw_fields[i]["none"] = fields[i] + "_none";
+	}
+	for ( i = 1; i <= 8; i++ )
+		level.bw_fields[9]["" + i] = "v_" + i;
 	foreach ( title in strtok( "mw1,bo1,bo2,mw3", "," ) )
 	{
 		foreach ( gun in scripts\mp\bw_arsenal::weaponList( title ) )
@@ -61,6 +64,7 @@ install()
 	while ( !isdefined( level.class ) || !isdefined( level.classMap ) )
 		wait 0.05;
 	setup();
+	maps\mp\bots\_bw_paint::install();
 }
 
 pickClass( response )
@@ -234,7 +238,7 @@ collect( index )
 	self thread matchField( batch, -1, "apply" );
 	self thread matchField( batch, -2, "empty" );
 	self thread matchField( batch, -3, "slot_" + index );
-	for ( i = 0; i < 9; i++ )
+	for ( i = 0; i < level.bw_fields.size; i++ )
 	{
 		foreach ( token in level.bw_fields[i] )
 			self thread matchField( batch, i, token );
@@ -263,15 +267,20 @@ collect( index )
 		return false;
 	}
 	self.bw_requested[index] = undefined;
-	if ( !batch.addressed || !batch.done || batch.empty || batch.invalid || batch.fields.size != 9 )
-	{
+	// Clients without the optional final field have an unpainted weapon.
+	if ( !batch.addressed || !batch.done || batch.empty || batch.invalid ||
+		( batch.fields.size != 9 && batch.fields.size != 10 ) )
 		return false;
+	for ( i = 0; i < batch.fields.size; i++ )
+	{
+		if ( !isdefined( batch.fields[i] ) )
+			return false;
 	}
 	// A confirmed purchase is independent of the chosen class. Resolve it
 	// before checking ownership of a reward used by the same lobby edit.
 	self maps\mp\bots\_bw_unlocks::confirm( batch.cart );
 	self receive( "start_" + index );
-	for ( i = 0; i < 9; i++ )
+	for ( i = 0; i < batch.fields.size; i++ )
 		self receive( batch.fields[i] );
 	if ( self receive( "apply" ) )
 	{
@@ -291,7 +300,7 @@ receive( reply )
 	{
 		cmd = self.bw_incoming;
 		self.bw_incoming = undefined;
-		if ( !isdefined( cmd ) || cmd.next != 9 || gettime() > cmd.deadline )
+		if ( !isdefined( cmd ) || ( cmd.next != 9 && cmd.next != 10 ) || gettime() > cmd.deadline )
 			return false;
 		if ( !self accept( cmd ) )
 		{
@@ -329,7 +338,7 @@ receive( reply )
 		}
 		return false;
 	}
-	order = strtok( "p,a,b,s,c,d,x,y,z", "," );
+	order = strtok( "p,a,b,s,c,d,x,y,z,v", "," );
 	cmd = self.bw_incoming;
 	if ( !isdefined( cmd ) || cmd.next >= order.size || order[cmd.next] != parts[0] || gettime() > cmd.deadline )
 	{
@@ -360,6 +369,11 @@ accept( cmd )
 {
 	index = cmd.index;
 	f = cmd.values;
+	paint = "none";
+	if ( isdefined( f[9] ) )
+		paint = f[9];
+	if ( !self maps\mp\bots\_bw_paint::eligible( f[0], paint ) )
+		return false;
 	if ( !self classAvailable( index ) || !validWeapon( 0, f[0], f[1], f[2] ) || !validWeapon( 1, f[3], f[4], f[5] ) )
 		return false;
 	picks = undefined;
@@ -396,7 +410,15 @@ accept( cmd )
 		if ( f[i] == "none" )
 			self scripts\mp\bw_arsenal::keep( index, "gun" + slot );
 		else
-			self scripts\mp\bw_arsenal::keep( index, "gun" + slot, f[i] + "," + f[i + 1] + "," + f[i + 2] + "," + self.pers[key][slot].base );
+		{
+			data = f[i] + "," + f[i + 1] + "," + f[i + 2] + "," + self.pers[key][slot].base;
+			if ( slot == 0 && paint != "none" )
+			{
+				self.pers[key][slot].paint = paint;
+				data += "," + paint;
+			}
+			self scripts\mp\bw_arsenal::keep( index, "gun" + slot, data );
+		}
 	}
 	self.pers["bw_set_" + index] = picks;
 	self.pers["bw_recalled_" + index] = 1;
@@ -460,7 +482,7 @@ pathFor( index )
 record( index )
 {
 	raw = [];
-	for ( i = 0; i < 9; i++ )
+	for ( i = 0; i < 10; i++ )
 		raw[i] = "none";
 	for ( slot = 0; slot < 2; slot++ )
 	{
@@ -469,6 +491,8 @@ record( index )
 			continue;
 		i = slot * 3;
 		raw[i] = choice.gun;
+		if ( slot == 0 )
+			raw[9] = self maps\mp\bots\_bw_paint::selection( choice );
 		raw[i + 1] = choice.attachment;
 		if ( choice.second != "none" && self scripts\mp\bw_arsenal::canBling( index, choice.gun ) )
 			raw[i + 2] = choice.second;
@@ -493,7 +517,7 @@ publish( index, raw, snapshot )
 	// One reliable message per slot, including complete default slots.
 	self setclientdvars( "bwh_p" + index, raw[0], "bwh_a" + index, raw[1], "bwh_b" + index, raw[2],
 		"bwh_s" + index, raw[3], "bwh_c" + index, raw[4], "bwh_d" + index, raw[5],
-		"bwh_x" + index, raw[6], "bwh_y" + index, raw[7], "bwh_z" + index, raw[8] );
+		"bwh_x" + index, raw[6], "bwh_y" + index, raw[7], "bwh_z" + index, raw[8], "bwh_v" + index, raw[9] );
 	if ( snapshot )
 		return;
 	self setclientdvar( "bwa_dirty" + index, 0 );
@@ -503,14 +527,19 @@ publish( index, raw, snapshot )
 	if ( raw[0] == "none" && raw[3] == "none" && raw[6] == "none" && !fileexists( file ) )
 		return;
 	data = "bw1";
+	if ( raw[9] != "none" )
+		data = "bw2";
 	for ( i = 0; i < 9; i++ )
 		data += "," + raw[i];
 	for ( slot = 0; slot < 2; slot++ )
 		data += "," + self scripts\mp\bw_arsenal::baseSlot( index, slot );
+	if ( raw[9] != "none" )
+		data += "," + raw[9];
 	if ( fileexists( file ) )
 	{
 		previous = fileread( file );
-		if ( !isdefined( previous ) || previous.size < 4 || previous == data || getsubstr( previous, 0, 4 ) != "bw1," )
+		if ( !isdefined( previous ) || previous.size < 4 || previous == data ||
+			( getsubstr( previous, 0, 4 ) != "bw1," && getsubstr( previous, 0, 4 ) != "bw2," ) )
 			return;
 	}
 	filewrite( file, data, "write" );
@@ -525,6 +554,7 @@ restore()
 	while ( !isdefined( level.bw_fields ) )
 		wait 0.05;
 	self maps\mp\bots\_bw_unlocks::sync();
+	self maps\mp\bots\_bw_paint::sync();
 	for ( i = 0; i < 15; i++ )
 	{
 		if ( !self classAvailable( i ) )
@@ -553,7 +583,10 @@ restore()
 restoreOne( index, data )
 {
 	split = strtok( data, "," );
-	if ( split.size != 12 || split[0] != "bw1" )
+	painted = split.size == 13 && split[0] == "bw2";
+	if ( !painted && ( split.size != 12 || split[0] != "bw1" ) )
+		return false;
+	if ( painted && !isdefined( level.bw_fields[9][split[12]] ) )
 		return false;
 	cmd = spawnstruct();
 	cmd.index = index;
@@ -586,6 +619,9 @@ restoreOne( index, data )
 		cmd.values[i + 1] = mounts[0];
 		cmd.values[i + 2] = mounts[1];
 	}
+	cmd.values[9] = "none";
+	if ( painted && self maps\mp\bots\_bw_paint::eligible( cmd.values[0], split[12] ) )
+		cmd.values[9] = split[12];
 	// A temporary map restriction or rank reset can disable the package.
 	// Keep valid weapons and leave the preference file untouched on a read.
 	for ( i = 6; i < 9; i++ )

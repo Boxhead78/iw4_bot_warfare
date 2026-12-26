@@ -8,7 +8,7 @@ bark. See the [icon sources](../assets/strike/Prompts.md) for the menu artwork.
 
 ## Rebuilding the field assets
 
-The tested Windows recipe uses Blender 3.4, Python 3, Pillow 12.2.0 in the
+The tested Windows recipe uses Blender 3.4, Python 3, NumPy 2.1.1 and Pillow 12.2.0 in the
 build environment for DXT1 export, FFmpeg and the Win32
 Release linker from [OpenAssetTools v0.34.1](https://github.com/Laupetin/OpenAssetTools/tree/v0.34.1).
 Use a private working tree under one build directory. Use the exact
@@ -19,7 +19,8 @@ identified by the credit. The importer validates its hash and license.
    `4aa783b31f251d1201ede2a261d0bc188e4793c7` with its pinned dependencies.
 2. Run `py -3 -B tools/strike_linker.py <private-checkout>` from this repository.
    It verifies the commit and refuses unrelated source edits. It adds support
-   for local collision descriptions, short PCM cues and stream references. It keeps IW4 model
+   for local collision descriptions, short PCM cues, stream references and
+   material overrides for shared camouflage surfaces. It keeps IW4 model
    surfaces inline and clears a runtime pointer that would otherwise vary
    across builds. The [IW4 format declarations](https://github.com/Laupetin/OpenAssetTools/blob/v0.34.1/src/ZoneCode/Game/IW4/XAssets/XModel.txt)
    describe that distinction. See also [the upstream issue](https://github.com/Laupetin/OpenAssetTools/issues/812).
@@ -133,6 +134,15 @@ filter. The test only covers these controls at this size.
   hands and challenge requirements. Normal fire, suppressed fire and
   reload use the mounted Skorpion references. Both guns switch the iron
   sights, optic, muzzle device and magazine extension independently.
+* [Primary camouflage](../tools/arsenal_finishes.py) uses eight shared
+  512-square BC1 tile sets for the original meshes. An independent
+  painted surface layout preserves the rig, moving controls and sight
+  picture. Dominant-axis projection avoids stretching over raised parts
+  and caps. The seven additional material variants share the first
+  painted mesh. Stock handling variants continue to resolve their own
+  view and world materials by the engine's camouflage index. UI labels
+  and preview swatches come from the mounted game. The procedural
+  patterns are original interpretations of those finishes.
 * Ten short positional cues use 22,050 Hz mono PCM. Five loops are synthesized
   in sample space. One bark uses the attributed source. Four new one-shots
   cover alerts, close attacks, paws and a yip. Three additional stream

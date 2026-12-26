@@ -18,6 +18,11 @@ setup()
 // Use the same lexical order and optic exclusions as the shared IWD.
 preload()
 {
+	for ( i = 1; i <= 8; i++ )
+	{
+		if ( maps\mp\bots\_bw_paint::target( i ) > 0 )
+			precachestring( tablelookupistring( "mp/camoTable.csv", 0, "" + i, 2 ) );
+	}
 	foreach ( id in ids() )
 	{
 		parent = base( id );
@@ -254,6 +259,7 @@ statWeapon( name )
 statDeath( attacker, name )
 {
 	self.bw_fatal = undefined;
+	self.bw_mastery = undefined;
 	raw = name;
 	actor = attacker;
 	if ( isdefined( self.useLastStandParams ) && isdefined( self.lastStandParams ) )
@@ -272,8 +278,7 @@ statDeath( attacker, name )
 		{
 			parts = strtok( raw, "_" );
 			key = getsubstr( parts[3], 2 );
-			if ( authored( key ) )
-				special = key;
+			special = key;
 		}
 	}
 	if ( isdefined( actor ) && isdefined( special ) )
@@ -388,7 +393,6 @@ issueSlot( index, slot, old, camo )
 	if ( authored( id ) )
 	{
 		expected = "weapon_bw_" + id;
-		camo = 0;
 	}
 	if ( !isdefined( replacement ) || weaponclipsize( replacement ) < 1 ||
 		getweaponmodel( replacement ) != expected )
@@ -396,6 +400,8 @@ issueSlot( index, slot, old, camo )
 
 	// Give and verify before removing the stock weapon. Never replace a
 	// class with an empty slot if a server is missing the shared IWD.
+	// Never inherit a platform's Expert unlock on an independent weapon.
+	camo = self maps\mp\bots\_bw_paint::equipped( index, id, choice );
 	self giveweapon( replacement, camo );
 	if ( !self hasweapon( replacement ) )
 		return;

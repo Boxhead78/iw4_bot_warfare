@@ -94,6 +94,33 @@ class AuditTests(unittest.TestCase):
                 result = summarize(dict(RUN, equipment=probe), ["mp_rust|war|100|" + MATCH[0]])
                 self.assertTrue(result["failures"])
 
+    def test_camouflage_checks_models_ownership_and_last_entry(self):
+        from arsenal_finishes import TARGETS
+        from arsenal_menu import SECONDARY
+        from arsenal_profiles import PROFILES, models
+        events = [f"paint_done|0|{len(PROFILES)}|6|2"]
+        for key, spec in PROFILES.items():
+            if key in SECONDARY:
+                events.append(f"paint_secondary|0|{key}|0")
+                continue
+            for i, goal in enumerate(TARGETS):
+                name = models(spec)["worldModel" + (str(i+1) if i else "")]
+                events.append(f"paint_slot|0|{key}|{i}|{goal}|1|1|{i}|{name}|1|1|1|1")
+
+        def check(rows):
+            return summarize(dict(RUN, equipment=28), ["mp_rust|war|1300|" + r
+                             for r in [MATCH[0], *rows]], require_match=False)["failures"]
+
+        self.assertFalse(check(events))
+        self.assertIn("paint_slot_result", check(events[:-1]))
+        self.assertIn("paint_done_result", check(events[1:]))
+        self.assertIn("paint_secondary_result", check([r for r in events if "paint_secondary" not in r]))
+        for pos, value in [(4, "0"), (5, "0"), (6, "0"), (7, "0"), (8, "wrong"),
+                           (9, "0"), (10, "0"), (11, "0"), (12, "0")]:
+            row = events[-1].split("|")
+            row[pos] = value
+            self.assertEqual(check([*events[:-1], "|".join(row)]), {"paint_slot_result": 1})
+
     def test_bot_draws_match_every_compatible_variant(self):
         from collections import defaultdict
         from arsenal_profiles import weapon_files

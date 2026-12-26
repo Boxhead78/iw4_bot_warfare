@@ -160,7 +160,12 @@ def check_compressed(raw, edge, key):
     if (len(raw) != sizes[0] or raw[:32] != struct.pack("<4sIBB3H4I", b"IWi\x08", 0x100, 11, 0,
                                                        edge, edge, 1, *sizes)):
         raise ValueError("Invalid armament image " + key)
-    if len(set(raw[sizes[1]::128])) < 64:
+    if key.startswith("images/bw_paint_"):
+        # A four-pigment skin has a small palette. Count full RGB565
+        # endpoint pairs in the top mip instead of only the low byte.
+        if len({raw[i:i+4] for i in range(sizes[1], len(raw), 128)}) < 192:
+            raise ValueError("Insufficient finish detail " + key)
+    elif len(set(raw[sizes[1]::128])) < 64:
         raise ValueError("Insufficient armament color detail " + key)
 
 
@@ -177,7 +182,9 @@ FIELD_MODELS = {"bw_hound": 1024, "bw_guardian": 512, "bw_hunter": 256,
 
 
 ARM_FINISHES = {name + "_s": FIELD_MODELS[name] // 2 for name in ARM_MODELS}
-TEXTURES = {**FIELD_MODELS, **ARM_FINISHES}
+import arsenal_finishes
+
+TEXTURES = {**FIELD_MODELS, **ARM_FINISHES, **arsenal_finishes.PAINT}
 
 
 def portrait(path, width, height):
@@ -198,6 +205,8 @@ def world(dest, zone, models=None):
          b"tag_barrel_rotate,none\nj_reload,none\nj_front_end_reload,none\nj_grenade_round,none\n"
          b"j_bolt,none\ntag_xmags,none\ntag_silencer,none\ntag_red_dot,none\ntag_sight_on,none\n")
     zone.extend(("techset,,mc_l_sm_r0c0", "techset,,mc_l_sm_r0c0s0"))
+    if models is None:
+        arsenal_finishes.materials(raw, zone)
     from strike_collision import attach
     for name in models or FIELD_MODELS:
         if name not in ARM_MODELS:
@@ -223,6 +232,7 @@ def world(dest, zone, models=None):
         else:
             zone.append("xmodel," + name)
         if name in INVENTORY:
+            arsenal_finishes.register(raw, zone, name)
             for kind in ("card_", "unlock_", "hud_"):
                 image = kind + name
                 save(raw / "images" / (image + ".iwi"), portrait(dest / (image + ".png"), *PORTRAITS[image]))
@@ -293,6 +303,7 @@ def manifest(runtime):
         "sprites": {name: list(entries) for name, entries in ATLASES.items()},
         "menu_images": {name: list(settings) for name, settings in MENU_BINDINGS.items()},
         "models": FIELD_MODELS,
+        "finishes": {name: list(arsenal_finishes.SLOTS) for name in arsenal_finishes.COAT},
         "specular": ARM_FINISHES,
         "portraits": {name: list(shape) for name, shape in PORTRAITS.items()},
         "credit": hashlib.sha256(credit()).hexdigest(),
@@ -338,7 +349,7 @@ def validate(runtime=RUNTIME):
         for key in expected:
             raw = archive.read(key)
             name = Path(key).stem
-            if name in ARM_MODELS:
+            if name in ARM_MODELS or name in arsenal_finishes.PAINT:
                 check_compressed(raw, TEXTURES[name], key)
             elif name in TEXTURES:
                 check_albedo(raw, TEXTURES[name], key)
@@ -363,8 +374,9 @@ def check_albedo(raw, edge, key):
                                                        edge, edge, 1, *sizes)):
         raise ValueError("Invalid field texture " + key)
     # Detect unbound vertex color attributes and empty renderer output.
-    red = raw[sizes[1] + 2::64]
-    if not red or sum(red) < 14 * len(red) or max(red) < 115:
+    # A saturated blue finish has very little red even in the highlights.
+    channels = [raw[sizes[1] + c::64] for c in range(3)]
+    if not channels[0] or sum(map(sum, channels)) < 42 * len(channels[0]) or max(map(max, channels)) < 115:
         raise ValueError("Missing or dark material " + key)
 
 

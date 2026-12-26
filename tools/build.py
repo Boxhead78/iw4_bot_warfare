@@ -24,7 +24,7 @@ SCRIPT = "maps/mp/bots/_bot_script.gsc"
 SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
     "_bot", "_bot_chat", "_bot_internal", "_bot_script", "_bot_utility",
     "_menu", "_wp_editor", "waypoints/_custom_map", "_bw_field", "_bw_intel", "_bw_air", "_bw_remote", "_bw_profiles", "_bw_classlink", "_bw_unlocks", "_bw_specialist",
-    "_bw_patrol", "_bw_guided", "_bw_operations", "_bw_hounds", "_bw_ordnance", "_bw_display",
+    "_bw_patrol", "_bw_guided", "_bw_operations", "_bw_hounds", "_bw_ordnance", "_bw_display", "_bw_paint",
 )) + tuple("scripts/mp/" + name + ".gsc" for name in (
     "bots", "bots_adapter_iw4x", "bots_chat", "bots_menu", "bots_wp_editor",
     "bw_port_objectives", "bw_spawn_layout", "bw_spawn_safety", "final_killcam",
@@ -102,7 +102,7 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
     if "equipment" in probes and "maps/mp/bots/_bw_remote.gsc" in data:
         marker = rb"scripts\mp\bw_strikes::record( self, eInflictor, eAttacker, sMeansOfDeath, sWeapon );"
         replace_once(data, MAIN, marker, marker + b"\n\t" +
-                     rb"self scripts\mp\bw_equipment::pilotEvent( eInflictor, eAttacker, sWeapon );")
+                     b"if ( isdefined( level.bw_testpilot ) ) self [[ level.bw_testpilot ]]( eInflictor, eAttacker, sWeapon );")
         # Keep test shooters from killing one another before the final
         # timed reload. Combat and the separate armor exercise use damage.
         marker = b"if ( isdefined( self.bw_armor ) )"
@@ -124,7 +124,7 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
                      b'getdvarint( "bw_arsenal_meter" ) ) player thread display();')
         marker = b"self.bw_lastMeter = key;"
         replace_once(data, "scripts/mp/bw_strikes.gsc", marker,
-                     marker + b"\n\t" + rb'self scripts\mp\bw_equipment::audit( "meter", title + "|" + '
+                     marker + b"\n\t" + b'if ( isdefined( level.bw_testmeter ) ) self [[ level.bw_testmeter ]]( "meter", title + "|" + '
                      b'state.points + "|" + target + "|" + label );')
 
 

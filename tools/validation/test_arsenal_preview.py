@@ -107,8 +107,13 @@ class ClassPreview(unittest.TestCase):
                 spec = profiles.definition(info, mounts)
                 self.assertEqual(spec["gunModel"], "viewmodel_" + info.view)
                 self.assertEqual(spec["worldModel"], "weapon_" + info.view)
-                self.assertNotIn("gunModel2", spec)
-                self.assertNotIn("worldModel2", spec)
+                if key == "service":
+                    self.assertNotIn("gunModel2", spec)
+                    self.assertNotIn("worldModel2", spec)
+                else:
+                    for i, camo in enumerate(profiles.CAMO, 2):
+                        self.assertEqual(spec[f"gunModel{i}"], f"viewmodel_{info.view}_{camo}")
+                        self.assertEqual(spec[f"worldModel{i}"], f"weapon_{info.view}_{camo}")
                 for field in ("hudIcon", "ammoCounterIcon", "killIcon"):
                     self.assertEqual(spec[field], "hud_" + info.view)
                     self.assertEqual(spec[field + "Ratio"], str(media.INVENTORY[info.view][1]) + ":1")

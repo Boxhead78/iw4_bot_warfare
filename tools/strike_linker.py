@@ -71,6 +71,45 @@ EXTENSION = r'''                if (!CreateXModelFromJson(jXModel, xmodel, conte
                 return true;'''
 
 
+# A finish reuses the first painted model's skeleton, mesh and collision.
+# Only the material array and XModel identity vary between finishes.
+FINISH_KEY = "                const auto jXModel = jRoot.get<JsonXModel>();"
+FINISH = r'''#if defined(FEATURE_IW4)
+                if (jRoot.contains("fieldFinish"))
+                {
+                    const auto& finish = jRoot.at("fieldFinish");
+                    const auto base = finish.at("source").get<std::string>();
+                    const auto material = finish.at("material").get<std::string>();
+                    if ((!base.starts_with("viewmodel_bw_") && !base.starts_with("weapon_bw_")) ||
+                        !base.ends_with("_woodland") || !material.starts_with("mc/bw_paint_") || base == xmodel.name)
+                        return false;
+                    auto* original = context.LoadDependency<AssetXModel>(base);
+                    auto* paint = context.LoadDependency<AssetMaterial>(material);
+                    if (!original || !paint || !original->Asset() || !paint->Asset())
+                        return false;
+                    registration.AddDependency(original);
+                    registration.AddDependency(paint);
+                    const auto name = xmodel.name;
+                    xmodel = *original->Asset();
+                    xmodel.name = name;
+                    auto** slots = m_memory.Alloc<Material*>(xmodel.numsurfs);
+                    bool changed = false;
+                    for (unsigned i = 0; i < xmodel.numsurfs; ++i)
+                    {
+                        auto* src = xmodel.materialHandles[i];
+                        if (!src || !src->info.name)
+                            return false;
+                        const bool masked = std::string_view(src->info.name) == "mc/bw_paint_woodland";
+                        slots[i] = masked ? paint->Asset() : src;
+                        changed |= masked;
+                    }
+                    xmodel.materialHandles = slots;
+                    return changed;
+                }
+#endif
+'''
+
+
 def prepare(root):
     root = root.resolve()
 
@@ -96,8 +135,12 @@ def prepare(root):
         raise ValueError("Unexpected surface cache format")
     final = previous.replace(source_pointer, "#if defined(FEATURE_IW4)\n"
                              "            lodInfo.surfs = nullptr;\n#else\n" + source_pointer + "\n#endif")
+    unpainted = final
+    if final.count(FINISH_KEY) != 1:
+        raise ValueError("Unexpected JSON model loader format")
+    final = final.replace(FINISH_KEY, FINISH + FINISH_KEY)
     text = current.replace(b"\r\n", b"\n").decode("utf-8")
-    if text not in (original, old, previous, final):
+    if text not in (original, old, previous, unpainted, final):
         raise ValueError("Loader has local changes")
     if b"\r\n" in current:
         final = final.replace("\n", "\r\n")

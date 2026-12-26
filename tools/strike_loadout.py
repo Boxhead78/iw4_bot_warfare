@@ -12,6 +12,7 @@ import sys
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from arsenal_finishes import COAT, coat_uv  # noqa: E402
 from strike_devices import Parts  # noqa: E402
 from strike_geometry import bake, geometry, save  # noqa: E402
 
@@ -297,6 +298,7 @@ class Arm(Parts):
             # IW4 culls every surface touched by a hidden joint. A single
             # combined surface would hide the entire weapon with its muzzle.
             groups = {}
+            painted = {}
             optional = {1+list(self.slots).index(n) for n in getattr(self, "optional", ()) if n in self.slots}
             for tri in mesh.loop_triangles:
                 if tri.area <= 1e-8:
@@ -304,6 +306,15 @@ class Arm(Parts):
                 group = links[tri.vertices[0]]
                 groups_for_face = group if group in optional else 0
                 surface = groups.setdefault(("mc/" + name, groups_for_face), [])
+                if name in COAT:
+                    # Do not let a coating cover optics, muzzle devices, an
+                    # ejection port, sights or moving controls. Keep the same
+                    # mesh, normal split and skin weights in both layouts.
+                    coat = (group == 0 and keys[tri.material_index] in COAT[name]
+                            and (name != "bw_g36c" or max(self.vertices[j][2] for j in tri.vertices) < 3.3)
+                            and all(self.vertices[j][0] < self.slots["tag_flash"][0] - 4.5 for j in tri.vertices))
+                    paint = "mc/bw_paint_woodland" if coat else "mc/" + name
+                    coated = painted.setdefault((paint, groups_for_face), [])
                 for index in tri.loops:
                     loop = mesh.loops[index]
                     pos = local(mesh.vertices[loop.vertex_index].co)
@@ -311,11 +322,21 @@ class Arm(Parts):
                     u,v = uv.data[index].uv
                     skin = ((links[loop.vertex_index],1),(0,0),(0,0),(0,0))
                     surface.append((pos,(nx,nz,-ny),(u,1-v),skin))
+                    if name in COAT:
+                        mapped = coat_uv(self.vertices[loop.vertex_index], tri.normal) if coat else (u, 1-v)
+                        coated.append((pos, (nx, nz, -ny), mapped, skin))
             rel = f"model/{handle}.glb"
             geometry(out / "raw" / rel, groups, nodes)
             header = dict(_type="xmodel", _version=2, _game="iw4", type="animated", flags=0,
                           rootBoneName=root, collLod=0, lods=[dict(file=rel,distance=7400)])
             save(out / "raw" / "xmodel" / (handle+".json"), json.dumps(header,indent=2).encode("ascii"))
+            if painted:
+                if ("mc/bw_paint_woodland", 0) not in painted or ("mc/" + name, 0) not in painted:
+                    raise ValueError(f"{name} must have both coated and protected surfaces")
+                rel = "model/" + handle + "_woodland.glb"
+                geometry(out / "raw" / rel, painted, nodes)
+                header["lods"][0]["file"] = rel
+                save(out / "raw/xmodel" / (handle + "_woodland.json"), json.dumps(header, indent=2).encode("ascii"))
 
 
 def rotary(out):
