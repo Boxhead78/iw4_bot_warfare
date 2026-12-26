@@ -277,7 +277,8 @@ def check_exercise(probe, bots, rows, failures):
                 return amount * 3 // 2 if option == "xmags" else amount
             main, side = ("famasauto", key) if key in SECONDARY else (key, "mp932")
             a, b = magazine(main), magazine(side)
-            return ["1", *map(str, (min(47, 3*a), min(59, 3*b), min(9, a-2), min(11, b-2)))]
+            reserve = a + 7 if a > 56 else 47
+            return ["1", *map(str, (min(reserve, 3*a), min(59, 3*b), min(9, a-2), min(11, b-2)))]
         pairs = {(gun, option) for gun in PROFILES if gun != "mp932" for option in ("none", "xmags")}
         fixed("pair_done", bots, len(pairs))
         valid = {(str(i), key, option) for i in range(bots) for key, option in pairs}

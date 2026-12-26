@@ -134,6 +134,12 @@ filter. The test only covers these controls at this size.
   hands and challenge requirements. Normal fire, suppressed fire and
   reload use the mounted Skorpion references. Both guns switch the iron
   sights, optic, muzzle device and magazine extension independently.
+* The [M60E4 and M249 SAW](../tools/arsenal_belts.py) have separate
+  stocks, feed covers, grips, barrels, sights and ammunition boxes. Each
+  belt follows the hand animation's cartridge joints in first person.
+  The dropped gun uses a curved resting belt. The M60E4 uses the RPD
+  reload and the mounted M60 audio references. The M249 SAW uses M240
+  hands and M249 SAW references. Both use the suppressed LMG shot alias.
 * [Primary camouflage](../tools/arsenal_finishes.py) uses eight shared
   512-square BC1 tile sets for the original meshes. An independent
   painted surface layout preserves the rig, moving controls and sight

@@ -11,7 +11,8 @@ its profile in the lobby.
 * In **Create a Class**, open the regular weapon category. The additional
   handling variants appear in the assault rifle, SMG, sniper rifle and
   machine pistol lists. Find the G3, G36C and MP44 in Assault Rifles,
-  the Skorpion in SMGs and the M1911 .45 in Handguns. Lists longer than 15 entries support the scroll arrows,
+  the Skorpion in SMGs, the M60E4 and M249 SAW in Light Machine Guns
+  and the M1911 .45 in Handguns. Lists longer than 15 entries support the scroll arrows,
   wheel, Page Up, Page Down, Home and End. Pick a
   weapon and attachments. Selecting an original weapon replaces the override
   for that slot. Highlighting an entry or pressing Back leaves it unchanged.
@@ -129,10 +130,10 @@ unlock tokens or bindings.
 
 ## Weapon coverage
 
-The four groups contain **58 distinct choices**. They share 41 weapons already
+The four groups contain **60 distinct choices**. They share 41 weapons already
 mounted by IW4x. Twelve new configurations use their existing models and motion
-sets by name. The M1911, G3, G36C, MP44 and Skorpion have their own models
-and inventory art.
+sets by name. The M1911, G3, G36C, MP44, Skorpion, M60E4 and M249 SAW have
+their own models and inventory art.
 A weapon listed in two groups has the same unlock and challenge
 history in both. The labels identify the IW4x configuration you will actually
 receive. Some are related weapon families from the same series. These are
@@ -141,10 +142,10 @@ titles are outside this release.
 
 | Reference group | IW4x choices by title, including shared entries |
 | --- | --- |
-| Modern Warfare (24) | AK-47 Classic, M16A4, M4A1, G3, G36C, MP44, M14 EBR, MP5 Compact, Skorpion, AK-74u, P90, Mini-Uzi, RPD, M40A3, Dragunov, Barrett .50cal, M21 EBR, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
+| Modern Warfare (26) | AK-47 Classic, M16A4, M4A1, G3, G36C, MP44, M14 EBR, MP5 Compact, Skorpion, AK-74u, P90, Mini-Uzi, RPD, M60E4, M249 SAW, M40A3, Dragunov, Barrett .50cal, M21 EBR, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
 | Black Ops (18) | AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Skorpion, Mini-Uzi, AK-74u, Dragunov, WA2000, SPAS-12, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
 | Black Ops II (12) | Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Riot Shield, M93 Raffica, RPG-7 |
-| Modern Warfare 3 (29) | M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, Barrett .50cal, Dragunov, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Skorpion, Javelin, Stinger, RPG-7 |
+| Modern Warfare 3 (30) | M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, M60E4, Barrett .50cal, Dragunov, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Skorpion, Javelin, Stinger, RPG-7 |
 
 The [multiplayer coverage table](Weapon_coverage.md) identifies the missing
 weapons and maps every available option to its measured level.
@@ -193,10 +194,12 @@ the schedule below. All other base items use the same [local generator](../tools
 | 45 | G3 | New view and world models, FAL hand animations |
 | 52 | FAL Auto | FAL, full auto |
 | 58 | AK-74u | IW4x |
+| 61 | M60E4 | New view and world models, RPD hand animations |
 | 62 | AUG 30 | AUG HBAR, rifle handling |
 | 68 | SCAR 5.56 | SCAR-H, lighter round |
 | 70 | Peacekeeper | IW4x |
 | 76 | Tavor CQB | TAR-21, compact configuration |
+| 79 | M249 SAW | New view and world models, M240 hand animations |
 | 80 | M40A3 | IW4x |
 | 82 | ACR 6.8 | ACR, heavier round |
 | 86 | Dragunov | IW4x |
@@ -206,8 +209,8 @@ the schedule below. All other base items use the same [local generator](../tools
 | 97 | MP44 | New view and world models, FAL hand animations |
 | 98 | AK-47 Classic | IW4x |
 
-These seventeen configurations use original text definitions for damage falloff,
-rate of fire, recoil, handling, clip size and reload timing. All seventeen take
+These nineteen configurations use original text definitions for damage falloff,
+rate of fire, recoil, handling, clip size and reload timing. All nineteen take
 Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
 
 * The M1911 has seven rounds, or ten with Extended Mags. It uses iron sights
@@ -217,18 +220,22 @@ Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
 * The Skorpion uses 20 or 30 rounds. It shares the MP5K attachment track.
   The MP44 uses 30 or 45 rounds and shares the FAL attachment track.
   Both accept a Red Dot in place of iron sights.
+* The M60E4 uses the RPD attachment track. The faster M249 SAW uses
+  the M240 track. Both carry 100 rounds or 150 with Extended Mags.
+  Each has a separate headshot counter. Red Dot replaces the iron sights.
 * The semi-automatic G3 uses 20 or 30 rounds. Red Dot replaces both iron
   sights. Its default finish is olive. It shares the FAL attachment track.
 * Red Dot and Holographic sights fit the remaining profiles except the M14 EBR. The
-  M14 starts with an ACOG and can switch to Thermal. The other primary
-  weapons have both optics as options. The secondary MP9 32 has neither.
+  M14 starts with an ACOG and can switch to Thermal. The other handling
+  variants on mounted primary models have both ACOG and Thermal as options.
+  The secondary MP9 32 has neither.
 * Heartbeat Sensor is available on the existing rifle platforms, including the M14 and AUG.
   It uses the engine's motion tracker. Thermal uses the mounted scope,
   aim animations and EMP variant. Its stronger zoom takes longer to aim.
 * MP5 Compact and Vector 36 offer Rapid Fire with increased recoil and
   hip spread. The AUG 30 offers a Foregrip for reduced sway and recoil.
 
-All 401 combinations are registered before map start so remote players can
+All 423 combinations are registered before map start so remote players can
 use them as soon as the server selects them. The lobby shows the original IW4x
 stat bars for the mounted weapons. For each new choice it shows the same five
 comparison bars, the weapon preview, the rank requirement while locked

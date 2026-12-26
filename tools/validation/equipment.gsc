@@ -1266,7 +1266,12 @@ checkPair( id, option )
 	self giveweapon( name );
 	self giveweapon( side );
 	wait 0.1;
-	self setweaponammostock( name, int( min( 47, weaponclipsize( name ) * 3 ) ) );
+	// The belt-fed pair needs enough reserve to fill an extended box.
+	// Keep the two pools distinct so a shared ammo index cannot pass.
+	reserve = 47;
+	if ( weaponclipsize( name ) > 56 )
+		reserve = weaponclipsize( name ) + 7;
+	self setweaponammostock( name, int( min( reserve, weaponclipsize( name ) * 3 ) ) );
 	self setweaponammostock( side, int( min( 59, weaponclipsize( side ) * 3 ) ) );
 	self setweaponammoclip( name, int( min( 9, weaponclipsize( name ) - 2 ) ) );
 	self setweaponammoclip( side, int( min( 11, weaponclipsize( side ) - 2 ) ) );
@@ -1290,7 +1295,10 @@ reloadSlot( gun, other, id, option, slot )
 	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+reload" );
 	wait 0.3;
 	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-reload" );
-	wait 3.5;
+	if ( weaponclass( gun ) == "mg" )
+		wait 6.7;
+	else
+		wait 3.5;
 	total = self getweaponammostock( gun ) + self getweaponammoclip( gun );
 	full = self getweaponammoclip( gun ) == weaponclipsize( gun );
 	stable = clip == self getweaponammoclip( other ) && reserve == self getweaponammostock( other );
@@ -1447,7 +1455,12 @@ cycleProfile( gun, id, first, second )
 	else
 	{
 		models = true;
-		for ( c = 0; c <= 8; c++ )
+		// Native secondary platforms may ship unused finish slots. Only
+		// compare the slots issued by this class, including the base model.
+		slots = 1;
+		if ( maps\mp\bots\_bw_paint::primary( id ) )
+			slots = 9;
+		for ( c = 0; c < slots; c++ )
 		{
 			if ( getweaponmodel( name, c ) == "" || getweaponmodel( name, c ) != getweaponmodel( reference, c ) )
 				models = false;
@@ -1494,7 +1507,10 @@ cycleProfile( gun, id, first, second )
 	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+reload" );
 	wait 0.25;
 	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-reload" );
-	wait 3.55;
+	if ( weaponclass( name ) == "mg" )
+		wait 6.7;
+	else
+		wait 3.55;
 	self audit( "profile_cycle", name + "|" + ready + "|" + models + "|" + tags + "|" + targeting +
 		"|" + used + "|" + ( self getweaponammoclip( name ) == clip ) );
 }

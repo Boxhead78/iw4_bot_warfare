@@ -75,6 +75,8 @@ base( id )
 		case "tavorcqb": return "tavor";
 		case "mp932": return "tmp";
 		case "service": return "usp";
+		case "m249saw": return "m240";
+		case "m60e4": return "rpd";
 		case "skorpion": return "mp5k";
 		case "mp44": return "fal";
 		case "g36c": return "m4";
@@ -102,6 +104,8 @@ profileLevel( id )
 		case "tavorcqb": return 76;
 		case "mp932": return 88;
 		case "service": return 9;
+		case "m249saw": return 79;
+		case "m60e4": return 61;
 		case "skorpion": return 39;
 		case "mp44": return 97;
 		case "g36c": return 21;
@@ -175,14 +179,14 @@ promotions()
 
 ids()
 {
-	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,skorpion,mp44,g36c,g3", "," );
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
 }
 
 // Class weapons built with dedicated view and world art share their
 // parent's mastery record, but never silently display its model.
 authored( id )
 {
-	return id == "service" || id == "skorpion" || id == "mp44" || id == "g36c" || id == "g3";
+	return id == "service" || id == "m249saw" || id == "m60e4" || id == "skorpion" || id == "mp44" || id == "g36c" || id == "g3";
 }
 
 // The first token identifies a mastery record, not the physical trigger.

@@ -353,6 +353,8 @@ class AuditTests(unittest.TestCase):
                 continue
             for option in ("none", "xmags"):
                 inventory = "47|59|9|11"
+                if key in {"m60e4", "m249saw"}:
+                    inventory = "107|59|9|11" if option == "none" else "157|59|9|11"
                 if key == "service":
                     inventory = "47|21|9|5" if option == "none" else "47|30|9|8"
                 rows.append(f"pair_ready|0|{key}|{option}|1|{inventory}")
@@ -366,7 +368,7 @@ class AuditTests(unittest.TestCase):
         self.assertIn("pair_reload_result", check())
         rows[-1] = rows[-2]
         self.assertIn("pair_reload_result", check())
-        rows[-3] = rows[-3].replace("|47|", "|59|")
+        rows[-3] = "|".join(rows[-3].split("|")[:-4] + ["5", "59", "9", "11"])
         self.assertIn("paired_loadout", check())
         del rows[-3:]
         self.assertIn("paired_loadout", check())

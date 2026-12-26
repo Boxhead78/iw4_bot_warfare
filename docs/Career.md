@@ -23,8 +23,9 @@ The twelve original starters remain available. Create a Class still opens
 at level 4. Every even level from 6 through 100 unlocks another base weapon
 or handling variant. In between, level 9 adds the M1911 .45 at 23,600 XP.
 Level 21 adds the G36C at 159,500 XP. Level 39 adds the Skorpion at
-641,900 XP. Level 45 adds the G3 at 886,700 XP. Level 97 adds the
-MP44 at 5,156,300 XP.
+641,900 XP. Level 45 adds the G3 at 886,700 XP. The M60E4 unlocks at
+level 61 with 1,770,500 XP. The M249 SAW follows at level 79 with
+3,220,400 XP. Level 97 adds the MP44 at 5,156,300 XP.
 A variant always follows its base weapon. The shield
 stays available through the normal class rules.
 

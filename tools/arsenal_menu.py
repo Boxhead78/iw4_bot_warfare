@@ -44,6 +44,7 @@ CATEGORIES = {
     "assault_primary": ("m4 famas scar tavor fal m16 masada fn2000 ak47 ak47classic",
                         "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3 mp44 g36c"),
     "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast skorpion"),
+    "lmg_primary": ("sa80 rpd mg4 aug m240", "m60e4 m249saw"),
     "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr"),
     "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932"),
     "handgun_secondary": ("usp coltanaconda beretta deserteagle deserteaglegold", "service"),
@@ -458,10 +459,12 @@ def mount_groups():
     for key in ("m14ebr", "famasauto", "mp932", *arsenal_profiles.PROFILES):
         info = arsenal_profiles.PROFILES[key]
         options = arsenal_profiles.profile_options(info)
-        group = layouts.setdefault((key in SECONDARY, options), [])
+        # Identical options can have different challenge tiers on another platform.
+        tasks = tuple(mount_task(key, option) for option in options)
+        group = layouts.setdefault((key in SECONDARY, options, tasks), [])
         if key not in group:
             group.append(key)
-    for i, ((_, options), keys) in enumerate(layouts.items()):
+    for i, ((_, options, _), keys) in enumerate(layouts.items()):
         yield f"bw_profile_fit_{i}", keys, list(options)
 
 
@@ -481,7 +484,7 @@ MARKSMAN = (
     ("barrett wa2000 m21", "silencer acog fmj"),
     ("model1887", "akimbo fmj"),
     ("striker aa12 m1014 spas12", "reflex silencer grip fmj eotech xmags"),
-    ("rpd sa80 aug", "grip reflex silencer acog fmj"),
+    ("rpd sa80 aug m240", "grip reflex silencer acog fmj"),
 )
 TASKS = {
     "eotech": ("reflex", "Aimed Red Dot kills"),
@@ -1056,6 +1059,8 @@ def variant_row(gun, index, labels, levels, inline):
 
 DESCRIPTIONS = {
     "service": "High damage at close range.",
+    "m249saw": "Rapid fire. Long reload.",
+    "m60e4": "High damage. Low rate of fire.",
     "skorpion": "Powerful at very close range.",
     "mp44": "High damage. Slow rate of fire.",
     "g36c": "Good control at medium range.",
@@ -1065,9 +1070,8 @@ DESCRIPTIONS = {
 
 def variant_note(key, labels):
     info = arsenal_profiles.PROFILES[key]
-    base = labels[info.platform].partition(" (")[0]
     action = "Semi-automatic" if info.single else "Fully automatic"
-    note = DESCRIPTIONS[key] if info.authored else f"{base} variant."
+    note = DESCRIPTIONS[key] if info.authored else labels[info.platform].partition(" (")[0] + " variant."
     return f"{action}. {note}"
 
 

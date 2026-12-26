@@ -124,6 +124,22 @@ class ClassPreview(unittest.TestCase):
                     self.assertEqual(spec["fireSoundPlayer"], "weap_usp45sd_fire_plr" if "silencer" in mounts
                                      else "weap_m1911colt45_fire_plr")
 
+                elif key in {"m60e4", "m249saw"}:
+                    self.assertEqual((spec["weaponClass"], spec["ammoCounterClip"]), ("mg", "Beltfed"))
+                    self.assertEqual(spec["clipSize"], 150 if "xmags" in mounts else 100)
+                    self.assertEqual(spec["fireType"], "Full Auto")
+                    clip = ("viewmodel_rpd_attachment_reload" if key == "m60e4" else
+                            "viewmodel_m240_hb_reload")
+                    self.assertEqual((spec["reloadAnim"], spec["reloadEmptyAnim"]), (clip, clip))
+                    ads = info.platform + ("_reflex" if "reflex" in mounts else "")
+                    self.assertEqual(spec["adsUpAnim"], f"viewmodel_{ads}_ads_up")
+                    alias = "lmgsilenced" if "silencer" in mounts else info.sound
+                    self.assertEqual(spec["fireSoundPlayer"], f"weap_{alias}_fire_plr")
+                    tags = set(spec["hideTags"].splitlines())
+                    self.assertEqual("tag_red_dot" in tags, "reflex" not in mounts)
+                    self.assertEqual("tag_sight_on" in tags, "reflex" in mounts)
+                    self.assertEqual("tag_xmags" in tags, "xmags" not in mounts)
+
                 elif key in {"g3", "g36c", "skorpion", "mp44"}:
                     self.assertEqual(spec["fireType"], "Single Shot" if key == "g3" else "Full Auto")
                     self.assertEqual(spec["weaponClass"], "smg" if key == "skorpion" else "rifle")

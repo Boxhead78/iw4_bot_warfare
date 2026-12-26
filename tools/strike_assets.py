@@ -171,7 +171,8 @@ def check_compressed(raw, edge, key):
 
 # Texture edge and HUD aspect ratio for each permanent class weapon.
 INVENTORY = {"bw_service": (1024, 2), "bw_g3": (1024, 4), "bw_g36c": (1024, 4),
-             "bw_mp44": (1024, 4), "bw_skorpion": (1024, 2)}
+             "bw_mp44": (1024, 4), "bw_skorpion": (1024, 2),
+             "bw_m60e4": (1024, 4), "bw_m249saw": (1024, 4)}
 PORTRAITS = {**{"card_" + n: (512, 256) for n in INVENTORY},
              **{"unlock_" + n: (128, 128) for n in INVENTORY},
              **{"hud_" + n: (256, 256 // ratio) for n, (_, ratio) in INVENTORY.items()}}
@@ -391,7 +392,7 @@ def build_geometry(dest, blender, source):
                        PYTHONDONTWRITEBYTECODE="1")
     for builder in ("strike_geometry.py", "strike_devices.py", "strike_loadout.py", "arsenal_sidearms.py",
                     "arsenal_longarms.py", "arsenal_carbines.py", "arsenal_vintage.py",
-                    "arsenal_compacts.py"):
+                    "arsenal_compacts.py", "arsenal_belts.py"):
         # Parallel split-normal reductions can differ at packed-normal boundaries.
         threads = "5" if builder == "strike_devices.py" else "1"
         subprocess.run([str(blender), "--background", "--factory-startup", "--disable-autoexec", "--threads", threads,

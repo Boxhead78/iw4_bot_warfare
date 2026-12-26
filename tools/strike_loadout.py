@@ -277,7 +277,14 @@ class Arm(Parts):
                 end = self.markers[i+1][0] if i+1 < len(self.markers) else len(self.vertices)
                 links[start:end] = [1+list(self.slots).index(tag)] * (end-start)
         for world in (False, True):
-            def local(pos):
+            # Presentation-only joints such as linked belts need a resting
+            # pose on a dropped weapon, where no first-person clip plays.
+            rest = getattr(self, "rest_pose", {}) if world else {}
+            shift = {1+list(self.slots).index(tag): tuple(a-b for a, b in zip(point, self.slots[tag]))
+                     for tag, point in rest.items()}
+            def local(pos, joint=0):
+                if joint in shift:
+                    pos = tuple(a+b for a, b in zip(pos, shift[joint]))
                 x,y,z = pos if not world else tuple(a*scale+b for a,b in zip(pos,offset))
                 return (x,z,-y)
             handle = ("weapon_" if world else "viewmodel_") + name
@@ -285,7 +292,9 @@ class Arm(Parts):
             nodes = [dict(name=root, translation=[0,0,0], rotation=[-2**-0.5,0,0,2**-0.5],
                           children=list(range(1,1+len(self.slots))))]
             for tag,pos in self.slots.items():
-                nodes.append(dict(name=tag, translation=local(pos)))
+                nodes.append(dict(name=tag, translation=local(rest.get(tag, pos))))
+            for tag in getattr(self, "cross_feeds", ()):
+                nodes[1 + list(self.slots).index(tag)]["cross_feed"] = True
             for child, parent in getattr(self, "parents", {}).items():
                 index = 1 + list(self.slots).index(child)
                 base = 1 + list(self.slots).index(parent)
@@ -294,7 +303,8 @@ class Arm(Parts):
                 nodes[0]["children"].remove(index)
                 nodes[base].setdefault("children", []).append(index)
                 nodes[index]["translation"] = tuple(
-                    a-b for a, b in zip(local(self.slots[child]), local(self.slots[parent])))
+                    a-b for a, b in zip(local(rest.get(child, self.slots[child])),
+                                       local(rest.get(parent, self.slots[parent]))))
             # IW4 culls every surface touched by a hidden joint. A single
             # combined surface would hide the entire weapon with its muzzle.
             groups = {}
@@ -317,7 +327,7 @@ class Arm(Parts):
                     coated = painted.setdefault((paint, groups_for_face), [])
                 for index in tri.loops:
                     loop = mesh.loops[index]
-                    pos = local(mesh.vertices[loop.vertex_index].co)
+                    pos = local(mesh.vertices[loop.vertex_index].co, links[loop.vertex_index])
                     nx,ny,nz = loop.normal
                     u,v = uv.data[index].uv
                     skin = ((links[loop.vertex_index],1),(0,0),(0,0),(0,0))

@@ -16,9 +16,10 @@ import menu_layout
 
 LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "skorpion": 39, "mp44": 97, "g36c": 21}
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45,
+          "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21}
 PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
-           "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1}
+           "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1, "m240": 64, "rpd": 1}
 PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
 LINK = (ROOT / "maps/mp/bots/_bw_classlink.gsc").read_text(encoding="ascii")
 UI = ui.files()
@@ -91,7 +92,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 401)
+        self.assertEqual(len(files), 423)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -293,6 +294,17 @@ class MenuTests(unittest.TestCase):
         self.assertEqual(menu_layout.overflow(sample, {3: {"A": 10, "W": 20}}), 0)
         self.assertEqual(menu_layout.overflow(sample, {3: {"A": 10, "W": 24}}), 2)
 
+    def test_profile_attachment_rows_share_only_matching_challenges(self):
+        for name, keys, options in ui.mount_groups():
+            if not name.startswith("bw_profile_fit_"):
+                continue
+            for key in keys:
+                for option in options:
+                    self.assertIsNotNone(ui.mount_task(key, option), (key, option))
+                    self.assertEqual(ui.mount_task(key, option), ui.mount_task(keys[0], option))
+        self.assertEqual(ui.mount_task("m249saw", "reflex")[:2], ("marksman", 2))
+        self.assertEqual(ui.mount_task("m60e4", "fmj")[:2], ("marksman", 5))
+
     def test_native_categories_reach_each_profile_in_the_selected_class(self):
         front = UI[ui.FRONT].decode("ascii")
         offered = Counter()
@@ -422,8 +434,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (58, 58))
-        self.assertEqual(sum(map(len, groups.values())), 83)
+        self.assertEqual((len(names), len(rewards)), (60, 58))
+        self.assertEqual(sum(map(len, groups.values())), 86)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():

@@ -135,11 +135,25 @@ def geometry(path, groups, nodes=None):
                         if i else n for i, n in enumerate(nodes)]
         transforms = []
         offsets = {}
+        # A sideways feed has a single quarter turn at its first joint.
+        # Its descendants keep local positions along X. Inverse binds use
+        # the absolute rotation, including the root's -90 degree X turn.
+        sideways = set()
         for i, node in enumerate(nodes):
+            if node.get("cross_feed"):
+                del doc["nodes"][i]["cross_feed"]
+                doc["nodes"][i]["rotation"] = [0, 0, 2**-0.5, 2**-0.5]
+            elif i in sideways:
+                x, y, z = doc["nodes"][i]["translation"]
+                doc["nodes"][i]["translation"] = [y, -x, z]
             offset = tuple(a + b for a, b in zip(offsets.get(i, (0, 0, 0)), node["translation"]))
             offsets.update({k: offset for k in node.get("children", [])})
             x, y, z = offset
-            transforms.extend([1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, -x, z, -y, 1])
+            if node.get("cross_feed") or i in sideways:
+                sideways.update(node.get("children", []))
+                transforms.extend([0, -1, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, z, x, -y, 1])
+            else:
+                transforms.extend([1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, -x, z, -y, 1])
         doc["skins"] = [dict(joints=list(range(len(nodes))), skeleton=0,
                              inverseBindMatrices=attr(transforms, "MAT4", "f", 5126))]
         doc["scenes"][0]["nodes"].append(0)

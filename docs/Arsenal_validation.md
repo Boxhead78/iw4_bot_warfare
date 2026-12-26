@@ -596,3 +596,53 @@ The largest fit residual was 0.0329 in model coordinates. A repeat
 measurement supersedes the older sample for a duplicated pose. Missing
 animations in a test configuration invalidated that measurement. No test
 model or test weapon ships with the release.
+
+## Belt-fed light machine guns
+
+The [M60E4 and M249 SAW checks](validation/belts.json) used r5510 and
+r5550. On each build, 60 rank boundaries, 1,403 loadout and stat
+combinations, 36 paired inventories and 72 independent reloads passed.
+The two additions each have 11 configurations. Each server also exercised
+all 423 profile definitions with all of these conditions required.
+
+* The intended gun must be active and have a full magazine at issue.
+* The equipped model, visible attachment set, trigger mode and bot weapon
+  family must agree. Mounted primary models must also match every finish.
+* The bot must reach full aim, fire live rounds and refill the weapon.
+* A separate bot choice run must reject the locked option, preserve the
+  random pick, issue the indexed eligible configuration and reject an
+  incompatible launcher. All 19 profiles appeared in the random draws.
+
+The first version of the inventory exercise supplied too little ammunition
+for a belt. The corrected test starts the primary reserve at one full box
+plus seven and still requires exact round conservation. The handling test
+also used to compare eight unused MP9 32 skins. Secondary checks now
+compare the issued base model. The finish exercise separately refuses
+secondary skin requests and covers all 153 primary models per engine.
+
+A connected client aimed, fired and reloaded six kits on Rust, including
+the Red Dot and Extended Mags pair, and FMJ with Silencer. It showed 100
+and 150 rounds after a forced empty reload. Four dropped weapons used
+their own world models and HUD art. The hand, belt and iron sight checks
+are visual samples. The muted LAN capture does not establish sound mix
+or complete animation parity.
+
+For each LMG, 17 front-end responses passed at 1280x720 and 1024x768.
+They cover one XP below the threshold, the exact unlock, configuration
+and camouflage, class storage, cancellation, the last entry (M249 SAW)
+and restoration. The synthetic account had 40 points before and after.
+These are connected client checks with test-only focus and input.
+
+The first rapid-switch LAN sequence had three mismatched replies around
+FAL Auto. One gap reached 8,150 ms. To avoid dispatching another weapon
+during a stall, the repeat allowed 15.5 seconds for each ready state
+and reply. It retained the same 450 ms initial delay. All 423 equipped
+weapons and magazine sizes matched, with 423 matching client responses.
+The slowest ready observation took 450 ms and the longest interval
+between replies was 850 ms. The initial stall has no confirmed cause.
+
+On the three-map asset check the smallest reserves were 242 materials
+on Resistance and 723 weapon slots on Nightshift. Both maps and
+Underground loaded and rotated to the next map with four bots. The
+localized font check covered 558 fixed labels and 425 samples in each
+of English and German with no measured overflow.

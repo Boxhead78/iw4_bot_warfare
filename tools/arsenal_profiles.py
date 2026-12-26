@@ -82,6 +82,12 @@ PROFILES = {
     "skorpion": Profile("mp5k", "Skorpion", "bw_skorpion", "bw_skorpion", "mp5_grip", "skorpion", "bw_skorpion",
                         20, 72, 43, 16, 348, 843, 164, 2170, 2780, 1610, 0.914, 1.0, loader="skorpion",
                         suppressed="skorpionsd", aspect=2),
+    "m60e4": Profile("rpd", "M60E4", "bw_m60e4", "bw_m60e4", "rpd", "m60", "bw_m60e4",
+                     100, 110, 44, 35, 1220, 2370, 376, 6070, 6070, 4880, 1.33, 0.875,
+                     loader="m60", suppressed="lmgsilenced"),
+    "m249saw": Profile("m240", "M249 SAW", "bw_m249saw", "bw_m249saw", "m240_hb", "m249saw", "bw_m249saw",
+                       100, 73, 33, 28, 1130, 2290, 357, 6340, 6340, 5110, 1.12, 0.881,
+                       loader="m249saw", suppressed="lmgsilenced"),
 }
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
 EXTRAS = {
@@ -175,6 +181,11 @@ def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) 
         "sprintIn": "sprint_in", "sprintLoop": "sprint_loop", "sprintOut": "sprint_out",
         "adsFire": aimed_fire, "adsLastShot": aimed_fire,
     }
+    if weapon in {"rpd", "m240"}:
+        # The M240 exposes the base iron and optic transitions separately
+        # from its idle, fire and reload set. Each belt has a single reload.
+        aim = "viewmodel_" + weapon + ("_" + optics if optics else "") + "_ads"
+        names["reload"] = names["reloadEmpty"] = "attachment_reload" if weapon == "rpd" else "reload"
     if weapon == "usp":
         names.update(quickRaise="pullout1", firstRaise="pullout1", emptyRaise="pullout1",
                      lastShot="lastfire", adsLastShot="lastfire", adsFire="fire_ads")
@@ -278,6 +289,15 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
         w.update(hudIcon=symbol, ammoCounterIcon=symbol, killIcon=symbol)
         for field in ("hudIconRatio", "pickupIconRatio", "ammoCounterIconRatio", "killIconRatio", "dpadIconRatio"):
             w[field] = f"{info.aspect}:1"
+    if gun in {"rpd", "m240"}:
+        w.update(playerAnimType="mg", weaponClass="mg", ammoCounterClip="Beltfed",
+                 penetrateType="large", impactType="bullet_ap", startAmmo=2*magazine,
+                 maxAmmo=3*magazine, adsMoveSpeedScale=0.354, dropTime=650, raiseTime=760,
+                 firstRaiseTime=820, emptyRaiseTime=750, emptyDropTime=637, sprintInTime=289,
+                 sprintOutTime=325, hipSpreadStandMin=4.88, hipSpreadDuckedMin=3.68,
+                 hipSpreadProneMin=2.46, hipSpreadMax=10.4, hipSpreadDuckedMax=8.3,
+                 hipSpreadProneMax=6.9, hipSpreadDecayRate=4.42, hipSpreadFireAdd=1.09,
+                 adsIdleAmount=3.5, dropAmmoMin=38, dropAmmoMax=121, lowAmmoWarningThreshold=0.16)
     if gun == "usp":
         w.update(playerAnimType="pistol", weaponClass="pistol", fireType="Single Shot",
                  penetrateType="small", impactType="bullet_small", rifleBullet=0,

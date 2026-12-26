@@ -407,3 +407,36 @@ absolviert. Der Server meldete die vollständige Belegung in 108 und 93
 Netzwerkantworten. Eine getrennte Messung auf Resistance, Nightshift und
 Underground ergab mindestens 250 freie Materialplätze und 745 freie
 Waffeneinträge. Das sind die Werte der drei Karten für diese Version.
+
+## M60E4 und M249 SAW im Test
+
+Das [M60E4 und die M249 SAW](validation/belts.json) stehen bei den
+leichten Maschinengewehren. Sie werden bei 1.770.500 XP auf Stufe 61
+und bei 3.220.400 XP auf Stufe 79 freigeschaltet. Für Aufsätze gilt
+der Fortschritt des RPD beziehungsweise der M240. Jede Waffe hat einen
+eigenen Kopftrefferzähler. Die Gurtkästen fassen 100 oder 150 Schuss.
+
+Beide Serverversionen prüften jeweils 60 Freischaltgrenzen, 1.403
+Ausrüstungen, 423 unabhängige Waffenprüfungen, 423 Bot-Ausgaben und
+153 Kombinationen aus Primärwaffe und Tarnung einschließlich der
+Grundmodelle. Bei 36 Ausrüstungspaaren blieben die Munitionsvorräte
+in allen 72 Nachladevorgängen getrennt.
+
+Die Sichtprüfung umfasste beide Waffen aus der Ich-Perspektive, mit
+Visier, beim Nachladen und am Boden. Beide haben eigene Modelle,
+Gurtglieder und Symbole. Die Handbewegungen stammen vom RPD und von
+der M240. Für Schüsse und Nachladen sind die vorhandenen M60- und
+M249-SAW-Verweise eingebunden. Für gedämpfte Schüsse dient der
+gemeinsame MG-Ton. Der Spielton war beim Sichttest ausgeschaltet.
+
+Jede der vier Menüprüfungen bestand 17 Schritte. Dazu gehören die
+Sperre einen XP vor der Freigabe, die Auswahl mit Tarnung, Abbruch,
+Wiederöffnen und der letzte Eintrag. Der Test lief in 4:3 und 16:9.
+Die 40 Freischaltpunkte des Testprofils blieben erhalten.
+
+Im ersten schnellen Waffenwechseltest kamen drei Antworten bei der
+automatischen FAL verspätet oder mit der falschen Waffe. Der längste
+Abstand zwischen zwei Antworten betrug 8,15 Sekunden. Mit längerer
+Wartegrenze vor dem nächsten Wechsel stimmten alle 423 Waffen und
+Magazingrößen überein. Der längste gemessene Wechsel im zweiten Lauf
+dauerte 450 ms. Die Ursache des ersten Hängers ist ungeklärt.

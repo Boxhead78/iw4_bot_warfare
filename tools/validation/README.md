@@ -319,7 +319,11 @@ one minute. Primary profiles pair with the MP9 32. The additional sidearm
 pairs with the FAMAS Auto. Both ordinary and
 extended magazines are tested. The actor reloads its primary, switches
 and reloads its secondary. Each reload must fill only that weapon's
-magazine, conserve rounds and leave the other slot unchanged.
+magazine, conserve rounds and leave the other slot unchanged. Belt-fed
+weapons start the exercise with seven reserve rounds beyond a full box
+and get time to complete a cover reload. For probe 14 compare every
+primary finish and the base secondary model. A platform may contain
+unused camouflage models even when the class does not allow them.
 
 Run flight and delivery tests separately with at least two active teams.
 An occupied landing area or an indoor throw may lose the marker. Check the

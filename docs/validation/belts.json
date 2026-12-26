@@ -1,0 +1,476 @@
+{
+  "handling": [
+    {
+      "engine": "r5510",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 60,
+      "arsenal_sha256": "eca17e162e6eb6cde8bdaf689de01fa85bddd9d5b6f2cc7a103204b825dc5ead",
+      "m60e4": {
+        "level": 61,
+        "shots": 4
+      },
+      "m249saw": {
+        "level": 79,
+        "shots": 6
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "paired_loadouts": 36,
+      "paired_reloads": 72,
+      "arsenal_sha256": "eca17e162e6eb6cde8bdaf689de01fa85bddd9d5b6f2cc7a103204b825dc5ead",
+      "m60e4": {
+        "paired_reloads": 4
+      },
+      "m249saw": {
+        "paired_reloads": 4
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1403,
+      "weapon_types": 60,
+      "stat_variants": 1403,
+      "arsenal_sha256": "eca17e162e6eb6cde8bdaf689de01fa85bddd9d5b6f2cc7a103204b825dc5ead",
+      "m60e4": {
+        "clips": {
+          "rpd_none_none_bwm60e4_mp": 100,
+          "rpd_reflex_none_bwm60e4_mp": 100,
+          "rpd_reflex_silencer_bwm60e4_mp": 100,
+          "rpd_fmj_reflex_bwm60e4_mp": 100,
+          "rpd_reflex_xmags_bwm60e4_mp": 150,
+          "rpd_silencer_none_bwm60e4_mp": 100,
+          "rpd_fmj_silencer_bwm60e4_mp": 100,
+          "rpd_silencer_xmags_bwm60e4_mp": 150,
+          "rpd_fmj_none_bwm60e4_mp": 100,
+          "rpd_fmj_xmags_bwm60e4_mp": 150,
+          "rpd_xmags_none_bwm60e4_mp": 150
+        }
+      },
+      "m249saw": {
+        "clips": {
+          "m240_none_none_bwm249saw_mp": 100,
+          "m240_reflex_none_bwm249saw_mp": 100,
+          "m240_reflex_silencer_bwm249saw_mp": 100,
+          "m240_fmj_reflex_bwm249saw_mp": 100,
+          "m240_reflex_xmags_bwm249saw_mp": 150,
+          "m240_silencer_none_bwm249saw_mp": 100,
+          "m240_fmj_silencer_bwm249saw_mp": 100,
+          "m240_silencer_xmags_bwm249saw_mp": 150,
+          "m240_fmj_none_bwm249saw_mp": 100,
+          "m240_fmj_xmags_bwm249saw_mp": 150,
+          "m240_xmags_none_bwm249saw_mp": 150
+        }
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 423,
+      "trigger_modes": 423,
+      "arsenal_sha256": "eca17e162e6eb6cde8bdaf689de01fa85bddd9d5b6f2cc7a103204b825dc5ead",
+      "m60e4": {
+        "cycles": 11
+      },
+      "trigger_families": {
+        "assault_rifle": 279,
+        "smg": 88,
+        "semi_auto": 27,
+        "pistol": 7,
+        "lmg": 22
+      },
+      "m249saw": {
+        "cycles": 11
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 60,
+      "arsenal_sha256": "eca17e162e6eb6cde8bdaf689de01fa85bddd9d5b6f2cc7a103204b825dc5ead",
+      "m60e4": {
+        "level": 61,
+        "shots": 4
+      },
+      "m249saw": {
+        "level": 79,
+        "shots": 6
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "paired_loadouts": 36,
+      "paired_reloads": 72,
+      "arsenal_sha256": "eca17e162e6eb6cde8bdaf689de01fa85bddd9d5b6f2cc7a103204b825dc5ead",
+      "m60e4": {
+        "paired_reloads": 4
+      },
+      "m249saw": {
+        "paired_reloads": 4
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1403,
+      "weapon_types": 60,
+      "stat_variants": 1403,
+      "arsenal_sha256": "eca17e162e6eb6cde8bdaf689de01fa85bddd9d5b6f2cc7a103204b825dc5ead",
+      "m60e4": {
+        "clips": {
+          "rpd_none_none_bwm60e4_mp": 100,
+          "rpd_reflex_none_bwm60e4_mp": 100,
+          "rpd_reflex_silencer_bwm60e4_mp": 100,
+          "rpd_fmj_reflex_bwm60e4_mp": 100,
+          "rpd_reflex_xmags_bwm60e4_mp": 150,
+          "rpd_silencer_none_bwm60e4_mp": 100,
+          "rpd_fmj_silencer_bwm60e4_mp": 100,
+          "rpd_silencer_xmags_bwm60e4_mp": 150,
+          "rpd_fmj_none_bwm60e4_mp": 100,
+          "rpd_fmj_xmags_bwm60e4_mp": 150,
+          "rpd_xmags_none_bwm60e4_mp": 150
+        }
+      },
+      "m249saw": {
+        "clips": {
+          "m240_none_none_bwm249saw_mp": 100,
+          "m240_reflex_none_bwm249saw_mp": 100,
+          "m240_reflex_silencer_bwm249saw_mp": 100,
+          "m240_fmj_reflex_bwm249saw_mp": 100,
+          "m240_reflex_xmags_bwm249saw_mp": 150,
+          "m240_silencer_none_bwm249saw_mp": 100,
+          "m240_fmj_silencer_bwm249saw_mp": 100,
+          "m240_silencer_xmags_bwm249saw_mp": 150,
+          "m240_fmj_none_bwm249saw_mp": 100,
+          "m240_fmj_xmags_bwm249saw_mp": 150,
+          "m240_xmags_none_bwm249saw_mp": 150
+        }
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 423,
+      "trigger_modes": 423,
+      "arsenal_sha256": "eca17e162e6eb6cde8bdaf689de01fa85bddd9d5b6f2cc7a103204b825dc5ead",
+      "m60e4": {
+        "cycles": 11
+      },
+      "trigger_families": {
+        "assault_rifle": 279,
+        "smg": 88,
+        "semi_auto": 27,
+        "pistol": 7,
+        "lmg": 22
+      },
+      "m249saw": {
+        "cycles": 11
+      }
+    }
+  ],
+  "client": "r5550",
+  "server": "r5510",
+  "client_menu": {
+    "m60e4_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "m60e4_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "m249saw_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "m249saw_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    }
+  },
+  "client_ads": {
+    "names": [
+      "rpd_none_none_bwm60e4_mp",
+      "m240_none_none_bwm249saw_mp",
+      "rpd_reflex_xmags_bwm60e4_mp",
+      "m240_reflex_xmags_bwm249saw_mp",
+      "rpd_fmj_silencer_bwm60e4_mp",
+      "m240_fmj_silencer_bwm249saw_mp"
+    ],
+    "ammo_after_burst": [
+      98,
+      96,
+      148,
+      146,
+      98,
+      96
+    ],
+    "ammo_after_empty_reload": [
+      100,
+      100,
+      150,
+      150,
+      100,
+      100
+    ]
+  },
+  "dropped_items": {
+    "rpd_none_none_bwm60e4_mp": "weapon_bw_m60e4",
+    "m240_none_none_bwm249saw_mp": "weapon_bw_m249saw",
+    "rpd_reflex_xmags_bwm60e4_mp": "weapon_bw_m60e4",
+    "m240_reflex_xmags_bwm249saw_mp": "weapon_bw_m249saw"
+  },
+  "bot_draws": {
+    "r5510": {
+      "engine": "r5510",
+      "conditions": "Forced 100 percent draw, max rank. One stable random choice per case, then controlled issue of the indexed compatible variant.",
+      "requests": 423,
+      "random_draws": {
+        "acr68": 31,
+        "augrifle": 40,
+        "falauto": 32,
+        "famasauto": 31,
+        "g3": 7,
+        "g36c": 12,
+        "m14ebr": 16,
+        "m249saw": 11,
+        "m4commando": 30,
+        "m60e4": 11,
+        "mp44": 14,
+        "mp5compact": 28,
+        "mp932": 15,
+        "scar30": 38,
+        "scar556": 24,
+        "service": 7,
+        "skorpion": 14,
+        "tavorcqb": 31,
+        "vectorfast": 31
+      },
+      "eligible_options": {
+        "1": 284,
+        "2": 106,
+        "3": 33
+      },
+      "verified_issues": 423,
+      "launcher_rejections": 423
+    },
+    "r5550": {
+      "engine": "r5550",
+      "conditions": "Forced 100 percent draw, max rank. One stable random choice per case, then controlled issue of the indexed compatible variant.",
+      "requests": 423,
+      "random_draws": {
+        "acr68": 31,
+        "augrifle": 40,
+        "falauto": 31,
+        "famasauto": 31,
+        "g3": 9,
+        "g36c": 13,
+        "m14ebr": 16,
+        "m249saw": 11,
+        "m4commando": 29,
+        "m60e4": 11,
+        "mp44": 13,
+        "mp5compact": 33,
+        "mp932": 15,
+        "scar30": 34,
+        "scar556": 28,
+        "service": 7,
+        "skorpion": 9,
+        "tavorcqb": 31,
+        "vectorfast": 31
+      },
+      "eligible_options": {
+        "1": 284,
+        "2": 106,
+        "3": 33
+      },
+      "verified_issues": 423,
+      "launcher_rejections": 423
+    }
+  },
+  "camouflage": {
+    "r5510": {
+      "probe": 28,
+      "models": 153,
+      "primaries": 17,
+      "secondaries": 2
+    },
+    "r5550": {
+      "probe": 28,
+      "models": 153,
+      "primaries": 17,
+      "secondaries": 2
+    }
+  },
+  "lan": {
+    "server": "r5510",
+    "client": "r5550",
+    "remote": true,
+    "unique_weapons": 423,
+    "acknowledged": 423,
+    "matching_clips": 423,
+    "camouflage_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "first_pass": {
+      "issued": 423,
+      "replies": 423,
+      "missing": 3,
+      "slowest": 3100,
+      "slowest_answer_interval": 8150,
+      "ready_over_3100": 3,
+      "missing_note": "Wrong weapon in a delayed menu response on a rapid switch, including the none transition."
+    },
+    "repeat": {
+      "issued": 423,
+      "replies": 423,
+      "missing": 0,
+      "slowest": 450,
+      "slowest_answer_interval": 850,
+      "ready_over_3100": 0
+    },
+    "timeouts_ms": [
+      [
+        3100,
+        2300
+      ],
+      [
+        15500,
+        15500
+      ]
+    ]
+  },
+  "media": {
+    "mod.ff": "289f7b312ae9de762347b890a978009cced55c969928297570b2918d2a279f62",
+    "bw_assets.iwd": "f00d3414077abcd2cd75f95f9fa5f32aa1312459691372f3509b7a5925c95100"
+  }
+}
