@@ -31,6 +31,7 @@ FIELDS = {
     "point_level": 9, "point_tier": 8, "point_checks": 7,
     "no_automatic": 8, "moab_wait": 7, "moab_ready": 7, "moab_done": 7, "moab_press": 7,
     "starter": 7, "strike_level": 10, "strike_done": 6,
+    "issue_ready": 10, "issue_done": 13, "trail": 12,
     "calling": 6, "called": 8, "gunner": 7, "native": 9, "input": 10, "remote_exit": 11,
     "counterfire": 11, "blocked_site": 7, "stored": 8, "protected": 9, "allowance": 6,
     "air_kit": 6, "pilot": 14, "opponent_kill": 7,
@@ -174,6 +175,22 @@ def check_pilot(rows, exercise, bots, failures):
             or victim not in roster or any(Counter(r[4] for r in rows[k]) != roster
                                            for k in ("replay_begin", "leftover", "replay_exit"))):
         failures["pilot_replay"] += 1
+
+
+def check_ordnance(rows, failures):
+    """Check stock, ADS, every fired round and the returned inventory."""
+    from strike_weapons import BELT, LAUNCHER
+
+    spec = {"deathmachine": (BELT, 150, 0), "warmachine": (LAUNCHER, 6, 6)}
+    expected = Counter((r[4], r[5]) for r in rows["calling"] if r[5] in spec)
+    ready = Counter((r[4], r[5]) for r in rows["issue_ready"] if r[5] in spec and
+                    r[6:] == [str(v) for v in spec[r[5]]] + ["1"])
+    done = Counter((r[4], r[5]) for r in rows["issue_done"] if r[5] in spec and
+                   r[6:11] == [str(sum(spec[r[5]][1:])), str(int(bool(spec[r[5]][2]))), "1", "1", "1"]
+                   and r[11] not in ("", "none", BELT, LAUNCHER) and r[11] == r[12])
+    if (expected != ready or expected != done or
+            len(rows["issue_ready"]) != sum(expected.values()) or len(rows["issue_done"]) != sum(expected.values())):
+        failures["temporary_weapon"] += 1
 
 
 def check_exercise(probe, bots, rows, failures):
@@ -547,6 +564,8 @@ def summarize(run, audit, *, require_match=False):
     # audit events. Explicit probe IDs prevent a missing probe from passing.
     probe = int(run.get("equipment", 0))
     controlled = probe == 23 or (probe == 20 and run.get("exercise") != ["scan"])
+    if probe == 4:
+        check_ordnance(rows, failures)
     if probe == 23:
         check_pilot(rows, run.get("exercise"), run["bots"], failures)
     if probe == 20:
@@ -709,7 +728,7 @@ def summarize(run, audit, *, require_match=False):
         "kills": len(rows["opponent_kill"]), "round_results": len(rows["winner"]),
         "packages": {k: len(v) for k, v in sorted(equipped.items())},
         "points": labels("bw_point"), "rewards": labels("bw_reward"), "deployments": labels("bw_deployed"),
-        "native_actions": labels("native"),
+        "native_actions": labels("native"), "temporary_weapons": labels("issue_done"),
         "collections": labels("bw_collected"), "perk_events": len(rows["bw_perk"]),
         "devices": len(rows["device"]), "removed": len(rows["removed"]),
         "remotes": len(sessions("start")), "released": len(sessions("release")),

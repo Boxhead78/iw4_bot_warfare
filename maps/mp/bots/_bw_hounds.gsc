@@ -8,6 +8,7 @@ setup()
 	scripts\mp\bw_strikes::register( "dogs", "assault", 11, "Attack Dogs", "Call in a pack of hunting dogs", "", ::callPack );
 	precachemodel( "bw_hound" );
 	level.bw_dogRoutes = [];
+	level.bw_hounds = [];
 	level.bw_nativeDogs = nativeRig();
 	if ( level.bw_nativeDogs )
 	{
@@ -113,6 +114,7 @@ spawnDog( spot, yaw, life, slot, duration )
 {
 	dog = self maps\mp\bots\_bw_field::create( "dogs", spot, yaw, "bw_hound", 85, duration );
 	dog.lifeId = life;
+	level.bw_hounds[dog getentitynumber()] = dog;
 	dog maps\mp\bots\_bw_patrol::initRoute( slot );
 	dog.bw_scentUntil = 0;
 	dog.bw_barkTime = 0;
@@ -353,15 +355,63 @@ bite( other, now )
 	return true;
 }
 
+// A trace on a step edge may hit the bevel below the walkable surface.
+// Try a shorter stride on the same heading before abandoning the route.
+// Each candidate still has to pass the floor, chest and clearance traces.
+stride( origin, forward, right, speed )
+{
+	for ( attempt = 0; attempt < 3; attempt++ )
+	{
+		goal = self maps\mp\bots\_bw_patrol::footing( origin + forward * speed, 19, 38 );
+		if ( isdefined( goal ) && bullettracepassed( goal, goal + (0,0,30), false, self ) &&
+			self maps\mp\bots\_bw_patrol::passage( origin, goal, right, forward, 19, 10, true ) )
+			return goal;
+		speed *= 0.77;
+	}
+	return undefined;
+}
+
+// Start passing before the other dog occupies the next step. Opposing
+// runners both favour their own right. Following runners keep the side
+// that is already clear instead of crossing behind the leader.
+passing( forward )
+{
+	right = ( forward[1], 0 - forward[0], 0 );
+	nearest = 108;
+	shift = 0;
+	foreach ( other in level.bw_hounds )
+	{
+		if ( !isdefined( other ) || self == other )
+			continue;
+		dir = other.origin - self.origin;
+		if ( abs( dir[2] ) > 72 )
+			continue;
+		ahead = vectordot( dir, forward );
+		if ( ahead < 0 || ahead >= nearest )
+			continue;
+		offset = vectordot( dir, right );
+		if ( abs( offset ) >= 30 )
+			continue;
+		nearest = ahead;
+		shift = ( 31 - abs( offset ) ) / max( 17, ahead * 0.79 );
+		if ( offset > 4 )
+			shift = 0 - shift;
+	}
+	if ( !shift )
+		return forward;
+	return vectornormalize( forward + right * shift );
+}
+
 advance( dest, sprint )
 {
 	dir = dest - self.origin;
-	heading = vectortoangles( dir );
+	desired = vectornormalize( ( dir[0], dir[1], 0 ) );
+	heading = vectortoangles( self passing( desired ) );
 	yaw = angleclamp180( heading[1] - self.angles[1] );
 	current = angleclamp180( self.angles[1] + max( -23, min( 23, yaw ) ) );
-	self rotateto( (0,current,0), 0.05 );
 	if ( abs( yaw ) > 56 )
 	{
+		self rotateto( (0,current,0), 0.05 );
 		self motion( "idle" );
 		return true;
 	}
@@ -373,20 +423,34 @@ advance( dest, sprint )
 	forward = anglestoforward( (0,current,0) );
 	right = anglestoforward( (0,current + 90,0) ) * 4.25;
 	origin = self.origin;
-	goal = origin + forward * min( length( dir ), speed );
-	ground = bullettrace( goal + (0,0,18), goal - (0,0,38), false, self );
-	if ( ground["fraction"] <= 0.01 || ground["fraction"] >= 1 || ground["normal"][2] < 0.62 ||
-		ground["surfacetype"] == "water" || ground["surfacetype"] == "sky" )
-		return false;
-	goal = ground["position"] + (0,0,0.35);
-	for ( side = -1; side <= 1; side += 2 )
+	goal = self stride( origin, forward, right, min( length( dir ), speed ) );
+	if ( !isdefined( goal ) )
 	{
-		delta = right * side + (0,0,17);
-		if ( !bullettracepassed( origin + delta, goal + delta + forward * 12, false, self ) )
+		// A corner, railing or stationary teammate can obstruct the
+		// centre of a valid leg. Feel for a clear shorter step on
+		// either side before requesting a new route.
+		side = 1;
+		if ( self.bw_laneIndex % 2 )
+			side = -1;
+		for ( i = 0; i < 2; i++ )
+		{
+			turn = angleclamp180( current + side * 41 );
+			side = 0 - side;
+			ahead = anglestoforward( (0,turn,0) );
+			clearance = anglestoforward( (0,turn + 90,0) ) * 4.25;
+			goal = self stride( origin, ahead, clearance, 8.5 );
+			if ( !isdefined( goal ) )
+				continue;
+			current = turn;
+			break;
+		}
+		if ( !isdefined( goal ) )
 			return false;
 	}
-	if ( !bullettracepassed( goal, goal + (0,0,30), false, self ) )
-		return false;
+	incline = vectortoangles( goal - origin );
+	grade = max( -29, min( 29, angleclamp180( incline[0] ) ) );
+	pitch = angleclamp180( self.angles[0] ) * 0.63 + grade * 0.37;
+	self rotateto( (pitch,current,0), 0.05 );
 	if ( sprint && length( dir ) < 150 )
 		self motion( "run_attack" );
 	else

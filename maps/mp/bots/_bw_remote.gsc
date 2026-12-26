@@ -311,6 +311,9 @@ release( s )
 	if ( isdefined( s.closed ) )
 		return;
 	s.closed = true;
+	s.pressed = false;
+	foreach ( key in getarraykeys( s.keys ) )
+		s.keys[key] = 0;
 	foreach ( h in s.hud )
 	{
 		if ( isdefined( h ) )
@@ -458,9 +461,21 @@ fly( s, now )
 	trace = bullettrace( s.eye, s.eye + look * 4800, true, bird );
 	if ( trace["fraction"] == 1 || trace["surfacetype"] == "sky" )
 		return;
-	rocket = magicbullet( "cobra_FFAR_mp", s.eye, trace["position"], s.user );
+	// FFAR rounds must be fired by the vehicle. Aim at a fixed point
+	// under the crosshair so the rocket cannot follow a runner behind
+	// cover. IW4's direct-fire helicopter script uses the Harrier FFAR.
+	bird setvehweapon( "harrier_FFAR_mp" );
+	target = spawn( "script_model", trace["position"] );
+	target setmodel( "tag_origin" );
+	rocket = bird fireweapon( "tag_store_r_2", target );
+	target delete();
 	if ( !isdefined( rocket ) )
+	{
+		s.nextRocket = now + 250;
 		return;
+	}
+	rocket missile_setflightmodedirect();
+	rocket missile_settargetpos( trace["position"] );
 	rocket.lifeId = bird.lifeId;
 	rocket.bw_type = "gunship";
 	s.user notify( "bw_remote", "rocket", s.rockets );
@@ -496,15 +511,32 @@ drive( s, now )
 		if ( s.id == "rcxd" )
 			speed = 16;
 		goal = start + direction * ( throttle * speed );
-		hit = maps\mp\bots\_bw_field::floorPoint( goal + (0,0,20), unit );
-		if ( !isdefined( hit ) || abs( hit[2] - start[2] ) > 13 )
-		{
-			obstacle( s, now );
-			return;
-		}
-		goal = hit;
 		if ( s.id == "rcxd" )
-			goal -= (0,0,1.75);
+		{
+			// Slow at a curb instead of driving level into the riser.
+			hit = unit maps\mp\bots\_bw_patrol::footing( goal, 15, 23 );
+			if ( !isdefined( hit ) || abs( hit[2] - start[2] ) > 11 )
+			{
+				goal = start + direction * ( throttle * 8 );
+				hit = unit maps\mp\bots\_bw_patrol::footing( goal, 12, 16 );
+			}
+			if ( !isdefined( hit ) || abs( hit[2] - start[2] ) > 11 )
+			{
+				obstacle( s, now );
+				return;
+			}
+			goal = hit;
+		}
+		else
+		{
+			hit = maps\mp\bots\_bw_field::floorPoint( goal + (0,0,20), unit );
+			if ( !isdefined( hit ) || abs( hit[2] - start[2] ) > 13 )
+			{
+				obstacle( s, now );
+				return;
+			}
+			goal = hit;
+		}
 	}
 	else
 	{
@@ -523,13 +555,19 @@ drive( s, now )
 		return;
 	}
 	side = anglestoforward( ( 0, s.heading[1] + 90, 0 ) );
-	for ( i = -1; i <= 1; i++ )
+	if ( s.id == "rcxd" )
+	{
+		if ( !unit maps\mp\bots\_bw_patrol::passage( start, goal, side * 6, direction * throttle, 11, 6, true ) )
+		{
+			obstacle( s, now );
+			return;
+		}
+	}
+	for ( i = -1; i <= 1 && s.id != "rcxd"; i++ )
 	{
 		delta = side * ( i * 12 ) + (0,0,14);
 		if ( s.id == "recon" )
 			delta = side * ( i * 9 );
-		if ( s.id == "rcxd" )
-			delta = side * ( i * 6 ) + (0,0,11);
 		if ( s.id == "dragonfire" )
 			delta = side * ( i * 14 );
 		if ( !bullettracepassed( start + delta, goal + delta + direction * ( throttle * 11 ), true, unit ) )
@@ -579,6 +617,24 @@ steerCar( s, now )
 	return true;
 }
 
+// If a wheel or bumper met a corner, back clear before asking the
+// planner for another leg. Repeated obstructions change the search
+// lane. Reversing uses exactly the same sweep as a human driver's.
+recoverCar( s, now )
+{
+	s.keys["back"] = 0;
+	if ( !isdefined( s.reverseUntil ) )
+		return false;
+	if ( now < s.reverseUntil )
+	{
+		s.keys["back"] = 1;
+		s.heading = ( 0, angleclamp180( s.heading[1] + s.reverseYaw ), 0 );
+		return true;
+	}
+	s.reverseUntil = undefined;
+	return false;
+}
+
 obstacle( s, now )
 {
 	s.turn = now + 550;
@@ -587,6 +643,29 @@ obstacle( s, now )
 	s.unit wheels( 0 );
 	s.turn = now + 240;
 	s.unit maps\mp\bots\_bw_patrol::reject( now );
+	if ( !s.bot )
+		return;
+	if ( s.keys["back"] )
+	{
+		s.reverseUntil = undefined;
+		s.keys["back"] = 0;
+		return;
+	}
+	if ( !isdefined( s.stallTime ) || s.stallTime < now )
+		s.stalls = 0;
+	s.stallTime = now + 1650;
+	s.stalls++;
+	s.reverseUntil = now + 180;
+	s.reverseYaw = 4;
+	if ( randomint( 2 ) )
+		s.reverseYaw = -4;
+	if ( s.stalls >= 2 )
+	{
+		s.unit.bw_assignment = 0;
+		s.carGoal = undefined;
+		s.reverseUntil += 95;
+		s.turn = now + 580;
+	}
 }
 
 patrol( s, now )
@@ -647,11 +726,33 @@ patrol( s, now )
 	return true;
 }
 
+// Manual video is not a thermal lock. A car can see legs at ground
+// level even if a low ceiling hides the head. It still needs a clear
+// sightline at the time of detonation.
+sighting( s, other )
+{
+	eye = other geteye();
+	if ( s.id == "rcxd" )
+	{
+		low = other.origin + (0,0,14);
+		if ( SmokeTrace( s.eye, low, level.smokeradius ) && bullettracepassed( s.eye, low, false, s.unit ) )
+			return low;
+	}
+	if ( SmokeTrace( s.eye, eye, level.smokeradius ) && bullettracepassed( s.eye, eye, false, s.unit ) )
+		return eye;
+	return undefined;
+}
+
 autopilot( s, now )
 {
 	s.keys["fire"] = 0;
 	s.keys["go"] = 0;
 	s.keys["alt"] = 0;
+	if ( s.id == "rcxd" && recoverCar( s, now ) )
+	{
+		s.user BotBuiltinBotAngles( s.heading );
+		return;
+	}
 	unit = s.unit;
 	if ( now >= s.nextScan )
 	{
@@ -662,14 +763,18 @@ autopilot( s, now )
 			best = 25000000;
 		foreach ( other in level.players )
 		{
-			if ( !maps\mp\bots\_bw_field::hostile( s.user, other ) || other _hasperk( "specialty_coldblooded" ) ||
+			if ( !maps\mp\bots\_bw_field::hostile( s.user, other ) ||
+				( s.id != "rcxd" && other _hasperk( "specialty_coldblooded" ) ) ||
 				( isdefined( other.spawntime ) && now - other.spawntime < 4000 ) ||
 				( s.id == "recon" && isdefined( other.bw_mark ) && other.bw_mark > now ) )
 				continue;
 			point = other geteye();
+			if ( s.id == "rcxd" )
+				point = other.origin + (0,0,14);
 			dist = distancesquared( s.eye, point );
-			if ( dist > best || vectordot( anglestoforward( s.heading ), vectornormalize( point - s.eye ) ) < 0.44 ||
-				!SmokeTrace( s.eye, point, level.smokeradius ) || !bullettracepassed( s.eye, point, false, unit ) )
+			close = s.id == "rcxd" && dist < 135 * 135;
+			if ( dist > best || ( !close && vectordot( anglestoforward( s.heading ), vectornormalize( point - s.eye ) ) < 0.44 ) ||
+				!isdefined( sighting( s, other ) ) )
 				continue;
 			focus = other;
 			best = dist;
@@ -680,7 +785,7 @@ autopilot( s, now )
 	}
 
 	if ( !isdefined( s.focus ) || !maps\mp\bots\_bw_field::hostile( s.user, s.focus ) ||
-		!SmokeTrace( s.eye, s.focus geteye(), level.smokeradius ) || !bullettracepassed( s.eye, s.focus geteye(), false, unit ) )
+		!isdefined( sighting( s, s.focus ) ) )
 	{
 		if ( mobile( s.id ) && patrol( s, now ) )
 		{
@@ -719,7 +824,7 @@ autopilot( s, now )
 		{
 			if ( abs( angleclamp180( goal[1] - s.heading[1] ) ) < 38 )
 				s.keys["go"] = 1;
-			if ( now >= s.react && distancesquared( aim, s.eye ) <= 105 * 105 )
+			if ( now >= s.react && distancesquared( aim, s.eye ) <= 125 * 125 )
 				s.keys["fire"] = 1;
 			if ( s.turn > now && !s.keys["fire"] )
 			{

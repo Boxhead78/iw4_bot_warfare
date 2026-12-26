@@ -658,18 +658,35 @@ remoteAudit( s )
 	level endon( "game_ended" );
 	maxBody = 0;
 	maxTravel = 0;
+	fire = 0;
+	alt = 0;
+	focus = 0;
+	near = 9000;
 	start = s.unit.origin;
 	while ( !isdefined( s.closed ) )
 	{
 		body = distance( self.origin, s.body );
 		if ( body > maxBody )
 			maxBody = body;
+		if ( s.keys["fire"] )
+			fire++;
+		if ( s.keys["alt"] )
+			alt++;
+		if ( isdefined( s.focus ) )
+		{
+			focus++;
+			d = distance( s.focus.origin + (0,0,14), s.eye );
+			if ( d < near )
+				near = d;
+		}
 		travel = distance( s.unit.origin, start );
 		if ( travel > maxTravel )
 			maxTravel = travel;
 		wait 0.1;
 	}
 	self audit( "remote_path", s.id + "|" + int( maxBody ) + "|" + int( maxTravel ) );
+	self audit( "remote_usage", s.id + "|" + fire + "|" + alt + "|" + focus + "|" + int( near ) +
+		"|" + s.rockets + "|" + s.rounds );
 	wait 1.8;
 	self audit( "remote_exit", s.id + "|" + self getcurrentweapon() + "|" + isdefined( self.usingRemote ) +
 		"|" + isdefined( self.bw_remote ) + "|" + self.sessionstate + "|" + self.pers["deaths"] );
@@ -682,6 +699,25 @@ remoteKeys( s, reserved )
 	wait 0.5;
 	if ( !isdefined( s.unit ) )
 		return;
+	// Fast projectiles can reach the ground before the target-placement
+	// exercise. Press through the same command listeners as a driver.
+	if ( s.id == "hellstorm" || s.id == "valkyrie" || s.id == "rcxd" )
+	{
+		if ( s.id == "rcxd" )
+		{
+			self notify( "bw_go" );
+			wait 0.4;
+			self notify( "bw_stop" );
+			wait 0.1;
+		}
+		before = s.rounds;
+		self notify( "bw_trigger" );
+		wait 0.05;
+		self notify( "bw_lift" );
+		wait 0.15;
+		self audit( "input", s.id + "|" + s.keys["fire"] + "|" + s.keys["go"] + "|" + before + "|" + s.rounds );
+		return;
+	}
 	self notify( "bw_go" );
 	wait 0.6;
 	self notify( "bw_stop" );
@@ -708,7 +744,7 @@ remoteKeys( s, reserved )
 			dst = distancesquared( wp.origin, origin );
 			if ( dst < 62500 || dst > 9000000 || !bullettracepassed( origin, wp.origin + (0,0,45), false, s.unit ) )
 				continue;
-			if ( s.id != "reaper" && dst > 1000000 )
+			if ( s.id != "reaper" && s.id != "gunship" && dst > 1000000 )
 				continue;
 			point = wp.origin;
 			break;
@@ -719,8 +755,12 @@ remoteKeys( s, reserved )
 			return;
 		self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( vectortoangles( victim geteye() - (0,0,8) - origin ) );
 		wait 0.1;
+		if ( s.id == "gunship" )
+			self notify( "bw_alt" );
 		self notify( "bw_trigger" );
 		wait 1.3;
+		if ( s.id == "gunship" )
+			self notify( "bw_alt_off" );
 		self notify( "bw_lift" );
 		wait 0.3;
 		self audit( "input", s.id + "|" + s.keys["fire"] + "|" + s.keys["go"] + "|" + s.burst + "|" + s.rounds );

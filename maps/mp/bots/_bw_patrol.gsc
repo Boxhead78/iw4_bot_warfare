@@ -12,6 +12,39 @@ walkable( index )
 	return wp.children.size && wp.type != "climb" && wp.type != "prone" && wp.type != "ladder";
 }
 
+// Sample the next footprint, not the far end of the nose. On a
+// staircase, a clear path between two feet can still cross the next
+// riser when extrapolated horizontally beyond the front of the unit.
+footing( pos, up, down )
+{
+	hit = bullettrace( pos + (0,0,up), pos - (0,0,down), false, self );
+	if ( hit["fraction"] <= 0.01 || hit["fraction"] >= 1 || hit["normal"][2] < 0.62 ||
+		hit["surfacetype"] == "water" || hit["surfacetype"] == "sky" )
+		return undefined;
+	if ( isdefined( hit["entity"] ) && isdefined( hit["entity"].bw_type ) )
+		return undefined;
+	return hit["position"] + (0,0,0.35);
+}
+
+// Keep both sides clear of walls. On a steep step shorten the forward
+// projection to the planted foot. The next tick checks the next tread.
+passage( start, goal, side, front, high, depth, actors )
+{
+	delta = (0,0,high);
+	if ( goal[2] - start[2] > 4 )
+		depth = min( 3, depth );
+	if ( start[2] - goal[2] > 4 )
+		depth = min( 5, depth );
+	finish = goal + delta + front * depth;
+	for ( i = -1; i <= 1; i++ )
+	{
+		offset = side * i;
+		if ( !bullettracepassed( start + delta + offset, finish + offset, actors, self ) )
+			return false;
+	}
+	return true;
+}
+
 initRoute( slot )
 {
 	if ( !isdefined( level.bw_routeCenter ) && isdefined( level.waypoints ) && level.waypoints.size )
@@ -89,6 +122,15 @@ plan( now, goal )
 	root = getNearestWaypoint( self.origin );
 	if ( !isdefined( root ) || root < 0 )
 		return [];
+	// When the requested junction is already nearest, finish the
+	// approach before selecting a neighbouring waypoint.
+	if ( distancesquared( nodeOrigin( root ), goal ) < 38 * 38 &&
+		distancesquared( self.origin, goal ) > 35 * 35 )
+	{
+		last = [];
+		last[0] = root;
+		return last;
+	}
 	queue = NewHeap( ::ReverseHeapAStar );
 	seen = [];
 	begin = spawnstruct();
@@ -113,7 +155,10 @@ plan( now, goal )
 			if ( !isdefined( best ) || step.rank < best.rank )
 				best = step;
 			if ( step.left < 96 )
+			{
+				best = step;
 				break;
+			}
 		}
 		foreach ( child in node.children )
 		{
@@ -124,9 +169,18 @@ plan( now, goal )
 			edge = distance( pos, node.origin );
 			if ( rise > 42 && rise > edge * 0.67 )
 				continue;
-			if ( step.index == root && !bullettracepassed( eye, pos + (0,0,height), false, self ) )
-				continue;
 			cost = step.g + edge;
+			if ( step.index == root && !bullettracepassed( eye, pos + (0,0,height), false, self ) )
+			{
+				// A straight ray from halfway up a staircase can intersect a
+				// tread. Keep the leg if the first step is still clear.
+				if ( rise < 38 && abs( pos[2] - self.origin[2] ) < 38 )
+					continue;
+				dir = vectornormalize( pos - self.origin );
+				if ( !bullettracepassed( eye, eye + dir * 16, false, self ) )
+					continue;
+				cost += 80;
+			}
 			if ( isdefined( self.bw_visited[child] ) && self.bw_visited[child] > now )
 				cost += 940;
 			if ( isdefined( level.bw_dogRoutes[child] ) && level.bw_dogRoutes[child] > now )
@@ -157,9 +211,14 @@ plan( now, goal )
 		path[path.size] = best.index;
 		best = best.parent;
 	}
-	if ( !path.size && distance( nodeOrigin( root ), self.origin ) > 35 &&
-		bullettracepassed( eye, nodeOrigin( root ) + (0,0,height), false, self ) )
-		path[0] = root;
+	if ( !path.size && distance( nodeOrigin( root ), self.origin ) > 35 )
+	{
+		near = nodeOrigin( root );
+		if ( bullettracepassed( eye, near + (0,0,height), false, self ) ||
+			( abs( near[2] - self.origin[2] ) > 38 &&
+			bullettracepassed( eye, eye + vectornormalize( near - self.origin ) * 16, false, self ) ) )
+			path[0] = root;
+	}
 	return path;
 }
 
@@ -190,6 +249,14 @@ destination( now, goal )
 			self.bw_plan[tail] = undefined;
 			if ( !tail )
 				self.bw_until = 0;
+			else
+			{
+				// Give each leg its own time budget. Restarting a search
+				// partway up a stairway can pick a node across the rail.
+				self.bw_until = now + 4150;
+				if ( !isdefined( self.bw_sweep ) || goal == self.bw_sweep )
+					self.bw_assignment = max( self.bw_assignment, now + 2600 );
+			}
 		}
 	}
 	if ( now >= self.bw_until )

@@ -133,6 +133,24 @@ class AuditTests(unittest.TestCase):
         rows[-2] = "bonus|5|specialist|24|1"
         self.assertIn("bonus_result", score())
 
+    def test_temporary_weapon_needs_full_issue_and_return_to_original_gun(self):
+        for key, name, clip, spare, shots, loads in (
+                ("deathmachine", "m240_none_none_bwdeathmachine_mp", 150, 0, 150, 0),
+                ("warmachine", "m79_none_none_bwwarmachine_mp", 6, 6, 12, 1)):
+            def check(ready, finish):
+                events = [MATCH[0], f"calling|0|{key}", f"called|0|{key}|0|0", ready, finish]
+                data = ["mp_rust|war|100|" + event for event in events if event]
+                return summarize(dict(RUN, equipment=4, exercise=[key]), data)["failures"]
+
+            start = f"issue_ready|0|{key}|{name}|{clip}|{spare}|1"
+            end = f"issue_done|0|{key}|{shots}|{loads}|1|1|1|m4_mp|m4_mp"
+            self.assertEqual(check(start, end), {})
+            self.assertIn("temporary_weapon", check(start[:-1] + "0", end))
+            self.assertIn("temporary_weapon", check(start, ""))
+            self.assertIn("temporary_weapon", check(start, end.replace(str(shots), "2")))
+            self.assertIn("temporary_weapon", check(start, end.replace("|m4_mp|", "|none|")))
+            self.assertIn("temporary_weapon", check(start, end.replace("|1|1|1|", "|0|1|1|")))
+
     def test_native_activation_must_consume_the_requested_reward(self):
         def exercise(entry, ids=("radar",)):
             events = [MATCH[0], "calling|0|radar", entry]
