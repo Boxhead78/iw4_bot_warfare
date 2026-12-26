@@ -45,3 +45,7 @@ rewards, notifications, HUD, spectator views and replays.
   For any remaining substitute or discrepancy, show the user comparison
   images before sign-off, explain the specific gap and its cause, and agree
   with the user on how to proceed.
+* Give each new reward displayed on the minimap a recognizable, original
+  overhead symbol. Keep the MW2 scale, team colors, heading, visibility
+  and jamming rules. Verify friendly and hostile views, hidden states and
+  removal when the reward ends. Do not mark stealth targets for opponents.
