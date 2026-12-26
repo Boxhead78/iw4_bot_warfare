@@ -97,7 +97,10 @@ def quick_text():
     """Long combinations in the ten-row in-match menu and the weapon statistics panel."""
     source = (ROOT / "ui_mp/scriptmenus/bw_arsenal.menu").read_text(encoding="ascii")
     line = float(re.search(r"textfont 3 textscale ([\d.]+) forecolor", source)[1])
-    _, _, attachments, _, rewards, _ = ui.catalog()
+    _, labels, attachments, levels, rewards, _ = ui.catalog()
+    for gun in levels:
+        yield Sample("weapon description", ui.variant_note(gun, labels), 3, .375, 190, 36, True)
+        yield Sample("weapon title", labels[gun], 9, .375, 194, 20)
     for part, description in ui.MOUNT_NOTES.items():
         yield Sample("attachment title", attachments[part], 3, .375, 128, 20)
         yield Sample("attachment function", description, 3, .375, 128, 62, True)

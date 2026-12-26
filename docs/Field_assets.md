@@ -124,6 +124,15 @@ filter. The test only covers these controls at this size.
   game uses M4A1 hands, suppressed fire and challenge requirements. Normal
   fire and reload use the mounted G36C and G36 references. The G36C has
   the same texture format and artwork sizes as the G3.
+* The [MP44](../tools/arsenal_vintage.py) uses a wood stock, a pierced
+  handguard, an open rear notch and a curved magazine. The FAL provides
+  the hands and challenges. Fire and reload reference the mounted MP44
+  aliases. Suppressed fire uses the M4 reference.
+* The [Skorpion](../tools/arsenal_compacts.py) has a folded wire stock,
+  a short magazine, a wood grip and a separate rear latch. It uses MP5K
+  hands and challenge requirements. Normal fire, suppressed fire and
+  reload use the mounted Skorpion references. Both guns switch the iron
+  sights, optic, muzzle device and magazine extension independently.
 * Ten short positional cues use 22,050 Hz mono PCM. Five loops are synthesized
   in sample space. One bark uses the attributed source. Four new one-shots
   cover alerts, close attacks, paws and a yip. Three additional stream

@@ -70,6 +70,8 @@ base( id )
 		case "tavorcqb": return "tavor";
 		case "mp932": return "tmp";
 		case "service": return "usp";
+		case "skorpion": return "mp5k";
+		case "mp44": return "fal";
 		case "g36c": return "m4";
 		case "g3": return "fal";
 	}
@@ -95,6 +97,8 @@ profileLevel( id )
 		case "tavorcqb": return 76;
 		case "mp932": return 88;
 		case "service": return 9;
+		case "skorpion": return 39;
+		case "mp44": return 97;
 		case "g36c": return 21;
 		case "g3": return 45;
 	}
@@ -166,14 +170,21 @@ promotions()
 
 ids()
 {
-	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,g36c,g3", "," );
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,skorpion,mp44,g36c,g3", "," );
 }
 
 // Class weapons built with dedicated view and world art share their
 // parent's mastery record, but never silently display its model.
 authored( id )
 {
-	return id == "service" || id == "g36c" || id == "g3";
+	return id == "service" || id == "skorpion" || id == "mp44" || id == "g36c" || id == "g3";
+}
+
+// The first token identifies a mastery record, not the physical trigger.
+// IW4 weaponBurstCount is zero for both single-shot and automatic weapons.
+automatic( id )
+{
+	return id != "service" && id != "g3" && id != "m14ebr";
 }
 
 supports( id, item )
@@ -303,21 +314,31 @@ watch()
 	}
 }
 
-botChoice( index, gun )
+botOptions( index, gun, normal )
+{
+	choices = [];
+	foreach ( id in ids() )
+	{
+		if ( base( id ) == gun && isdefined( weapon( id, normal ) ) &&
+			self scripts\mp\bw_arsenal::canEquip( id, index ) )
+			choices[choices.size] = id;
+	}
+	return choices;
+}
+
+// Preserve the attachments that define the bot's role. In particular,
+// a thermal, silenced or launcher class must keep the requested equipment.
+botChoice( index, normal )
 {
 	if ( !getdvarint( "bots_loadout_iw4x" ) || !self is_bot() )
 		return undefined;
+	gun = getBaseWeaponName( normal );
 	roll = "bw_profile_" + index + "_" + gun;
 	if ( !isdefined( self.pers[roll] ) )
 		self.pers[roll] = randomint( 100 );
 	if ( self.pers[roll] >= getdvarint( "bots_weapon_profile_chance" ) )
 		return undefined;
-	choices = [];
-	foreach ( id in ids() )
-	{
-		if ( base( id ) == gun && self scripts\mp\bw_arsenal::canEquip( id, index ) )
-			choices[choices.size] = id;
-	}
+	choices = self botOptions( index, gun, normal );
 	if ( !choices.size )
 		return undefined;
 	pick = roll + "_pick";
@@ -357,7 +378,7 @@ issueSlot( index, slot, old, camo )
 			return;
 	}
 	else if ( self istestclient() )
-		id = self botChoice( index, getBaseWeaponName( old ) );
+		id = self botChoice( index, old );
 	else
 		return;
 	if ( !isdefined( id ) || scripts\mp\bw_arsenal::weaponSlot( id ) != slot )

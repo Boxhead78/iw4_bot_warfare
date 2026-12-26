@@ -132,8 +132,8 @@ def check_lab(root: Path, drill: bool = False, walking: bool = False, equipment:
 
 def equipment_settings(test, ids="", chance=None):
     """Keep simulated inputs separate from observations of unassisted combat."""
-    if test not in range(1, 27):
-        raise ValueError("Choose an equipment probe from 1 to 26")
+    if test not in range(1, 28):
+        raise ValueError("Choose an equipment probe from 1 to 27")
     if test == 20 and ids not in ("scan", "heli", "pave", "osprey", "airdrop", "sentry", "airdrop,sentry",
                                   "escort,reaper"):
         raise ValueError("Choose scan, one helicopter, a native delivery test or escort,reaper")
@@ -157,6 +157,9 @@ def equipment_settings(test, ids="", chance=None):
         values.update(scr_game_perks=1, scr_game_hardpoints=1)
     if test == 23:
         values.update(scr_war_scorelimit=100, scr_war_timelimit=1.5, bw_hud_test=1)
+    if test == 27:
+        values.update(bots_play_move=0, bots_play_aim=0, bots_play_ads=0, bots_loadout_iw4x=1,
+                      bots_weapon_profile_chance=100, bots_play_adaptive_loadouts=0, scr_game_perks=1)
     if test == 22:
         values.update(bots_loadout_reasonable=0)
     if test in (19, 21, 22, 26):
@@ -377,7 +380,7 @@ def main() -> None:
     parser.add_argument("--spawn-check", action="store_true", help="Log spawn exposure and lifetimes on the LAN")
     parser.add_argument("--archive-trim", action="store_true", help="Shorten a test viewer history twice during a replay")
     parser.add_argument("--late-hud", action="store_true", help="Test native cleanup of delayed result elements")
-    parser.add_argument("--equipment", type=int, choices=range(1, 27), help="Isolated arsenal probe number")
+    parser.add_argument("--equipment", type=int, choices=range(1, 28), help="Isolated arsenal probe number")
     parser.add_argument("--walk-crates", action="store_true", help="Require a physical bot approach before Use")
     parser.add_argument("--exercise", default="", help="Comma-separated field rewards in slot order")
     parser.add_argument("--package-chance", type=int, help="Override the package percentage in a combat trial")

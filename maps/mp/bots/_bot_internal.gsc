@@ -4513,13 +4513,14 @@ botGetWeaponFamily( curweap )
 
 	weapClass = weaponclass( curweap );
 
-	// These independent profiles share the base name for native stats.
-	// Use the actual trigger and magazine behavior for bot fire timing.
-	if ( issubstr( curweap, "_bwm14ebr_mp" ) )
-		return "semi_auto";
+	// Profile rifles can share a mastery record with a burst rifle, a
+	// semi-automatic rifle, a sniper rifle or a light machine gun.
 	if ( issubstr( curweap, "_bw" ) && weapClass == "rifle" )
+	{
+		if ( !WeaponIsFullAuto( curweap ) )
+			return "semi_auto";
 		return "assault_rifle";
-
+	}
 
 	if ( weapClass == "sniper" )
 	{

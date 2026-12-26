@@ -1,0 +1,418 @@
+{
+  "handling": [
+    {
+      "engine": "r5510",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 58,
+      "arsenal_sha256": "23a282fda023feaca4755cdab5e17e7dc5e5a8b8323c17d153e68f7a330839ff",
+      "skorpion": {
+        "level": 39,
+        "shots": 6
+      },
+      "mp44": {
+        "level": 97,
+        "shots": 4
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "paired_loadouts": 32,
+      "paired_reloads": 64,
+      "arsenal_sha256": "23a282fda023feaca4755cdab5e17e7dc5e5a8b8323c17d153e68f7a330839ff",
+      "skorpion": {
+        "paired_reloads": 4
+      },
+      "mp44": {
+        "paired_reloads": 4
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1381,
+      "weapon_types": 58,
+      "stat_variants": 1381,
+      "arsenal_sha256": "23a282fda023feaca4755cdab5e17e7dc5e5a8b8323c17d153e68f7a330839ff",
+      "skorpion": {
+        "clips": {
+          "mp5k_none_none_bwskorpion_mp": 20,
+          "mp5k_reflex_none_bwskorpion_mp": 20,
+          "mp5k_reflex_silencer_bwskorpion_mp": 20,
+          "mp5k_fmj_reflex_bwskorpion_mp": 20,
+          "mp5k_reflex_xmags_bwskorpion_mp": 30,
+          "mp5k_silencer_none_bwskorpion_mp": 20,
+          "mp5k_fmj_silencer_bwskorpion_mp": 20,
+          "mp5k_silencer_xmags_bwskorpion_mp": 30,
+          "mp5k_fmj_none_bwskorpion_mp": 20,
+          "mp5k_fmj_xmags_bwskorpion_mp": 30,
+          "mp5k_xmags_none_bwskorpion_mp": 30
+        }
+      },
+      "mp44": {
+        "clips": {
+          "fal_none_none_bwmp44_mp": 30,
+          "fal_reflex_none_bwmp44_mp": 30,
+          "fal_reflex_silencer_bwmp44_mp": 30,
+          "fal_fmj_reflex_bwmp44_mp": 30,
+          "fal_reflex_xmags_bwmp44_mp": 45,
+          "fal_silencer_none_bwmp44_mp": 30,
+          "fal_fmj_silencer_bwmp44_mp": 30,
+          "fal_silencer_xmags_bwmp44_mp": 45,
+          "fal_fmj_none_bwmp44_mp": 30,
+          "fal_fmj_xmags_bwmp44_mp": 45,
+          "fal_xmags_none_bwmp44_mp": 45
+        }
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 401,
+      "trigger_modes": 401,
+      "arsenal_sha256": "23a282fda023feaca4755cdab5e17e7dc5e5a8b8323c17d153e68f7a330839ff",
+      "skorpion": {
+        "cycles": 11
+      },
+      "trigger_families": {
+        "assault_rifle": 279,
+        "smg": 88,
+        "semi_auto": 27,
+        "pistol": 7
+      },
+      "mp44": {
+        "cycles": 11
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 58,
+      "arsenal_sha256": "23a282fda023feaca4755cdab5e17e7dc5e5a8b8323c17d153e68f7a330839ff",
+      "skorpion": {
+        "level": 39,
+        "shots": 6
+      },
+      "mp44": {
+        "level": 97,
+        "shots": 4
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "paired_loadouts": 32,
+      "paired_reloads": 64,
+      "arsenal_sha256": "23a282fda023feaca4755cdab5e17e7dc5e5a8b8323c17d153e68f7a330839ff",
+      "skorpion": {
+        "paired_reloads": 4
+      },
+      "mp44": {
+        "paired_reloads": 4
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1381,
+      "weapon_types": 58,
+      "stat_variants": 1381,
+      "arsenal_sha256": "23a282fda023feaca4755cdab5e17e7dc5e5a8b8323c17d153e68f7a330839ff",
+      "skorpion": {
+        "clips": {
+          "mp5k_none_none_bwskorpion_mp": 20,
+          "mp5k_reflex_none_bwskorpion_mp": 20,
+          "mp5k_reflex_silencer_bwskorpion_mp": 20,
+          "mp5k_fmj_reflex_bwskorpion_mp": 20,
+          "mp5k_reflex_xmags_bwskorpion_mp": 30,
+          "mp5k_silencer_none_bwskorpion_mp": 20,
+          "mp5k_fmj_silencer_bwskorpion_mp": 20,
+          "mp5k_silencer_xmags_bwskorpion_mp": 30,
+          "mp5k_fmj_none_bwskorpion_mp": 20,
+          "mp5k_fmj_xmags_bwskorpion_mp": 30,
+          "mp5k_xmags_none_bwskorpion_mp": 30
+        }
+      },
+      "mp44": {
+        "clips": {
+          "fal_none_none_bwmp44_mp": 30,
+          "fal_reflex_none_bwmp44_mp": 30,
+          "fal_reflex_silencer_bwmp44_mp": 30,
+          "fal_fmj_reflex_bwmp44_mp": 30,
+          "fal_reflex_xmags_bwmp44_mp": 45,
+          "fal_silencer_none_bwmp44_mp": 30,
+          "fal_fmj_silencer_bwmp44_mp": 30,
+          "fal_silencer_xmags_bwmp44_mp": 45,
+          "fal_fmj_none_bwmp44_mp": 30,
+          "fal_fmj_xmags_bwmp44_mp": 45,
+          "fal_xmags_none_bwmp44_mp": 45
+        }
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 401,
+      "trigger_modes": 401,
+      "arsenal_sha256": "23a282fda023feaca4755cdab5e17e7dc5e5a8b8323c17d153e68f7a330839ff",
+      "skorpion": {
+        "cycles": 11
+      },
+      "trigger_families": {
+        "assault_rifle": 279,
+        "smg": 88,
+        "semi_auto": 27,
+        "pistol": 7
+      },
+      "mp44": {
+        "cycles": 11
+      }
+    }
+  ],
+  "client": "r5550",
+  "server": "r5510",
+  "client_menu": {
+    "mp44_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mp44_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "skorpion_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "skorpion_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    }
+  },
+  "client_ads": {
+    "names": [
+      "fal_none_none_bwmp44_mp",
+      "fal_reflex_xmags_bwmp44_mp",
+      "fal_silencer_none_bwmp44_mp",
+      "mp5k_none_none_bwskorpion_mp",
+      "mp5k_reflex_xmags_bwskorpion_mp",
+      "mp5k_silencer_none_bwskorpion_mp"
+    ],
+    "ammo_after_burst": [
+      28,
+      42,
+      28,
+      16,
+      27,
+      16
+    ],
+    "ammo_after_empty_reload": [
+      30,
+      45,
+      30,
+      20,
+      30,
+      20
+    ]
+  },
+  "trigger_control": {
+    "engine": "r5510",
+    "count": 19,
+    "changes": {
+      "fal_none_none_bwfalauto_mp": [
+        0,
+        1
+      ],
+      "fal_none_none_bwmp44_mp": [
+        0,
+        1
+      ],
+      "famas_none_none_bwfamasauto_mp": [
+        0,
+        1
+      ]
+    }
+  },
+  "bot_draws": {
+    "r5510": {
+      "engine": "r5510",
+      "conditions": "Forced 100 percent draw, max rank. One stable random choice per case, then controlled issue of the indexed compatible variant.",
+      "requests": 401,
+      "random_draws": {
+        "acr68": 31,
+        "augrifle": 40,
+        "falauto": 36,
+        "famasauto": 31,
+        "g3": 11,
+        "g36c": 9,
+        "m14ebr": 16,
+        "m4commando": 33,
+        "mp44": 6,
+        "mp5compact": 28,
+        "mp932": 15,
+        "scar30": 38,
+        "scar556": 24,
+        "service": 7,
+        "skorpion": 14,
+        "tavorcqb": 31,
+        "vectorfast": 31
+      },
+      "eligible_options": {
+        "1": 262,
+        "2": 106,
+        "3": 33
+      },
+      "verified_issues": 401,
+      "launcher_rejections": 401
+    },
+    "r5550": {
+      "engine": "r5550",
+      "conditions": "Forced 100 percent draw, max rank. One stable random choice per case, then controlled issue of the indexed compatible variant.",
+      "requests": 401,
+      "random_draws": {
+        "acr68": 31,
+        "augrifle": 40,
+        "falauto": 28,
+        "famasauto": 31,
+        "g3": 9,
+        "g36c": 10,
+        "m14ebr": 16,
+        "m4commando": 32,
+        "mp44": 16,
+        "mp5compact": 29,
+        "mp932": 15,
+        "scar30": 39,
+        "scar556": 23,
+        "service": 7,
+        "skorpion": 13,
+        "tavorcqb": 31,
+        "vectorfast": 31
+      },
+      "eligible_options": {
+        "1": 262,
+        "2": 106,
+        "3": 33
+      },
+      "verified_issues": 401,
+      "launcher_rejections": 401
+    }
+  },
+  "media": {
+    "mod.ff": "123fc248e5d21ad0028ea54f50ee6e04f222b5763edc94fa1173d654a65544b7",
+    "bw_assets.iwd": "0db159011d1a2cf4295e10bdd3bbaf207e3082294e321e14df12d672c5890fb8"
+  }
+}

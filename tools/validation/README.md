@@ -201,7 +201,7 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 11 | Grant specified rewards at the start, then permit combat |
 | 12 | Hardline, assists, objectives and same-life scoring |
 | 13 | Armor absorption and depletion |
-| 14 | Draw, model, tag, sight, fire and reload checks on every generated variant |
+| 14 | Draw, model, tag, sight, trigger, fire and reload checks on every generated variant |
 | 15 | Weapon XP thresholds, draw, firing and downgrade with test inputs isolated after spawn |
 | 16 | Class transaction validation and physical spawn |
 | 17 | Simultaneous menu frames, invalid input and recovery |
@@ -214,6 +214,7 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 24 | Reload each profile with its companion weapon and check both ammo reserves |
 | 25 | Point grants, duplicate spends, demotion, prestige separation and invalid account data |
 | 26 | Recon splash reports and Marksman identification with aim, smoke and cover controls |
+| 27 | Bot profile eligibility, stable draws, attachment retention, issue and launcher exclusion |
 
 Pass e.g. `--exercise ims,sam,vest` for probes 4, 5, 10 and 11. Choose IDs
 appropriate to the exercise, such as `reaper,remote,recon,assaultdrone` for 5.
@@ -362,7 +363,7 @@ Record numbered game-rendered PPM frames locally and log the order and
 timing of fully aimed poses. With NumPy, OpenCV and Pillow installed, run
 `py -3 -B tools/validation/sight_projection.py FRAME_DIRECTORY --gap 62`.
 Match groups back to the recorded poses. Use at least two samples per
-pose. The four colored marker pairs allow for camera roll. Three pairs
+pose. The five colored marker pairs allow for camera roll. Three pairs
 at distinct depths are required for an estimate. In the exported scene,
 the approximate height of the line of sight is `height + tilt * x`.
 Check again in the game with the shipping model, including its rear

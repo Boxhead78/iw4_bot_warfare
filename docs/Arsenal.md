@@ -10,8 +10,8 @@ its profile in the lobby.
 
 * In **Create a Class**, open the regular weapon category. The additional
   handling variants appear in the assault rifle, SMG, sniper rifle and
-  machine pistol lists. Find the G3 and G36C in Assault Rifles and the
-  M1911 .45 in Handguns. Lists longer than 15 entries support the scroll arrows,
+  machine pistol lists. Find the G3, G36C and MP44 in Assault Rifles,
+  the Skorpion in SMGs and the M1911 .45 in Handguns. Lists longer than 15 entries support the scroll arrows,
   wheel, Page Up, Page Down, Home and End. Pick a
   weapon and attachments. Selecting an original weapon replaces the override
   for that slot. Highlighting an entry or pressing Back leaves it unchanged.
@@ -86,9 +86,10 @@ unlock tokens or bindings.
 
 ## Weapon coverage
 
-The four groups contain **56 distinct choices**. They share 41 weapons already
+The four groups contain **58 distinct choices**. They share 41 weapons already
 mounted by IW4x. Twelve new configurations use their existing models and motion
-sets by name. The M1911, G3 and G36C have their own models and inventory art.
+sets by name. The M1911, G3, G36C, MP44 and Skorpion have their own models
+and inventory art.
 A weapon listed in two groups has the same unlock and challenge
 history in both. The labels identify the IW4x configuration you will actually
 receive. Some are related weapon families from the same series. These are
@@ -97,10 +98,10 @@ titles are outside this release.
 
 | Reference group | IW4x choices by title, including shared entries |
 | --- | --- |
-| Modern Warfare (22) | AK-47 Classic, M16A4, M4A1, G3, G36C, M14 EBR, MP5 Compact, AK-74u, P90, Mini-Uzi, RPD, M40A3, Dragunov, Barrett .50cal, M21 EBR, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
-| Black Ops (17) | AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Mini-Uzi, AK-74u, Dragunov, WA2000, SPAS-12, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
+| Modern Warfare (24) | AK-47 Classic, M16A4, M4A1, G3, G36C, MP44, M14 EBR, MP5 Compact, Skorpion, AK-74u, P90, Mini-Uzi, RPD, M40A3, Dragunov, Barrett .50cal, M21 EBR, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
+| Black Ops (18) | AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Skorpion, Mini-Uzi, AK-74u, Dragunov, WA2000, SPAS-12, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
 | Black Ops II (12) | Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Riot Shield, M93 Raffica, RPG-7 |
-| Modern Warfare 3 (28) | M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, Barrett .50cal, Dragunov, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Javelin, Stinger, RPG-7 |
+| Modern Warfare 3 (29) | M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, Barrett .50cal, Dragunov, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Skorpion, Javelin, Stinger, RPG-7 |
 
 The [multiplayer coverage table](Weapon_coverage.md) identifies the missing
 weapons and maps every available option to its measured level.
@@ -144,6 +145,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 18 | M4 Commando | M4A1, close-range handling |
 | 21 | G36C | New view and world models, M4A1 hand animations |
 | 28 | Vector 36 | Vector, 36 rounds |
+| 39 | Skorpion | New view and world models, MP5K hand animations |
 | 40 | SCAR-H 30 | SCAR-H, 30 rounds |
 | 45 | G3 | New view and world models, FAL hand animations |
 | 52 | FAL Auto | FAL, full auto |
@@ -158,16 +160,20 @@ the schedule below. All other base items use the same [local generator](../tools
 | 88 | MP9 32 | TMP, secondary weapon, 32 rounds |
 | 92 | M14 EBR | M21 EBR, semi-auto, standard ACOG |
 | 96 | Gold Desert Eagle | IW4x |
+| 97 | MP44 | New view and world models, FAL hand animations |
 | 98 | AK-47 Classic | IW4x |
 
-These fifteen configurations use original text definitions for damage falloff,
-rate of fire, recoil, handling, clip size and reload timing. All fifteen take
+These seventeen configurations use original text definitions for damage falloff,
+rate of fire, recoil, handling, clip size and reload timing. All seventeen take
 Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
 
 * The M1911 has seven rounds, or ten with Extended Mags. It uses iron sights
   and a fixed finish. Its kills advance the USP challenge track.
 * The G36C uses 30 or 45 rounds. Red Dot replaces the aperture and post.
   It uses a fixed charcoal finish and advances the M4A1 challenges.
+* The Skorpion uses 20 or 30 rounds. It advances the MP5K challenges.
+  The MP44 uses 30 or 45 rounds and advances the FAL challenges. Both
+  have fixed finishes and accept a Red Dot in place of iron sights.
 * The semi-automatic G3 uses 20 or 30 rounds. Red Dot replaces both iron
   sights. It uses a fixed olive finish and advances the FAL challenges.
 * Red Dot and Holographic sights fit the remaining profiles except the M14 EBR. The
@@ -179,10 +185,13 @@ Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
 * MP5 Compact and Vector 36 offer Rapid Fire with increased recoil and
   hip spread. The AUG 30 offers a Foregrip for reduced sway and recoil.
 
-All 379 combinations are registered before map start so remote players can
+All 401 combinations are registered before map start so remote players can
 use them as soon as the server selects them. The lobby shows the original IW4x
-stat bars for the mounted weapons. For the new configurations, it shows the
-definition values for damage, rate of fire, magazine size and aim time.
+stat bars for the mounted weapons. For each new choice it shows the same five
+comparison bars, the weapon preview, the rank requirement while locked
+and the weapon description after unlock. Bot trigger timing follows the
+weapon in hand, including automatic rifles with a burst or semi-automatic
+challenge parent.
 
 ## Scoring and rewards
 

@@ -24,6 +24,7 @@ def measure(path):
         "meas": (0.001, 1, 0.007),
         "blue": (0.001, 0.08, 1),
         "rose": (1, 0.001, 0.666),
+        "cyan": (0.001, 1, 0.954),
     }
     for key, tint in tints.items():
         FINISH[key] = (tint, 0.02, 0.92)

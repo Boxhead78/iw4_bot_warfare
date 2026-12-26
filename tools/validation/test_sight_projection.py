@@ -25,7 +25,7 @@ class SightGeometry(unittest.TestCase):
                 base, rise, count, residual = projection(pairs, *size)
                 self.assertAlmostEqual(base, 3.64)
                 self.assertAlmostEqual(rise, 0.016)
-                self.assertEqual(count, 4)
+                self.assertEqual(count, 5)
                 self.assertLess(residual, 1e-8)
 
     def test_incomplete_or_inconsistent_fits_are_rejected(self):
@@ -33,6 +33,7 @@ class SightGeometry(unittest.TestCase):
         pairs["laser"] = [(x, y+94) for x, y in pairs["laser"]]
         self.assertIsNone(projection(pairs, 1280, 720))
         del pairs["laser"]
+        del pairs["rose"]
         self.assertEqual(projection(pairs, 1280, 720)[2], 3)
         del pairs["blue"]
         self.assertIsNone(projection(pairs, 1280, 720))

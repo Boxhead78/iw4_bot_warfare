@@ -41,8 +41,8 @@ TITLES = {"mw1": "Modern Warfare", "bo1": "Black Ops", "bo2": "Black Ops II", "m
 # profiles missing from IW4x, inline, sorted with the native unlocks.
 CATEGORIES = {
     "assault_primary": ("m4 famas scar tavor fal m16 masada fn2000 ak47 ak47classic",
-                        "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3 g36c"),
-    "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast"),
+                        "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3 mp44 g36c"),
+    "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast skorpion"),
     "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr"),
     "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932"),
     "handgun_secondary": ("usp coltanaconda beretta deserteagle deserteaglegold", "service"),
@@ -390,7 +390,7 @@ def variants(field, labels, levels):
     for n, key in enumerate(keys, 1):
         body += variant_row(key, n, labels, levels, False)
         focus += branch(f'{KEYS[field]} == "{key}"', f'setFocus "bw_pick_{key}";')
-    body += variant_card(keys, labels, levels)
+    body += variant_card()
     body += [
         mw.words(-52, 4, 192, "CLASS WEAPON", anchor=2, font=9, show='localvarstring("ui_selected_ref") == "none"'),
         mw.words(-52, 29, 192, "Keep this class's original weapon and attachments.", anchor=2, wrap=True,
@@ -950,6 +950,11 @@ def variant_row(gun, index, labels, levels, inline):
     ready = variant_ready(gun, levels)
     focus = ('setItemColor "mw2_popup_button" backcolor 0 0 0 0; setItemColor self backcolor 0 0 0 1; '
              f'setLocalVarBool ui_popupAButton 1; setLocalVarString ui_selected_ref "{gun}"; ')
+    # Keep one shared preview per popup. This also keeps long categories
+    # inside the native item and expression limits.
+    focus += (f'setLocalVarString bwViewKey "{gun}"; setLocalVarString bwViewBase "{parent(gun)}"; '
+              f'setLocalVarInt bwViewLevel ( {gun_level(gun, levels)} ); '
+              f'setLocalVarString bwViewNote "{variant_note(gun, labels)}"; ')
     challenge = (f'tablelookup("mp/challengeTable.csv", 6, "{parent(gun)}", 4)')
     shortcut = branch(f'{ready} && {challenge} != ""',
                       f'setLocalVarString ui_challengeTierTable ( {challenge} ); open "menu_challenge_details";')
@@ -975,37 +980,40 @@ def variant_row(gun, index, labels, levels, inline):
 
 DESCRIPTIONS = {
     "service": "High damage at close range.",
+    "skorpion": "Powerful at very close range.",
+    "mp44": "High damage. Slow rate of fire.",
     "g36c": "Good control at medium range.",
     "g3": "Accurate and powerful at long range.",
 }
 
 
-def variant_card(guns, labels, levels):
-    # The same five bar positions as native class weapons. Derive their
-    # values from this configuration rather than reusing the parent's bars.
-    items = []
-    for key in guns:
-        info = arsenal_profiles.PROFILES[key]
-        selected = f'localvarstring("ui_selected_ref") == "{key}"'
-        ready = variant_ready(key, levels)
-        base = labels[info.platform].partition(" (")[0]
-        goal = f'tablelookup("mp/challengeTable.csv", 6, "{parent(key)}", 4)'
-        action = "Semi-automatic" if info.single else "Fully automatic"
-        note = f"{action}. {base} variant."
-        if info.authored:
-            note = f"{action}. " + DESCRIPTIONS[key]
-        items += [
-            mw.words(-52, 144, 190, "@PLATFORM_VIEW_CHALLENGES", anchor=2, color=mw.DIM,
-                     show=f'{selected} && {ready} && {goal} != ""'),
-            mw.words(-52, 104, 190, note, anchor=2, wrap=True, h=55, color=mw.DIM, show=f"{selected} && {ready}"),
-            mw.words(-52, 104, 190, f"Unlocked at level {levels[key]}.", anchor=2, wrap=True, h=55, color=mw.DIM,
-                     show=f"{selected} && !( {ready} )"),
-        ]
-    active = member('localvarstring("ui_selected_ref")', guns)
-    stat = 'tablelookup("mp/statstable.csv", 4, "bw_view_" + localvarstring("ui_selected_ref"), '
-    items += [
+def variant_note(key, labels):
+    info = arsenal_profiles.PROFILES[key]
+    base = labels[info.platform].partition(" (")[0]
+    action = "Semi-automatic" if info.single else "Fully automatic"
+    note = DESCRIPTIONS[key] if info.authored else f"{base} variant."
+    return f"{action}. {note}"
+
+
+def variant_card():
+    # A native row changes ui_selected_ref. Keep its description, badge
+    # and stats separate even if focus moves when a list scrolls.
+    ref = 'localvarstring("ui_selected_ref")'
+    active = f'{ref} != "" && {ref} == localvarstring("bwViewKey")'
+    stat = 'tablelookup("mp/statstable.csv", 4, "bw_view_" + ' + ref + ', '
+    base = 'localvarstring("bwViewBase")'
+    level = 'localvarint("bwViewLevel")'
+    ready = f'isitemunlocked({base}) && {RANK} + 1 >= {level}'
+    goal = f'tablelookup("mp/challengeTable.csv", 6, {base}, 4)'
+    items = [
+        mw.words(-52, 144, 190, "@PLATFORM_VIEW_CHALLENGES", anchor=2, color=mw.DIM,
+                 show=f'{active} && {ready} && {goal} != ""'),
+        mw.words(-52, 104, 190, 'localvarstring("bwViewNote")', anchor=2, wrap=True,
+                 h=55, color=mw.DIM, expr=True, show=f"{active} && {ready}"),
+        mw.words(-52, 104, 190, f'"@" + tablelookup("mp/rankTable.csv", 0, {level} - 1, 17)',
+                 anchor=2, wrap=True, h=65, color=mw.DIM, expr=True, show=f"{active} && !( {ready} )"),
         mw.words(-52, 0, 194, '"@" + ' + stat + '3)', anchor=2, font=9, expr=True, show=active),
-        mw.art(-46, 16, 180, 90, stat + '6)', anchor=2, expr=True, show=active),
+        mw.art(-56, 10, 200, 100, stat + '6)', anchor=2, expr=True, show=active),
     ]
     return items + weapon_bars(active, stat)
 
@@ -1082,7 +1090,7 @@ def categories(labels, levels):
                 body += variant_row(gun, n, labels, levels, True)
         body.append('#undef setPlayerData')
         body.append(mw.art(-56, 0, 200, 4+rows*20, "small_box_lightfx", anchor=2, tint="1 1 1 .5"))
-        body += weapon_card(native) + variant_card(guns, labels, levels)
+        body += weapon_card(native) + variant_card()
         hint = 'tablelookup("mp/challengeTable.csv", 6, localvarstring("ui_selected_ref"), 4)'
         body.append(mw.words(-52, 144, 190, "@PLATFORM_VIEW_CHALLENGES", anchor=2, color=mw.DIM,
                              show=f'isitemunlocked(localvarstring("ui_selected_ref")) && {hint} != ""'))

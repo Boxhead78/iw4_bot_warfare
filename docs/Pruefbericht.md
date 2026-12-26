@@ -333,3 +333,26 @@ Munitionsverbrauch aus. Nach dem Spawn war bei acht Bots die Sperre für
 die normale KI-Steuerung aufgehoben. Seit der Test die Eingaben erst
 direkt vor der Messung isoliert, bestanden zwei englische Durchgänge mit
 allen 56 Waffen. Das Verhalten in normalen Partien blieb unverändert.
+
+## MP44, Skorpion und Waffenwahl der Bots
+
+Die [neuen Prüfungen](validation/vintage.json) decken die Skorpion auf
+Stufe 39 und die MP44 auf Stufe 97 ab. Beide Waffen haben eigene Modelle,
+Waffenkarten und spielbare Aufsätze. Sie verwenden die Handanimationen
+und Herausforderungen der MP5K beziehungsweise der FAL. Die Schussgeräusche
+verweisen auf vorhandene Skorpion- und MP44-Einträge. Die gedämpfte MP44
+greift auf die M4 zurück. Der Hörvergleich im laufenden Spiel ist offen.
+
+Die automatische FAL, die automatische FAMAS und die MP44 wurden von den
+Bots zuvor wie ihre Basiswaffen bedient. Beim Wechsel prüft die KI jetzt
+den Feuermodus der tatsächlichen Variante. G3 und M14 EBR verwenden das
+Schussverhalten für Halbautomaten. Die Auswahl der Bots berücksichtigt
+die Ausrüstung vor dem Losen. Wenn keine Variante die gewünschten Aufsätze
+trägt, bleibt die normale Klassenwaffe erhalten.
+
+Beide Serverversionen bestanden alle 401 Prüfungen von Feuermodus,
+Waffenart, Schießen und Nachladen. Der separate Auswahltest lief mit
+maximaler Stufe und 100 Prozent Auswahlchance. Beide Versionen zogen
+alle 17 Varianten und konnten jede Kombination gezielt ausgeben. Die
+normale Chance liegt weiter bei 32 Prozent. Der Testclient absolvierte
+für beide Waffen je 16 Menüschritte in 4:3 und 16:9.

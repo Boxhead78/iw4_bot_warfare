@@ -162,7 +162,7 @@ exercise()
 		self levelTrial();
 		return;
 	}
-	if ( getdvarint( "bw_arsenal_test" ) == 14 )
+	if ( getdvarint( "bw_arsenal_test" ) == 14 || getdvarint( "bw_arsenal_test" ) == 27 )
 	{
 		self profileTrial();
 		return;
@@ -1299,9 +1299,20 @@ profileTrial()
 	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
 	while ( gettime() < 8500 )
 		wait 0.1;
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
 	idx = self getentitynumber();
 	total = getdvarint( "bots_manage_fill" );
 	position = 0;
+	index = -1;
+	drawing = getdvarint( "bw_arsenal_test" ) == 27;
+	if ( drawing )
+	{
+		index = self scripts\mp\bw_arsenal::activeClass();
+		if ( index < 0 || !self istestclient() || !getdvarint( "sv_lanonly" ) )
+			return;
+		self setplayerdata( "customClasses", index, "perks", 1, "specialty_bling" );
+		self.pers["bw_arm_" + index] = undefined;
+	}
 	foreach ( id in maps\mp\bots\_bw_profiles::ids() )
 	{
 		gun = maps\mp\bots\_bw_profiles::base( id );
@@ -1316,12 +1327,64 @@ profileTrial()
 					( maps\mp\bots\_bw_profiles::optic( options[a] ) && maps\mp\bots\_bw_profiles::optic( options[b] ) ) ) )
 					continue;
 				if ( position % total == idx )
-					self cycleProfile( gun, id, options[a], options[b] );
+				{
+					if ( drawing )
+						self auditBotProfile( index, id, options[a], options[b] );
+					else
+						self cycleProfile( gun, id, options[a], options[b] );
+				}
 				position++;
 			}
 		}
 	}
 	self audit( "profile_done", position );
+}
+
+// Check the ordinary bot chooser first, then replay each valid index of
+// the same draw to verify issue and attachment retention independently.
+auditBotProfile( index, id, first, second )
+{
+	gun = maps\mp\bots\_bw_profiles::base( id );
+	slot = scripts\mp\bw_arsenal::weaponSlot( id );
+	old = maps\mp\gametypes\_class::buildWeaponName( gun, first, second );
+	name = maps\mp\bots\_bw_profiles::weapon( id, old );
+	xp = maps\mp\gametypes\_rank::getrankinfominxp( maps\mp\bots\_bw_profiles::unlockLevel( id ) - 1 );
+	self setplayerdata( "experience", xp - 1 );
+	wait 0.1;
+	early = self maps\mp\bots\_bw_profiles::botOptions( index, gun, old );
+	locked = true;
+	foreach ( other in early )
+	{
+		if ( other == id )
+			locked = false;
+	}
+	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( level.maxrank ) );
+	wait 0.1;
+	key = "bw_profile_" + index + "_" + gun + "_pick";
+	self.pers[key] = undefined;
+	firstPick = self maps\mp\bots\_bw_profiles::botChoice( index, old );
+	again = self maps\mp\bots\_bw_profiles::botChoice( index, old );
+	stable = isdefined( firstPick ) && isdefined( again ) && firstPick == again;
+	label = "none";
+	if ( stable )
+		label = firstPick;
+	available = self maps\mp\bots\_bw_profiles::botOptions( index, gun, old );
+	pick = -1;
+	for ( n = 0; n < available.size; n++ )
+	{
+		if ( available[n] == id )
+			pick = n;
+	}
+	if ( pick >= 0 )
+		self.pers[key] = pick;
+	self takeallweapons();
+	self giveweapon( old );
+	self maps\mp\bots\_bw_profiles::issueSlot( index, slot, old, 0 );
+	issued = self hasweapon( name ) && !self hasweapon( old );
+	blocked = !isdefined( self maps\mp\bots\_bw_profiles::botChoice( index, gun + "_gl_mp" ) );
+	self audit( "bot_profile", name + "|" + locked + "|" + label + "|" + available.size +
+		"|" + issued + "|" + blocked );
+	wait 0.15;
 }
 
 cycleProfile( gun, id, first, second )
@@ -1352,6 +1415,9 @@ cycleProfile( gun, id, first, second )
 	wait 1.65;
 	clip = weaponclipsize( name );
 	ready = self hasweapon( name ) && self getcurrentweapon() == name && clip == self getweaponammoclip( name );
+	self audit( "profile_trigger", name + "|" + maps\mp\bots\_bot_utility::WeaponIsFullAuto( name ) +
+		"|" + self.bot.is_cur_full_auto + "|" + self maps\mp\bots\_bot_internal::botGetWeaponFamily( name ) +
+		"|" + weaponfiretime( name ) );
 	if ( maps\mp\bots\_bw_profiles::authored( id ) )
 	{
 		models = getweaponmodel( name ) == "weapon_bw_" + id && getweaponmodel( name ) != getweaponmodel( reference );

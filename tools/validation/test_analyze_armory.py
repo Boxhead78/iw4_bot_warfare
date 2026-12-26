@@ -94,6 +94,29 @@ class AuditTests(unittest.TestCase):
                 result = summarize(dict(RUN, equipment=probe), ["mp_rust|war|100|" + MATCH[0]])
                 self.assertTrue(result["failures"])
 
+    def test_bot_draws_match_every_compatible_variant(self):
+        from collections import defaultdict
+        from arsenal_profiles import weapon_files
+        options = defaultdict(list)
+        for path in weapon_files():
+            base, suffix = path.split("/")[-1].split("_bw")
+            options[base].append(suffix.removesuffix("_mp"))
+        cases = [f"bot_profile|0|{base}_bw{key}_mp|1|{items[0]}|{len(items)}|1|1"
+                 for base, items in options.items() for key in items]
+        done = f"profile_done|0|{len(cases)}"
+
+        def check(events):
+            return summarize(dict(RUN, equipment=27), ["mp_rust|war|1300|" + r
+                             for r in [MATCH[0], done, *events]], require_match=False)["failures"]
+
+        self.assertFalse(check(cases))
+        self.assertIn("bot_coverage", check(cases[:-1] + cases[:1]))
+        self.assertIn("bot_coverage", check(cases[1:]))
+        for pos, value in [(3, "0"), (4, "none"), (5, "0"), (6, "0"), (7, "0")]:
+            row = cases[0].split("|")
+            row[pos] = value
+            self.assertEqual(check(["|".join(row), *cases[1:]]), {"bot_selection": 1})
+
     def test_specialty_checks_detection_cover_expiry_and_death(self):
         rows = ["specialty_team|0|1|0", "specialty_read|0|1|1", "specialty_gate|0|1|0", "specialty_paint|0|0|3500|1|0",
                 "specialty_marksman|0|0|1|1|0|0|0", "specialty_expiry|0|1|1", "specialty_clean|0|0|0|0"]
@@ -575,6 +598,17 @@ class AuditTests(unittest.TestCase):
         self.assertIn("starter_coverage", run(data[:-1] + rows, False)["failures"])
         rows[-1] = rows[-1][:-1] + "1"
         self.assertEqual(run(data + rows, False)["failures"], {"strike_gate": 1})
+
+    def test_profile_trigger_observes_runtime_switch_and_family(self):
+        tag = "profile_trigger|0|famas_none_none_bwfamasauto_mp|"
+        ok = tag + "1|1|assault_rifle|0.068"
+        single = "profile_trigger|0|fal_none_none_bwg3_mp|0|0|semi_auto|0.148"
+        partial = run([MATCH[0], ok, single], False)
+        self.assertIn("trigger_coverage", partial["failures"])
+        self.assertNotIn("trigger_mode", partial["failures"])
+        for bad in ["0|1|assault_rifle|0.068", "1|0|assault_rifle|0.068",
+                    "1|1|burst_rifle|0.068", "1|1|assault_rifle|0.059", "1|1|assault_rifle|nan"]:
+            self.assertEqual(run([MATCH[0], tag + bad], False)["failures"]["trigger_mode"], 1)
 
     def test_profile_handling_and_level_changes_check_each_field(self):
         rows = [MATCH[0], "profile_cycle|0|famas_none_none_bwfamasauto_mp|1|1|1|1|0|1",

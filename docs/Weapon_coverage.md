@@ -8,16 +8,19 @@ empty-slot melee, campaign and Zombies weapons are outside the count.
 
 | Original game | Selections | Mounted | Authored | Profile | Related | Open |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Call of Duty 4](https://www.supercheats.com/guides/call-of-duty-4/multiplayer.shtml) | 26 | 13 | 3 | 0 | 4 | 6 |
-| [Black Ops](https://www.videogamesblogger.com/2010/11/09/call-of-duty-black-ops-weapons-guide-xbox-360-ps3-pc-wii.htm) | 42 | 8 | 1 | 2 | 4 | 27 |
+| [Call of Duty 4](https://www.supercheats.com/guides/call-of-duty-4/multiplayer.shtml) | 26 | 13 | 5 | 0 | 4 | 4 |
+| [Black Ops](https://www.videogamesblogger.com/2010/11/09/call-of-duty-black-ops-weapons-guide-xbox-360-ps3-pc-wii.htm) | 42 | 8 | 2 | 2 | 4 | 26 |
 | [Black Ops II](https://www.supercheats.com/guides/call-of-duty-black-ops-2/multiplayer-weapons-and-equipment) with [specials](https://gamesbeat.com/call-of-duty-black-ops-ii-multiplayer-unlock-guide/) and [Revolution](https://store.steampowered.com/app/219097/Call_of_Duty_Black_Ops_II__Revolution/) | 39 | 2 | 0 | 1 | 4 | 32 |
-| [Modern Warfare 3 (2011)](https://www.cheapassgamer.com/threads/call-of-duty-modern-warfare-3-july-elite-dlc-out-now-terminal-free-for-everyone.260737/page-13) | 50 | 20 | 1 | 2 | 3 | 24 |
-| **Total** | **157** | **43** | **5** | **5** | **15** | **89** |
+| [Modern Warfare 3 (2011)](https://www.cheapassgamer.com/threads/call-of-duty-modern-warfare-3-july-elite-dlc-out-now-terminal-free-for-everyone.260737/page-13) | 50 | 20 | 2 | 2 | 3 | 23 |
+| **Total** | **157** | **43** | **9** | **5** | **15** | **85** |
 
 **Mounted** means a corresponding weapon is already available through IW4x.
 **Authored** means a new set of local and world models with its own artwork
 and handling. The M1911 uses USP hands and challenges. The G3 uses the FAL set.
 The G36C uses M4A1 hands and challenges in both of its reference groups.
+The MP44 shares FAL hands and challenges. The Skorpion uses the MP5K set
+and occupies one SMG slot across MW1, Black Ops and MW3. MW3 classifies it
+as a machine pistol. The Black Ops II Skorpion EVO is a separate weapon.
 **Profile** means an independent handling configuration represents the named
 weapon on an existing platform. **Related** means a different model or a
 related member of that family is playable. **Open** means the selection is
@@ -25,7 +28,7 @@ absent. Even a name match makes no claim of matching another game's original
 art, audio, tuning or animation.
 
 The table counts a weapon again when it appears in another game. The
-four reference groups cover 56 distinct options across 79 positions. The
+four reference groups cover 58 distinct options across 83 positions. The
 [editor](Arsenal.md) puts choices in their regular weapon categories and
 avoids repeating an existing weapon once per title. Multiple options can
 refer to the same entry in the table. The MW1 group also includes the RPG-7,
@@ -42,7 +45,7 @@ threshold where possible, at the threshold and after a rank reset.
 
 ## What is missing
 
-* **MW1** lacks MP44, Skorpion, M249 SAW, M60E4, W1200 and R700.
+* **MW1** lacks M249 SAW, M60E4, W1200 and R700.
   Some IW4x builds contain an unpopulated weapon definition
   or a world prop for a gun. Neither supplies a playable first-person set.
 * **Black Ops** has no complete pistol, light machine gun or special weapon
@@ -50,7 +53,7 @@ threshold where possible, at the threshold and after a rank reset.
 * **Black Ops II** has the largest gap. It includes all four sniper rifles,
   shotguns and light machine guns, plus the AN-94, MP7 and the pistol lineup.
 * **MW3** lacks three rifles, three SMGs, four light machine guns, four
-  sniper rifles, two shotguns, two machine pistols, three handguns and
+  sniper rifles, two shotguns, one machine pistol, three handguns and
   three launchers. The MP7 is also missing from the Black Ops II group.
 
 Related choices still need dedicated work. For instance the MW3 SCAR-L slot

@@ -222,14 +222,18 @@
     "bw_cylinder": 2048,
     "bw_service": 1024,
     "bw_g3": 1024,
-    "bw_g36c": 1024
+    "bw_g36c": 1024,
+    "bw_mp44": 1024,
+    "bw_skorpion": 1024
   },
   "specular": {
     "bw_rotary_s": 1024,
     "bw_cylinder_s": 1024,
     "bw_service_s": 512,
     "bw_g3_s": 512,
-    "bw_g36c_s": 512
+    "bw_g36c_s": 512,
+    "bw_mp44_s": 512,
+    "bw_skorpion_s": 512
   },
   "portraits": {
     "card_bw_service": [
@@ -241,6 +245,14 @@
       256
     ],
     "card_bw_g36c": [
+      512,
+      256
+    ],
+    "card_bw_mp44": [
+      512,
+      256
+    ],
+    "card_bw_skorpion": [
       512,
       256
     ],
@@ -256,6 +268,14 @@
       128,
       128
     ],
+    "unlock_bw_mp44": [
+      128,
+      128
+    ],
+    "unlock_bw_skorpion": [
+      128,
+      128
+    ],
     "hud_bw_service": [
       256,
       128
@@ -267,11 +287,19 @@
     "hud_bw_g36c": [
       256,
       64
+    ],
+    "hud_bw_mp44": [
+      256,
+      64
+    ],
+    "hud_bw_skorpion": [
+      256,
+      128
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "5cef7e3533635e30a8ff6f6cc00682ff4e36611c05a72e3c24ff0fd079dd7e3e",
-    "bw_assets.iwd": "1785531e4b197f852f729cdb952d43a70bd133326f85cb05fef2d9718c449a2f"
+    "mod.ff": "123fc248e5d21ad0028ea54f50ee6e04f222b5763edc94fa1173d654a65544b7",
+    "bw_assets.iwd": "0db159011d1a2cf4295e10bdd3bbaf207e3082294e321e14df12d672c5890fb8"
   }
 }

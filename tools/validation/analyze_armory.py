@@ -27,7 +27,7 @@ FIELDS = {
     "bw_collected": 6, "bw_perk": 6, "meter": 8, "replay_begin": 6, "replay_exit": 9,
     "leftover": 10, "catalog": 8, "done": 6, "late_outcome": 7, "art": 7, "locked": 8,
     "pair_done": 6, "pair_ready": 12, "pair_reload": 12,
-    "draw_retry": 7, "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
+    "bot_profile": 10, "draw_retry": 7, "profile_trigger": 10, "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8, "recall": 17, "draw": 11,
     "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
     "point_level": 9, "point_tier": 8, "point_checks": 7,
@@ -224,6 +224,21 @@ def check_exercise(probe, bots, rows, failures):
         original = Counter(r[4] for r in rows["restored"] if r[5] == "1" and r[6] == r[7])
         if len(rows["restored"]) != bots or original != Counter(map(str, range(bots))):
             failures["quick_restore"] += 1
+    elif probe == 27:
+        from arsenal_profiles import PROFILES, variants, weapon_name
+        available = defaultdict(set)
+        for key, spec in PROFILES.items():
+            for attachments in variants(spec):
+                name = weapon_name(key, attachments)
+                available[name.split("_bw")[0]].add(key)
+        expected = {base + "_bw" + key + "_mp" for base, keys in available.items() for key in keys}
+        fixed("profile_done", bots, len(expected))
+        if Counter(r[5] for r in rows["bot_profile"]) != Counter(expected):
+            failures["bot_coverage"] += 1
+        for row in rows["bot_profile"]:
+            possible = available[row[5].split("_bw")[0]]
+            if row[6] != "1" or row[7] not in possible or row[8:] != [str(len(possible)), "1", "1"]:
+                failures["bot_selection"] += 1
     elif probe == 26:
         fixed("specialty_team", 1, 1, 0)
         fixed("specialty_read", 1, 1, 1)
@@ -670,8 +685,28 @@ def summarize(run, audit, *, require_match=False):
             mounts = expected.split("_")[1:-1]
             if row[7:10] != [str(max(1, len(mounts))), *(mounts + ["none"] * (2 - len(mounts)))]:
                 failures["stat_attachments"] += 1
-    if probe == 14 or rows["profile_cycle"]:
-        from arsenal_profiles import weapon_files
+    if probe == 14 or rows["profile_cycle"] or rows["profile_trigger"]:
+        from arsenal_profiles import PROFILES, variants, weapon_name, definition, weapon_files
+        triggers = {}
+        for key, info in PROFILES.items():
+            for attachments in variants(info):
+                spec = definition(info, attachments)
+                auto = "1" if spec["fireType"] == "Full Auto" else "0"
+                family = {"rifle": "assault_rifle" if auto == "1" else "semi_auto",
+                          "smg": "smg", "pistol": "pistol", "mg": "lmg",
+                          "spread": "shotgun", "sniper": "sniper"}[spec["weaponClass"]]
+                triggers[weapon_name(key, attachments)] = ([auto, auto, family], float(spec["fireTime"]))
+        seen = {r[5] for r in rows["profile_trigger"]}
+        if seen != set(triggers) or len(seen) != len(rows["profile_trigger"]):
+            failures["trigger_coverage"] += 1
+        for row in rows["profile_trigger"]:
+            values, interval = triggers.get(row[5], ([], 0))
+            try:
+                match = abs(float(row[9]) - interval) < 0.00051
+            except ValueError:
+                match = False
+            if row[6:9] != values or not match:
+                failures["trigger_mode"] += 1
         tested = {r[5] for r in rows["profile_cycle"]}
         expected = {p.split("/")[-1] for p in weapon_files()}
         if tested != expected or len(tested) != len(rows["profile_cycle"]):
@@ -791,6 +826,7 @@ def summarize(run, audit, *, require_match=False):
         "weapon_types": len({r[5] for r in rows["variant"]}),
         "stat_variants": len(rows["stat_variant"]), "profile_kills": len(rows["bw_stat_weapon"]),
         "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
+        "trigger_modes": len(rows["profile_trigger"]), "bot_choices": len(rows["bot_profile"]),
         "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),
         "class_transfers": len(rows["packet"]), "preset_checks": len(rows["recall"]),
         "paired_loadouts": len(rows["pair_ready"]), "paired_reloads": len(rows["pair_reload"]),

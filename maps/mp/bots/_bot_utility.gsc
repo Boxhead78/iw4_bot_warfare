@@ -3251,6 +3251,13 @@ WeaponIsFullAuto( weap )
 	assert( isdefined( weaptoks[ 0 ] ) );
 	assert( isstring( weaptoks[ 0 ] ) );
 	
+	if ( weaptoks.size == 5 && weaptoks[ 4 ] == "mp" && weaptoks[ 3 ].size > 2 && getsubstr( weaptoks[ 3 ], 0, 2 ) == "bw" )
+	{
+		id = getsubstr( weaptoks[ 3 ], 2 );
+		if ( maps\mp\bots\_bw_profiles::profileLevel( id ) > 1 && maps\mp\bots\_bw_profiles::base( id ) == weaptoks[ 0 ] )
+			return maps\mp\bots\_bw_profiles::automatic( id );
+	}
+
 	return isdefined( level.bots_fullautoguns[ weaptoks[ 0 ] ] );
 }
 

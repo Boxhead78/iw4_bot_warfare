@@ -82,13 +82,45 @@ def card(obj, out, name, omit, ratio=2):
         low, high = (Vector([op(c[k] for c in coords) for k in range(3)]) for op in (min, max))
         camera.location = rotation @ ((high + low) * 0.5) + view * (extent * 3)
         camera.data.clip_end = extent * 6
-        camera.data.ortho_scale = max(high.x-low.x, (high.y-low.y)*width/height)*margin
+        # The top label and first description line occupy part of the
+        # 2:1 frame. Leave room even for tall magazines and compact guns.
+        vertical = max(1.275, margin) if prefix == "card_" else margin
+        camera.data.ortho_scale = max((high.x-low.x)*margin, (high.y-low.y)*width/height*vertical)
         scene.render.resolution_x = width
         scene.render.resolution_y = height
         scene.render.filepath = str(out / (prefix + name + ".png"))
         bpy.ops.render.render(write_still=True)
 
-    render("card_", (-0.355, 1, 0.105), 512, 256, 1.08)
+    # Match the inventory's soft shadow beneath the receiver. Composite
+    # only the new class portraits. HUD silhouettes and unlock emblems
+    # have a different background and keep a clean alpha edge.
+    scene.use_nodes = True
+    tree = scene.node_tree
+    tree.nodes.clear()
+    frame = tree.nodes.new("CompositorNodeRLayers")
+    fade = tree.nodes.new("CompositorNodeMath")
+    fade.operation = "MULTIPLY"
+    fade.inputs[1].default_value = 0.52
+    tree.links.new(frame.outputs["Alpha"], fade.inputs[0])
+    blur = tree.nodes.new("CompositorNodeBlur")
+    blur.filter_type = "FAST_GAUSS"
+    blur.size_x, blur.size_y = 16, 16
+    tree.links.new(fade.outputs[0], blur.inputs[0])
+    shift = tree.nodes.new("CompositorNodeTranslate")
+    shift.inputs[1].default_value = 4
+    shift.inputs[2].default_value = -10
+    tree.links.new(blur.outputs[0], shift.inputs[0])
+    shade = tree.nodes.new("CompositorNodeSetAlpha")
+    shade.inputs[0].default_value = (0, 0, 0, 1)
+    tree.links.new(shift.outputs[0], shade.inputs[1])
+    over = tree.nodes.new("CompositorNodeAlphaOver")
+    tree.links.new(shade.outputs[0], over.inputs[1])
+    tree.links.new(frame.outputs["Image"], over.inputs[2])
+    tree.links.new(over.outputs[0], tree.nodes.new("CompositorNodeComposite").inputs[0])
+    scene.render.use_compositing = True
+    render("card_", (-0.355, 1, 0.105), 512, 256, 1.105)
+    scene.render.use_compositing = False
+    scene.use_nodes = False
     # The promotion queue displays a square sprite. Keep the receiver's
     # proportions with a separate three-quarter angle for this layout.
     render("unlock_", (-0.5, 1, 0.172), 128, 128, 1.07, 0.27)

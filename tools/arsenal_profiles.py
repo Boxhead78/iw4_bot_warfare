@@ -34,6 +34,8 @@ class Profile:
     speed: float
     single: bool = False
     loader: str = ""
+    suppressed: str = ""
+    aspect: int = 4
 
     @property
     def authored(self):
@@ -68,11 +70,16 @@ PROFILES = {
     "mp932": Profile("tmp", "MP9 32", "mp9", "mp9", "tmp", "pp2000", "mp9",
                      32, 68, 27, 16, 395, 965, 169, 1820, 2210, 1340, 1.24, 1.0),
     "service": Profile("usp", "M1911 .45", "bw_service", "bw_service", "usp", "m1911colt45", "bw_service",
-                       7, 126, 48, 24, 490, 1140, 155, 1580, 1950, 1040, 1.24, 1.0, single=True, loader="m1911colt"),
+                       7, 126, 48, 24, 490, 1140, 155, 1580, 1950, 1040, 1.24, 1.0, single=True, loader="m1911colt", aspect=2),
     "g3": Profile("fal", "G3", "bw_g3", "bw_g3", "fal", "g3", "bw_g3",
                   20, 148, 51, 36, 1040, 2200, 263, 2340, 3020, 1780, 1.48, 0.94, single=True, loader="g3"),
     "g36c": Profile("m4", "G36C", "bw_g36c", "bw_g36c", "m4", "g36c", "bw_g36c",
                     30, 82, 36, 23, 835, 1920, 248, 2060, 2470, 1550, 1.06, 0.96, loader="g36"),
+    "mp44": Profile("fal", "MP44", "bw_mp44", "bw_mp44", "fal", "mp44", "bw_mp44",
+                    30, 111, 44, 31, 975, 2030, 283, 2340, 3020, 1780, 1.37, 0.937, loader="mp44"),
+    "skorpion": Profile("mp5k", "Skorpion", "bw_skorpion", "bw_skorpion", "mp5_grip", "skorpion", "bw_skorpion",
+                        20, 72, 43, 16, 348, 843, 164, 2170, 2780, 1610, 0.914, 1.0, loader="skorpion",
+                        suppressed="skorpionsd", aspect=2),
 }
 CAMO = ("woodland", "desert", "arctic", "digital", "red_urban", "red_tiger", "blue_tiger", "orange_fall")
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
@@ -213,7 +220,7 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
         optic = "acog"
     shot = info.sound
     if quiet:
-        shot = {"kriss": "fnp90silenced", "mp5k": "mp5sd", "tmp": "mp5sd", "m21": "snipersilenced",
+        shot = info.suppressed or {"kriss": "fnp90silenced", "mp5k": "mp5sd", "tmp": "mp5sd", "m21": "snipersilenced",
                 "usp": "usp45sd",
                 "masada": "magpulsilenced"}.get(gun, "m4silenced")
     reload_sound = {"kriss": "mp5", "mp5k": "mp5", "tmp": "mp5", "m21": "m14sniper"}.get(gun, "m4carbine")
@@ -266,11 +273,12 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     if info.authored:
         symbol = "hud_" + info.icon
         w.update(hudIcon=symbol, ammoCounterIcon=symbol, killIcon=symbol)
+        for field in ("hudIconRatio", "pickupIconRatio", "ammoCounterIconRatio", "killIconRatio", "dpadIconRatio"):
+            w[field] = f"{info.aspect}:1"
     if gun == "usp":
         w.update(playerAnimType="pistol", weaponClass="pistol", fireType="Single Shot",
                  penetrateType="small", impactType="bullet_small", rifleBullet=0,
-                 hudIconRatio="2:1", pickupIconRatio="2:1", ammoCounterIconRatio="2:1",
-                 killIconRatio="2:1", dpadIconRatio="2:1", raiseTime=320, dropTime=250,
+                 raiseTime=320, dropTime=250,
                  firstRaiseTime=455, quickRaiseTime=205, quickDropTime=180, emptyRaiseTime=320,
                  emptyDropTime=255, adsMoveSpeedScale=0.85,
                  viewShellEjectEffect="shellejects/pistol_view", worldShellEjectEffect="shellejects/pistol",

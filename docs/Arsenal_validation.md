@@ -501,3 +501,43 @@ behavior is unchanged.
 Both dedicated builds passed the 56 gates, 28 inventory pairs and 56
 reloads. Each applied 1,359 configurations and fired all 379 profile
 combinations. The level 21 bot spent six G36C rounds in each rank test.
+
+## MP44, Skorpion and bot trigger selection
+
+The [two-engine checks](validation/vintage.json) cover the MP44 at
+5,156,300 XP and the Skorpion at 641,900 XP. Level 39 places the Skorpion
+between Vector 36 and Mini-Uzi without moving a point award. Both engines
+checked 58 rank boundaries, 32 paired inventories, 64 paired reloads and
+1,381 issue configurations. Each completed 401 profile cycles including
+the 22 new ones. The six first-person client cases used iron sights,
+Red Dot with Extended Mags, and a Silencer on each gun. Each consumed
+ammunition and refilled the expected 20, 30 or 45 rounds.
+
+The 19-weapon control on r5510 found three incorrectly inherited trigger
+modes. FAL Auto, MP44 and FAMAS Auto now request automatic fire. The stock
+weapons and the two weapon rewards retained their modes. Probe 14 compares
+the trigger query and the value cached by the real weapon change event
+with the generated weapon. It checks the interval to half a millisecond
+and verifies the tactical category. Both engines passed all 279 automatic
+rifle, 88 SMG, 27 semi-automatic rifle and seven pistol cases. G3 and M14
+EBR use the semi-automatic timing rules. A burst count of zero alone cannot
+distinguish a semi-automatic trigger from an automatic one.
+
+Probe 27 checks every configuration one XP below its threshold and tests
+a max-rank bot's stable random draw with the profile chance at 100 percent.
+Both engines selected all 17 profiles across their 401 requests. For 262
+requests there was one compatible option, for 106 there were two and for
+33 there were three. The second pass in each request supplies the index
+of the intended option to test all 401 ordinary bot issues deterministically.
+Each replaced the base gun, kept its attachments and rejected the additional
+launcher control. Those counts measure eligibility and issue paths. Actual
+match frequency depends on class, level, attachments and the normal 32
+percent roll.
+
+The real English client returned all 16 menu responses per weapon at both
+1024x768 and 1280x720. Each case covered the last locked XP, the opening XP,
+the preview, the attachment menu, cancel, save, reopen, focus on the last
+weapon, and restoration of the test kit. The 40-point balance stayed intact.
+Both rifles and SMGs now update the same rank line and five-bar comparison
+panel used by all added configurations. No controller or physical mouse
+input was simulated.

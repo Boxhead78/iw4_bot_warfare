@@ -16,7 +16,7 @@ import menu_layout
 
 LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "g36c": 21}
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "skorpion": 39, "mp44": 97, "g36c": 21}
 PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
            "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1}
 PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
@@ -25,6 +25,16 @@ UI = ui.files()
 
 
 class ProfileTests(unittest.TestCase):
+    def test_bot_triggers_match_every_weapon_definition(self):
+        rules = PROFILE.split("automatic( id )", 1)[1].split("}", 1)[0]
+        single = set(re.findall(r'id != "([^"]+)"', rules))
+        self.assertEqual(single, {key for key, gun in guns.PROFILES.items()
+                                  if guns.definition(gun, ())["fireType"] == "Single Shot"})
+        for key, gun in guns.PROFILES.items():
+            for variant in guns.variants(gun):
+                self.assertEqual(guns.definition(gun, variant)["fireType"],
+                                 "Single Shot" if key in single else "Full Auto")
+
     def test_unlock_schedule(self):
         _, _, _, levels, _, _ = ui.catalog()
         self.assertEqual(levels, LEVELS)
@@ -81,7 +91,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 379)
+        self.assertEqual(len(files), 401)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -175,7 +185,7 @@ class ProfileTests(unittest.TestCase):
         for key in keys:
             parent = guns.PROFILES[key].platform
             available = {"silencer", "fmj", "xmags"}
-            custom = key in {"g3", "g36c"}
+            custom = guns.PROFILES[key].authored and parent != "usp"
             if custom:
                 available.add("reflex")
             elif parent not in {"m21", "usp"}:
@@ -305,6 +315,25 @@ class MenuTests(unittest.TestCase):
                 offered[gun] += 1
         self.assertEqual(offered, Counter(guns.PROFILES.keys()))
 
+    def test_weapon_preview_changes_with_focus_on_every_row(self):
+        front = UI[ui.FRONT].decode("ascii")
+        _, labels, _, levels, _, _ = ui.catalog()
+        rows = [line for line in front.splitlines() if 'name "bw_pick_' in line]
+        for gun in levels:
+            locations = [line for line in rows if f'name "bw_pick_{gun}"' in line]
+            self.assertEqual(len(locations), 2)
+            for row in locations:
+                focus = row.split("onFocus {", 1)[1].split("leaveFocus", 1)[0]
+                self.assertIn(f'setLocalVarString bwViewKey "{gun}";', focus)
+                self.assertIn(f'setLocalVarString bwViewBase "{ui.parent(gun)}";', focus)
+                self.assertIn(f'setLocalVarInt bwViewLevel ( {ui.gun_level(gun, levels)} );', focus)
+                self.assertIn(f'setLocalVarString bwViewNote "{ui.variant_note(gun, labels)}";', focus)
+        for key in ["bw_primary", "bw_secondary", *("popup_cac_" + k for k in ui.CATEGORIES)]:
+            panel = front.split(f'menuDef {{ name "{key}"', 1)[1].split("menuDef", 1)[0]
+            self.assertEqual(panel.count('localvarstring("bwViewNote")'), 1)
+            self.assertIn('localvarstring("ui_selected_ref") == localvarstring("bwViewKey")', panel)
+            self.assertIn('localvarint("bwViewLevel") - 1, 17)', panel)
+
     def test_attachment_challenges_and_compatibility_are_independent(self):
         front = UI[ui.FRONT].decode("ascii")
         offered = ui.catalog()[2]
@@ -393,8 +422,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (56, 58))
-        self.assertEqual(sum(map(len, groups.values())), 79)
+        self.assertEqual((len(names), len(rewards)), (58, 58))
+        self.assertEqual(sum(map(len, groups.values())), 83)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():
