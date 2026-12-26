@@ -22,10 +22,12 @@ absent. Even a name match makes no claim of matching another game's original
 art, audio, tuning or animation.
 
 The table counts a weapon again when it appears in another game. The
-[editor](Arsenal.md) offers 53 distinct options across 74 positions. Multiple
-options can refer to the same entry in the table. The MW1 section also
-offers the RPG-7, which originally occupied a perk slot, and the BO2 section
-also offers the M93 Raffica. The Raffica does not fill the B23R entry.
+four reference groups cover 53 distinct options across 74 positions. The
+[editor](Arsenal.md) puts choices in their regular weapon categories and
+avoids repeating an existing weapon once per title. Multiple options can
+refer to the same entry in the table. The MW1 group also includes the RPG-7,
+which originally occupied a perk slot, and the BO2 group includes the M93
+Raffica. The Raffica does not fill the B23R entry.
 Both additional rows use `extra` and an empty reference in the CSV. They
 are excluded from the 157 reference selections above.
 

@@ -1,52 +1,43 @@
 # Arsenal and strike packages
 
-This expansion runs inside the existing Bot Warfare mod. Your Create-a-Class slots,
-unlocks, camo, controls and saved MW2 killstreak selection stay in the game. A class
-starts with its **original MW2 weapons and streaks**. Opting in is separate for each
-custom class, and weapon and streak changes can be undone independently.
+Keep using the MW2 custom class slots. Each slot can have one set of
+Assault, Support or Specialist rewards. The original weapon setups, challenges,
+bindings and MW2 killstreak array remain in the IW4x profile. IW4x tracks
+progress for each mod separately. Select **mp_bots** under **Mods** to edit
+its profile in the lobby.
 
 ## Using the class editor
 
-* In **Create a Class**, choose **Arsenal & Strike Packages**, then a custom
-  class. The same button in the primary weapon category opens the current class.
-  The available custom slots follow MW2 level and prestige rules. IW4x has
-  separate statistics for the base game and each mod. Load **mp_bots** from
-  **Mods** to use that profile in the lobby, or edit the class in the match.
-* The regular weapon lists also offer **More assault rifles**, **More
-  submachine guns** and **Marksman rifles** under assault rifles, SMGs and
-  sniper rifles. **Machine pistols** on the handgun list includes the MP9 32.
-  All four shortcuts take the current class straight to the corresponding
-  selection. Pick a weapon, set its attachments and confirm in the editor.
-* Choose a weapon group, a weapon and any compatible attachments. Use **Keep
-  first attachment** to finish with one attachment on a Bling class. The second
-  slot requires the normal secondary Bling unlock. One Man Army reserves the
-  secondary weapon slot. Removing Bling hides the extra attachment and
-  keeps the first one if it is still unlocked. The editor checks the perk
-  again when saving. Cancel leaves the previous selection intact.
-* Highlight an attachment for its icon, effect and availability. **Locked**
-  shows the required weapon challenge and current progress when the mounted
-  tables define a matching challenge. **Conflict** means the attachment is
-  unlocked but cannot be paired with the current selection. The progress
-  bar uses the underlying weapon's normal challenge data.
-* Pick **Assault**, **Support** or **Specialist**. Select three rewards in
-  the list. Selecting a checked reward removes it. A different reward at
-  the same cost replaces it. Use **F1** to clear the three selections or
-  **Suggested Rewards** for a complete set. Confirm with **Apply Package**,
-  then **Save Class**. Cancelling an edit leaves confirmed purchases intact.
-* In a match, **Change Class** has **Class arsenal & packages** below the perk
-  preview. Highlighting a custom class shows its effective primary weapon, secondary
-  weapon and package at the bottom left. The normal right panel shows the
-  mounted weapon platform and attachments. One Man Army uses the same
-  preview. A class saved only through the arsenal also appears when its
-  original MW2 row is hidden. The editor shows the selected reward badges.
-  The original player card continues to describe the base MW2 class.
-* **Save class** keeps your current selection. In a match, **Save & select** also
-  asks the normal class menu to switch to the chosen slot. This works even if
-  you have never opened that slot in stock Create-a-Class. The request requires
-  a complete, validated save. The game decides when you can respawn.
-* To undo, select **Restore class weapons** and/or **Classic MW2**, then **Save
-  class**. Editing the original weapon or attachments in Create-a-Class also
-  supersedes the corresponding weapon override.
+* In **Create a Class**, open the regular weapon category. The additional
+  handling variants appear in the assault rifle, SMG, sniper rifle and
+  machine pistol lists. They use the existing MW2 weapon platforms. Pick a
+  weapon and attachments. Selecting an original weapon replaces the override
+  for that slot. Highlighting an entry or pressing Back leaves it unchanged.
+* Open **Callsign & Killstreaks**, then **Killstreak Rewards**. Select the
+  class and choose **Assault**, **Support** or **Specialist**. In a match,
+  open **Change Class** and select **Strike Packages** under the perk preview.
+  Both routes lead to the same selection and unlock balance.
+* The first time a class uses this system, it takes eligible choices from
+  the player's MW2 setup. Mixed sets are assigned to a compatible package
+  and gaps are filled with starter rewards. The game has one active counter.
+* Click a reward to select it or remove a checkmark. Choosing another reward
+  at the same cost replaces the previous one. Choose three different costs.
+  Specialist uses the order of the three perks. Turn the mouse wheel, use
+  the arrows beside the list or press Page Up, Page Down, Home or End. Swarm
+  and Tactical Nuke follow Osprey Gunner. The last Support entry is M.O.A.B.
+* Press **F1** to clear the selection or choose **Suggested Rewards**.
+  Choose **Apply Package** and then **Save Class**. In a match, **Save &
+  Select** also asks the game to switch classes at the next legal opportunity.
+  Cancel discards pending selections. Confirmed purchases remain available.
+* A class can also be edited through **Primary Weapon** and **Secondary
+  Weapon**. **Restore Class Weapons** clears both weapon overrides. The
+  original MW2 loadout is retained. The class picker and One Man Army show
+  the effective loadout alongside the original platform preview.
+* Bling permits a second compatible attachment. **Keep first attachment**
+  allows a single attachment on a Bling class. Secondary Bling requires its
+  normal unlock. One Man Army reserves the secondary slot. Removing Bling
+  keeps the first attachment if still eligible. The weapon's original
+  challenges provide the attachment progress and camouflage.
 
 ### Saving and rejoining
 
@@ -84,11 +75,9 @@ unlock tokens or bindings.
   activation leaves it available. Standard MW2 rewards continue to use their
   original control. The normal reward key (`+actionslot 4`) uses the native
   queue first, then the newest additional reward.
-* The in-match class picker also offers **Current weapons** and **Current
-  package** for the class in play. The shortcuts `!arsenal`, `!streaks`,
-  `!rewards` and the existing `+actionslot 1` binding remain optional. In this
-  quick list, click a chosen reward to remove it. Select **Apply to this class**
-  after choosing three. Esc returns to the previous level.
+* The shortcuts `!arsenal`, `!streaks`, `!rewards` and the existing
+  `+actionslot 1` binding remain optional. The loadout shortcuts use the
+  same editor as the class menu. Esc returns to the previous level.
 * Use a clear level area for equipment, open sky for airborne deliveries and
   hold **Use** beside a landed crate. Team changes and spectating clear additional
   earned items. Changing package or leaving package play resets package progress.
@@ -103,7 +92,7 @@ receive. Some are related weapon families from the same series. These are
 partial rosters. Original models, artwork, animations and sounds from the other
 titles are outside this release.
 
-| Group | IW4x choices |
+| Reference group | IW4x choices by title, including shared entries |
 | --- | --- |
 | Modern Warfare (19) | AK-47 Classic, M16A4, M4A1, M14 EBR, MP5 Compact, AK-74u, P90, Mini-Uzi, RPD, M40A3, Dragunov, Barrett .50cal, M21 EBR, M1014, M9, USP .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
 | Black Ops (16) | AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Mini-Uzi, AK-74u, Dragunov, WA2000, SPAS-12, AUG HBAR, FAMAS (burst), RPG-7 |
@@ -176,21 +165,29 @@ The package concept and reference costs follow the original 2011 game's
 [pointstreak overview](https://gameinformer.com/b/features/archive/2011/11/05/the-complete-guide-to-modern-warfare-3-39-s-killstreaks)
 and [multiplayer guide](https://gamefaqs.gamespot.com/xbox360/679121-call-of-duty-modern-warfare-3-collection-4/faqs/63501).
 The implementation is specific to IW4x. Package selections start at level 4.
-The **Unlock** column gives the player level for an automatic unlock or
-**1 token** for a player purchase. **Points** is the in-match threshold.
+The two numbers shown while choosing a series have different uses.
 
-Earn one unlock point at levels **5, 11, 17, 25, 31, 37, 43, 49, 57, 65,
-71, 77, 83, 89, 95 and 99**. Choose any added Assault or Support reward
-and confirm. These 16 purchases apply to all classes in the current prestige.
-The original MW2 tokens remain independent. A click on a locked item opens
-the dialog with Cancel focused. Clearing selections does not refund purchases.
-A reconnect restores verified unlocks from the server. A lower level temporarily
-suspends the newest purchases that exceed the current allowance.
+* **Unlock points** are earned by leveling up. One point buys one locked
+  series for every custom class in the current prestige. The starter choices
+  are free. Specialist perks use level requirements. The server verifies
+  the balance and every selection again.
+* **Points** on a selected badge show the in-match score needed to earn
+  one use. Deploying a reward never spends a second unlock point.
 
-At level 4 the suggested Assault set uses UAV, Predator and Attack Helicopter.
-Support starts with UAV, Counter-UAV and Stealth Bomber. Specialist starts
-with Sleight of Hand, Marathon and Steady Aim. Later suggestions can include
-AC-130, EMP and Cold-Blooded. Existing choices are never upgraded automatically.
+There are **40 unlock points** and **40 purchasable series**. Earn one at
+levels **5, 7, 10, 11, 13, 15, 17, 19, 23, 25, 27, 29, 31, 33, 35, 37,
+41, 43, 47, 49, 51, 53, 55, 57, 59, 63, 65, 66, 68, 69, 71, 75, 77,
+81, 83, 85, 89, 91, 95 and 99**. No second balance is shown. Existing MW2
+purchases consume one grant each and are available immediately. If all twelve
+were previously bought, 28 more purchases are possible by level 99.
+Duplicate purchases are counted once. The server stores its receipts per
+prestige. A rank reduction can temporarily suspend the most recent receipts.
+The purchase dialog opens with **Cancel** focused.
+
+Level 4 starter trios are UAV, Care Package and Predator Missile for Assault,
+UAV, Ballistic Vests and SAM Turret for Support, and Sleight of Hand, Marathon
+and Steady Aim for Specialist. Suggestions may use more advanced choices once
+available. UAV uses the same unlock in both packages.
 
 * A personal kill, a player capture event, planting, defusing or a credited
   streak destruction adds one point while alive. Hardline reduces thresholds by
@@ -203,57 +200,109 @@ AC-130, EMP and Cold-Blooded. Existing choices are never upgraded automatically.
 * **Specialist** grants three extra perks at 2, 4 and 6. Perks already equipped
   are skipped. At 8 the remaining supported passives are applied for that life.
   The set comprises Sleight of Hand, Cold-Blooded, Steady Aim, Marathon,
-  Lightweight, Scavenger, SitRep, Ninja, Stopping Power and Commando.
+  Lightweight, Scavenger, SitRep, Ninja, Stopping Power, Commando, Recon
+  and Marksman.
 * **M.O.A.B.** requires a selected Support slot and 25 points, or 24 with
   Hardline. Objective credit counts and death preserves progress. After a
   ten-second warning it strikes opponents and applies the IW4x EMP. The mode
   still decides when play ends. The original MW2 Tactical Nuke and GTNW's
   objective detonation use their own code. An incoming native nuke takes priority.
 
+There are 30 Assault and 16 Support entries, representing 45 distinct rewards.
+The [effect comparison](Strike_sources.md) lists shared effects across titles.
+
 | Assault | Unlock | Points | IW4x implementation |
 | --- | ---: | ---: | --- |
-| UAV | 4 | 3 | Native radar sweep |
-| Care Package | 5 | 4 | Native drop marker |
-| I.M.S. | 1 token | 5 | Four proximity charges, line-of-sight and warning delay |
-| Predator Missile | 4 | 5 | Native guided missile |
-| Sentry Gun | 14 | 5 | Native sentry delivery |
-| Precision Airstrike | 9 | 6 | Native directional strike |
-| Attack Helicopter | 4 | 7 | Native patrol |
-| Strafe Run | 1 token | 9 | Five Little Birds fly two passes |
-| AH-6 Overwatch | 1 token | 9 | Little Bird protects the operator |
-| Reaper | 1 token | 9 | Aim and steer up to twelve air-to-ground missiles |
-| Assault Drone | 1 token | 10 | Steer a ground unit with a burst-limited gun |
-| AC-130 | 38 | 12 | Native gunship |
-| Pave Low | 46 | 12 | Native armored helicopter |
-| Juggernaut | 1 token | 15 | Delivered armor, M240, USP, slower movement |
-| Osprey Gunner | 1 token | 17 | IW4x Chopper Gunner and up to four supply crates |
+| UAV | Level 4 | 3 | Native radar sweep |
+| RC-XD | 1 point | 3 | Steer a small vehicle and detonate it near the target |
+| Care Package | Level 4 | 4 | Native drop marker |
+| Hunter Killer | 1 point | 4 | Launch one drone into open sky to seek a visible enemy |
+| Predator Missile | Level 4 | 5 | Native guided missile |
+| Sentry Gun | 1 point | 5 | Native sentry delivery |
+| I.M.S. | 1 point | 5 | Four proximity charges, line-of-sight and warning delay |
+| Napalm Strike | 1 point | 5 | Select a line of fire with the directional map cursor |
+| Precision Airstrike | 1 point | 6 | Native directional strike |
+| Hellstorm Missile | 1 point | 6 | Guide the missile or split it into six bomblets |
+| Attack Helicopter | 1 point | 7 | Native patrol |
+| Harrier Strike | 1 point | 7 | Native airstrike and hovering attack jet |
+| Valkyrie Rockets | 1 point | 7 | Guide two ground-launched rockets in succession |
+| Dragonfire | 1 point | 8 | Steer and strafe with an armed quadcopter |
+| Death Machine | 1 point | 8 | Carry a 150-round rotary machine gun |
+| Strafe Run | 1 point | 9 | Five Little Birds fly two passes |
+| AH-6 Overwatch | 1 point | 9 | Little Bird protects the operator |
+| Reaper | 1 point | 9 | Aim and steer up to twelve air-to-ground missiles |
+| War Machine | 1 point | 9 | Carry a six-shot grenade launcher with one reload |
+| Stealth Chopper | 1 point | 10 | Attack patrol without the regular radar marker |
+| Assault Drone | 1 point | 10 | Steer a ground unit with a burst-limited gun |
+| Chopper Gunner | 1 point | 11 | Native helicopter gunner seat |
+| Attack Dogs | 1 point | 11 | A pack searches connected lanes and pursues visible opponents |
+| AC-130 | 1 point | 12 | Native gunship |
+| Pave Low | 1 point | 12 | Native armored helicopter |
+| Gunship | 1 point | 13 | Pilot an armed helicopter with cannon and eight rockets |
+| Juggernaut | 1 point | 15 | Delivered armor, M240, USP, slower movement |
+| Osprey Gunner | 1 point | 17 | IW4x Chopper Gunner and up to four supply crates |
+| Swarm | 1 point | 18 | A wave of twelve independently guided drones |
+| Tactical Nuke | 1 point | 25 | Native countdown and match-ending strike |
 
 | Support | Unlock | Points | IW4x implementation |
 | --- | ---: | ---: | --- |
-| UAV | 4 | 4 | Native radar sweep |
-| Counter-UAV | 4 | 5 | Native radar jammer |
-| Ballistic Vests | 1 token | 5 | One vest per friendly player per crate |
-| Airdrop Trap | 1 token | 5 | Explodes after an opponent attempts to claim it |
-| SAM Turret | 1 token | 8 | Launches Stingers at hostile aerial targets |
-| Recon Drone | 1 token | 10 | Mark an exposed enemy and briefly disrupt the target |
-| Advanced UAV | 1 token | 12 | Native UAV plus short-lived contacts with headings |
-| Remote Sentry | 1 token | 12 | Aim and fire a stationary gun |
-| Stealth Bomber | 4 | 14 | Native stealth airstrike |
-| EMP | 57 | 18 | Native disruption |
-| Recon Juggernaut | 1 token | 18 | Delivered armor, riot shield, USP and local sweeps |
-| Escort Airdrop | 1 token | 18 | Guarded drop with up to five supply crates |
-| M.O.A.B. | 1 token | 25 | Enemy blast and EMP without ending the match |
+| UAV | Level 4 | 4 | Native radar sweep |
+| Counter-UAV | 1 point | 5 | Native radar jammer |
+| Ballistic Vests | Level 4 | 5 | One vest per friendly player per crate |
+| Airdrop Trap | 1 point | 5 | Explodes after an opponent attempts to claim it |
+| Guardian | 1 point | 7 | Directional heat and disorientation with line-of-sight checks |
+| Emergency Airdrop | 1 point | 8 | Four native crates on one marker |
+| SAM Turret | Level 4 | 8 | Launches Stingers at hostile aerial targets |
+| Mortar Team | 1 point | 8 | Choose three points for three waves of indirect fire |
+| Recon Drone | 1 point | 10 | Mark an exposed enemy and briefly disrupt the target |
+| Advanced UAV | 1 point | 12 | Native UAV plus short-lived contacts with headings |
+| Remote Sentry | 1 point | 12 | Aim and fire a stationary gun |
+| Stealth Bomber | 1 point | 14 | Native stealth airstrike |
+| EMP | 1 point | 18 | Native disruption |
+| Escort Airdrop | 1 point | 18 | Guarded drop with up to five supply crates |
+| Recon Juggernaut | 1 point | 18 | Delivered armor, riot shield, USP and local sweeps |
+| M.O.A.B. | 1 point | 25 | Enemy blast and EMP without ending the match |
 
-Specialist can select six initial perks at level 4. Scavenger unlocks at 13,
-Cold-Blooded at 25, Ninja at 29 and SitRep at 37. The eight-point bonus
-remains a temporary reward and cannot unlock a perk in player data.
+## Specialist
 
-Use the usual look controls, **Fire** to shoot or mark, **Forward / Back** for
-mobile drones and **Melee** to exit remote control. Aim down at terrain with the
-Reaper. The operator stays vulnerable. Destruction, death, EMP, expiry and match
-end release control. These are IW4x implementations with existing props, flight
-models, weapon effects, radar and controls. In particular there is no imported
-tiltrotor, heavy player model, original MW3 cockpit or new voice-over.
+| Selectable at | Extra perks |
+| ---: | --- |
+| 4 | Sleight of Hand, Marathon, Lightweight, Steady Aim, Stopping Power, Commando |
+| 13 | Scavenger |
+| 25 | Cold-Blooded |
+| 29 | Ninja |
+| 37 | SitRep |
+| 39 | Recon |
+| 73 | Marksman |
+
+Recon reports the last impact position of an enemy hit by qualifying
+explosive splash for 3.5 seconds. The marker stays at that position as the
+enemy moves. Marksman helps identify a distant player in the sights while
+aiming. It checks a narrow angle, range, visibility and smoke. Cold-Blooded
+counters both. Bots must still acquire the target. An eight-point Specialist
+Bonus grants the remaining supported passives for the current life only.
+
+## Controlling a reward
+
+Use **Fire** to shoot, detonate the RC-XD or split a Hellstorm. Aim with
+the normal look controls. Use **Forward / Back** for mobile devices and
+**Left / Right** to strafe in the Dragonfire. The Gunship also has a rocket
+trigger on the normal aim button. Aim down at terrain with the Reaper.
+**Melee** exits remote control. The operator stays vulnerable. Destruction,
+death, EMP, expiry and match end release control.
+
+Napalm Strike uses the directional tactical map. Mortar Team asks for three
+positions. Cancelling targeting preserves the unused reward. A Guardian
+requires open, level ground and covers only its forward arc. Death Machine
+and War Machine are issued temporarily. Their ammunition belongs to the
+reward. The game removes the issued weapon when it runs dry. If the player
+was still holding it, the previous weapon returns to hand.
+
+These are IW4x implementations. Osprey Gunner uses the native Chopper Gunner
+seat with additional supply drops. The armor kits adjust equipment,
+protection and mobility. Standalone MW3 tiltrotor, heavy soldier, cockpit
+and voice assets are absent. See [field assets](Field_assets.md) for the
+custom models, mounted references, controller clips and sound coverage.
 
 ## Map support and objective credit
 
@@ -285,14 +334,14 @@ See [verification and coverage](Arsenal_validation.md) for measured results.
 
 ## Bot mix
 
-By default each eligible bot has a 24% chance to play a package. Within this
-group, 40% are assigned Support, 22% Specialist when perks are enabled, and
-the rest Assault. The mix is probabilistic. A small match can have no package
-users. The existing occasional high-skill nuke specialist keeps the MW2 path.
+All eligible bots use a package when the mode allows streaks. The default draw
+is 40% Support, 22% Specialist and 38% Assault. With perks disabled, that
+Specialist share goes to Assault. These are probabilities. The occasional
+high-skill nuke specialist can take Harrier Strike, Chopper Gunner or AC-130
+and Tactical Nuke as an Assault set when level and server rules permit.
 Bot selections respect level and high-end reward restrictions. If a random
 choice blocks the third slot, a legal starter trio can complete the package.
-Bots check threats
-and urgent objectives before using additional equipment or seeking cover.
+Bots check threats and urgent objectives before using additional equipment or seeking cover.
 Mobile drones can use the current waypoint graph. A visible enemy device can
 be targeted without abandoning a critical objective.
 
@@ -304,11 +353,10 @@ be targeted without abandoning a critical objective.
 | `bw_save_classes` | 1 | Store private symbolic class choices on the server |
 | `bots_weapon_profile_chance` | 32 | Percentage chance for an eligible class using a compatible platform |
 | `bw_pointstreaks` | 1 | Enable package rules when the mode allows streaks |
-| `bots_pointstreak_chance` | 24 | Chance in percent for eligible bots to use a package |
+| `bots_pointstreak_chance` | 100 | Percentage of regular bots drawn from the three-package mix. The rest select Assault. |
 | `bots_loadout_iw4x` | 1 | Include the additional IW4x weapons in bot role pools |
 
-Set startup variables before loading the map. A value of zero for the bot
-package chance leaves human choices available. Disable both menu and packages
+Set startup variables before loading the map. Disable both menu and packages
 and the additional role weapons to return to the previous loadout behavior.
 Disabling a server feature limits what it accepts. The client-side lobby
 is a static catalogue and cannot predict every server's restrictions.

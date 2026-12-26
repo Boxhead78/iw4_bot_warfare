@@ -26,13 +26,23 @@ stays available through the normal class rules.
 
 The later schedule can temporarily lock an existing weapon. Weapon-specific
 rank gates on attachments and challenges follow the weapon. Challenge progress,
-camouflage, perks, prestige challenges and original killstreak tokens keep
-their existing conditions. The AK-47 Classic becomes available at level 98
+camouflage, perks and prestige challenges keep their existing conditions. The AK-47 Classic becomes available at level 98
 and the MW2 AK-47 at 100.
 
 The full [schedule](../tools/career.py) lists the technical identifiers in
 release order. The [coverage table](validation/weapon_coverage.csv) maps
 the requested game rosters to available choices.
+
+## Killstreak unlocks
+
+Each prestige has one [package balance](Arsenal.md#scoring-and-rewards).
+There are 40 grants from level 5 through 99. A purchase costs one point
+and applies to all custom classes. The server counts the union of earlier
+MW2 purchases and valid package receipts, once per distinct reward. Starter
+rewards are free. The local MW2 unlock flags and old token fields remain
+intact. The menu presents a single spendable balance. Specialist perks
+unlock by level. The score for earning a reward in a match is independent
+of these purchases.
 
 ## Building locally
 

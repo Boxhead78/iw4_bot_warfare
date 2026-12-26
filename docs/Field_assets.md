@@ -8,7 +8,8 @@ bark. See the [icon sources](../assets/strike/Prompts.md) for the menu artwork.
 
 ## Rebuilding the field assets
 
-The tested Windows recipe uses Blender 3.4, Python 3, FFmpeg and the Win32
+The tested Windows recipe uses Blender 3.4, Python 3, Pillow 12.2.0 in the
+build environment for DXT1 export, FFmpeg and the Win32
 Release linker from [OpenAssetTools v0.34.1](https://github.com/Laupetin/OpenAssetTools/tree/v0.34.1).
 Use a private working tree under one build directory. Use the exact
 [Shepherd GLB](https://vinish-models.pages.dev/dogs/german-shepherd.glb)
@@ -18,7 +19,7 @@ identified by the credit. The importer validates its hash and license.
    `4aa783b31f251d1201ede2a261d0bc188e4793c7` with its pinned dependencies.
 2. Run `py -3 -B tools/strike_linker.py <private-checkout>` from this repository.
    It verifies the commit and refuses unrelated source edits. It adds support
-   for the local collision descriptions and short PCM cues. It keeps IW4 model
+   for local collision descriptions, short PCM cues and stream references. It keeps IW4 model
    surfaces inline and clears a runtime pointer that would otherwise vary
    across builds. The [IW4 format declarations](https://github.com/Laupetin/OpenAssetTools/blob/v0.34.1/src/ZoneCode/Game/IW4/XAssets/XModel.txt)
    describe that distinction. See also [the upstream issue](https://github.com/Laupetin/OpenAssetTools/issues/812).
@@ -36,6 +37,27 @@ compiler's wall-clock field is cleared. The rigged mesh uses a single worker
 for normal reduction so its packed normals remain stable. These checks cover
 the tested tool versions and input files.
 
+## Mounted dog and portable rig
+
+The [optional local install](../tools/validation/README.md#optional-mounted-shepherd)
+uses an IW4x asset named `german_sheperd_dog` and the stock shepherd clips.
+The spelling is the actual model identifier. Nuketown and Firing Range
+already have it. The dependency entry on the other approved maps uses
+`./mp_nuked`. The distinct key lets IW4x load the playable world on a direct
+switch to Nuketown. The previous plain key caused a missing BSP on that
+transition. IW4x treats the world in a dependency differently from a map
+loaded for play. See [Maps.cpp](https://github.com/iw4x/iw4x-client/blob/r5550/src/Components/Modules/Maps.cpp)
+and [FastFiles.cpp](https://github.com/iw4x/iw4x-client/blob/r5550/src/Components/Modules/FastFiles.cpp).
+
+The mounted rig is attached to one hidden, damageable body. The 14-inch
+forward offset aligns the two origins. A [per-map exercise](validation/field_survey.csv)
+checks the bind pose and a bullet trace through a previously empty line.
+Live pursuit uses the map's original waypoints, including short checks of
+ground height and visibility. At most four active dogs share the field.
+Up to seven can join during a 34-second attack. A separate observer for
+the winning kill records a trailing view with a clearance check. The
+visible dog may finish the charge after the damageable body is released.
+
 ## Geometry and sound
 
 * The three dog detail levels share a UV layout. Four local pose clips run
@@ -49,12 +71,21 @@ the tested tool versions and input files.
   from four directions on five models with the authored hulls. All 12,960
   results matched, including shots through gaps. This tests static collision
   against the specified volumes. It does not imply per-limb animation tracking.
-* Six short mono cues at 22,050 Hz use the same type of positional channel
-  as other field equipment. Five loops are synthesized in sample space and
-  the one-shot bark uses the attributed source. The build checks sample
-  lengths, level, loop seams, media contents and unique texture data. The
-  camera test uses a muted private game client. An issued sound command
-  alone does not establish audible mix quality.
+* The [two equipment weapons](../tools/strike_loadout.py) have custom first-
+  person and world models. Each uses a 2048-pixel DXT1 color texture and a
+  separate 1024-pixel specular map. Texture parameters are stored in engine
+  hash order. The stock M240 and M79 provide the hand animations and weapon
+  sounds. The rotary barrel is fixed during fire. The launcher retains the
+  single-round handling animation even when the game replenishes six rounds.
+* Ten short positional cues use 22,050 Hz mono PCM. Five loops are synthesized
+  in sample space. One bark uses the attributed source. Four new one-shots
+  cover alerts, close attacks, paws and a yip. Three additional stream
+  references play the installed multiplayer dog calls with a distance curve.
+  The long calls avoid immediate repeats and share a cooldown. The campaign
+  growl and other campaign-only recordings are absent. The build checks
+  sample lengths, levels, loop seams, media contents and unique texture
+  data. The camera test uses a muted private game client. Audible in-game
+  mix quality still needs review.
 
 The meshes and authored sounds are new project assets or attributed
 adaptations. Any references to stock content are resolved by the local game.
