@@ -58,6 +58,22 @@ Up to seven can join during a 34-second attack. A separate observer for
 the winning kill records a trailing view with a clearance check. The
 visible dog may finish the charge after the damageable body is released.
 
+## Capacity in the public rotation
+
+The [per-map measurements](validation/asset_pools.csv) come from r5510
+dedicated TDM with four bots, the shared release menu and mounted shepherd.
+Each value is a snapshot 2.5 seconds after map initialization, before
+the transient rig check. All 85 checks completed and reached the next map.
+The lowest headroom was 796 weapon entries on Nightshift, 283 materials
+on Resistance (`mp_paris`) and 328 raw files on Hardhat. An attachment
+combination can consume a weapon entry. The limits do not predict image
+memory usage or authorize a different client package.
+
+A separate experiment mounted Killhouse as an additional dependency to
+test its first-person weapon references. Rust went from 3,009 materials
+to 3,528. Resistance and Underground could not load and reported the
+4,096 material limit. The release has no added Killhouse dependency.
+
 ## Geometry and sound
 
 * The three dog detail levels share a UV layout. Four local pose clips run

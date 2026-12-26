@@ -20,6 +20,8 @@ NATIVE = {
     "harrier": "harrier_airstrike", "chopper": "helicopter_minigun", "nuke": "nuke",
 }
 FIELDS = {
+    "hardpoint_watch": 5, "hardpoint_accepted": 8, "hardpoint_used": 8,
+    "hardpoint_retained": 8, "hardpoint_deferred": 8,
     "arms": 10, "issue": 11, "variant": 12, "bw_equipped": 7, "bw_point": 7,
     "device": 7, "removed": 6, "bw_remote": 7, "bw_deployed": 6, "bw_reward": 7,
     "bw_collected": 6, "bw_perk": 6, "meter": 8, "replay_begin": 6, "replay_exit": 9,
@@ -492,6 +494,45 @@ def capture_result(run, rows, failures, require_match):
                 failures=dict(sorted(failures.items())))
 
 
+def accepted_calls(rows, failures):
+    """Match the native return value, original package, actor and exact ticket."""
+    expected = len(set(NATIVE.values()))
+    observed = rows["hardpoint_watch"]
+    for row in observed:
+        if row[4] != str(expected):
+            failures["native_handler_count"] += 1
+    receipts = Counter()
+    consumed = Counter()
+    actors = {r[4] for r in rows["arms"]}
+    used = Counter()
+    deferred = Counter()
+    for event in ("hardpoint_accepted", "hardpoint_used", "hardpoint_retained", "hardpoint_deferred"):
+        for row in rows[event]:
+            slot, reward, action, ticket = row[4:8]
+            if (not observed or NATIVE.get(reward) != action or not slot.isdigit() or not ticket.isdigit()
+                    or slot not in actors):
+                failures["native_ticket"] += 1
+                continue
+            key = slot, reward, ticket
+            if event == "hardpoint_accepted":
+                receipts[key] += 1
+            elif event == "hardpoint_used":
+                consumed[key] += 1
+                used[reward] += 1
+            elif event == "hardpoint_deferred":
+                deferred[reward] += 1
+            else:
+                failures["accepted_but_retained"] += 1
+    if receipts != consumed:
+        failures["native_consumption"] += 1
+    earned = Counter((r[4], r[5]) for r in rows["bw_reward"])
+    charged = Counter((slot, reward) for (slot, reward, _) in receipts.elements())
+    if charged - earned:
+        failures["unearned_call"] += 1
+    return {"native_watchers": len(observed), "native_uses": dict(sorted(used.items())),
+            "native_retries": dict(sorted(deferred.items()))}
+
+
 def summarize(run, audit, *, require_match=False):
     """Keep all rounds of the requested map. Stop before the rotation sentinel."""
     name, mode = run["map"], run["mode"]
@@ -729,6 +770,7 @@ def summarize(run, audit, *, require_match=False):
         "packages": {k: len(v) for k, v in sorted(equipped.items())},
         "points": labels("bw_point"), "rewards": labels("bw_reward"), "deployments": labels("bw_deployed"),
         "native_actions": labels("native"), "temporary_weapons": labels("issue_done"),
+        **accepted_calls(rows, failures),
         "collections": labels("bw_collected"), "perk_events": len(rows["bw_perk"]),
         "devices": len(rows["device"]), "removed": len(rows["removed"]),
         "remotes": len(sessions("start")), "released": len(sessions("release")),

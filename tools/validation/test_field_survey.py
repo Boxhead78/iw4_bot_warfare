@@ -30,3 +30,23 @@ class FieldSurvey(unittest.TestCase):
                 survey.samples(self.sample, [dict(self.item, **option)])
         with self.assertRaises(ValueError):
             survey.samples(self.sample, [self.item, self.item])
+
+    def test_asset_counts_require_matching_engine_snapshots(self):
+        names = ["mp_rust", "mp_terminal"]
+        markers = "QA 2550 pools mp_rust\nQA 7650 pools mp_terminal\n"
+        count = "".join(f"{key}: 3 / 100\n" for key in survey.POOLS)
+        output = "".join(f"MapRotation: applying key 'map' with value '{name}'\n{count}"
+                         for name in names + ["mp_highrise"])
+        first, second = survey.pool_samples(markers, output, names)
+        self.assertEqual(first["weapon"], 3)
+        self.assertEqual(second["material_limit"], 100)
+        self.assertEqual(second["map"], "mp_terminal")
+        for old, new in (("xanim: 3", "xanim: 0"), ("weapon: 3", "weapon: 100"),
+                         ("mp_rust", "mp_other"), ("material:", "missing:"),
+                         (count, count + count)):
+            with self.subTest(field=old[:10]), self.assertRaises(ValueError):
+                survey.pool_samples(markers, output.replace(old, new, 1), names)
+        with self.assertRaises(ValueError):
+            survey.pool_samples(markers, output, list(reversed(names)))
+        with self.assertRaises(ValueError):
+            survey.pool_samples(markers.splitlines()[0], output, names)

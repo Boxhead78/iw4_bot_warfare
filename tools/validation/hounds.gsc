@@ -15,6 +15,11 @@ sample()
 	wait 2.5;
 	pos = undefined;
 	name = getdvar( "mapname" );
+	if ( getdvarint( "bw_survey_pools" ) )
+	{
+		writeQA( "pools " + name );
+		exec( "listassetpool" );
+	}
 	clear = 0;
 	for ( i = 0; i < level.waypoints.size && i < 50; i++ )
 	{

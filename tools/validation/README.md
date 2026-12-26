@@ -94,6 +94,16 @@ The check requires a clear test line, expected head joint, subsequent hit on
 the intended body, expected runtime waypoint count and all 85 distinct maps.
 The rig exercise does not assess pursuit or contact animation.
 
+Set `bw_survey_pools 1` in the same LAN exercise and capture the dedicated
+server's `-stdout` stream as `stdout.txt` in each batch directory to include
+asset capacity. Pass `--pools` to `field_survey.py` with a separate output
+file. This retains the rig checks, pairs each engine `listassetpool` report
+with its map and records used slots and limits. Keep build, language and
+packages constant across batches. A normal sentinel at the end of each
+batch is excluded. Counts refer to those loaded assets at sampling time.
+Memory consumption, client limits and peaks later in combat need separate
+checks.
+
 ## Engine trials
 
 Use the normal `+map_rotate` start on Yemen when its shared dependency is
@@ -214,6 +224,20 @@ target if required, and checks that the game consumes that exact entry.
 Competing calls can block each other when airspace is occupied. Inspect
 `native_actions` and `failures` together. The run manifest records requested
 reward IDs in slot order so missing calls cannot silently pass.
+
+For probes 1, 4 and 11, `native_watchers` counts installations of the observer
+on the 15 distinct stock handlers. The two UAV prices use the same handler,
+as do Chopper Gunner and the Osprey gun seat. The LAN observer delegates the
+call with its original arguments, records the return, then verifies removal
+of the very same inventory ticket one server frame later. `native_uses`
+counts the resulting package IDs. The observer excludes unrelated rewards
+from pickups. `native_retries` counts a handler returning false, even if a
+later attempt succeeds. Requests rejected before the handler are outside
+that count. No observer, recorded as zero, means use is unknown for this
+metric. Check `failures` before using any counts. Only probe 1 observes
+unassisted earning and use. Probe 11 supplies a reward at spawn and lets
+the bot decide what to do next.
+
 Probe 10 assigns a fresh enemy shooter to each deployed device. Use enough
 players on both teams (e.g. 14 players for four devices) and allow 9.6 seconds
 per device after setup. Every shooter must survive and register positive

@@ -4,6 +4,7 @@ init()
 	if ( !getdvarint( "sv_lanonly" ) || !getdvarint( "bw_arsenal_test" ) )
 		return;
 	level thread devices();
+	level thread watchHardpoints();
 	if ( getdvarint( "bw_arsenal_test" ) == 20 )
 		level thread mapSupport();
 	for ( ;; )
@@ -12,6 +13,66 @@ init()
 		if ( player istestclient() )
 			player thread exercise();
 	}
+}
+
+// LAN play has no ranked challenge callback. Observe the actual native
+// acceptance and then verify that the same ticket left the inventory.
+// This never chooses a target, presses the action slot or removes an item.
+watchHardpoints()
+{
+	test = getdvarint( "bw_arsenal_test" );
+	if ( test != 1 && test != 11 && test != 4 )
+		return;
+	wait 1.05;
+	if ( !isdefined( level.bw_defs ) || !isdefined( level.killstreakFuncs ) )
+		return;
+	level.bw_auditCalls = [];
+	foreach ( def in level.bw_defs )
+	{
+		name = def.native;
+		if ( name == "" || isdefined( level.bw_auditCalls[name] ) || !isdefined( level.killstreakFuncs[name] ) )
+			continue;
+		level.bw_auditCalls[name] = level.killstreakFuncs[name];
+		level.killstreakFuncs[name] = ::watchCall;
+	}
+	scripts\mp\bw_observer::emit( "hardpoint_watch", level.bw_auditCalls.size );
+}
+
+watchCall( life, ticket )
+{
+	item = self.pers["killstreaks"][0];
+	name = item.streakName;
+	if ( isdefined( ticket ) )
+		ok = self [[ level.bw_auditCalls[name] ]]( life, ticket );
+	else
+		ok = self [[ level.bw_auditCalls[name] ]]( life );
+	if ( self istestclient() && isdefined( item.bw_rewardId ) )
+	{
+		ref = item.bw_rewardId + "|" + name + "|" + item.kID;
+		if ( ok )
+		{
+			self audit( "hardpoint_accepted", ref );
+			self thread verifyCall( item, ref );
+		}
+		else
+			self audit( "hardpoint_deferred", ref );
+	}
+	return ok;
+}
+
+verifyCall( item, ref )
+{
+	self endon( "disconnect" );
+	wait 0.05;
+	foreach ( other in self.pers["killstreaks"] )
+	{
+		if ( isdefined( other ) && other.kID == item.kID )
+		{
+			self audit( "hardpoint_retained", ref );
+			return;
+		}
+	}
+	self audit( "hardpoint_used", ref );
 }
 
 audit( event, info )

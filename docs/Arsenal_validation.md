@@ -53,6 +53,23 @@ replays for Death Machine, War Machine and the mounted shepherd. The
 shepherd camera follows the moving animal. In-game sound playback and
 full visual parity with the stock game still need independent review.
 
+### Accepted native calls
+
+The [native action follow-up](validation/stock_calls.json) uses a separate
+LAN observer on the actual stock handlers. Each recorded use requires a
+matching award, a successful handler return and removal of that specific
+ticket on the next server frame. The figures exclude independent pickups.
+
+In nine r5550 TDM matches the observer confirmed 39 calls across all 17
+package choices that use native handlers. One match had no injected rewards.
+Its bots earned and used UAV, Care Package, Counter-UAV and Emergency Airdrop.
+The other eight matches granted rare rewards at spawn, leaving navigation,
+targeting and activation to the bots. These include an accepted Tactical
+Nuke. That proves deployment, with no inference about how often a bot can
+earn one. The two four-recipient Emergency Airdrop exercises on Terminal saw
+five of eight recipients make a successful call before time expired.
+The separate mixed exercise there also ended with one unused delivery.
+
 ### Rotation and installation
 
 [All 85 maps](validation/field_survey.csv) passed the dedicated rig and

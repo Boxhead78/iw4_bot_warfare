@@ -1,0 +1,450 @@
+{
+  "baseline": [
+    {
+      "deployments": {
+        "trap": 2
+      },
+      "devices": 2,
+      "equipment": 1,
+      "exits": 16,
+      "kills": 79,
+      "map": "mp_rust",
+      "mode": "war",
+      "native_retries": {},
+      "native_uses": {
+        "airdrop": 1,
+        "counter": 1,
+        "emergency": 1,
+        "uav": 1
+      },
+      "native_watchers": 1,
+      "players": 16,
+      "released": 0,
+      "remotes": 0,
+      "removed": 2,
+      "replays": 16,
+      "rewards": {
+        "airdrop": 1,
+        "counter": 1,
+        "emergency": 1,
+        "trap": 2,
+        "uav": 1
+      },
+      "round_results": 1,
+      "spawns": 95,
+      "speed": 4
+    },
+    {
+      "deployments": {},
+      "devices": 0,
+      "equipment": 11,
+      "exits": 16,
+      "kills": 101,
+      "map": "mp_rust",
+      "mode": "war",
+      "native_retries": {},
+      "native_uses": {
+        "airdrop": 1,
+        "chopper": 1,
+        "precision": 1,
+        "radar": 1,
+        "sentry": 1,
+        "uav": 2
+      },
+      "native_watchers": 1,
+      "players": 16,
+      "released": 0,
+      "remotes": 0,
+      "removed": 0,
+      "replays": 16,
+      "rewards": {
+        "airdrop": 1,
+        "chopper": 1,
+        "precision": 1,
+        "radar": 1,
+        "sentry": 1,
+        "uav": 2
+      },
+      "round_results": 1,
+      "seeded": [
+        {
+          "elapsed_ms": 19800,
+          "reward": "chopper",
+          "used": true
+        },
+        {
+          "elapsed_ms": 4150,
+          "reward": "uav",
+          "used": true
+        },
+        {
+          "elapsed_ms": 5000,
+          "reward": "airdrop",
+          "used": true
+        },
+        {
+          "elapsed_ms": 5950,
+          "reward": "sentry",
+          "used": true
+        },
+        {
+          "elapsed_ms": 23150,
+          "reward": "precision",
+          "used": true
+        },
+        {
+          "elapsed_ms": 3400,
+          "reward": "radar",
+          "used": true
+        }
+      ],
+      "spawns": 115,
+      "speed": 4
+    },
+    {
+      "deployments": {
+        "vest": 1
+      },
+      "devices": 1,
+      "equipment": 11,
+      "exits": 16,
+      "kills": 50,
+      "map": "mp_terminal",
+      "mode": "war",
+      "native_retries": {},
+      "native_uses": {
+        "bomber": 1,
+        "counter": 1,
+        "pave": 1,
+        "predator": 1
+      },
+      "native_watchers": 1,
+      "players": 16,
+      "released": 0,
+      "remotes": 0,
+      "removed": 1,
+      "replays": 16,
+      "rewards": {
+        "bomber": 1,
+        "counter": 1,
+        "emergency": 1,
+        "pave": 1,
+        "predator": 1,
+        "sam": 1,
+        "vest": 1
+      },
+      "round_results": 1,
+      "seeded": [
+        {
+          "elapsed_ms": 5250,
+          "reward": "pave",
+          "used": true
+        },
+        {
+          "elapsed_ms": 20150,
+          "reward": "bomber",
+          "used": true
+        },
+        {
+          "elapsed_ms": 20900,
+          "reward": "predator",
+          "used": true
+        },
+        {
+          "reward": "emergency",
+          "used": false
+        },
+        {
+          "elapsed_ms": 4600,
+          "reward": "counter",
+          "used": true
+        }
+      ],
+      "spawns": 63,
+      "speed": 4
+    },
+    {
+      "deployments": {
+        "hunter": 2,
+        "rcxd": 1
+      },
+      "devices": 3,
+      "equipment": 11,
+      "exits": 16,
+      "kills": 84,
+      "map": "mp_rust",
+      "mode": "war",
+      "native_retries": {},
+      "native_uses": {
+        "ac130": 1,
+        "counter": 1,
+        "harrier": 2,
+        "heli": 1,
+        "radar": 2,
+        "uav": 1
+      },
+      "native_watchers": 1,
+      "players": 16,
+      "released": 1,
+      "remotes": 1,
+      "removed": 3,
+      "replays": 16,
+      "rewards": {
+        "ac130": 1,
+        "counter": 1,
+        "harrier": 2,
+        "heli": 1,
+        "hunter": 2,
+        "precision": 1,
+        "radar": 2,
+        "rcxd": 2,
+        "uav": 1
+      },
+      "round_results": 1,
+      "seeded": [
+        {
+          "elapsed_ms": 25650,
+          "reward": "ac130",
+          "used": true
+        },
+        {
+          "elapsed_ms": 25250,
+          "reward": "harrier",
+          "used": true
+        },
+        {
+          "elapsed_ms": 3750,
+          "reward": "heli",
+          "used": true
+        }
+      ],
+      "spawns": 101,
+      "speed": 4
+    },
+    {
+      "deployments": {},
+      "devices": 4,
+      "equipment": 11,
+      "exits": 16,
+      "kills": 37,
+      "map": "mp_terminal",
+      "mode": "war",
+      "native_retries": {},
+      "native_uses": {
+        "emp": 1,
+        "osprey": 1,
+        "uav": 1
+      },
+      "native_watchers": 1,
+      "players": 16,
+      "released": 0,
+      "remotes": 0,
+      "removed": 4,
+      "replays": 16,
+      "rewards": {
+        "emp": 1,
+        "hellstorm": 1,
+        "osprey": 1,
+        "uav": 1
+      },
+      "round_results": 1,
+      "seeded": [
+        {
+          "elapsed_ms": 71400,
+          "reward": "osprey",
+          "used": true
+        },
+        {
+          "elapsed_ms": 4250,
+          "reward": "emp",
+          "used": true
+        }
+      ],
+      "spawns": 52,
+      "speed": 4
+    },
+    {
+      "deployments": {},
+      "devices": 0,
+      "equipment": 11,
+      "exits": 16,
+      "kills": 11,
+      "map": "mp_rust",
+      "mode": "war",
+      "native_retries": {},
+      "native_uses": {
+        "nuke": 1
+      },
+      "native_watchers": 1,
+      "players": 16,
+      "released": 0,
+      "remotes": 0,
+      "removed": 0,
+      "replays": 16,
+      "rewards": {
+        "nuke": 1
+      },
+      "round_results": 1,
+      "seeded": [
+        {
+          "elapsed_ms": 4500,
+          "reward": "nuke",
+          "used": true
+        }
+      ],
+      "spawns": 22,
+      "speed": 4
+    },
+    {
+      "deployments": {
+        "napalm": 1
+      },
+      "devices": 0,
+      "equipment": 11,
+      "exits": 16,
+      "kills": 28,
+      "map": "mp_terminal",
+      "mode": "war",
+      "native_retries": {},
+      "native_uses": {
+        "emergency": 2,
+        "uav": 1
+      },
+      "native_watchers": 1,
+      "players": 16,
+      "released": 0,
+      "remotes": 0,
+      "removed": 0,
+      "replays": 16,
+      "rewards": {
+        "emergency": 4,
+        "napalm": 1,
+        "uav": 1
+      },
+      "round_results": 1,
+      "seeded": [
+        {
+          "reward": "emergency",
+          "used": false
+        },
+        {
+          "elapsed_ms": 72550,
+          "reward": "emergency",
+          "used": true
+        },
+        {
+          "elapsed_ms": 51250,
+          "reward": "emergency",
+          "used": true
+        },
+        {
+          "reward": "emergency",
+          "used": false
+        }
+      ],
+      "spawns": 43,
+      "speed": 4
+    },
+    {
+      "deployments": {},
+      "devices": 0,
+      "equipment": 11,
+      "exits": 16,
+      "kills": 30,
+      "map": "mp_terminal",
+      "mode": "war",
+      "native_retries": {
+        "emergency": 1
+      },
+      "native_uses": {
+        "emergency": 3
+      },
+      "native_watchers": 1,
+      "players": 16,
+      "released": 0,
+      "remotes": 0,
+      "removed": 0,
+      "replays": 16,
+      "rewards": {
+        "emergency": 4
+      },
+      "round_results": 1,
+      "seeded": [
+        {
+          "elapsed_ms": 22600,
+          "reward": "emergency",
+          "used": true
+        },
+        {
+          "reward": "emergency",
+          "used": false
+        },
+        {
+          "elapsed_ms": 80100,
+          "reward": "emergency",
+          "used": true
+        },
+        {
+          "elapsed_ms": 67150,
+          "reward": "emergency",
+          "used": true
+        }
+      ],
+      "spawns": 46,
+      "speed": 4
+    },
+    {
+      "deployments": {},
+      "devices": 0,
+      "equipment": 11,
+      "exits": 16,
+      "kills": 25,
+      "map": "mp_terminal",
+      "mode": "war",
+      "native_retries": {},
+      "native_uses": {
+        "airdrop": 2,
+        "sentry": 3,
+        "uav": 1
+      },
+      "native_watchers": 1,
+      "players": 16,
+      "released": 0,
+      "remotes": 0,
+      "removed": 0,
+      "replays": 16,
+      "rewards": {
+        "airdrop": 2,
+        "sentry": 3,
+        "uav": 1
+      },
+      "round_results": 1,
+      "seeded": [
+        {
+          "elapsed_ms": 71700,
+          "reward": "airdrop",
+          "used": true
+        },
+        {
+          "elapsed_ms": 46350,
+          "reward": "sentry",
+          "used": true
+        },
+        {
+          "elapsed_ms": 25350,
+          "reward": "airdrop",
+          "used": true
+        },
+        {
+          "elapsed_ms": 54100,
+          "reward": "sentry",
+          "used": true
+        }
+      ],
+      "spawns": 40,
+      "speed": 4
+    }
+  ],
+  "distinct_native_rewards": 17,
+  "engine": "r5550"
+}

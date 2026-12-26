@@ -24,6 +24,31 @@ def run(rows, match=True, extra=None):
 
 
 class AuditTests(unittest.TestCase):
+    def test_native_consumption_requires_matching_earn_handler_and_ticket(self):
+        award = ["hardpoint_watch|15", "bw_reward|0|radar|4"]
+        offer = "0|radar|uav|10"
+        accepted = "hardpoint_accepted|" + offer
+        consumed = "hardpoint_used|" + offer
+        deferred = "hardpoint_deferred|" + offer
+        data = run(MATCH + award + [deferred, accepted, consumed])
+        self.assertFalse(data["failures"])
+        self.assertEqual(data["native_uses"], {"radar": 1})
+        self.assertEqual(data["native_retries"], {"radar": 1})
+        self.assertFalse(run(MATCH + award + [deferred])["native_uses"])
+        for bad, label in [
+            (award + [accepted, consumed[:-2] + "11"], "native_consumption"),
+            (award + [accepted, "hardpoint_retained|" + offer], "accepted_but_retained"),
+            (award + [accepted, consumed.replace("uav", "counter_uav")], "native_ticket"),
+            (award + [accepted, consumed.replace("|0|", "|7|")], "native_ticket"),
+            (award[1:] + [accepted, consumed], "native_ticket"),
+            (award[:1] + [accepted, consumed], "unearned_call"),
+            (award + [accepted, consumed, accepted, consumed], "unearned_call"),
+            (["hardpoint_watch|14"], "native_handler_count"),
+            (award + ["hardpoint_used|0|radar"], "truncated_record"),
+        ]:
+            with self.subTest(case=bad):
+                self.assertIn(label, run(MATCH + bad)["failures"])
+
     def test_do_not_accept_a_truncated_fifth_hud_check(self):
         rows = [r[:-2] if r.startswith("leftover") else r for r in MATCH]
         self.assertIn("truncated_record", run(rows)["failures"])
