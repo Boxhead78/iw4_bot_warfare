@@ -96,6 +96,17 @@ The rig exercise does not assess pursuit or contact animation.
 
 ## Engine trials
 
+Use the normal `+map_rotate` start on Yemen when its shared dependency is
+active. On both tested builds, loading that combination with `+devmap` can
+terminate the dedicated process with 0xC0000005 during the next map change.
+The same fault occurred at normal speed with that command. Removing only
+the dog scripts from consideration did not prevent it. On r5550 the
+[rotation code](https://github.com/iw4x/iw4x-client/blob/r5550/src/Components/Modules/MapRotation.cpp)
+dispatches another developer load while cheats are enabled.
+`run_matrix.py` now selects the playing server's normal 1x rotation path for
+this case and logs the requested speed, effective speed and launch command.
+This avoids the failing developer path. The engine is unchanged.
+
 Use isolated LAN copies with distinct ports, synthetic names, an independent mod, configuration, logs and writable script data. Never run a test probe on the playing client or public server. Choose a new output directory for each run. Combat, scenario and traversal require different packages. Set `$base` to a clean play IWD and `$adapters` to the local `recovery\adapters` directory. The base must be an uninstrumented package. The build tool rejects a test package as a production base.
 
 ```powershell

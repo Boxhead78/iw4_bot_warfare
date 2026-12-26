@@ -191,6 +191,18 @@ def write_config(file: Path, values: dict) -> None:
         output.writelines(body)
 
 
+def rotation_speed(root: Path, name: str, requested: int) -> int:
+    """Use the ordinary launcher path on Yemen with the shared zone loaded."""
+    if name != "mp_bo2yemen" or requested == 1:
+        return requested
+    path = root / "usermaps" / name / (name + ".arena")
+    if path.is_file() and re.search(rb'(?mi)^\s*dependency\s+"[^"]+"', path.read_bytes()):
+        # Both dedicated builds can exit on devmap -> devmap even at
+        # timescale 1. Match the real map_rotate path for this transition.
+        return 1
+    return requested
+
+
 def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
          bots: int = 12, speed: int = 4, limit: int = 480,
          config: dict | None = None, overrides: dict | None = None) -> dict:
@@ -204,6 +216,10 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
     if equipment and (drill or walking):
         raise ValueError("Equipment exercises require a separate combat package")
     check_lab(root, drill, walking, equipment)
+    requested = speed
+    speed = rotation_speed(root, name, requested)
+    if speed != requested:
+        print(f"{name}: using normal map rotation at 1x for mounted zones (requested {requested}x)")
     selection = os.environ.get("BW_TEST_CPUS")
     cpus = worker_cpus(selection, psutil.Process().cpu_affinity()) if selection else []
     dest.mkdir(parents=True, exist_ok=False)
@@ -245,6 +261,7 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
                   mod_sha256=sha256((mod / "z_svr_bots.iwd").read_bytes()).hexdigest(),
                   start=time.time(), port=port, cpu_s=0, peak_working_set=0, peak_private=0,
                   status="time_limit", samples=0, walking=walking)
+    report.update(requested_speed=requested, launch_command=launch[0])
     if drill and values.get("bw_capture_check"):
         report["capture_check"] = True
     if equipment:

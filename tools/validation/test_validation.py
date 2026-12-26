@@ -215,6 +215,20 @@ class PrivateTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             port_adapters.apply_layout(source.replace(b"defuse_axis", b"missing"), changes)
 
+    def test_yemen_with_shared_zone_uses_regular_rotation(self):
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
+            root = Path(temp)
+            name = "mp_bo2yemen"
+            metadata = root / "usermaps" / name / (name + ".arena")
+            metadata.parent.mkdir(parents=True)
+            self.assertEqual(run_matrix.rotation_speed(root, name, 5), 5)
+            metadata.write_bytes(b'{\n\tmap "mp_bo2yemen"\n}\n')
+            self.assertEqual(run_matrix.rotation_speed(root, name, 4), 4)
+            metadata.write_bytes(b'{\n\tmap "mp_bo2yemen"\n\tdependency   "./mp_nuked"\r\n}\n')
+            self.assertEqual(run_matrix.rotation_speed(root, name, 4), 1)
+            self.assertEqual(run_matrix.rotation_speed(root, name, 1), 1)
+            self.assertEqual(run_matrix.rotation_speed(root, "mp_bo2carrier", 4), 4)
+
     def test_optional_private_worker_cpu_selection(self):
         self.assertEqual(run_matrix.worker_cpus(None, [1, 3]), [])
         self.assertEqual(run_matrix.worker_cpus("3,1,1", [1, 3]), [1, 3])
