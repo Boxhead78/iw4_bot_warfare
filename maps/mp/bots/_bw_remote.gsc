@@ -370,6 +370,8 @@ control( s )
 				drive( s, now );
 			if ( s.id == "gunship" )
 				fly( s, now );
+			else if ( s.id == "rcxd" && isdefined( s.slope ) )
+				s.unit.angles = ( s.slope, s.heading[1], 0 );
 			else if ( s.id != "reaper" )
 				s.unit.angles = ( 0, s.heading[1], 0 );
 			if ( s.rounds && ( s.pressed || s.keys["fire"] ) && now >= s.nextFire )
@@ -503,7 +505,11 @@ drive( s, now )
 	}
 	direction = anglestoforward( s.heading );
 	unit = s.unit;
+	// Use the last accepted axle position. A script_model can still
+	// be between movement snapshots at the start of this server tick.
 	start = unit.origin;
+	if ( s.id == "rcxd" )
+		start = s.eye - (0,0,s.height);
 	if ( s.id == "assaultdrone" || s.id == "rcxd" )
 	{
 		direction = anglestoforward( ( 0, s.heading[1], 0 ) );
@@ -514,11 +520,11 @@ drive( s, now )
 		if ( s.id == "rcxd" )
 		{
 			// Slow at a curb instead of driving level into the riser.
-			hit = unit maps\mp\bots\_bw_patrol::footing( goal, 15, 23 );
+			hit = unit maps\mp\bots\_bw_patrol::footing( goal, 26, 23 );
 			if ( !isdefined( hit ) || abs( hit[2] - start[2] ) > 11 )
 			{
 				goal = start + direction * ( throttle * 8 );
-				hit = unit maps\mp\bots\_bw_patrol::footing( goal, 12, 16 );
+				hit = unit maps\mp\bots\_bw_patrol::footing( goal, 19, 16 );
 			}
 			if ( !isdefined( hit ) || abs( hit[2] - start[2] ) > 11 )
 			{
@@ -583,7 +589,16 @@ drive( s, now )
 		return;
 	}
 	if ( s.id == "rcxd" )
+	{
 		unit wheels( throttle );
+		// Blend the chassis pitch across adjacent steps. Keep the driver's
+		// view independent, including while rolling backwards downhill.
+		tilt = vectortoangles( ( goal - start ) * throttle );
+		pitch = max( -31, min( 31, angleclamp180( tilt[0] ) ) );
+		if ( !isdefined( s.slope ) )
+			s.slope = 0;
+		s.slope = 0.62 * s.slope + 0.38 * pitch;
+	}
 	unit moveto( goal, interval );
 	s.camera moveto( eye, interval );
 	s.eye = eye;
@@ -597,6 +612,8 @@ drive( s, now )
 steerCar( s, now )
 {
 	unit = s.unit;
+	if ( detour( s, now ) )
+		return true;
 	if ( s.turn > now )
 		return false;
 	if ( !isdefined( s.carUntil ) || s.carUntil <= now )
@@ -617,6 +634,58 @@ steerCar( s, now )
 	return true;
 }
 
+// If the current lane repeatedly ends at a tight corner, check the ground
+// and the bumper clearance before committing to the next turn. Use a short
+// local detour, then resume normal waypoint navigation from the new lane.
+openLane( s, now )
+{
+	unit = s.unit;
+	best = -1;
+	yaw = s.heading[1];
+	side = 1;
+	if ( s.reverseYaw > 0 )
+		side = -1;
+	for ( i = 0; i < 10; i++ )
+	{
+		angle = 28 + int( i / 2 ) * 31;
+		test = angleclamp180( yaw + angle * side );
+		side *= -1;
+		forward = anglestoforward( (0,test,0) );
+		start = unit.origin;
+		first = unit maps\mp\bots\_bw_patrol::footing( start + forward * 27, 16, 23 );
+		if ( !isdefined( first ) || abs( first[2] - start[2] ) > 11 )
+			continue;
+		width = anglestoforward( (0,test + 90,0) ) * 6;
+		if ( !unit maps\mp\bots\_bw_patrol::passage( start, first, width, forward, 11, 6, true ) )
+			continue;
+		scan = bullettrace( first + (0,0,11), first + (0,0,11) + forward * 160, true, unit );
+		room = 160 * scan["fraction"] - 0.21 * angle;
+		if ( room <= best )
+			continue;
+		best = room;
+		s.carYaw = test;
+	}
+	if ( best > 0 )
+	{
+		s.avoid = now + 1450;
+		s.turn = 0;
+	}
+}
+
+detour( s, now )
+{
+	if ( !isdefined( s.avoid ) || s.avoid <= now )
+		return false;
+	yaw = angleclamp180( s.carYaw - s.heading[1] );
+	s.heading = ( 0, angleclamp180( s.heading[1] + max( -13, min( 13, yaw ) ) ), 0 );
+	if ( abs( yaw ) < 19 )
+	{
+		s.avoid = min( s.avoid, now + 480 );
+		s.keys["go"] = 1;
+	}
+	return true;
+}
+
 // If a wheel or bumper met a corner, back clear before asking the
 // planner for another leg. Repeated obstructions change the search
 // lane. Reversing uses exactly the same sweep as a human driver's.
@@ -632,6 +701,11 @@ recoverCar( s, now )
 		return true;
 	}
 	s.reverseUntil = undefined;
+	if ( s.stalls >= 2 && ( !isdefined( s.nextLane ) || now >= s.nextLane ) )
+	{
+		s.nextLane = now + 940;
+		openLane( s, now );
+	}
 	return false;
 }
 
@@ -641,6 +715,7 @@ obstacle( s, now )
 	if ( s.id != "rcxd" )
 		return;
 	s.unit wheels( 0 );
+	s.avoid = undefined;
 	s.turn = now + 240;
 	s.unit maps\mp\bots\_bw_patrol::reject( now );
 	if ( !s.bot )
@@ -757,6 +832,8 @@ autopilot( s, now )
 	if ( now >= s.nextScan )
 	{
 		s.nextScan = now + 300;
+		if ( s.id == "rcxd" )
+			s.nextScan = now + 180;
 		focus = undefined;
 		best = 6250000;
 		if ( s.id == "reaper" || s.id == "gunship" || s.id == "hellstorm" )
@@ -822,11 +899,19 @@ autopilot( s, now )
 		s.heading += error;
 		if ( s.id == "rcxd" )
 		{
-			if ( abs( angleclamp180( goal[1] - s.heading[1] ) ) < 38 )
-				s.keys["go"] = 1;
-			if ( now >= s.react && distancesquared( aim, s.eye ) <= 125 * 125 )
+			// Retain the last observed position briefly. Never update
+			// it from a runner after the car has lost line of sight.
+			s.carGoal = s.focus.origin;
+			s.carUntil = now + 1650;
+			dist = distancesquared( aim, s.eye );
+			if ( now >= s.react && dist <= 123 * 123 &&
+				bullettracepassed( s.eye, s.carGoal + (0,0,28), false, unit ) )
 				s.keys["fire"] = 1;
-			if ( s.turn > now && !s.keys["fire"] )
+			// Brake before the bumper reaches an opponent, especially
+			// if the pilot is still reacting to the first glimpse.
+			else if ( dist > 70 * 70 && abs( angleclamp180( goal[1] - s.heading[1] ) ) < 38 )
+				s.keys["go"] = 1;
+			if ( s.turn > now && !s.keys["fire"] && dist > 125 * 125 )
 			{
 				s.focus = undefined;
 				s.nextScan = now + 490;
