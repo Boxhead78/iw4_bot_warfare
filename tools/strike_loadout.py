@@ -141,7 +141,7 @@ class Arm(Parts):
         # Allocate more of the UV atlas to shapes near the eye and the
         # tiny sight dots. Distances are only changed during unwrapping.
         x = sum(v[0] for v in rows[0])/len(rows[0])
-        factor = 12 if key == "light" else 3.2 if key == "amber" and x > 12 else 1
+        factor = 12 if key in {"light", "ruby"} else 3.2 if key == "amber" and x > 12 else 1
         factor *= 1.77 if x < 6.5 else 1.18 if x < 10 else 0.79
         self.density.extend([factor]*(len(self.vertices)-base))
 

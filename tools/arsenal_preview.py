@@ -23,23 +23,39 @@ class Source(NamedTuple):
     popup: bytes
 
 
-def menu(front, source):
-    """Keep the original actions and gate only the three native New badges.
+WINDOW = 15
+START = 'localvarint("bwGunTop")'
 
-    A profile can still have weaponNew, camoNew or attachmentNew set on a
-    weapon whose new career requirement is higher. Do not clear any of those
-    bits. Just defer the New badge until the lock goes away. Apply this to
-    this menu's private include only. Other users of the macros are untouched.
+
+def row_window(index):
+    visible = f"{index} >= {START} && {index} < {START} + {WINDOW}"
+    position = f"exp rect y ( 4 + 20 * ( {index} - {START} ) )"
+    return visible, position
+
+
+def menu(front, source):
+    """Keep local weapon macros, scroll their three layers as one row.
+
+    A profile can have weaponNew, camoNew or attachmentNew set on a weapon
+    whose new career requirement is higher. Do not clear any of those bits.
+    Defer the New badge until the lock goes away. Apply this to this menu's
+    private include only. Other users of the macros are untouched.
     """
     if source is None:
         return front
     include = f'#include "{POPUP}"'.encode("ascii")
     if front.count(include) != 1 or hashlib.sha256(source.popup).hexdigest() != POPUP_SHA:
         raise ValueError("Unrecognized IW4x weapon buttons. Check local changes before updating.")
-    pattern = rb'visible when \( (?=\( getplayerdata\( "weaponNew")'
-    data, n = re.subn(pattern, rb'visible when ( isitemunlocked( weaponArg ) && ', source.popup)
-    if n != 3:
-        raise ValueError("Unexpected weapon badge count")
+    visible, position = (s.encode("ascii") for s in row_window("itemNum"))
+    frame = rb"rect (?:-64|162) \(4 \+ \(itemNum\*20\)\) (?:336|40) 20 1 1"
+    data, rects = re.subn(frame, lambda m: m[0] + b" " + position, source.popup)
+    data, marks = re.subn(rb'visible when \( ', b'visible when ( ' + visible + b' && ', data)
+    data, buttons = re.subn(rb'(group "mw2_popup_button"[^{}]*?)visible 1',
+                             lambda m: m[1]+b'visible when ( '+visible+b' )', data)
+    pattern = rb'(?=\( getplayerdata\( "weaponNew")'
+    data, badges = re.subn(pattern, rb'isitemunlocked( weaponArg ) && ', data)
+    if (rects, marks, buttons, badges) != (9, 6, 3, 3):
+        raise ValueError("Unexpected weapon button or badge count")
     return front.replace(include, data.rstrip(b"\r\n"))
 
 

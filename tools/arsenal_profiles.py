@@ -32,6 +32,12 @@ class Profile:
     refill: int
     kick: float
     speed: float
+    single: bool = False
+    loader: str = ""
+
+    @property
+    def authored(self):
+        return self.view.startswith("bw_")
 
 
 # Different roles with a similar time to kill to the local roster. Stock
@@ -50,7 +56,7 @@ PROFILES = {
     "acr68": Profile("masada", "ACR 6.8", "magpul_masada_dust", "magpul_masada_dust",
                      "masadahb_open", "magpul", "masada", 30, 88, 36, 23, 970, 2020, 249, 2030, 2570, 1520, 0.86, 0.95),
     "m14ebr": Profile("m21", "M14 EBR", "m14_ebr", "m14ebr_tan", "m14ebr", "m14sniper", "m14ebr",
-                      20, 132, 53, 38, 1180, 2550, 310, 2490, 3120, 1830, 1.72, 0.92),
+                      20, 132, 53, 38, 1180, 2550, 310, 2490, 3120, 1830, 1.72, 0.92, single=True),
     "mp5compact": Profile("mp5k", "MP5 Compact", "mp5k", "mp5k", "mp5_grip", "mp5", "mp5k",
                           30, 75, 35, 18, 535, 1170, 187, 2170, 2780, 1610, 0.96, 1.0),
     "m4commando": Profile("m4", "M4 Commando", "m4", "m4", "m4", "m4carbine", "m4carbine",
@@ -62,7 +68,9 @@ PROFILES = {
     "mp932": Profile("tmp", "MP9 32", "mp9", "mp9", "tmp", "pp2000", "mp9",
                      32, 68, 27, 16, 395, 965, 169, 1820, 2210, 1340, 1.24, 1.0),
     "service": Profile("usp", "M1911 .45", "bw_service", "bw_service", "usp", "m1911colt45", "bw_service",
-                       7, 126, 48, 24, 490, 1140, 155, 1580, 1950, 1040, 1.24, 1.0),
+                       7, 126, 48, 24, 490, 1140, 155, 1580, 1950, 1040, 1.24, 1.0, single=True, loader="m1911colt"),
+    "g3": Profile("fal", "G3", "bw_g3", "bw_g3", "fal", "g3", "bw_g3",
+                  20, 148, 51, 36, 1040, 2200, 263, 2340, 3020, 1780, 1.48, 0.94, single=True, loader="g3"),
 }
 CAMO = ("woodland", "desert", "arctic", "digital", "red_urban", "red_tiger", "blue_tiger", "orange_fall")
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
@@ -81,8 +89,10 @@ EXTRAS = {
 
 def profile_options(info: Profile) -> tuple[str, ...]:
     """Selectable mounts in menu order. Challenge checks stay with IW4."""
-    if info.view == "bw_service":
-        return ("fmj", "silencer", "xmags")
+    if info.authored:
+        if info.platform == "usp":
+            return ("fmj", "silencer", "xmags")
+        return ("reflex", "silencer", "fmj", "xmags")
     if info.platform == "tmp":
         return ("reflex", "eotech", "silencer", "fmj", "xmags")
     if info.platform == "m21":
@@ -97,11 +107,15 @@ def profile_options(info: Profile) -> tuple[str, ...]:
     return (*options, "thermal", "xmags")
 
 
-def hide_tags(gun: str, optics: str | None, attachments: tuple[str, ...]) -> str:
+def hide_tags(info: Profile, optics: str | None, attachments: tuple[str, ...]) -> str:
     # Each weapon model is a set of independently visible parts. Align
     # the attachment with the matching optic animation and folding sights.
-    if gun == "usp":
-        return "\n".join("tag_" + tag for tag in ("silencer", "xmags") if tag not in attachments)
+    gun = info.platform
+    if info.authored:
+        hidden = ["tag_" + tag for tag in ("silencer", "xmags") if tag not in attachments]
+        if "reflex" in profile_options(info):
+            hidden.append("tag_sight_on" if optics else "tag_red_dot")
+        return "\n".join(hidden)
     hidden = set(EXTRAS[gun].split()) | {"thermal_scope", "acog_2"}
     if gun == "tmp":
         hidden.clear()
@@ -179,7 +193,7 @@ def models(info: Profile) -> dict:
              "m21": "m14ebr"}.get(info.platform, info.world)
     art = {"handModel": "viewmodel_base_viewhands", "gunModel": "viewmodel_" + info.view,
            "worldModel": "weapon_" + info.world}
-    if info.view.startswith("bw_"):
+    if info.authored:
         return art
     for num, camo in enumerate(CAMO, 2):
         art[f"gunModel{num}"] = f"viewmodel_{view}_{camo}"
@@ -201,14 +215,14 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
                 "usp": "usp45sd",
                 "masada": "magpulsilenced"}.get(gun, "m4silenced")
     reload_sound = {"kriss": "mp5", "mp5k": "mp5", "tmp": "mp5", "m21": "m14sniper"}.get(gun, "m4carbine")
-    if info.view == "bw_service":
-        reload_sound = "usp45sd" if quiet else "m1911colt"
+    if info.loader:
+        reload_sound = "usp45sd" if quiet and gun == "usp" else info.loader
     flash = "muzzleflashes/" + ("m4m203_silencer" if quiet else "rifle_flash_")
     magazine = info.magazine * 3 // 2 if "xmags" in attachments else info.magazine
     w = dict(displayName=info.label, playerAnimType="autorifle", weaponType="bullet",
              weaponClass="smg" if smg else "rifle", penetrateType="medium", penetrateMultiplier=1,
-             impactType="bullet_large", inventoryType="primary", fireType="Single Shot" if gun == "m21" else "Full Auto",
-             offhandClass="None", stance="stand", hideTags=hide_tags(gun, optic, attachments))
+             impactType="bullet_large", inventoryType="primary", fireType="Single Shot" if info.single else "Full Auto",
+             offhandClass="None", stance="stand", hideTags=hide_tags(info, optic, attachments))
     w.update(models(info))
     w.update(animations(info, optic, attachments))
     w.update(viewFlashEffect=flash if quiet else flash + "view", worldFlashEffect=flash if quiet else flash + "wv",
@@ -247,7 +261,7 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
              duckedMoveMinSpeed=21, duckedRotMinSpeed=16, proneMoveMinSpeed=12, proneRotMinSpeed=8,
              maxRange=7240, maxDist=7240, fightDist=1350, pitchConvergenceTime=0.4, yawConvergenceTime=0.41, accuracy=0.7,
              tracerType="smg" if smg else "assaultrifle", fireRumble="assault_fire", meleeImpactRumble="defaultweapon_melee")
-    if info.view.startswith("bw_"):
+    if info.authored:
         symbol = "hud_" + info.icon
         w.update(hudIcon=symbol, ammoCounterIcon=symbol, killIcon=symbol)
     if gun == "usp":

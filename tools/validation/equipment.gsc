@@ -1356,6 +1356,13 @@ cycleProfile( gun, id, first, second )
 	{
 		models = getweaponmodel( name ) == "weapon_bw_" + id && getweaponmodel( name ) != getweaponmodel( reference );
 		baseHidden = [];
+		if ( id != "service" )
+		{
+			if ( first == "reflex" || second == "reflex" )
+				baseHidden[baseHidden.size] = "tag_sight_on";
+			else
+				baseHidden[baseHidden.size] = "tag_red_dot";
+		}
 		foreach ( tag in strtok( "silencer,xmags", "," ) )
 		{
 			if ( first != tag && second != tag )

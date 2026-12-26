@@ -2,7 +2,7 @@ game,category,reference,status,option,menu_name,level,alternative,alternative_na
 mw1,rifle,M16A4,mounted,m16,M16A4,46,,,
 mw1,rifle,AK-47,mounted,ak47classic,AK-47 Classic,98,,,
 mw1,rifle,M4 Carbine,related,m4,M4A1,1,,,
-mw1,rifle,G3,open,,,,,,
+mw1,rifle,G3,authored,g3,G3,45,,,
 mw1,rifle,G36C,open,,,,,,
 mw1,rifle,M14,related,m14ebr,M14 EBR,92,,,
 mw1,rifle,MP44,open,,,,,,

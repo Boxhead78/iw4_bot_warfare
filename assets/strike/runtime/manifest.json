@@ -220,15 +220,21 @@
     "bw_dragon": 512,
     "bw_rotary": 2048,
     "bw_cylinder": 2048,
-    "bw_service": 1024
+    "bw_service": 1024,
+    "bw_g3": 1024
   },
   "specular": {
     "bw_rotary_s": 1024,
     "bw_cylinder_s": 1024,
-    "bw_service_s": 512
+    "bw_service_s": 512,
+    "bw_g3_s": 512
   },
   "portraits": {
     "card_bw_service": [
+      512,
+      256
+    ],
+    "card_bw_g3": [
       512,
       256
     ],
@@ -236,14 +242,22 @@
       128,
       128
     ],
+    "unlock_bw_g3": [
+      128,
+      128
+    ],
     "hud_bw_service": [
       256,
       128
+    ],
+    "hud_bw_g3": [
+      256,
+      64
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "24d1c18a8c986314b46de6a9a45fd6ce618c32e459fe08c0515fbdd54ac2bc36",
-    "bw_assets.iwd": "a5459b108ce8f6292aee1919a3e8f2a2dfd71d970f18102e4de8e853675f0f12"
+    "mod.ff": "110bb9a87ea974b5a026826ac1721c3212c5699dcbc8c60ba39573bbad8c28b0",
+    "bw_assets.iwd": "3547750abcd6e97a390a557f066faa22ce17850e76c8a415c1efe43da5ea92a1"
   }
 }

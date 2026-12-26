@@ -297,7 +297,7 @@ class AuditTests(unittest.TestCase):
 
     def test_dual_inventory_requires_independent_magazines_and_reserves(self):
         from arsenal_profiles import PROFILES
-        rows = [MATCH[0], "pair_done|0|24"]
+        rows = [MATCH[0], f"pair_done|0|{2 * (len(PROFILES)-1)}"]
         for key in PROFILES:
             if key == "mp932":
                 continue

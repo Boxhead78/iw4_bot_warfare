@@ -70,6 +70,7 @@ base( id )
 		case "tavorcqb": return "tavor";
 		case "mp932": return "tmp";
 		case "service": return "usp";
+		case "g3": return "fal";
 	}
 	return id;
 }
@@ -93,6 +94,7 @@ profileLevel( id )
 		case "tavorcqb": return 76;
 		case "mp932": return 88;
 		case "service": return 9;
+		case "g3": return 45;
 	}
 	return 1;
 }
@@ -162,14 +164,14 @@ promotions()
 
 ids()
 {
-	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service", "," );
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,g3", "," );
 }
 
 // Class weapons built with dedicated view and world art share their
 // parent's mastery record, but never silently display its model.
 authored( id )
 {
-	return id == "service";
+	return id == "service" || id == "g3";
 }
 
 supports( id, item )
@@ -177,7 +179,7 @@ supports( id, item )
 	if ( base( id ) == id || item == "none" || item == "fmj" || item == "xmags" || item == "silencer" )
 		return true;
 	if ( authored( id ) )
-		return false;
+		return id != "service" && item == "reflex";
 	if ( item == "thermal" )
 		return id != "mp932";
 	smg = id == "mp5compact" || id == "vectorfast";

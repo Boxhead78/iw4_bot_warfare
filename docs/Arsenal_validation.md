@@ -457,3 +457,23 @@ All 21,888 RGB samples from eight 72 by 38 control regions in the match
 matched the front end after restoring the eight material bindings.
 These comparisons cover individual controls. Subjective audio quality
 and overall parity with stock content still need independent review.
+
+## G3 and weapon list scrolling
+
+In [four German r5510 runs](validation/g3.json), 16 bots passed all 55
+level boundaries and exercised all 368 installed profile combinations.
+The full roster applied 1,348 configurations, including all 11 G3 builds.
+A separate set of 13 bots checked 26 primary/secondary inventories with
+both magazines and 52 reloads. Equipping the G3 before 886,700 XP failed.
+It succeeded at level 45 and failed after the rank was reset.
+
+The English r5550 client aimed, fired and automatically reloaded the base
+G3, a Red Dot with Extended Mags and a silenced G3 in three separate cycles.
+The initial rear sight blocked the post and the optic sat above center.
+The final captures on Rust show both sights at the screen center, the
+magazine change and the combination-specific sights. Two LAN sessions
+each passed 16 scripted menu steps including the unlock, a saved class,
+cancel and the actual Page Down action to the level 100 AK-47 at the
+bottom of 19 entries. The test scripts set focus in the popup. At both
+1024 x 768 and 1280 x 720 the bottom name, badge and focus remained visible.
+The front end and match menu use the same controls for long weapon lists.

@@ -10,7 +10,9 @@ its profile in the lobby.
 
 * In **Create a Class**, open the regular weapon category. The additional
   handling variants appear in the assault rifle, SMG, sniper rifle and
-  machine pistol lists. The M1911 .45 is in Handguns. Pick a
+  machine pistol lists. Find the G3 in Assault Rifles and the M1911 .45
+  in Handguns. Lists longer than 15 entries support the scroll arrows,
+  wheel, Page Up, Page Down, Home and End. Pick a
   weapon and attachments. Selecting an original weapon replaces the override
   for that slot. Highlighting an entry or pressing Back leaves it unchanged.
 * Open **Callsign & Killstreaks**, then **Killstreak Rewards**. Select the
@@ -84,9 +86,9 @@ unlock tokens or bindings.
 
 ## Weapon coverage
 
-The four groups contain **54 distinct choices**. They share 41 weapons already
+The four groups contain **55 distinct choices**. They share 41 weapons already
 mounted by IW4x. Twelve new configurations use their existing models and motion
-sets by name. The M1911 has its own mesh, finish and inventory artwork.
+sets by name. The M1911 and G3 have independent meshes, finishes and inventory artwork.
 A weapon listed in two groups has the same unlock and challenge
 history in both. The labels identify the IW4x configuration you will actually
 receive. Some are related weapon families from the same series. These are
@@ -95,7 +97,7 @@ titles are outside this release.
 
 | Reference group | IW4x choices by title, including shared entries |
 | --- | --- |
-| Modern Warfare (20) | AK-47 Classic, M16A4, M4A1, M14 EBR, MP5 Compact, AK-74u, P90, Mini-Uzi, RPD, M40A3, Dragunov, Barrett .50cal, M21 EBR, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
+| Modern Warfare (21) | AK-47 Classic, M16A4, M4A1, G3, M14 EBR, MP5 Compact, AK-74u, P90, Mini-Uzi, RPD, M40A3, Dragunov, Barrett .50cal, M21 EBR, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
 | Black Ops (17) | AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Mini-Uzi, AK-74u, Dragunov, WA2000, SPAS-12, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
 | Black Ops II (12) | Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Riot Shield, M93 Raffica, RPG-7 |
 | Modern Warfare 3 (27) | M4A1, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, Barrett .50cal, Dragunov, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Javelin, Stinger, RPG-7 |
@@ -119,7 +121,7 @@ additional choices for the rest of the session or until inspected.
 
 New profile and package unlocks use the normal in-game award queue after a
 rank change. Handling variants share their parent weapon's square emblem.
-The M1911 has a separate promotion emblem. A large rank jump produces one
+The M1911 and G3 each have a separate promotion emblem. A large rank jump produces one
 summary. The weapon menu uses
 your one-based MW2 level. The server checks its experience
 threshold, the original weapon and every selected attachment again. Original
@@ -142,6 +144,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 18 | M4 Commando | M4A1, close-range handling |
 | 28 | Vector 36 | Vector, 36 rounds |
 | 40 | SCAR-H 30 | SCAR-H, 30 rounds |
+| 45 | G3 | New view and world models, FAL hand animations |
 | 52 | FAL Auto | FAL, full auto |
 | 58 | AK-74u | IW4x |
 | 62 | AUG 30 | AUG HBAR, rifle handling |
@@ -156,22 +159,24 @@ the schedule below. All other base items use the same [local generator](../tools
 | 96 | Gold Desert Eagle | IW4x |
 | 98 | AK-47 Classic | IW4x |
 
-These thirteen configurations use original text definitions for damage falloff,
-rate of fire, recoil, handling, clip size and reload timing. All thirteen take
+These fourteen configurations use original text definitions for damage falloff,
+rate of fire, recoil, handling, clip size and reload timing. All fourteen take
 Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
 
 * The M1911 has seven rounds, or ten with Extended Mags. It uses iron sights
   and a fixed finish. Its kills advance the USP challenge track.
-* Red Dot and Holographic sights fit the other profiles except the M14 EBR. The
+* The semi-automatic G3 uses 20 or 30 rounds. Red Dot replaces both iron
+  sights. It uses a fixed olive finish and advances the FAL challenges.
+* Red Dot and Holographic sights fit the remaining profiles except the M14 EBR. The
   M14 starts with an ACOG and can switch to Thermal. The other primary
   weapons have both optics as options. The secondary MP9 32 has neither.
-* Heartbeat Sensor is available on the rifles, including the M14 and AUG.
+* Heartbeat Sensor is available on the existing rifle platforms, including the M14 and AUG.
   It uses the engine's motion tracker. Thermal uses the mounted scope,
   aim animations and EMP variant. Its stronger zoom takes longer to aim.
 * MP5 Compact and Vector 36 offer Rapid Fire with increased recoil and
   hip spread. The AUG 30 offers a Foregrip for reduced sway and recoil.
 
-All 357 combinations are registered before map start so remote players can
+All 368 combinations are registered before map start so remote players can
 use them as soon as the server selects them. The lobby shows the original IW4x
 stat bars for the mounted weapons. For the new configurations, it shows the
 definition values for damage, rate of fire, magazine size and aim time.
@@ -366,7 +371,7 @@ be targeted without abandoning a critical objective.
 | --- | ---: | --- |
 | `bw_arsenal` | 1 | In-match menu and weapon overlays |
 | `bw_arsenal_hints` | 0 | Show the optional shortcut reminder after spawning |
-| `bw_weapon_profiles` | 1 | Register and issue the twelve variants and M1911 |
+| `bw_weapon_profiles` | 1 | Register and issue the additional weapon profiles |
 | `bw_save_classes` | 1 | Store private symbolic class choices on the server |
 | `bots_weapon_profile_chance` | 32 | Percentage chance for an eligible class using a compatible platform |
 | `bw_pointstreaks` | 1 | Enable package rules when the mode allows streaks |

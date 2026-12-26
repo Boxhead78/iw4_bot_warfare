@@ -1,0 +1,133 @@
+{
+  "handling": [
+    {
+      "engine": "r5510",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 55,
+      "arsenal_sha256": "ad6c33f8508268423397cb84e2e57b73a6dabe718de98d9b10b871f2c4338741",
+      "g3_level": 45
+    },
+    {
+      "engine": "r5510",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 13,
+      "paired_loadouts": 26,
+      "paired_reloads": 52,
+      "arsenal_sha256": "ad6c33f8508268423397cb84e2e57b73a6dabe718de98d9b10b871f2c4338741",
+      "reloads_in_g3_pairs": 4
+    },
+    {
+      "engine": "r5510",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1348,
+      "weapon_types": 55,
+      "stat_variants": 1348,
+      "arsenal_sha256": "ad6c33f8508268423397cb84e2e57b73a6dabe718de98d9b10b871f2c4338741",
+      "g3_clips": {
+        "fal_none_none_bwg3_mp": 20,
+        "fal_reflex_none_bwg3_mp": 20,
+        "fal_reflex_silencer_bwg3_mp": 20,
+        "fal_fmj_reflex_bwg3_mp": 20,
+        "fal_reflex_xmags_bwg3_mp": 30,
+        "fal_silencer_none_bwg3_mp": 20,
+        "fal_fmj_silencer_bwg3_mp": 20,
+        "fal_silencer_xmags_bwg3_mp": 30,
+        "fal_fmj_none_bwg3_mp": 20,
+        "fal_fmj_xmags_bwg3_mp": 30,
+        "fal_xmags_none_bwg3_mp": 30
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 368,
+      "arsenal_sha256": "ad6c33f8508268423397cb84e2e57b73a6dabe718de98d9b10b871f2c4338741",
+      "g3_cycles": 11
+    }
+  ],
+  "client": "r5550",
+  "server": "r5510",
+  "client_menu": {
+    "class_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "class_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    }
+  },
+  "client_ads": {
+    "names": [
+      "fal_none_none_bwg3_mp",
+      "fal_reflex_xmags_bwg3_mp",
+      "fal_silencer_none_bwg3_mp"
+    ],
+    "ammo_after_shot": [
+      19,
+      29,
+      19
+    ],
+    "ammo_after_empty_reload": [
+      20,
+      30,
+      20
+    ]
+  }
+}

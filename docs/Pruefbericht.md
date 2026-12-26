@@ -299,3 +299,21 @@ Die Auswahl reichte bis zur M.O.A.B. Bei den Pistolen funktionierten je
 letzten goldenen Desert Eagle. Die Spielskripte steuerten die Menüaktionen.
 Acht zuvor fehlerhafte Bedienelemente stimmten auf den geprüften 21.888
 Bildpunkten mit der Darstellung im Hauptmenü überein.
+
+## Installationsstand M1911 und Teststand G3
+
+Die Version mit der M1911 ist auf Client und Server installiert. Vor dem
+Austausch der acht Moddateien wurden alle acht Vorgänger gesichert.
+Die bereits installierten 48 Kartenverweise blieben unverändert. Ein
+Testclient mit den unveränderten Auslieferungsarchiven blieb mit 16 Bots
+auf Resistance und nach dem Wechsel auf Underground verbunden. Der
+Server startete über `Start-Server.ps1` mit Domination auf Underground.
+
+Für das [G3](validation/g3.json) wurden die Stufe 45, 11 Konfigurationen
+und der Listenwechsel auf die 19. Zeile geprüft. Der verbundene Client
+konnte das G3 speichern und beim erneuten Öffnen wiederfinden. In 4:3 und
+16:9 blieb die AK-47 ganz unten sichtbar und fokussierbar. Der Test hat
+die Menüaktionen im Spiel ausgeführt. Die letzte Version des G3 benutzt
+eigene Modelle, die Hände und Herausforderungen der FAL und beim
+Schalldämpfer den Sound der M4. Die erste Visierung saß zu hoch.
+Nach der Korrektur zeigten Kimme, Korn und Rotpunkt auf die Bildmitte.

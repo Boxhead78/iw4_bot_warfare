@@ -41,7 +41,7 @@ TITLES = {"mw1": "Modern Warfare", "bo1": "Black Ops", "bo2": "Black Ops II", "m
 # profiles missing from IW4x, inline, sorted with the native unlocks.
 CATEGORIES = {
     "assault_primary": ("m4 famas scar tavor fal m16 masada fn2000 ak47 ak47classic",
-                        "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68"),
+                        "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3"),
     "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast"),
     "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr"),
     "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932"),
@@ -381,8 +381,11 @@ def variants(field, labels, levels):
     fields = "pab" if field == "p" else "scd"
     name = "bw_primary" if field == "p" else "bw_secondary"
     restore = "".join(put(f, "none") for f in fields) + 'close "self";'
+    order = [None, *keys]
+    targets, opening = weapon_scroll(order, (), field)
+    show, move = arsenal_preview.row_window(0)
     body = [mw.row("bw_restore", 4, "Class Weapon", restore, 'setLocalVarString ui_selected_ref "none";',
-                   width=336, align=4, inset=68, bar="popup_button_selection_bar_short")]
+                   width=336, align=4, inset=68, bar="popup_button_selection_bar_short", show=show, extra=move)]
     focus = 'setFocus "bw_restore"; '
     for n, key in enumerate(keys, 1):
         body += variant_row(key, n, labels, levels, False)
@@ -394,7 +397,8 @@ def variants(field, labels, levels):
                  color=mw.DIM, h=80, show='localvarstring("ui_selected_ref") == "none"'),
     ]
     fits = sorted(set(map(category_fit, keys)))
-    return mw.panel(name, body, max(9, len(keys)+1), top=92, focus=focus,
+    bar = list_controls(targets, body, "bwGunTop", arsenal_preview.WINDOW, 4)
+    return mw.panel(name, body, max(9, min(len(order), arsenal_preview.WINDOW)), opening, top=92, focus=focus, extra=bar,
                     hidden=" && ".join(f'!menuisopen("{fit}")' for fit in fits))
 
 
@@ -693,52 +697,83 @@ VISIBLE_ROWS = 15
 TOP = 'localvarint("bwTop")'
 
 
-def scroll_action(options, delta):
+def move_focus(targets, var, rows, delta):
     """Keep the viewport and keyboard focus together, including the last item."""
-    stop = len(options) - VISIBLE_ROWS
+    stop = len(targets) - rows
     advance = abs(delta)
     if stop <= 0 or not advance:
         return ""
-    offset = VISIBLE_ROWS-1 if delta > 0 else 0
+    top = f'localvarint("{var}")'
+    offset = rows-1 if delta > 0 else 0
     if advance >= stop:
         index = stop if delta > 0 else 0
-        return f'setLocalVarInt bwTop {index}; setFocus "bw_offer_{options[index+offset][0]}";'
+        return f'setLocalVarInt {var} {index}; setFocus "{targets[index+offset]}";'
     if delta > 0:
-        clamp, edge, op = f"{TOP} + {advance} >= {stop}", stop, "+"
+        clamp, edge, op = f"{top} + {advance} >= {stop}", stop, "+"
     else:
-        clamp, edge, op = f"{TOP} <= {advance}", 0, "-"
-    action = branch(clamp, f'setLocalVarInt bwTop {edge};', f'setLocalVarInt bwTop ( {TOP} {op} {advance} );')
+        clamp, edge, op = f"{top} <= {advance}", 0, "-"
+    action = branch(clamp, f'setLocalVarInt {var} {edge};', f'setLocalVarInt {var} ( {top} {op} {advance} );')
     for n in range(stop+1):
-        action += branch(f"{TOP} == {n}", f'setFocus "bw_offer_{options[n+offset][0]}";')
+        action += branch(f"{top} == {n}", f'setFocus "{targets[n+offset]}";')
     return action
 
 
-def scrollbar(options, body):
-    """The same mounted arrows, track and thumb as the IW4 list boxes."""
-    stop = len(options) - VISIBLE_ROWS
+def list_controls(targets, body, var, rows, start):
+    """Share the mounted IW4 track, thumb, arrows and key bindings."""
+    stop = len(targets) - rows
     if stop <= 0:
         return ""
-    by = {v: scroll_action(options, v) for v in (-1, 1, -VISIBLE_ROWS, VISIBLE_ROWS, -100, 100)}
-    y = f"46 + ( 248 * {TOP} / {stop} )"
+    by = {v: move_focus(targets, var, rows, v) for v in (-1, 1, -rows, rows, -100, 100)}
+    top = f'localvarint("{var}")'
+    track, height = start+16, rows*20-32
+    end = track + height
+    y = f"{track} + ( {height-20} * {top} / {stop} )"
     body.extend([
-        mw.words(0, 2, 69, f'string({TOP} + 1) + "-" + string({TOP} + {VISIBLE_ROWS}) + " / {len(options)}"',
-                 expr=True, color=mw.DIM, scale=".33"),
-        mw.art(203, 46, 16, 268, "ui_scrollbar"),
-        mw.row("bw_page_up", 46, "", by[-VISIBLE_ROWS], x=203, width=16, height=1, bar="white",
-               show=f"{TOP} > 0", extra=f'exp rect h ( {y} - 46 )'),
-        mw.row("bw_page_down", 66, "", by[VISIBLE_ROWS], x=203, width=16, height=1, bar="white",
-               show=f"{TOP} < {stop}", extra=f'exp rect y ( {y} + 20 ) exp rect h ( 294 - ( {y} ) )'),
-        mw.art(203, 46, 16, 20, "ui_scrollbar_thumb", extra=f'exp rect y ( {y} )'),
+        mw.art(203, track, 16, height, "ui_scrollbar"),
+        mw.row("bw_page_up", track, "", by[-rows], x=203, width=16, height=1, bar="white",
+               show=f"{top} > 0", extra=f'exp rect h ( {y} - {track} )'),
+        mw.row("bw_page_down", track+20, "", by[rows], x=203, width=16, height=1, bar="white",
+               show=f"{top} < {stop}", extra=f'exp rect y ( {y} + 20 ) exp rect h ( {end-20} - ( {y} ) )'),
+        mw.art(203, track, 16, 20, "ui_scrollbar_thumb", extra=f'exp rect y ( {y} )'),
     ])
-    for key, pos, amount, icon, gate in (("up", 30, -1, "up", f"{TOP} == 0"),
-                                          ("down", 314, 1, "dwn", f"{TOP} == {stop}")):
+    for key, pos, amount, icon, gate in (("up", start, -1, "up", f"{top} == 0"),
+                                          ("down", end, 1, "dwn", f"{top} == {stop}")):
         body.append(mw.row("bw_scroll_" + key, pos, "", by[amount], x=203, width=16, height=16,
                            bar="white", disabled=gate))
         body.append(mw.art(203, pos, 16, 16, f"ui_scrollbar_arrow_{icon}_a"))
-    # Wheel, Page Down, Page Up, Home and End. Native focus traversal keeps
-    # access to the three slots and the Apply, Suggested and Back controls.
-    keys = [(205, 1), (206, -1), (163, VISIBLE_ROWS), (164, -VISIBLE_ROWS), (165, -100), (166, 100)]
+    keys = [(205, 1), (206, -1), (163, rows), (164, -rows), (165, -100), (166, 100)]
     return "".join(f' execKeyInt {key} {{ {by[amount]} }}' for key, amount in keys)
+
+
+def scrollbar(options, body):
+    if len(options) > VISIBLE_ROWS:
+        body.append(mw.words(0, 2, 69, f'string({TOP} + 1) + "-" + string({TOP} + {VISIBLE_ROWS}) + " / {len(options)}"',
+                             expr=True, color=mw.DIM, scale=".33"))
+    return list_controls(["bw_offer_" + key for key, _ in options], body, "bwTop", VISIBLE_ROWS, 30)
+
+
+def weapon_scroll(order, native, slot):
+    """Open on the saved weapon, including native choices beyond the first page."""
+    rows = arsenal_preview.WINDOW
+    offset = max(len(order)-rows, 0)
+    active = KEYS[slot]
+    pos = 1 if slot == "s" else 0
+    stock = f'getplayerdata("customClasses", localvarint("classIndex"), "weaponSetups", {pos}, "weapon")'
+    opening = 'setLocalVarInt bwGunTop 0; '
+    targets = []
+    for i, key in enumerate(order):
+        if key in native:
+            targets.append("cac_weapon_" + key)
+        elif key is None:
+            targets.append("bw_restore")
+        else:
+            targets.append("bw_pick_" + key)
+        if i >= rows:
+            test = f'{active} == "{key}"'
+            if key in native:
+                test = f'( {active} == "none" || {active} == "" ) && {stock} == "{key}"'
+            opening += branch(test, f'setLocalVarInt bwGunTop {min(offset, i-rows//2)};')
+    return targets, opening
 
 
 def package(kind, choices, defaults):
@@ -911,6 +946,7 @@ def variant_ready(key, levels):
 
 def variant_row(gun, index, labels, levels, inline):
     y = 4 + 20 * index
+    show, move = arsenal_preview.row_window(index)
     ready = variant_ready(gun, levels)
     focus = ('setItemColor "mw2_popup_button" backcolor 0 0 0 0; setItemColor self backcolor 0 0 0 1; '
              f'setLocalVarBool ui_popupAButton 1; setLocalVarString ui_selected_ref "{gun}"; ')
@@ -930,11 +966,17 @@ def variant_row(gun, index, labels, levels, inline):
         mw.row("bw_pick_" + gun, y, labels[gun], branch(ready, data), focus,
                width=336, align=4, inset=68, bar="popup_button_selection_bar_short",
                leave="setLocalVarBool ui_popupAButton 0; " + clear, disabled=f"!( {ready} )",
-               extra=f'group "mw2_popup_button" execKeyInt 168 {{ {shortcut} }}'),
-        mw.art(162, y, 40, 20, "specialty_locked", show=f"!( {ready} )"),
+               show=show, extra=f'{move} group "mw2_popup_button" execKeyInt 168 {{ {shortcut} }}'),
+        mw.art(162, y, 40, 20, "specialty_locked", show=f"{show} && !( {ready} )", extra=move),
         mw.art(162, y, 40, 20, "specialty_new",
-               show=f'{ready} && dvarint("bwn_{gun}") == {PRESTIGE} + 1'),
+               show=f'{show} && {ready} && dvarint("bwn_{gun}") == {PRESTIGE} + 1', extra=move),
     ]
+
+
+DESCRIPTIONS = {
+    "service": "High damage at close range.",
+    "g3": "Accurate and powerful at long range.",
+}
 
 
 def variant_card(guns, labels, levels):
@@ -947,10 +989,10 @@ def variant_card(guns, labels, levels):
         ready = variant_ready(key, levels)
         base = labels[info.platform].partition(" (")[0]
         goal = f'tablelookup("mp/challengeTable.csv", 6, "{parent(key)}", 4)'
-        action = "Semi-automatic" if key == "m14ebr" else "Fully automatic"
+        action = "Semi-automatic" if info.single else "Fully automatic"
         note = f"{action}. {base} variant."
-        if info.view == "bw_service":
-            note = "Semi-automatic. High damage at close range."
+        if info.authored:
+            note = f"{action}. " + DESCRIPTIONS[key]
         items += [
             mw.words(-52, 144, 190, "@PLATFORM_VIEW_CHALLENGES", anchor=2, color=mw.DIM,
                      show=f'{selected} && {ready} && {goal} != ""'),
@@ -1003,11 +1045,11 @@ DEPTH = 'localvarint("ui_tabDepth")'
 STEP_OUT = f'setLocalVarInt ui_tabDepth ( {DEPTH} - 1 ); '
 
 
-def stacked(key, body, rows, opening, focus):
-    # Keep every entry, including #18 and its lock, inside 4:3 title-safe.
+def stacked(key, body, rows, opening, focus, controls):
+    # Only visible rows determine the height of the title-safe popup.
     level = "ui_" + key + "_tabDepth"
     push = f'setLocalVarInt ui_tabDepth ( {DEPTH} + 1 ); setLocalVarInt {level} ( {DEPTH} ); '
-    return mw.panel(key, body, rows, push + opening, top=0, focus=focus, closing=STEP_OUT,
+    return mw.panel(key, body, rows, push + opening, top=0, focus=focus, closing=STEP_OUT, extra=controls,
                     position=f'min( {400 - 20*rows}, localvarfloat("ui_popupYPos") + {DEPTH} * 20 )',
                     hidden=f'{DEPTH} == localvarint("{level}")')
 
@@ -1024,7 +1066,8 @@ def categories(labels, levels):
         group = "CAC_SECONDARY_WEAPON" if secondary else "CAC_PRIMARY_WEAPON"
         select = "CLASS_FOCUS_SECONDARY" if secondary else "CLASS_FOCUS"
         order = sorted(native + guns, key=career.LEVELS.get)
-        body, rows = [], max(9, len(order))
+        body, rows = [], max(9, min(len(order), arsenal_preview.WINDOW))
+        targets, scroll = weapon_scroll(order, native, f)
         # Selecting a native weapon replaces a previous variant. Simply
         # highlighting it or cancelling must not clear the player's kit.
         reset = branch(f'localvarbool("ui_popupAButton") && {KEYS[f]} != "none" && {KEYS[f]} != ""',
@@ -1045,7 +1088,8 @@ def categories(labels, levels):
         opening = 'setLocalVarInt bwSlot ( localvarint("classIndex") ); open "bw_stage"; '
         focus = f'setFocus "cac_weapon_{native[0]}";\n' + "".join(f'{select}("{k}")\n' for k in native)
         focus += "".join(branch(f'{KEYS[f]} == "{k}"', f'setFocus "bw_pick_{k}";') for k in guns)
-        result += stacked("popup_cac_" + key, body, rows, opening, focus)
+        controls = list_controls(targets, body, "bwGunTop", arsenal_preview.WINDOW, 4)
+        result += stacked("popup_cac_" + key, body, rows, opening + scroll, focus, controls)
     for macro in ("CAC_PRIMARY_WEAPON", "CAC_SECONDARY_WEAPON", "CAC_SECONDARY_WEAPON_W_GOLD",
                   "CLASS_FOCUS", "CLASS_FOCUS_SECONDARY"):
         result += f"#undef {macro}\n"

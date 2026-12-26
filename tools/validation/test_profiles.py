@@ -16,7 +16,7 @@ import menu_layout
 
 LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9}
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45}
 PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
            "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1}
 PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
@@ -81,7 +81,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 357)
+        self.assertEqual(len(files), 368)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -175,9 +175,11 @@ class ProfileTests(unittest.TestCase):
         for key in keys:
             parent = guns.PROFILES[key].platform
             available = {"silencer", "fmj", "xmags"}
-            if parent not in {"m21", "usp"}:
+            if key == "g3":
+                available.add("reflex")
+            elif parent not in {"m21", "usp"}:
                 available.update(("reflex", "eotech"))
-            if parent not in {"tmp", "usp"}:
+            if parent not in {"tmp", "usp"} and key != "g3":
                 available.update(("thermal", "rof" if parent in {"mp5k", "kriss"} else "heartbeat"))
                 if parent != "m21":
                     available.add("acog")
@@ -235,6 +237,33 @@ class MenuTests(unittest.TestCase):
                 self.assertIn(f'localvarstring("ui_selected_ref"), {column})', screen)
             self.assertEqual(screen.count("exp rect w ( 1.2 * "), 10)
             self.assertNotIn(" RPM", screen)
+
+    def test_scrolling_moves_native_and_custom_rows_in_the_same_window(self):
+        front = UI[ui.FRONT].decode("ascii")
+        window = ui.arsenal_preview.WINDOW
+        for category, (stock, additions) in ui.CATEGORIES.items():
+            name = "popup_cac_" + category
+            popup = front.split(f'menuDef {{ name "{name}"', 1)[1].split('menuDef {', 1)[0]
+            self.assertIn("setLocalVarInt bwGunTop 0;", popup)
+            native = stock.split()
+            order = sorted(native + additions.split(), key=ui.career.LEVELS.get)
+            targets, start = ui.weapon_scroll(order, native, "s" if category.endswith("_secondary") else "p")
+            self.assertIn(start, popup)
+            for i, key in enumerate(order):
+                if key not in native:
+                    gate, position = ui.arsenal_preview.row_window(i)
+                    self.assertEqual(popup.count(position), 3)
+                    self.assertGreaterEqual(popup.count(gate), 3)
+                for offset in range(max(0, i-window+1), min(i, max(0, len(order)-window))+1):
+                    self.assertTrue(4 <= 4+20*(i-offset) <= 4+20*(window-1))
+            self.assertEqual('name "bw_scroll_down"' in popup, len(order) > window)
+            if len(order) <= window:
+                continue
+            for key, amount in ((205, 1), (206, -1), (163, window), (164, -window), (165, -100), (166, 100)):
+                action = ui.move_focus(targets, "bwGunTop", window, amount)
+                self.assertIn(f'execKeyInt {key} {{ {action} }}', popup)
+                self.assertIn(f'setFocus "{targets[-1 if amount > 0 else 0]}";', action)
+            self.assertEqual(len(set(targets)), len(order))
 
     def test_layout_checker_visits_all_screens_and_reserves_the_lock_column(self):
         fixed = list(menu_layout.fixed_text())
@@ -363,8 +392,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (54, 58))
-        self.assertEqual(sum(map(len, groups.values())), 76)
+        self.assertEqual((len(names), len(rewards)), (55, 58))
+        self.assertEqual(sum(map(len, groups.values())), 77)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():

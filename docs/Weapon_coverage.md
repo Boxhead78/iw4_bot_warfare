@@ -8,15 +8,15 @@ empty-slot melee, campaign and Zombies weapons are outside the count.
 
 | Original game | Selections | Mounted | Authored | Profile | Related | Open |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Call of Duty 4](https://www.supercheats.com/guides/call-of-duty-4/multiplayer.shtml) | 26 | 13 | 1 | 0 | 4 | 8 |
+| [Call of Duty 4](https://www.supercheats.com/guides/call-of-duty-4/multiplayer.shtml) | 26 | 13 | 2 | 0 | 4 | 7 |
 | [Black Ops](https://www.videogamesblogger.com/2010/11/09/call-of-duty-black-ops-weapons-guide-xbox-360-ps3-pc-wii.htm) | 42 | 8 | 1 | 2 | 4 | 27 |
 | [Black Ops II](https://www.supercheats.com/guides/call-of-duty-black-ops-2/multiplayer-weapons-and-equipment) with [specials](https://gamesbeat.com/call-of-duty-black-ops-ii-multiplayer-unlock-guide/) and [Revolution](https://store.steampowered.com/app/219097/Call_of_Duty_Black_Ops_II__Revolution/) | 39 | 2 | 0 | 1 | 4 | 32 |
 | [Modern Warfare 3 (2011)](https://www.cheapassgamer.com/threads/call-of-duty-modern-warfare-3-july-elite-dlc-out-now-terminal-free-for-everyone.260737/page-13) | 50 | 20 | 0 | 2 | 3 | 25 |
-| **Total** | **157** | **43** | **2** | **5** | **15** | **92** |
+| **Total** | **157** | **43** | **3** | **5** | **15** | **91** |
 
 **Mounted** means a corresponding weapon is already available through IW4x.
 **Authored** means a new set of local and world models with its own artwork
-and handling. The M1911 uses the USP hand animation set and challenge history.
+and handling. The M1911 uses USP hands and challenges. The G3 uses the FAL set.
 **Profile** means an independent handling configuration represents the named
 weapon on an existing platform. **Related** means a different model or a
 related member of that family is playable. **Open** means the selection is
@@ -24,7 +24,7 @@ absent. Even a name match makes no claim of matching another game's original
 art, audio, tuning or animation.
 
 The table counts a weapon again when it appears in another game. The
-four reference groups cover 54 distinct options across 76 positions. The
+four reference groups cover 55 distinct options across 77 positions. The
 [editor](Arsenal.md) puts choices in their regular weapon categories and
 avoids repeating an existing weapon once per title. Multiple options can
 refer to the same entry in the table. The MW1 group also includes the RPG-7,
@@ -41,7 +41,7 @@ threshold where possible, at the threshold and after a rank reset.
 
 ## What is missing
 
-* **MW1** lacks G3, G36C, MP44, Skorpion, M249 SAW, M60E4, W1200 and R700.
+* **MW1** lacks G36C, MP44, Skorpion, M249 SAW, M60E4, W1200 and R700.
   Some IW4x builds contain an unpopulated weapon definition
   or a world prop for a gun. Neither supplies a playable first-person set.
 * **Black Ops** has no complete pistol, light machine gun or special weapon

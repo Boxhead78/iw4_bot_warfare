@@ -108,11 +108,12 @@ def card(obj, out, name, omit, ratio=2):
 
 class Equipment(Arm):
     optional = {"tag_silencer", "tag_red_dot", "tag_xmags"}
+    visible = set()
 
     def portraits(self, obj, out, name):
         omit = set()
         for i, (start, tag) in enumerate(self.markers):
-            if tag in self.optional:
+            if tag in self.optional and tag not in self.visible:
                 end = self.markers[i+1][0] if i+1 < len(self.markers) else len(self.vertices)
                 omit.update(range(start, end))
         card(obj, out, name, omit, self.ratio)

@@ -21,7 +21,9 @@ class ClassPreview(unittest.TestCase):
         self.base = ("\r\n".join(["index,,,,name,,picture"] +
                                  [f"{i},,weapon_test,,{k},,weapon_{k}" for i, k in enumerate(parents)])).encode()
 
-        example = b'visible when ( ( getplayerdata( "weaponNew" , weaponArg ) ) )\n'
+        example = (b'rect -64 (4 + (itemNum*20)) 336 20 1 1 group "mw2_popup_button" visible 1\n'
+                   b'rect 162 (4 + (itemNum*20)) 40 20 1 1 visible when ( ( getplayerdata( "weaponNew" , weaponArg ) ) )\n'
+                   b'rect 162 (4 + (itemNum*20)) 40 20 1 1 visible when ( ( isitemunlocked( weaponArg ) == 0 ) )\n')
         self.source = preview.Source(self.base, example * 3)
 
     def test_native_new_badge_waits_for_the_weapon_without_writing_player_data(self):
@@ -31,7 +33,9 @@ class ClassPreview(unittest.TestCase):
             preview.menu(front, self.source)
         with patch.object(preview, "POPUP_SHA", sha256(self.source.popup).hexdigest()):
             result = preview.menu(front, self.source)
-            self.assertEqual(result.count(b'visible when ( isitemunlocked( weaponArg ) && '), 3)
+            self.assertEqual(result.count(b'isitemunlocked( weaponArg ) && ( getplayerdata( "weaponNew"'), 3)
+            for value in preview.row_window("itemNum"):
+                self.assertEqual(result.count(value.encode("ascii")), 9)
             self.assertNotIn(b'#include "ui_mp/emz_macros.inc"', result)
             self.assertEqual(result.count(b"setPlayerData"), front.count(b"setPlayerData"))
             with self.assertRaises(ValueError):
@@ -114,3 +118,13 @@ class ClassPreview(unittest.TestCase):
                     self.assertEqual("tag_xmags" not in spec["hideTags"], "xmags" in mounts)
                     self.assertEqual(spec["fireSoundPlayer"], "weap_usp45sd_fire_plr" if "silencer" in mounts
                                      else "weap_m1911colt45_fire_plr")
+
+                elif key == "g3":
+                    self.assertEqual(spec["fireType"], "Single Shot")
+                    self.assertEqual(spec["weaponClass"], "rifle")
+                    self.assertEqual(spec["fireSoundPlayer"], "weap_m4silenced_fire_plr" if "silencer" in mounts
+                                     else "weap_g3_fire_plr")
+                    tags = set(spec["hideTags"].splitlines())
+                    self.assertEqual("tag_red_dot" in tags, "reflex" not in mounts)
+                    self.assertEqual("tag_sight_on" in tags, "reflex" in mounts)
+                    self.assertEqual("tag_xmags" in tags, "xmags" not in mounts)

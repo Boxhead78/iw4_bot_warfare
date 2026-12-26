@@ -112,6 +112,13 @@ filter. The test only covers these controls at this size.
   rendered from that same model. The seven configurations share their
   weapon image. The USP provides hand animations and suppressed fire audio.
   The other fire aliases are the mounted M1911 references.
+* The [G3](../tools/arsenal_longarms.py) has separate surfaces for the
+  magazine extension, silencer, reflex sight and iron sights. The game
+  uses the FAL hand animations and challenge parent. It references the
+  mounted G3 fire and reload aliases and the silenced M4 sound. The
+  1024-pixel color atlas gives more space to the near sights. The
+  512-pixel specular map shares those coordinates. A separate 4:1 HUD
+  silhouette, promotion badge and class portrait use the same geometry.
 * Ten short positional cues use 22,050 Hz mono PCM. Five loops are synthesized
   in sample space. One bark uses the attributed source. Four new one-shots
   cover alerts, close attacks, paws and a yip. Three additional stream

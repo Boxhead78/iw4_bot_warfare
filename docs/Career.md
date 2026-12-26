@@ -22,6 +22,7 @@ still use their own insignia.
 The twelve original starters remain available. Create a Class still opens
 at level 4. Every even level from 6 through 100 unlocks another base weapon
 or handling variant. In between, level 9 adds the M1911 .45 at 23,600 XP.
+Level 45 adds the G3 at 886,700 XP. Both appear before the next even-level reward.
 A variant always follows its base weapon. The shield
 stays available through the normal class rules.
 
