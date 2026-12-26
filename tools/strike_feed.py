@@ -9,6 +9,7 @@ from pathlib import Path
 import zipfile
 
 import arsenal_menu
+import arsenal_profiles
 import career
 import strike_assets
 import strike_weapons
@@ -90,6 +91,10 @@ def files(source: bytes | None) -> dict[str, bytes]:
             result["weapons/mp/" + name] = definition(key, choices[key].name)
             lines.append(f'\tprecacheitem( "{name}" );')
         lines.append(f'\tlevel.bw_feed["{key}"] = "{name}";')
+    for key, info in arsenal_profiles.PROFILES.items():
+        if info.view.startswith("bw_"):
+            name = arsenal_profiles.weapon_name(key, ())
+            lines.append(f'\tlevel.bw_feed["{key}"] = "{name}";')
     lines.append("}")
     result[HOOK] = ("\n".join(lines) + "\n").encode("ascii")
     return result

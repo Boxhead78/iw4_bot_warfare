@@ -145,6 +145,9 @@ def geometry(path, groups, nodes=None):
         doc["scenes"][0]["nodes"].append(0)
     primitives = []
     for material, source in groups.items():
+        # Several independently hidden surfaces may share one material.
+        if isinstance(material, tuple):
+            material, _ = material
         positions, normals, coords, joints, weights, faces = [], [], [], [], [], []
         entries = {}
         for xyz, normal, uv, skin in source:

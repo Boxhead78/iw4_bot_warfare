@@ -22,7 +22,9 @@ coltanaconda fal stinger aug striker scar30 wa2000 beretta393 m16 ranger uzi fal
 beretta masada ak74u javelin augrifle m240 m1014 scar556 peacekeeper m21 tmp tavorcqb
 fn2000 m40a3 acr68 deserteagle dragunov mp932 rpg m14ebr model1887 deserteaglegold ak47classic ak47
 """.split()
-LEVELS = {**dict.fromkeys(STARTERS, 1), **{key: 6 + 2 * i for i, key in enumerate(REWARDS)}}
+# Fill unoccupied steps without changing a previous player's earned levels.
+ADDITIONS = {"service": 9}
+LEVELS = {**dict.fromkeys(STARTERS, 1), **{key: 6 + 2 * i for i, key in enumerate(REWARDS)}, **ADDITIONS}
 NATIVE = {ref: level for ref, level in LEVELS.items() if ref not in PROFILES}
 UNLOCK = "mp/unlocktable.csv"
 RANK = "mp/ranktable.csv"

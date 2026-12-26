@@ -27,7 +27,7 @@ FIELDS = {
     "bw_collected": 6, "bw_perk": 6, "meter": 8, "replay_begin": 6, "replay_exit": 9,
     "leftover": 10, "catalog": 8, "done": 6, "late_outcome": 7, "art": 7, "locked": 8,
     "pair_done": 6, "pair_ready": 12, "pair_reload": 12,
-    "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
+    "draw_retry": 7, "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8, "recall": 17, "draw": 11,
     "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
     "point_level": 9, "point_tier": 8, "point_checks": 7,
@@ -239,13 +239,22 @@ def check_exercise(probe, bots, rows, failures):
         expect("point_tier", ((0, tier, 1, 0) for tier in range(11)))
         expect("point_checks", [(0, 0, len(POINTS))])
     elif probe == 24:
+        from arsenal_menu import SECONDARY
         from arsenal_profiles import PROFILES
+
+        def inventory(key, option):
+            def magazine(gun):
+                amount = PROFILES[gun].magazine
+                return amount * 3 // 2 if option == "xmags" else amount
+            main, side = ("famasauto", key) if key in SECONDARY else (key, "mp932")
+            a, b = magazine(main), magazine(side)
+            return ["1", *map(str, (min(47, 3*a), min(59, 3*b), min(9, a-2), min(11, b-2)))]
         pairs = {(gun, option) for gun in PROFILES if gun != "mp932" for option in ("none", "xmags")}
         fixed("pair_done", bots, len(pairs))
         valid = {(str(i), key, option) for i in range(bots) for key, option in pairs}
         ready = [tuple(row[4:7]) for row in rows["pair_ready"]]
         if (Counter(r[1:] for r in ready) != Counter(pairs) or not set(ready) <= valid or
-                any(r[7:] != ["1", "47", "59", "9", "11"] for r in rows["pair_ready"])):
+                any(r[7:] != inventory(r[5], r[6]) for r in rows["pair_ready"])):
             failures["paired_loadout"] += 1
         expect("pair_reload", ((*r, slot, 1, 1, 1, 1) for r in ready for slot in (0, 1)))
     elif probe == 22:

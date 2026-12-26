@@ -31,6 +31,21 @@ class FieldAssets(unittest.TestCase):
                 self.assertEqual(spec[key], media.ICONS[badge])
                 self.assertEqual(spec[key + "Ratio"], "1:1")
 
+    def test_match_controls_reference_local_ui_images_and_package_no_pixels(self):
+        import zipfile
+        payload = zlib.decompress((media.RUNTIME / "mod.ff").read_bytes()[21:])
+        with zipfile.ZipFile(media.RUNTIME / "bw_assets.iwd") as archive:
+            for key, (name, width, height, fmt) in media.MENU_BINDINGS.items():
+                binding, source = media.binding(key)
+                self.assertIn(key.encode() + b"\0", payload)
+                self.assertIn(name.encode() + b"\0", payload)
+                self.assertEqual(binding["textures"][0]["image"], name)
+                self.assertEqual(struct.unpack_from("<Bx2H", source, 8), (fmt, width, height))
+                self.assertEqual(struct.unpack_from("<I", source, 16)[0], len(source))
+                self.assertFalse(any(source[32:]))
+                self.assertNotIn("images/" + name + ".iwi", archive.namelist())
+                self.assertNotIn(source, payload)
+
     def test_sampler_order_matches_the_iw4_renderer(self):
         # The renderer cannot look up the second sampler of an unsorted
         # table reliably. Exercise the serialized x86 table as installed.
@@ -54,7 +69,7 @@ class FieldAssets(unittest.TestCase):
         data = (media.RUNTIME / "mod.ff").read_bytes()
         self.assertEqual(data[13:21], bytes(8))
         payload = zlib.decompress(data[21:])
-        names = [*media.ICONS.values(), *HULLS, *audio.CUES, "bw_field",
+        names = [*media.ICONS.values(), *media.PORTRAITS, *HULLS, *audio.CUES, "bw_field",
                  "bw_hound_idle", "bw_hound_trot", "bw_hound_run", "bw_hound_bark",
                  "bw_rcxd_stop", "bw_rcxd_drive", "bw_rcxd_reverse", "bw_dragon_spin"]
         for arm in media.ARM_MODELS:

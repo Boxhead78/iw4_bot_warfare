@@ -211,7 +211,7 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 21 | Restore a saved class through perk, attachment, rank and slot changes |
 | 22 | Draw three eligible bot rewards for every package at nine ranks |
 | 23 | End a short Team Deathmatch with a native helicopter kill |
-| 24 | Reload each profile next to an MP9 32 with independent magazines and reserves |
+| 24 | Reload each profile with its companion weapon and check both ammo reserves |
 | 25 | Point grants, duplicate spends, demotion, prestige separation and invalid account data |
 | 26 | Recon splash reports and Marksman identification with aim, smoke and cover controls |
 
@@ -312,8 +312,9 @@ vehicle owner and life, director's camera entity, the Assault chain point,
 unchanged direct counter, round winner and one replay per participant.
 This check fails if a different event ends the game.
 
-For probe 24 use 11 bots and a Team Deathmatch time limit of at least
-one minute. Each actor equips a pair of profiles. Both ordinary and
+For probe 24 use 12 bots and a Team Deathmatch time limit of at least
+one minute. Primary profiles pair with the MP9 32. The additional sidearm
+pairs with the FAMAS Auto. Both ordinary and
 extended magazines are tested. The actor reloads its primary, switches
 and reloads its secondary. Each reload must fill only that weapon's
 magazine, conserve rounds and leave the other slot unchanged.

@@ -47,12 +47,12 @@ def row(key, y, label, action, focus="", *, x=-64, width=280, height=20, inset=0
 
 
 def panel(key, body, rows, opening="", *, top=80, escape='close "self";', closing="",
-          focus="focusFirst;", extra="", position="", hidden="", background=True, bounds=True):
+          focus="focusFirst;", extra="", position="", hidden="", background=True, bounds=True, wallpaper=False):
     height = 4 + 20 * rows
     parts = ""
-    if "fullscreen 1" in extra:
-        # A full-screen reward selector covers the whole previous menu,
-        # including its wordmark, while keeping the game's animated background.
+    if wallpaper:
+        # Keep the animated background, but stay a popup. The fullscreen
+        # UI context can stop refreshing this menu during a LAN match.
         parts = "\n".join([
             art(-427, -82, 854, 480, "mw2_main_background", anchor=2),
             art(-427, -82, 1708, 480, "mw2_main_cloud_overlay", anchor=2, tint="1 1 1 .6",

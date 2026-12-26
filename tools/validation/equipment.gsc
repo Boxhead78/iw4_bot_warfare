@@ -1242,17 +1242,25 @@ pairedTrial()
 
 checkPair( id, option )
 {
-	first = maps\mp\bots\_bw_profiles::base( id );
-	name = maps\mp\bots\_bw_profiles::weapon( id, maps\mp\gametypes\_class::buildWeaponName( first, option, "none" ) );
-	side = maps\mp\bots\_bw_profiles::weapon( "mp932", maps\mp\gametypes\_class::buildWeaponName( "tmp", option, "none" ) );
+	mainId = id;
+	sideId = "mp932";
+	if ( scripts\mp\bw_arsenal::weaponSlot( id ) )
+	{
+		mainId = "famasauto";
+		sideId = id;
+	}
+	first = maps\mp\bots\_bw_profiles::base( mainId );
+	second = maps\mp\bots\_bw_profiles::base( sideId );
+	name = maps\mp\bots\_bw_profiles::weapon( mainId, maps\mp\gametypes\_class::buildWeaponName( first, option, "none" ) );
+	side = maps\mp\bots\_bw_profiles::weapon( sideId, maps\mp\gametypes\_class::buildWeaponName( second, option, "none" ) );
 	self takeallweapons();
 	self giveweapon( name );
 	self giveweapon( side );
 	wait 0.1;
-	self setweaponammostock( name, 47 );
-	self setweaponammostock( side, 59 );
-	self setweaponammoclip( name, 9 );
-	self setweaponammoclip( side, 11 );
+	self setweaponammostock( name, int( min( 47, weaponclipsize( name ) * 3 ) ) );
+	self setweaponammostock( side, int( min( 59, weaponclipsize( side ) * 3 ) ) );
+	self setweaponammoclip( name, int( min( 9, weaponclipsize( name ) - 2 ) ) );
+	self setweaponammoclip( side, int( min( 11, weaponclipsize( side ) - 2 ) ) );
 	self switchtoweapon( name );
 	wait 1.65;
 	slots = self hasweapon( name ) && self hasweapon( side ) && self getcurrentweapon() == name;
@@ -1282,8 +1290,8 @@ reloadSlot( gun, other, id, option, slot )
 		"|" + full + "|" + ( total == before + held ) + "|" + stable );
 }
 
-// Every physical profile is checked against the parent model, all nine
-// camos and the model parts for the selected sights. No unlock writes.
+// Validate all nine native camouflage variants or the independent
+// class mesh, including each visible attachment. No unlock writes.
 profileTrial()
 {
 	self waittill( "spawned_player" );
@@ -1344,13 +1352,26 @@ cycleProfile( gun, id, first, second )
 	wait 1.65;
 	clip = weaponclipsize( name );
 	ready = self hasweapon( name ) && self getcurrentweapon() == name && clip == self getweaponammoclip( name );
-	models = true;
-	for ( c = 0; c <= 8; c++ )
+	if ( maps\mp\bots\_bw_profiles::authored( id ) )
 	{
-		if ( getweaponmodel( name, c ) == "" || getweaponmodel( name, c ) != getweaponmodel( reference, c ) )
-			models = false;
+		models = getweaponmodel( name ) == "weapon_bw_" + id && getweaponmodel( name ) != getweaponmodel( reference );
+		baseHidden = [];
+		foreach ( tag in strtok( "silencer,xmags", "," ) )
+		{
+			if ( first != tag && second != tag )
+				baseHidden[baseHidden.size] = "tag_" + tag;
+		}
 	}
-	baseHidden = getweaponhidetags( reference );
+	else
+	{
+		models = true;
+		for ( c = 0; c <= 8; c++ )
+		{
+			if ( getweaponmodel( name, c ) == "" || getweaponmodel( name, c ) != getweaponmodel( reference, c ) )
+				models = false;
+		}
+		baseHidden = getweaponhidetags( reference );
+	}
 	newHidden = getweaponhidetags( name );
 	visibleMuzzle = false;
 	tags = true;
@@ -1474,10 +1495,20 @@ boundary( gun, index )
 	{
 		before = self getweaponammoclip( name );
 		self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( (-65,0,0) );
-		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+fire" );
-		wait 0.6;
-		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-fire" );
-		used = before - self getweaponammoclip( name );
+		for ( trigger = 0; trigger < 2; trigger++ )
+		{
+			if ( self getcurrentweapon() != name )
+				break;
+			self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+fire" );
+			wait 0.6;
+			self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-fire" );
+			used = before - self getweaponammoclip( name );
+			if ( used > 0 )
+				break;
+			// A kit can be current while the raise animation is still active.
+			self audit( "draw_retry", gun + "|" + name );
+			wait 0.25;
+		}
 	}
 	retained = false;
 	if ( needed > 1 )

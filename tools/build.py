@@ -10,6 +10,7 @@ import zipfile
 
 import arsenal_menu
 import arsenal_profiles
+import arsenal_preview
 import career
 import field_maps
 import strike_weapons
@@ -171,15 +172,18 @@ def build(output: Path, base: Path | None = None, adapters: Path | None = None,
 
 
 def build_menu(output: Path, unlock_table: bytes, *, base_maps: bytes | None = None,
-               splashes: bytes | None = None, damage: bytes | None = None) -> str:
+               splashes: bytes | None = None, damage: bytes | None = None,
+               previews: arsenal_preview.Source | None = None) -> str:
     """Shared UI, originally authored weapons and local career settings."""
     if output.name != MENU_IWD or output.exists() or output.resolve().is_relative_to(ROOT):
         raise ValueError(f"Use a new {MENU_IWD} outside the repository")
     data = {MENU: (ROOT / MENU).read_bytes().replace(b"\r\n", b"\n")}
     data.update(arsenal_menu.files())
+    data[arsenal_menu.FRONT] = arsenal_preview.menu(data[arsenal_menu.FRONT], previews)
     data.update(arsenal_profiles.weapon_files())
     data.update(strike_weapons.files())
     data.update(career.files(unlock_table))
+    data.update(arsenal_preview.files(previews))
     data.update(field_maps.files(base_maps))
     data.update(strike_notifications.files(splashes))
     data.update(strike_feed.files(damage))
@@ -210,7 +214,8 @@ def main() -> None:
             parser.error("--menu does not accept a game archive, adapters or probes")
         print("Menu package", build_menu(args.output, career.local(args.iw4x),
                                          splashes=strike_notifications.local(args.iw4x),
-                                         damage=strike_feed.local(args.iw4x)))
+                                         damage=strike_feed.local(args.iw4x),
+                                         previews=arsenal_preview.local(args.iw4x)))
         return
     digest = build(args.output, args.base, args.adapters, tuple(args.probe), args.baseline)
     print("Private validation package" if args.probe else "Play package", digest)

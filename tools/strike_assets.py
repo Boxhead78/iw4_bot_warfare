@@ -42,6 +42,47 @@ def material(name):
                 textures=[dict(image=name, name="colorMap", samplerState=sample, semantic="colorMap")])
 
 
+# These material definitions only exist while ui_mp is loaded. On joining
+# a match IW4x drops that zone. Mount bindings to the installed images so
+# the same stock controls work in both contexts, including stock macros.
+# Each value gives image name, width, height and IWi pixel format.
+MENU_BINDINGS = {
+    "popup_button_selection_bar_short": ("mw2_popup_selection_bar_short", 504, 30, 3),
+    "ks_button_selection_bar": ("mw2_ks_selection_bar", 330, 30, 3),
+    "specialty_new": ("specialty_new", 64, 32, 13),
+    "specialty_locked": ("specialty_locked", 64, 32, 13),
+    "ks_button_check_bg": ("mw2_ks_check_bg", 30, 30, 3),
+    "ks_button_check_fg": ("mw2_ks_check_fg", 30, 30, 1),
+    "ks_button_check_locked": ("mw2_ks_check_locked", 30, 30, 1),
+    "gradient_inset_rect": ("gradient_inset_rect", 128, 128, 3),
+}
+
+
+def binding(key):
+    """Describe an external IWi to the linker without packaging its pixels."""
+    name, width, height, fmt = MENU_BINDINGS[key]
+    config = material(name)
+    flags = 0x173
+    stride = {1: 4, 3: 2, 13: 1}[fmt]
+    sizes = [32 + width * height * stride] * 4
+    if key == "gradient_inset_rect":
+        config["textures"][0]["samplerState"].update(filter="aniso4x", mipMap="linear")
+        flags = 0x171
+        sizes = [32 + stride * sum(4**i for i in range(width.bit_length() - k)) for k in range(4)]
+    header = struct.pack("<4sIBB3H4I", b"IWi\x08", flags, fmt, 0, width, height, 1, *sizes)
+    return config, header + bytes(sizes[0] - len(header))
+
+
+def bind_menu(raw, zone):
+    # The linker needs dimension and sampler metadata. All build-time
+    # stand-ins are empty and excluded by package()'s explicit file list.
+    for key, (name, *_) in MENU_BINDINGS.items():
+        spec, blank = binding(key)
+        save(raw / "images" / (name + ".iwi"), blank)
+        save(raw / "materials" / (key + ".json"), json.dumps(spec, indent=2).encode("ascii"))
+        zone.append("material," + key)
+
+
 def field_material(name, metal=False, surface=0):
     """Lit, depth-writing model surface with a shadow pass and no alpha test."""
     sample = dict(filter="aniso4x", mipMap="linear", clampU=False, clampV=False, clampW=False)
@@ -123,13 +164,29 @@ def check_compressed(raw, edge, key):
         raise ValueError("Insufficient armament color detail " + key)
 
 
-ARM_MODELS = ("bw_rotary", "bw_cylinder")
+# Texture edge and HUD aspect ratio for each permanent class weapon.
+INVENTORY = {"bw_service": (1024, 2)}
+PORTRAITS = {**{"card_" + n: (512, 256) for n in INVENTORY},
+             **{"unlock_" + n: (128, 128) for n in INVENTORY},
+             **{"hud_" + n: (256, 256 // ratio) for n, (_, ratio) in INVENTORY.items()}}
+ARM_MODELS = ("bw_rotary", "bw_cylinder", *INVENTORY)
 FIELD_MODELS = {"bw_hound": 1024, "bw_guardian": 512, "bw_hunter": 256,
-                "bw_rcxd": 512, "bw_dragon": 512, **{name: 2048 for name in ARM_MODELS}}
+                "bw_rcxd": 512, "bw_dragon": 512, "bw_rotary": 2048, "bw_cylinder": 2048,
+                **{name: size for name, (size, _) in INVENTORY.items()}}
 
 
-ARM_FINISHES = {name + "_s": 1024 for name in ARM_MODELS}
+ARM_FINISHES = {name + "_s": FIELD_MODELS[name] // 2 for name in ARM_MODELS}
 TEXTURES = {**FIELD_MODELS, **ARM_FINISHES}
+
+
+def portrait(path, width, height):
+    """Keep the original renderer's framing and straight-alpha channel."""
+    data = subprocess.check_output(["ffmpeg", "-v", "error", "-i", str(path),
+                                    "-frames:v", "1", "-pix_fmt", "bgra", "-f", "rawvideo", "-"])
+    size = 32 + width * height * 4
+    if len(data) != size - 32:
+        raise ValueError(f"Bad portrait dimensions for {path.name}")
+    return struct.pack("<4sIBB3H4I", b"IWi\x08", 0x173, 1, 0, width, height, 1, *([size]*4)) + data
 
 
 def world(dest, zone, models=None):
@@ -137,7 +194,8 @@ def world(dest, zone, models=None):
     save(raw / "partclassification.csv",
          b"tag_origin,none\nhead,head\nneck1,neck\nchest,torso_upper\nhips,torso_lower\n"
          b"tag_weapon,none\nj_gun,none\ntag_flash,none\ntag_brass,none\ntag_clip,none\n"
-         b"tag_barrel_rotate,none\nj_reload,none\nj_front_end_reload,none\nj_grenade_round,none\n")
+         b"tag_barrel_rotate,none\nj_reload,none\nj_front_end_reload,none\nj_grenade_round,none\n"
+         b"j_bolt,none\ntag_xmags,none\ntag_silencer,none\n")
     zone.extend(("techset,,mc_l_sm_r0c0", "techset,,mc_l_sm_r0c0s0"))
     from strike_collision import attach
     for name in models or FIELD_MODELS:
@@ -163,6 +221,12 @@ def world(dest, zone, models=None):
             zone.extend(("xmodel,viewmodel_" + name, "xmodel,weapon_" + name))
         else:
             zone.append("xmodel," + name)
+        if name in INVENTORY:
+            for kind in ("card_", "unlock_", "hud_"):
+                image = kind + name
+                save(raw / "images" / (image + ".iwi"), portrait(dest / (image + ".png"), *PORTRAITS[image]))
+                save(raw / "materials" / (image + ".json"), json.dumps(material(image), indent=2).encode("ascii"))
+                zone.append("material," + image)
     for clip in sorted((raw / "xanim").glob("bw_*")):
         zone.append("xanim," + clip.name)
 
@@ -226,8 +290,10 @@ def manifest(runtime):
         "game_streams": strike_sounds.STREAMS,
         "inputs": {name + ".png": digest(ART / (name + ".png")) for name in ATLASES},
         "sprites": {name: list(entries) for name, entries in ATLASES.items()},
+        "menu_images": {name: list(settings) for name, settings in MENU_BINDINGS.items()},
         "models": FIELD_MODELS,
         "specular": ARM_FINISHES,
+        "portraits": {name: list(shape) for name, shape in PORTRAITS.items()},
         "credit": hashlib.sha256(credit()).hexdigest(),
         "outputs": {name: digest(runtime / name) for name in FILES},
     }
@@ -244,7 +310,7 @@ def package(dest):
     save(folder / "mod.ff", zone[:13] + bytes(8) + zone[21:])
     with zipfile.ZipFile(folder / "bw_assets.iwd", "x") as archive:
         archive.writestr(zipfile.ZipInfo("credits/field-assets.txt"), credit(), compress_type=zipfile.ZIP_DEFLATED)
-        for sprite in sorted([*ICONS.values(), *TEXTURES]):
+        for sprite in sorted([*ICONS.values(), *TEXTURES, *PORTRAITS]):
             key = "images/" + sprite + ".iwi"
             archive.writestr(zipfile.ZipInfo(key), (dest / "raw" / key).read_bytes(),
                              compress_type=zipfile.ZIP_DEFLATED)
@@ -263,7 +329,7 @@ def validate(runtime=RUNTIME):
     if ff[:12] != b"IWffu100" + struct.pack("<I", 276):
         raise ValueError("Expected an IW4 material zone")
     with zipfile.ZipFile(runtime / "bw_assets.iwd") as archive:
-        expected = sorted("images/" + name + ".iwi" for name in [*ICONS.values(), *TEXTURES])
+        expected = sorted("images/" + name + ".iwi" for name in [*ICONS.values(), *TEXTURES, *PORTRAITS])
         if (archive.namelist() != ["credits/field-assets.txt", *expected] or
                 archive.read("credits/field-assets.txt") != credit()):
             raise ValueError("Unexpected asset manifest")
@@ -277,10 +343,13 @@ def validate(runtime=RUNTIME):
                 check_albedo(raw, TEXTURES[name], key)
                 if name in ARM_FINISHES and (min(raw[35::4]) > 75 or max(raw[35::4]) < 164):
                     raise ValueError("Missing surface roughness " + key)
-            elif (len(raw) != 32 + 128*128*4 or raw[:16] != struct.pack("<4sIBB3H", b"IWi\x08", 0x173, 1, 0, 128, 128, 1)
-                    or struct.unpack_from("<4I", raw, 16) != (len(raw),)*4
-                    or max(raw[35::4]) < 245 or min(raw[35::4]) > 5):
-                raise ValueError("Invalid UI texture " + key)
+            else:
+                w, h = PORTRAITS.get(name, (128, 128))
+                if (len(raw) != 32 + w*h*4 or
+                        raw[:16] != struct.pack("<4sIBB3H", b"IWi\x08", 0x173, 1, 0, w, h, 1)
+                        or struct.unpack_from("<4I", raw, 16) != (len(raw),)*4
+                        or max(raw[35::4]) < 245 or min(raw[35::4]) > 5):
+                    raise ValueError("Invalid UI texture " + key)
             hashes.add(hashlib.sha256(raw).digest())
         if len(hashes) != len(expected):
             raise ValueError("Repeated artwork")
@@ -307,7 +376,7 @@ def save(path, data):
 def build_geometry(dest, blender, source):
     environment = dict(os.environ, TEMP=str(dest), TMP=str(dest), TMPDIR=str(dest),
                        PYTHONDONTWRITEBYTECODE="1")
-    for builder in ("strike_geometry.py", "strike_devices.py", "strike_loadout.py"):
+    for builder in ("strike_geometry.py", "strike_devices.py", "strike_loadout.py", "arsenal_sidearms.py"):
         # Parallel split-normal reductions can differ at packed-normal boundaries.
         threads = "5" if builder == "strike_devices.py" else "1"
         subprocess.run([str(blender), "--background", "--factory-startup", "--disable-autoexec", "--threads", threads,
@@ -336,6 +405,7 @@ def generate(dest, linker, selection=None, *, blender=None, shepherd=None):
         world(dest, zone)
         import strike_sounds
         strike_sounds.export(raw, zone, save)
+        bind_menu(raw, zone)
     save(dest / "zone_source/mod.zone", ("\n".join(zone)+"\n").encode("ascii"))
     subprocess.run([str(linker), "--no-color", "mod"], check=True, cwd=dest)
     final = dest / "zone_out/mod/mod.ff"

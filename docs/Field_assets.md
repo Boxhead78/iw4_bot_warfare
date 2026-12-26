@@ -74,6 +74,18 @@ test its first-person weapon references. Rust went from 3,009 materials
 to 3,528. Resistance and Underground could not load and reported the
 4,096 material limit. The release has no added Killhouse dependency.
 
+## Multiplayer menus
+
+The in-match UI unloads several materials used in Create a Class and
+Killstreak Rewards. Eight material bindings in the mod refer to the
+installed images for two selection bars, three reward check states,
+the New and locked marks and the inset border. The linker sees image
+dimensions and zeroed storage. The media archive excludes those images.
+In the real English r5550 client each control was drawn into the same
+72 by 38 sample area first in the main menu and then on Rust. All eight
+matched the reference RGB values after applying the mipmapped border
+filter. The test only covers these controls at this size.
+
 ## Geometry and sound
 
 * The three dog detail levels share a UV layout. Four local pose clips run
@@ -93,6 +105,13 @@ to 3,528. Resistance and Underground could not load and reported the
   hash order. The stock M240 and M79 provide the hand animations and weapon
   sounds. The rotary barrel is fixed during fire. The launcher retains the
   single-round handling animation even when the game replenishes six rounds.
+* The [M1911](../tools/arsenal_sidearms.py) has its own first-person and
+  world geometry, 1024-pixel color and 512-pixel specular map. Its optional
+  pieces occupy separate model surfaces. The extended magazine follows the
+  magazine bone through a reload. The inventory, HUD and promotion card are
+  rendered from that same model. The seven configurations share their
+  weapon image. The USP provides hand animations and suppressed fire audio.
+  The other fire aliases are the mounted M1911 references.
 * Ten short positional cues use 22,050 Hz mono PCM. Five loops are synthesized
   in sample space. One bark uses the attributed source. Four new one-shots
   cover alerts, close attacks, paws and a yip. Three additional stream

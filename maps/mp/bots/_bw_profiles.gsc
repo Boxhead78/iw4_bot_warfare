@@ -23,7 +23,7 @@ preload()
 		parent = base( id );
 		// Native promotion cards use a square icon. The wider weapon
 		// preview material belongs to Create-a-Class.
-		precacheshader( promotionBadge( parent ) );
+		precacheshader( promotionBadge( id ) );
 		precacheitem( weapon( id, parent + "_mp" ) );
 		parts = strtok( "acog,eotech,fmj,grip,heartbeat,reflex,rof,silencer,thermal,xmags", "," );
 		for ( i = 0; i < parts.size; i++ )
@@ -41,9 +41,11 @@ preload()
 	}
 }
 
-promotionBadge( parent )
+promotionBadge( id )
 {
-	return "cardicon_gun_" + parent;
+	if ( authored( id ) )
+		return "unlock_bw_" + id;
+	return "cardicon_gun_" + base( id );
 }
 
 optic( item )
@@ -67,6 +69,7 @@ base( id )
 		case "scar556": return "scar";
 		case "tavorcqb": return "tavor";
 		case "mp932": return "tmp";
+		case "service": return "usp";
 	}
 	return id;
 }
@@ -89,6 +92,7 @@ profileLevel( id )
 		case "scar556": return 68;
 		case "tavorcqb": return 76;
 		case "mp932": return 88;
+		case "service": return 9;
 	}
 	return 1;
 }
@@ -144,7 +148,10 @@ promotions()
 				parent = base( id );
 				required = unlockLevel( id );
 				if ( last < required && required <= now && self isitemunlocked( parent ) )
-					self thread scripts\mp\bw_arsenal::notice( "Weapon unlocked", scripts\mp\bw_arsenal::gunName( id ) + "   /   Level " + required, promotionBadge( parent ), true );
+				{
+					self setclientdvar( "bwn_" + id, self getplayerdata( "prestige" ) + 1 );
+					self thread scripts\mp\bw_arsenal::notice( "Weapon unlocked", scripts\mp\bw_arsenal::gunName( id ) + "   /   Level " + required, promotionBadge( id ), true );
+				}
 			}
 		}
 		if ( now > last && !level.gameEnded )
@@ -155,13 +162,22 @@ promotions()
 
 ids()
 {
-	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932", "," );
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service", "," );
+}
+
+// Class weapons built with dedicated view and world art share their
+// parent's mastery record, but never silently display its model.
+authored( id )
+{
+	return id == "service";
 }
 
 supports( id, item )
 {
 	if ( base( id ) == id || item == "none" || item == "fmj" || item == "xmags" || item == "silencer" )
 		return true;
+	if ( authored( id ) )
+		return false;
 	if ( item == "thermal" )
 		return id != "mp932";
 	smg = id == "mp5compact" || id == "vectorfast";
@@ -230,15 +246,28 @@ statDeath( attacker, name )
 		raw = self.lastStandParams.sWeapon;
 		actor = self.lastStandParams.attacker;
 	}
-	if ( isdefined( actor ) && isdefined( raw ) && ( raw == "m240_none_none_bwdeathmachine_mp" || raw == "m79_none_none_bwwarmachine_mp" ) )
+	special = undefined;
+	if ( isdefined( raw ) && isstring( raw ) && issubstr( raw, "_bw" ) )
+	{
+		if ( raw == "m240_none_none_bwdeathmachine_mp" )
+			special = "deathmachine";
+		else if ( raw == "m79_none_none_bwwarmachine_mp" )
+			special = "warmachine";
+		else if ( statWeapon( raw ) != raw )
+		{
+			parts = strtok( raw, "_" );
+			key = getsubstr( parts[3], 2 );
+			if ( authored( key ) )
+				special = key;
+		}
+	}
+	if ( isdefined( actor ) && isdefined( special ) )
 	{
 		self.bw_fatal = spawnstruct();
 		self.bw_fatal.at = gettime();
 		self.bw_fatal.actor = actor;
 		self.bw_fatal.stat = statWeapon( raw );
-		self.bw_fatal.id = "deathmachine";
-		if ( raw == "m79_none_none_bwwarmachine_mp" )
-			self.bw_fatal.id = "warmachine";
+		self.bw_fatal.id = special;
 	}
 	if ( isdefined( self.useLastStandParams ) && isdefined( self.lastStandParams ) &&
 		isdefined( self.lastStandParams.sWeapon ) )
@@ -330,8 +359,14 @@ issueSlot( index, slot, old, camo )
 	if ( !isdefined( id ) || scripts\mp\bw_arsenal::weaponSlot( id ) != slot )
 		return;
 	replacement = weapon( id, old );
+	expected = getweaponmodel( old );
+	if ( authored( id ) )
+	{
+		expected = "weapon_bw_" + id;
+		camo = 0;
+	}
 	if ( !isdefined( replacement ) || weaponclipsize( replacement ) < 1 ||
-		getweaponmodel( replacement ) != getweaponmodel( old ) )
+		getweaponmodel( replacement ) != expected )
 		return;
 
 	// Give and verify before removing the stock weapon. Never replace a

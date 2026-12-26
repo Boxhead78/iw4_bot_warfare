@@ -1,7 +1,7 @@
 """Build the native IW4 class editor and a bounded menu-response protocol.
 
-The stock menu files are included by the game at load time. No game files or
-extracted UI assets are needed at build time. Keep choices symbolic so that
+The game supplies stock menu files and button macros. The installer adapts
+class badges in the local archive only. Keep choices symbolic so that
 adding or reordering a weapon never changes an existing preset.
 """
 from __future__ import annotations
@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 
 import arsenal_profiles
+import arsenal_preview
 import arsenal_style as mw
 import career
 import strike_assets
@@ -44,8 +45,9 @@ CATEGORIES = {
     "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast"),
     "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr"),
     "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932"),
+    "handgun_secondary": ("usp coltanaconda beretta deserteagle deserteaglegold", "service"),
 }
-SECONDARY = set("glock tmp mp932 beretta393 beretta usp deserteagle coltanaconda deserteaglegold rpg stinger javelin "
+SECONDARY = set("glock tmp mp932 service beretta393 beretta usp deserteagle coltanaconda deserteaglegold rpg stinger javelin "
                 "model1887 striker aa12 m1014 spas12".split())
 BADGES = {
     "uav": "uav radar", "carepackage": "airdrop", "predator_missile": "predator",
@@ -129,6 +131,9 @@ def parent(gun):
 
 
 def art(gun):
+    info = arsenal_profiles.PROFILES.get(gun)
+    if info and info.view.startswith("bw_"):
+        return f'"card_{info.view}"'
     return f'tablelookup("mp/statstable.csv", 4, "{parent(gun)}", 6)'
 
 
@@ -253,6 +258,13 @@ def loadout_preview(labels, choices, editing):
     return body
 
 
+def above_weapons(*menus):
+    # A non-visible menu drops out of menuIsOpen. Exclude every descendant
+    # so the class list cannot bleed through an attachment or weapon picker.
+    fits = sorted(set(map(category_fit, arsenal_profiles.PROFILES)))
+    return " && ".join(f'!menuisopen("{name}")' for name in (*menus, "bw_primary", "bw_secondary", *fits))
+
+
 def class_picker(labels, choices):
     body = mw.section("@MENU_YOUR_CLASSES_CAPS", 0)
     for n, prestige in enumerate(CLASSES):
@@ -271,7 +283,8 @@ def class_picker(labels, choices):
         mw.back(324),
     ]
     opening = 'setLocalVarBool bwImportedSupport ( ' + original_support() + ' ); open "bw_balance"; '
-    return mw.panel("bw_loadouts", body, 17, opening, top=36, focus='setFocus "bw_class_0";')
+    return mw.panel("bw_loadouts", body, 17, opening, top=36, focus='setFocus "bw_class_0";',
+                    hidden=above_weapons("bw_editor"))
 
 
 def member(expr, names):
@@ -358,7 +371,8 @@ def editor(labels, choices):
         mw.back(237, label="CANCEL"),
     ]
     return mw.panel("bw_editor", body, 13, 'open "bw_stage"; open "bw_inherit"; open "bw_badges";',
-                    top=64, focus='setFocus "bw_set_assault";')
+                    top=64, focus='setFocus "bw_set_assault";',
+                    hidden=above_weapons())
 
 
 def variants(field, labels, levels):
@@ -379,7 +393,9 @@ def variants(field, labels, levels):
         mw.words(-52, 29, 192, "Keep this class's original weapon and attachments.", anchor=2, wrap=True,
                  color=mw.DIM, h=80, show='localvarstring("ui_selected_ref") == "none"'),
     ]
-    return mw.panel(name, body, max(9, len(keys)+1), top=92, focus=focus)
+    fits = sorted(set(map(category_fit, keys)))
+    return mw.panel(name, body, max(9, len(keys)+1), top=92, focus=focus,
+                    hidden=" && ".join(f'!menuisopen("{fit}")' for fit in fits))
 
 
 def transfer(gun, mount1, mount2):
@@ -549,7 +565,8 @@ def mounts(name, gun, options, attachments):
         mw.row("bw_keep", 4, "Keep First Attachment", transfer(gun, None, "none"), idle, show=first + ' != "none"', **row),
         mw.art(-56, 0, 200, 4 + rows*20, "small_box_lightfx", anchor=2, tint="1 1 1 .5"),
         mw.words(-52, 0, 194, 'dvarstring("bwe_caption")', anchor=2, font=9, expr=True),
-        mw.art(-46, 16, 180, 90, f'tablelookup("mp/statstable.csv", 4, {base}, 6)', anchor=2, expr=True),
+        mw.art(-46, 16, 180, 90, 'tablelookup("mp/statstable.csv", 4, dvarstring("bwe_image"), 6)',
+               anchor=2, expr=True),
         mw.words(-52, 104, 194, "Select an attachment.", anchor=2, show=first + ' == "none"', color=mw.DIM),
         *mount_details(),
     ]
@@ -642,10 +659,10 @@ def confirm_purchase(choices):
         mw.words(-145, 53, 290, "Use 1 killstreak unlock point?", anchor=2),
         mw.words(-145, 75, 290, 'string(' + POINTS + ' - 1) + " unlock points left"',
                  anchor=2, expr=True, color=mw.DIM, show=f"{POINTS} > 0"),
-        mw.row("bw_confirm", 116, "Unlock", accept, x=-145, width=298, anchor=2, align=4, inset=4,
+        mw.row("bw_confirm", 116, "Unlock", accept, x=-173, width=326, anchor=2, align=4, inset=32,
                disabled=f"{POINTS} < 1", bar="ks_button_selection_bar"),
-        mw.row("bw_cancel", 136, "Cancel", 'close "self";', x=-145, width=298, anchor=2, align=4,
-               inset=4, bar="ks_button_selection_bar"),
+        mw.row("bw_cancel", 136, "Cancel", 'close "self";', x=-173, width=326, anchor=2, align=4,
+               inset=32, bar="ks_button_selection_bar"),
     ]
     return mw.panel("bw_unlock", body, 8, 'open "bw_refresh";', top=122, focus='setFocus "bw_cancel";')
 
@@ -817,7 +834,8 @@ def package(kind, choices, defaults):
         mw.back(348),
     ]
     return mw.panel("bw_" + kind, body, 17, opening, focus=f'setFocus "bw_offer_{options[0][0]}";',
-                    top=46, extra=f'fullscreen 1 execKeyInt 167 {{ {clear} }}' + scrolling, bounds=False)
+                    top=46, extra=f'fullscreen 0 execKeyInt 167 {{ {clear} }}' + scrolling,
+                    bounds=False, wallpaper=True)
 
 
 def child(name, actions):
@@ -897,50 +915,56 @@ def variant_row(gun, index, labels, levels, inline):
     focus = ('setItemColor "mw2_popup_button" backcolor 0 0 0 0; setItemColor self backcolor 0 0 0 1; '
              f'setLocalVarBool ui_popupAButton 1; setLocalVarString ui_selected_ref "{gun}"; ')
     challenge = (f'tablelookup("mp/challengeTable.csv", 6, "{parent(gun)}", 4)')
-    shortcut = branch(f'{challenge} != ""',
+    shortcut = branch(f'{ready} && {challenge} != ""',
                       f'setLocalVarString ui_challengeTierTable ( {challenge} ); open "menu_challenge_details";')
     data = (put("gun", gun) + put("base", parent(gun)) + put("first", "none") +
-            put("caption", labels[gun]) + put("inline", int(inline)))
+            put("caption", labels[gun]) + put("image", arsenal_preview.preview_key(gun)) +
+            put("inline", int(inline)))
     if inline:
         for i in range(1, 6):
             data += branch(f'localvarint("ui_tabDepth") == {i}',
                            f'setLocalVarString ui_tab{i}Name "{labels[gun]}";')
-    data += f'open "{category_fit(gun)}";'
+    clear = f'setDvar "bwn_{gun}" "0"; '
+    data += clear + f'open "{category_fit(gun)}";'
     return [
         mw.row("bw_pick_" + gun, y, labels[gun], branch(ready, data), focus,
                width=336, align=4, inset=68, bar="popup_button_selection_bar_short",
-               leave="setLocalVarBool ui_popupAButton 0;", disabled=f"!( {ready} )",
+               leave="setLocalVarBool ui_popupAButton 0; " + clear, disabled=f"!( {ready} )",
                extra=f'group "mw2_popup_button" execKeyInt 168 {{ {shortcut} }}'),
         mw.art(162, y, 40, 20, "specialty_locked", show=f"!( {ready} )"),
+        mw.art(162, y, 40, 20, "specialty_new",
+               show=f'{ready} && dvarint("bwn_{gun}") == {PRESTIGE} + 1'),
     ]
 
 
 def variant_card(guns, labels, levels):
-    # Use measured values from the actual weapon definitions. Copying a
-    # parent's green stat bars would misrepresent e.g. a different fire rate.
+    # The same five bar positions as native class weapons. Derive their
+    # values from this configuration rather than reusing the parent's bars.
     items = []
     for key in guns:
         info = arsenal_profiles.PROFILES[key]
         selected = f'localvarstring("ui_selected_ref") == "{key}"'
         ready = variant_ready(key, levels)
         base = labels[info.platform].partition(" (")[0]
+        goal = f'tablelookup("mp/challengeTable.csv", 6, "{parent(key)}", 4)'
         action = "Semi-automatic" if key == "m14ebr" else "Fully automatic"
-        note = f"{action} {base} variant."
+        note = f"{action}. {base} variant."
+        if info.view == "bw_service":
+            note = "Semi-automatic. High damage at close range."
         items += [
-            mw.words(-52, 0, 194, labels[key], anchor=2, font=9, show=selected),
-            mw.art(-46, 16, 180, 90, art(key), anchor=2, expr=True, show=selected),
-            mw.words(-52, 104, 190, note, anchor=2, wrap=True, h=40, color=mw.DIM, show=f"{selected} && {ready}"),
-            mw.words(-52, 104, 190, f"Unlocked at level {levels[key]}.", anchor=2, wrap=True, h=40, color=mw.DIM,
+            mw.words(-52, 144, 190, "@PLATFORM_VIEW_CHALLENGES", anchor=2, color=mw.DIM,
+                     show=f'{selected} && {ready} && {goal} != ""'),
+            mw.words(-52, 104, 190, note, anchor=2, wrap=True, h=55, color=mw.DIM, show=f"{selected} && {ready}"),
+            mw.words(-52, 104, 190, f"Unlocked at level {levels[key]}.", anchor=2, wrap=True, h=55, color=mw.DIM,
                      show=f"{selected} && !( {ready} )"),
         ]
-        for n, value in enumerate((f"{info.magazine} rounds", f"{info.near} - {info.far}",
-                                   f"{round(60000 / info.interval)} RPM", f"{info.ads} ms", f"{info.reload / 1000:g} s")):
-            items.append(mw.words(-128, 19 + 34*n, 120, value, anchor=3, align=6,
-                                  color=".82 1 .79", show=selected))
     active = member('localvarstring("ui_selected_ref")', guns)
-    for n, title in enumerate(("Magazine", "@MPUI_DAMAGE", "@MPUI_FIRE_RATE", "Aim down sight", "Reload")):
-        items.append(mw.words(-128, 2 + 34*n, 120, title, anchor=3, align=6, color=mw.DIM, show=active))
-    return items
+    stat = 'tablelookup("mp/statstable.csv", 4, "bw_view_" + localvarstring("ui_selected_ref"), '
+    items += [
+        mw.words(-52, 0, 194, '"@" + ' + stat + '3)', anchor=2, font=9, expr=True, show=active),
+        mw.art(-46, 16, 180, 90, stat + '6)', anchor=2, expr=True, show=active),
+    ]
+    return items + weapon_bars(active, stat)
 
 
 def weapon_card(guns):
@@ -957,10 +981,15 @@ def weapon_card(guns):
         mw.words(-52, 104, 190, f'"@" + tablelookup("mp/rankTable.csv", 0, {goal}, 17)',
                  anchor=2, wrap=True, h=65, color=mw.DIM, expr=True, show=f"{native} && !{active}"),
     ]
+    return items + weapon_bars(native, stat)
+
+
+def weapon_bars(active, stat):
+    items = []
     for n, title in enumerate(("ACCURACY", "DAMAGE", "RANGE", "FIRE_RATE", "MOBILITY")):
         y = 22 + n*26
         value = stat + str(22 + n) + ")"
-        show = f"{native} && int({value}) > 0"
+        show = f"{active} && int({value}) > 0"
         items += [
             mw.words(-128, y-20, 120, "@MPUI_" + title, anchor=3, align=6, color=mw.DIM, show=show),
             mw.art(-128, y, 120, 4, "gradient_fadein", anchor=3, tint="0 0 0 1", show=show),
@@ -1003,7 +1032,8 @@ def categories(labels, levels):
         body.append(f'#define setPlayerData {reset} setplayerdata')
         for n, gun in enumerate(order):
             if gun in native:
-                body.append(f'{group}({n},"{gun}")')
+                macro = group + "_W_GOLD" if gun == "deserteaglegold" else group
+                body.append(f'{macro}({n},"{gun}")')
             else:
                 body += variant_row(gun, n, labels, levels, True)
         body.append('#undef setPlayerData')
@@ -1149,7 +1179,8 @@ def match_preview(labels, *, lobby=False):
         apply = f'setLocalVarString "{name}" ( {key} ); '
         for entry in allowed:
             if parent(entry) != entry:
-                apply += branch(f'{key} == "{entry}"', f'setLocalVarString "{name}" "{parent(entry)}";')
+                image = arsenal_preview.preview_key(entry)
+                apply += branch(f'{key} == "{entry}"', f'setLocalVarString "{name}" "{image}";')
         apply += f'setLocalVarString "{name}Attachment" ( {field(first)} ); '
         apply += branch(blocked(second, slot), f'setLocalVarString "{name}Attachment2" "none";',
                         f'setLocalVarString "{name}Attachment2" ( {field(second)} );')

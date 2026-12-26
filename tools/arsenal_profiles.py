@@ -61,6 +61,8 @@ PROFILES = {
                         30, 79, 35, 22, 790, 1640, 219, 2360, 3030, 1700, 1.07, 0.97),
     "mp932": Profile("tmp", "MP9 32", "mp9", "mp9", "tmp", "pp2000", "mp9",
                      32, 68, 27, 16, 395, 965, 169, 1820, 2210, 1340, 1.24, 1.0),
+    "service": Profile("usp", "M1911 .45", "bw_service", "bw_service", "usp", "m1911colt45", "bw_service",
+                       7, 126, 48, 24, 490, 1140, 155, 1580, 1950, 1040, 1.24, 1.0),
 }
 CAMO = ("woodland", "desert", "arctic", "digital", "red_urban", "red_tiger", "blue_tiger", "orange_fall")
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
@@ -79,6 +81,8 @@ EXTRAS = {
 
 def profile_options(info: Profile) -> tuple[str, ...]:
     """Selectable mounts in menu order. Challenge checks stay with IW4."""
+    if info.view == "bw_service":
+        return ("fmj", "silencer", "xmags")
     if info.platform == "tmp":
         return ("reflex", "eotech", "silencer", "fmj", "xmags")
     if info.platform == "m21":
@@ -96,6 +100,8 @@ def profile_options(info: Profile) -> tuple[str, ...]:
 def hide_tags(gun: str, optics: str | None, attachments: tuple[str, ...]) -> str:
     # Each weapon model is a set of independently visible parts. Align
     # the attachment with the matching optic animation and folding sights.
+    if gun == "usp":
+        return "\n".join("tag_" + tag for tag in ("silencer", "xmags") if tag not in attachments)
     hidden = set(EXTRAS[gun].split()) | {"thermal_scope", "acog_2"}
     if gun == "tmp":
         hidden.clear()
@@ -145,6 +151,10 @@ def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) 
         "sprintIn": "sprint_in", "sprintLoop": "sprint_loop", "sprintOut": "sprint_out",
         "adsFire": aimed_fire, "adsLastShot": aimed_fire,
     }
+    if weapon == "usp":
+        names.update(quickRaise="pullout1", firstRaise="pullout1", emptyRaise="pullout1",
+                     lastShot="lastfire", adsLastShot="lastfire", adsFire="fire_ads")
+        names["raise"] = "pullout1"
     if weapon in {"aug", "m21"}:
         names["firstRaise"] = "pullout_first"
     if weapon in {"kriss", "scar", "masada", "m4", "mp5k", "tavor"}:
@@ -169,6 +179,8 @@ def models(info: Profile) -> dict:
              "m21": "m14ebr"}.get(info.platform, info.world)
     art = {"handModel": "viewmodel_base_viewhands", "gunModel": "viewmodel_" + info.view,
            "worldModel": "weapon_" + info.world}
+    if info.view.startswith("bw_"):
+        return art
     for num, camo in enumerate(CAMO, 2):
         art[f"gunModel{num}"] = f"viewmodel_{view}_{camo}"
         art[f"worldModel{num}"] = f"weapon_{world}_{camo}"
@@ -186,8 +198,11 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     shot = info.sound
     if quiet:
         shot = {"kriss": "fnp90silenced", "mp5k": "mp5sd", "tmp": "mp5sd", "m21": "snipersilenced",
+                "usp": "usp45sd",
                 "masada": "magpulsilenced"}.get(gun, "m4silenced")
     reload_sound = {"kriss": "mp5", "mp5k": "mp5", "tmp": "mp5", "m21": "m14sniper"}.get(gun, "m4carbine")
+    if info.view == "bw_service":
+        reload_sound = "usp45sd" if quiet else "m1911colt"
     flash = "muzzleflashes/" + ("m4m203_silencer" if quiet else "rifle_flash_")
     magazine = info.magazine * 3 // 2 if "xmags" in attachments else info.magazine
     w = dict(displayName=info.label, playerAnimType="autorifle", weaponType="bullet",
@@ -232,6 +247,23 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
              duckedMoveMinSpeed=21, duckedRotMinSpeed=16, proneMoveMinSpeed=12, proneRotMinSpeed=8,
              maxRange=7240, maxDist=7240, fightDist=1350, pitchConvergenceTime=0.4, yawConvergenceTime=0.41, accuracy=0.7,
              tracerType="smg" if smg else "assaultrifle", fireRumble="assault_fire", meleeImpactRumble="defaultweapon_melee")
+    if info.view.startswith("bw_"):
+        symbol = "hud_" + info.icon
+        w.update(hudIcon=symbol, ammoCounterIcon=symbol, killIcon=symbol)
+    if gun == "usp":
+        w.update(playerAnimType="pistol", weaponClass="pistol", fireType="Single Shot",
+                 penetrateType="small", impactType="bullet_small", rifleBullet=0,
+                 hudIconRatio="2:1", pickupIconRatio="2:1", ammoCounterIconRatio="2:1",
+                 killIconRatio="2:1", dpadIconRatio="2:1", raiseTime=320, dropTime=250,
+                 firstRaiseTime=455, quickRaiseTime=205, quickDropTime=180, emptyRaiseTime=320,
+                 emptyDropTime=255, adsMoveSpeedScale=0.85,
+                 viewShellEjectEffect="shellejects/pistol_view", worldShellEjectEffect="shellejects/pistol",
+                 emptyFireSound="weap_dryfire_pistol_npc", emptyFireSoundPlayer="weap_dryfire_pistol_plr",
+                 hipSpreadStandMin=2.3, hipSpreadDuckedMin=1.95, hipSpreadProneMin=1.6,
+                 hipSpreadMax=6.9, hipSpreadFireAdd=0.64, hipSpreadDecayRate=6.45, sprintInTime=180,
+                 sprintOutTime=190, adsZoomFov=57, tracerType="smg", dropAmmoMin=4, dropAmmoMax=17)
+        if not quiet:
+            w.update(viewFlashEffect="muzzleflashes/pistolflash_view", worldFlashEffect="muzzleflashes/pistolflash")
     if quiet:
         w.update(maxDamageRange=int(info.range_start * 0.78), minDamageRange=int(info.range_end * 0.78))
     if "fmj" in attachments:

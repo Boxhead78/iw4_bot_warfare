@@ -297,12 +297,15 @@ class AuditTests(unittest.TestCase):
 
     def test_dual_inventory_requires_independent_magazines_and_reserves(self):
         from arsenal_profiles import PROFILES
-        rows = [MATCH[0], "pair_done|0|22"]
+        rows = [MATCH[0], "pair_done|0|24"]
         for key in PROFILES:
             if key == "mp932":
                 continue
             for option in ("none", "xmags"):
-                rows.append(f"pair_ready|0|{key}|{option}|1|47|59|9|11")
+                inventory = "47|59|9|11"
+                if key == "service":
+                    inventory = "47|21|9|5" if option == "none" else "47|30|9|8"
+                rows.append(f"pair_ready|0|{key}|{option}|1|{inventory}")
                 for slot in (0, 1):
                     rows.append(f"pair_reload|0|{key}|{option}|{slot}|1|1|1|1")
 
@@ -313,7 +316,7 @@ class AuditTests(unittest.TestCase):
         self.assertIn("pair_reload_result", check())
         rows[-1] = rows[-2]
         self.assertIn("pair_reload_result", check())
-        rows[-3] = rows[-3].replace("|47|59|", "|59|59|")
+        rows[-3] = rows[-3].replace("|47|", "|59|")
         self.assertIn("paired_loadout", check())
         del rows[-3:]
         self.assertIn("paired_loadout", check())

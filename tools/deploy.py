@@ -27,15 +27,18 @@ FRONTEND = "userraw/" + build.arsenal_menu.FRONT
 ASSET_PATHS = tuple(MOD + "/" + key for key in strike_assets.FILES)
 # Published release hashes only. A mod.ff from a different mod must survive.
 PREVIOUS_ASSETS = {
-    "mod.ff": {"5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d",
+    "mod.ff": {"fa6d165e949767fce024c52087a6da899b0d1fa2de8cc0607f7a854c565839ee",
+               "5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d",
                "bd8a92020e5053f4b4e65a74afee52f16c97aa4f24d0dfaad232a1db8fe32de1",
                "5443ff0c92ca664e03b68239e998791689e8cc41653850176a32c766dbddc0bf"},
-    "bw_assets.iwd": {"a54e21c6bd8630317b059ae5aa2dc5880e3c26405f8ff3c1ebdde0ca792698ec",
+    "bw_assets.iwd": {"4e41d3c545e67f198d751279b743ea78f3cdc274bfd8ddeea8bce4322d591955",
+                      "a54e21c6bd8630317b059ae5aa2dc5880e3c26405f8ff3c1ebdde0ca792698ec",
                       "f50b55b7f46acce0529f9b296c07d2403b5ba860993db6a769406e1a4c7906b6",
                       "9a707d63fcc0a137ef7e9c0cc399e5da0d843252efdb8466939e285fb302f34d"},
 }
 # Accept known previous menu packages without replacing unrecognized local edits.
 PREVIOUS_UI = {
+    "793e68673aaf2ba65c29449f392b6b65c510c245a7e8afad1c5bb59df593adce",
     "6600a22b0ff4ef224c89695ec243fb95a3b0c2696477846534e0296fd8b4e55c",
     "85b6159d60700b122e66b046be53f1bb7912f2d5117c5a9b5906051198648ea9",
     "7ec4358d5af2915305d5e150a148beeb06a16b4a41d25b6d2d8c303d73369986",
@@ -215,11 +218,13 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
     unlock_tables = []
     splash_tables = []
     damage_callbacks = []
+    preview_tables = []
     for root in roots.values():
         local = [protected(root, p) for p in career.MOUNTS]
         unlock_tables.append(career.matching([career.read_unlocks(p) for p in local if p.is_file()]))
         splash_tables.append(build.strike_notifications.read(local))
         damage_callbacks.append(build.strike_feed.read(local))
+        preview_tables.append(build.arsenal_preview.read(local))
     maps = prepare_hounds(roots, staging, work, entries) if native_hounds else None
     damage = build.strike_feed.matching(damage_callbacks)
     if damage is not None and build.strike_feed.files(damage):
@@ -231,7 +236,18 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
             with zipfile.ZipFile(protected(root, PACKAGE)) as current:
                 if build.strike_feed.FILES.intersection(k.lower() for k in current.namelist()):
                     raise ValueError("A private mod already supplies an IW4x feed file")
+    previews = build.arsenal_preview.matching(preview_tables)
+    if previews:
+        private_previews = build.arsenal_preview.FILES | {build.arsenal_preview.POPUP}
+        for root in roots.values():
+            for parent in (MOD, "userraw"):
+                if any(protected(root, parent + "/" + key).exists() for key in private_previews):
+                    raise ValueError("A loose file conflicts with the IW4x class preview")
+            with zipfile.ZipFile(protected(root, PACKAGE)) as current:
+                if private_previews.intersection(k.lower() for k in current.namelist()):
+                    raise ValueError("A private mod already supplies class previews")
     menu_sha = build.build_menu(menu, career.matching(unlock_tables), base_maps=maps, damage=damage,
+                                previews=previews,
                                 splashes=build.strike_notifications.matching(splash_tables))
     front = protected(roots["client"], FRONTEND, writable=True)
     # IW4 loads the class menus from the mounted mod. Retire only a byte-for-
@@ -266,6 +282,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                     accepted.append(sorted([*files, *build.strike_notifications.FILES]))
                     accepted.append(sorted([*files, *build.strike_feed.FILES]))
                     accepted.append(sorted([*files, *build.strike_notifications.FILES, *build.strike_feed.FILES]))
+                accepted += [sorted([*files, *build.arsenal_preview.FILES]) for files in accepted if field_maps.TABLE in files]
                 if sorted(archive.namelist()) not in accepted:
                     raise ValueError("An unrelated client mod uses the menu file name")
         entries.append((role, MENU_PACKAGE, menu, menu_sha))

@@ -55,10 +55,10 @@ class CareerTests(unittest.TestCase):
             if r[5].startswith("BW_"):
                 self.assertIn(r[5], keys)
 
-    def test_one_new_item_every_two_levels_and_parent_first(self):
+    def test_base_schedule_and_additional_steps_keep_parent_first(self):
         self.assertEqual(len(career.NATIVE), 48)
-        self.assertEqual(len(career.LEVELS), 60)
-        self.assertEqual(sorted(career.LEVELS.values()), [1] * 12 + list(range(6, 101, 2)))
+        self.assertEqual(len(career.LEVELS), 61)
+        self.assertEqual(sorted(career.LEVELS.values()), [1] * 12 + sorted([9, *range(6, 101, 2)]))
         self.assertEqual(career.LEVELS["ak47"], 100)
         for ref, definition in arsenal_profiles.PROFILES.items():
             self.assertGreater(career.LEVELS[ref], career.NATIVE[definition.platform])

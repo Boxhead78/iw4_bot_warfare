@@ -243,7 +243,7 @@ class Arm(Parts):
         for i,w in enumerate((1.36,1.52,0.85)):
             self.box((x-0.52+w/2,yy,z+0.142-i*0.137),(w,0.021,0.054),"tape")
 
-    def emit(self, out, name, scale, offset):
+    def emit(self, out, name, scale, offset, *, picture=None, resolution=2048):
         bpy.ops.object.select_all(action="SELECT")
         bpy.ops.object.delete()
         mesh = bpy.data.meshes.new(name)
@@ -263,8 +263,10 @@ class Arm(Parts):
         bpy.ops.mesh.select_all(action="SELECT")
         bpy.ops.mesh.normals_make_consistent(inside=False)
         bpy.ops.object.mode_set(mode="OBJECT")
-        bake(obj, out / (name + ".png"), 2048, unwrap=self.unwrap)
-        highlights(obj, out / (name + "_s.png"), 1024)
+        if picture:
+            picture(obj, out, name)
+        bake(obj, out / (name + ".png"), resolution, unwrap=self.unwrap)
+        highlights(obj, out / (name + "_s.png"), resolution // 2)
         mesh.calc_loop_triangles()
         mesh.calc_normals_split()
         uv = mesh.uv_layers["field_bake"]
@@ -283,10 +285,25 @@ class Arm(Parts):
                           children=list(range(1,1+len(self.slots))))]
             for tag,pos in self.slots.items():
                 nodes.append(dict(name=tag, translation=local(pos)))
-            surface = []
+            for child, parent in getattr(self, "parents", {}).items():
+                index = 1 + list(self.slots).index(child)
+                base = 1 + list(self.slots).index(parent)
+                if base >= index:
+                    raise ValueError(f"{parent} must precede {child} in the pose")
+                nodes[0]["children"].remove(index)
+                nodes[base].setdefault("children", []).append(index)
+                nodes[index]["translation"] = tuple(
+                    a-b for a, b in zip(local(self.slots[child]), local(self.slots[parent])))
+            # IW4 culls every surface touched by a hidden joint. A single
+            # combined surface would hide the entire weapon with its muzzle.
+            groups = {}
+            optional = {1+list(self.slots).index(n) for n in getattr(self, "optional", ()) if n in self.slots}
             for tri in mesh.loop_triangles:
                 if tri.area <= 1e-8:
                     continue
+                group = links[tri.vertices[0]]
+                groups_for_face = group if group in optional else 0
+                surface = groups.setdefault(("mc/" + name, groups_for_face), [])
                 for index in tri.loops:
                     loop = mesh.loops[index]
                     pos = local(mesh.vertices[loop.vertex_index].co)
@@ -295,7 +312,7 @@ class Arm(Parts):
                     skin = ((links[loop.vertex_index],1),(0,0),(0,0),(0,0))
                     surface.append((pos,(nx,nz,-ny),(u,1-v),skin))
             rel = f"model/{handle}.glb"
-            geometry(out / "raw" / rel, {"mc/"+name:surface}, nodes)
+            geometry(out / "raw" / rel, groups, nodes)
             header = dict(_type="xmodel", _version=2, _game="iw4", type="animated", flags=0,
                           rootBoneName=root, collLod=0, lods=[dict(file=rel,distance=7400)])
             save(out / "raw" / "xmodel" / (handle+".json"), json.dumps(header,indent=2).encode("ascii"))

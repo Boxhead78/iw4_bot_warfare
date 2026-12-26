@@ -16,9 +16,9 @@ import menu_layout
 
 LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92}
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9}
 PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
-           "aug": 36, "masada": 56, "m21": 72, "tmp": 74}
+           "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1}
 PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
 LINK = (ROOT / "maps/mp/bots/_bw_classlink.gsc").read_text(encoding="ascii")
 UI = ui.files()
@@ -53,9 +53,13 @@ class ProfileTests(unittest.TestCase):
         ranks = dict(levels)
         for row in rows:
             status = row["status"]
-            self.assertIn(status, {"open", "profile", "mounted", "related", "extra"})
+            self.assertIn(status, {"open", "profile", "mounted", "related", "extra", "authored"})
             self.assertEqual(status == "extra", not row["reference"])
             self.assertEqual(status == "open", not row["option"])
+            if status == "authored":
+                model = guns.PROFILES[row["option"]].view
+                self.assertIn(model, ui.strike_assets.INVENTORY)
+                self.assertEqual(model, "bw_" + row["option"])
             if status in ("mounted", "profile"):
                 self.assertEqual(status == "profile", row["option"] in guns.PROFILES)
             for key, name, level in (("option", "menu_name", "level"),
@@ -77,7 +81,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 350)
+        self.assertEqual(len(files), 357)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -105,7 +109,7 @@ class ProfileTests(unittest.TestCase):
             tags = values["hideTags"].splitlines()
             if "heartbeat" in guns.profile_options(info):
                 self.assertEqual("tag_heartbeat" not in tags, "heartbeat" in chosen)
-            if info.platform != "tmp":
+            if "thermal" in guns.profile_options(info):
                 self.assertEqual("tag_thermal_scope" not in tags, "thermal" in chosen)
             if info.platform == "aug":
                 self.assertEqual("tag_foregrip" not in tags, "grip" in chosen)
@@ -142,11 +146,12 @@ class ProfileTests(unittest.TestCase):
         self.assertIn("now > last + 2", PROFILE)
 
     def test_weapon_promotions_use_a_square_badge_for_the_actual_platform(self):
-        preload = PROFILE.split("\npreload()\n", 1)[1].split("\npromotionBadge( parent )", 1)[0]
-        self.assertIn("precacheshader( promotionBadge( parent ) );", preload)
-        self.assertIn('return "cardicon_gun_" + parent;', PROFILE)
+        preload = PROFILE.split("\npreload()\n", 1)[1].split("\npromotionBadge( id )", 1)[0]
+        self.assertIn("precacheshader( promotionBadge( id ) );", preload)
+        self.assertIn('return "cardicon_gun_" + base( id );', PROFILE)
+        self.assertIn('return "unlock_bw_" + id;', PROFILE)
         card, = [line for line in PROFILE.splitlines() if '::notice( "Weapon unlocked"' in line]
-        self.assertIn("promotionBadge( parent ), true", card)
+        self.assertIn("promotionBadge( id ), true", card)
 
     def test_kit_switch_is_reversible(self):
         self.assertLess(PROFILE.index("self giveweapon( replacement"), PROFILE.index("self takeweapon( old"))
@@ -170,9 +175,9 @@ class ProfileTests(unittest.TestCase):
         for key in keys:
             parent = guns.PROFILES[key].platform
             available = {"silencer", "fmj", "xmags"}
-            if parent != "m21":
+            if parent not in {"m21", "usp"}:
                 available.update(("reflex", "eotech"))
-            if parent != "tmp":
+            if parent not in {"tmp", "usp"}:
                 available.update(("thermal", "rof" if parent in {"mp5k", "kriss"} else "heartbeat"))
                 if parent != "m21":
                     available.add("acog")
@@ -188,6 +193,22 @@ class ProfileTests(unittest.TestCase):
 
 
 class MenuTests(unittest.TestCase):
+    def test_packages_refresh_during_matches_and_no_ancestor_leaks_through(self):
+        front = UI[ui.FRONT].decode("ascii")
+        for key in ("assault", "support", "specialist"):
+            scene = front.split(f'menuDef {{ name "bw_{key}"', 1)[1].split("menuDef", 1)[0]
+            self.assertIn("fullscreen 0", scene)
+            self.assertNotIn("fullscreen 1", scene)
+            self.assertIn('background "mw2_main_background"', scene)
+        for key in ("loadouts", "editor"):
+            scene = front.split(f'menuDef {{ name "bw_{key}"', 1)[1].split("menuDef", 1)[0]
+            for weapon in guns.PROFILES:
+                self.assertIn(f'!menuisopen("{ui.category_fit(weapon)}")', scene)
+                self.assertIn(f'!menuisopen("bw_{"secondary" if weapon in ui.SECONDARY else "primary"}")', scene)
+        for key in guns.PROFILES:
+            self.assertIn(f'dvarint("bwn_{key}")', front)
+            self.assertIn(f'setDvar "bwn_{key}" "0";', front)
+
     def test_native_placement_and_stats_do_not_duplicate_stock_weapons(self):
         front = UI[ui.FRONT].decode("ascii")
         for group in ui.TITLES:
@@ -209,10 +230,11 @@ class MenuTests(unittest.TestCase):
             self.assertIn('ui_mp/popup_cac_background.inc', screen)
             self.assertIn("ui_tabDepth", screen)
             self.assertLessEqual(screen.count("itemDef") + 3*len(stock.split()) + 32, 230)
-            for key in variants.split():
-                info = guns.PROFILES[key]
-                self.assertIn(f'text "{round(60000 / info.interval)} RPM"', screen)
-                self.assertIn(f'text "{info.magazine} rounds"', screen)
+            self.assertIn('"bw_view_" + localvarstring("ui_selected_ref")', screen)
+            for column in range(22, 27):
+                self.assertIn(f'localvarstring("ui_selected_ref"), {column})', screen)
+            self.assertEqual(screen.count("exp rect w ( 1.2 * "), 10)
+            self.assertNotIn(" RPM", screen)
 
     def test_layout_checker_visits_all_screens_and_reserves_the_lock_column(self):
         fixed = list(menu_layout.fixed_text())
@@ -239,7 +261,7 @@ class MenuTests(unittest.TestCase):
             panel = front.split(f'menuDef {{ name "{screen}"', 1)[1].split("menuDef", 1)[0]
             self.assertIn('setLocalVarInt bwSlot ( localvarint("classIndex") ); open "bw_stage";', panel)
             order = sorted(stock.split() + names.split(), key=ui.career.LEVELS.get)
-            native = re.findall(r'CAC_(?:PRIMARY|SECONDARY)_WEAPON\((\d+),"(\w+)"\)', panel)
+            native = re.findall(r'CAC_(?:PRIMARY|SECONDARY)_WEAPON(?:_W_GOLD)?\((\d+),"(\w+)"\)', panel)
             self.assertEqual([(int(i), k) for i, k in native], [(order.index(k), k) for k in order if k in stock.split()])
             self.assertEqual(re.findall(r'name "bw_pick_(\w+)"', panel), [k for k in order if k in names.split()])
             for gun in names.split():
@@ -341,8 +363,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (53, 58))
-        self.assertEqual(sum(map(len, groups.values())), 74)
+        self.assertEqual((len(names), len(rewards)), (54, 58))
+        self.assertEqual(sum(map(len, groups.values())), 76)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():
@@ -417,7 +439,7 @@ class MenuTests(unittest.TestCase):
         for key in labels:
             if key != ui.parent(key):
                 self.assertIn(f'== "{key}"', read)
-                self.assertIn(f'"{ui.parent(key)}";', read)
+                self.assertIn(f'"{ui.arsenal_preview.preview_key(key)}";', read)
         self.assertIn('specialty_onemanarmy', read)
         self.assertIn('specialty_secondarybling', read)
         self.assertNotIn("setdvar", read.lower())

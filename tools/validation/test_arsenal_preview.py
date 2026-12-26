@@ -1,0 +1,116 @@
+"""Class pictures, feeds and read-only aliases on a synthetic stats table."""
+from hashlib import sha256
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+import zipfile
+
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import arsenal_menu as menu
+import arsenal_preview as preview
+import arsenal_profiles as profiles
+import strike_assets as media
+import strike_feed
+
+
+class ClassPreview(unittest.TestCase):
+    def setUp(self):
+        parents = sorted({p.platform for p in profiles.PROFILES.values()})
+        self.base = ("\r\n".join(["index,,,,name,,picture"] +
+                                 [f"{i},,weapon_test,,{k},,weapon_{k}" for i, k in enumerate(parents)])).encode()
+
+        example = b'visible when ( ( getplayerdata( "weaponNew" , weaponArg ) ) )\n'
+        self.source = preview.Source(self.base, example * 3)
+
+    def test_native_new_badge_waits_for_the_weapon_without_writing_player_data(self):
+        front = menu.files()[menu.FRONT]
+        self.assertEqual(preview.menu(front, None), front)
+        with self.assertRaises(ValueError):
+            preview.menu(front, self.source)
+        with patch.object(preview, "POPUP_SHA", sha256(self.source.popup).hexdigest()):
+            result = preview.menu(front, self.source)
+            self.assertEqual(result.count(b'visible when ( isitemunlocked( weaponArg ) && '), 3)
+            self.assertNotIn(b'#include "ui_mp/emz_macros.inc"', result)
+            self.assertEqual(result.count(b"setPlayerData"), front.count(b"setPlayerData"))
+            with self.assertRaises(ValueError):
+                preview.menu(result, self.source)
+
+    def test_numeric_lookup_and_parent_art_are_unchanged(self):
+        with patch.object(preview, "SUPPORTED", sha256(self.base).hexdigest()):
+            package = preview.files(self.source)
+        self.assertEqual(preview.FILES, set(package))
+        base = package[preview.TABLE]
+        self.assertTrue(base.startswith(self.base + b"\r\n"))
+        extra = base[len(self.base):].decode("ascii").strip().splitlines()
+        self.assertEqual(len(extra), len(profiles.PROFILES))
+        raw_rows = [line.split(",") for line in extra]
+        self.assertTrue(all(len(r) == 27 and not r[0].isdigit() and r[1] == "" and r[2] == "preview"
+                            for r in raw_rows))
+        rows = {r[4]: r for r in raw_rows}
+        strings = package[preview.TEXT].decode("ascii")
+        selected = menu.match_preview(menu.catalog()[1])
+        for key, info in profiles.PROFILES.items():
+            name = preview.preview_key(key)
+            self.assertIn(f'"{name}";', selected)
+            row = rows[name]
+            self.assertEqual(row[0], name)
+            self.assertEqual(row[22:27], list(preview.ratings(info)))
+            self.assertTrue(all(0 < int(v) <= 100 for v in row[22:27]))
+            self.assertIn(f'REFERENCE "{row[3]}"\nLANG_ENGLISH "{info.label}"', strings)
+            self.assertEqual([x for x in row[11:22] if x], list(profiles.profile_options(info)))
+            if info.view.startswith("bw_"):
+                self.assertEqual(row[6], "card_" + info.view)
+                self.assertIn(row[6], media.PORTRAITS)
+            else:
+                self.assertEqual(row[6], "weapon_" + info.platform)
+
+    def test_mounted_source_must_match(self):
+        self.assertEqual(preview.files(None), {})
+        with self.assertRaises(ValueError):
+            preview.files(self.source)
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as root:
+            a, b = Path(root) / "a", Path(root) / "b"
+            with zipfile.ZipFile(a, "x") as z:
+                z.writestr(preview.TABLE, self.base)
+                z.writestr(preview.POPUP, self.source.popup)
+            with zipfile.ZipFile(b, "x") as z:
+                z.writestr(preview.TABLE, self.base + b"\n")
+            self.assertEqual(preview.read([a]), self.source)
+            with self.assertRaises(ValueError):
+                preview.read([b])
+            with zipfile.ZipFile(b, "a") as z:
+                z.writestr(preview.POPUP, self.source.popup)
+            with self.assertRaises(ValueError):
+                preview.read([a, b])
+
+    def test_dedicated_art_has_no_parent_camouflage_or_kill_icon(self):
+        menu_text = menu.files()[menu.FRONT].decode("ascii")
+        self.assertIn('CAC_SECONDARY_WEAPON_W_GOLD(5,"deserteaglegold")', menu_text)
+        self.assertEqual(set(media.INVENTORY), {p.view for p in profiles.PROFILES.values()
+                                               if p.view.startswith("bw_")})
+        with patch.object(strike_feed, "KNOWN", sha256(strike_feed.CALL).hexdigest()):
+            hook = strike_feed.files(strike_feed.CALL)[strike_feed.HOOK].decode("ascii")
+        for key, info in profiles.PROFILES.items():
+            if info.view not in media.INVENTORY:
+                continue
+            self.assertIn(f'level.bw_feed["{key}"] = "{profiles.weapon_name(key, ())}";', hook)
+            self.assertEqual(menu.art(key), f'"card_{info.view}"')
+            self.assertIn(f'"card_{info.view}"', menu_text)
+            self.assertIn("unlock_" + info.view, media.PORTRAITS)
+            for mounts in profiles.variants(info):
+                spec = profiles.definition(info, mounts)
+                self.assertEqual(spec["gunModel"], "viewmodel_" + info.view)
+                self.assertEqual(spec["worldModel"], "weapon_" + info.view)
+                self.assertNotIn("gunModel2", spec)
+                self.assertNotIn("worldModel2", spec)
+                for field in ("hudIcon", "ammoCounterIcon", "killIcon"):
+                    self.assertEqual(spec[field], "hud_" + info.view)
+                    self.assertEqual(spec[field + "Ratio"], str(media.INVENTORY[info.view][1]) + ":1")
+                if key == "service":
+                    self.assertEqual(spec["fireType"], "Single Shot")
+                    self.assertEqual(spec["weaponClass"], "pistol")
+                    self.assertEqual("tag_xmags" not in spec["hideTags"], "xmags" in mounts)
+                    self.assertEqual(spec["fireSoundPlayer"], "weap_usp45sd_fire_plr" if "silencer" in mounts
+                                     else "weap_m1911colt45_fire_plr")

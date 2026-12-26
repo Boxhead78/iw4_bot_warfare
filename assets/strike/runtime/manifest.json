@@ -162,6 +162,56 @@
       "marksman"
     ]
   },
+  "menu_images": {
+    "popup_button_selection_bar_short": [
+      "mw2_popup_selection_bar_short",
+      504,
+      30,
+      3
+    ],
+    "ks_button_selection_bar": [
+      "mw2_ks_selection_bar",
+      330,
+      30,
+      3
+    ],
+    "specialty_new": [
+      "specialty_new",
+      64,
+      32,
+      13
+    ],
+    "specialty_locked": [
+      "specialty_locked",
+      64,
+      32,
+      13
+    ],
+    "ks_button_check_bg": [
+      "mw2_ks_check_bg",
+      30,
+      30,
+      3
+    ],
+    "ks_button_check_fg": [
+      "mw2_ks_check_fg",
+      30,
+      30,
+      1
+    ],
+    "ks_button_check_locked": [
+      "mw2_ks_check_locked",
+      30,
+      30,
+      1
+    ],
+    "gradient_inset_rect": [
+      "gradient_inset_rect",
+      128,
+      128,
+      3
+    ]
+  },
   "models": {
     "bw_hound": 1024,
     "bw_guardian": 512,
@@ -169,15 +219,31 @@
     "bw_rcxd": 512,
     "bw_dragon": 512,
     "bw_rotary": 2048,
-    "bw_cylinder": 2048
+    "bw_cylinder": 2048,
+    "bw_service": 1024
   },
   "specular": {
     "bw_rotary_s": 1024,
-    "bw_cylinder_s": 1024
+    "bw_cylinder_s": 1024,
+    "bw_service_s": 512
+  },
+  "portraits": {
+    "card_bw_service": [
+      512,
+      256
+    ],
+    "unlock_bw_service": [
+      128,
+      128
+    ],
+    "hud_bw_service": [
+      256,
+      128
+    ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "fa6d165e949767fce024c52087a6da899b0d1fa2de8cc0607f7a854c565839ee",
-    "bw_assets.iwd": "4e41d3c545e67f198d751279b743ea78f3cdc274bfd8ddeea8bce4322d591955"
+    "mod.ff": "24d1c18a8c986314b46de6a9a45fd6ce618c32e459fe08c0515fbdd54ac2bc36",
+    "bw_assets.iwd": "a5459b108ce8f6292aee1919a3e8f2a2dfd71d970f18102e4de8e853675f0f12"
   }
 }
