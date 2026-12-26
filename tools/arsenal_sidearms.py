@@ -14,7 +14,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from strike_loadout import Arm, FINISH  # noqa: E402
 
 FINISH.update({
-    "blued": ((0.039, 0.045, 0.051), 0.47, 0.34),
     "machined": ((0.095, 0.105, 0.115), 0.51, 0.36),
     "walnut": ((0.096, 0.045, 0.021), 0.19, 0.52),
     "carved": ((0.043, 0.022, 0.012), 0.17, 0.56),
@@ -92,8 +91,8 @@ def card(obj, out, name, omit, ratio=2):
         bpy.ops.render.render(write_still=True)
 
     # Match the inventory's soft shadow beneath the receiver. Composite
-    # only the new class portraits. HUD silhouettes and unlock emblems
-    # have a different background and keep a clean alpha edge.
+    # only the class and promotion portraits. HUD silhouettes have a
+    # different background and keep a clean alpha edge.
     scene.use_nodes = True
     tree = scene.node_tree
     tree.nodes.clear()
@@ -121,9 +120,6 @@ def card(obj, out, name, omit, ratio=2):
     render("card_", (-0.355, 1, 0.105), 512, 256, 1.105)
     scene.render.use_compositing = False
     scene.use_nodes = False
-    # The promotion queue displays a square sprite. Keep the receiver's
-    # proportions with a separate three-quarter angle for this layout.
-    render("unlock_", (-0.5, 1, 0.172), 128, 128, 1.07, 0.27)
     plain = bpy.data.materials.new("Silhouette")
     plain.use_nodes = True
     graph = plain.node_tree

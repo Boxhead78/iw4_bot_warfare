@@ -37,6 +37,11 @@ The [twelve additional SMGs](Arsenal.md#additional-smgs) unlock between
 does not spend that point. Each of the twelve has an independent set of
 headshot challenges.
 
+The [additional sidearms](Arsenal.md#additional-handguns-and-machine-pistols)
+unlock between levels 5 and 85. The first is the ASP at 6,200 XP and the
+last is the Executioner at 3,811,700 XP. They use the normal secondary
+slot with fixed finishes.
+
 The later schedule can temporarily lock an existing weapon. Weapon-specific
 rank gates on attachments and challenges follow the weapon. Challenge progress,
 camouflage, perks and prestige challenges keep their existing conditions. The AK-47 Classic becomes available at level 98
@@ -68,8 +73,9 @@ The repository only contains the generator, tests and original progression rules
 
 The isolated r5510 and r5550 dedicated runs each checked 100 rank rows,
 both ends of each XP interval, the cap, ten prestige levels and 66 weapon
-references in the earlier test. The [expanded roster](validation/smg.json)
-checks the weapon boundaries for 78 choices on both builds. The 70 original minimum XP values matched the reference run.
+references in the earlier test. The [SMG tests](validation/smg.json)
+checked 78 choices. The [sidearm tests](validation/sidearms.json) cover
+90 choices on both builds. The 70 original minimum XP values matched the reference run.
 The r5550 LAN client checked XP, level, AK-47 Classic, AK-47, Peacekeeper and
 the Barracks prestige condition at 2,515,999 / 2,516,000 / 5,526,199 /
 5,526,200 / 5,652,500 / 5,652,499 XP. All six sets passed. These were local

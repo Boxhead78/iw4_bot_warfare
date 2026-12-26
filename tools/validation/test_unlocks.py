@@ -40,7 +40,7 @@ class UnlockTests(unittest.TestCase):
         regular = {level for key, level in career.LEVELS.items() if key not in career.ADDITIONS}
         self.assertFalse((set(career.POINTS) - original) & regular)
         shared = (set(career.POINTS) - original) & set(career.ADDITIONS.values())
-        self.assertEqual(shared, {11, 19, 27, 31, 41, 43})
+        self.assertEqual(shared, {5, 11, 13, 17, 19, 25, 27, 31, 37, 41, 43, 49, 53, 57, 65, 81, 85})
         ranks = list(map(int, points.split(",")))
         for level in shared:
             self.assertEqual(sum(r <= level for r in ranks) - sum(r < level for r in ranks), 1)

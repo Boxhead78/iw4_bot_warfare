@@ -89,6 +89,44 @@ notice( title, detail, badge, unlock )
 	if ( isdefined( badge ) && badge != "" )
 		card.iconName = badge;
 	self thread maps\mp\gametypes\_hud_message::notifyMessage( card );
+	if ( isdefined( badge ) && isstring( badge ) && getsubstr( badge, 0, 8 ) == "card_bw_" )
+		self thread sizePortrait( card );
+}
+
+// The standard splash queue starts every award with a square picture.
+// Use the wide class portrait only while this exact award owns the icon.
+// A cancelled or superseded award must never resize a later notification.
+sizePortrait( card )
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	for ( ;; )
+	{
+		waittillframeend;
+		if ( isdefined( self.doingSplash[0] ) && self.doingSplash[0] == card )
+		{
+			if ( isdefined( self.notifyIcon ) && self.notifyIcon.alpha > 0 )
+			{
+				self.notifyIcon setshader( card.iconName, 84, 42 );
+				return;
+			}
+		}
+		else
+		{
+			pending = false;
+			foreach ( queued in self.splashQueue[0] )
+			{
+				if ( isdefined( queued ) && queued == card )
+				{
+					pending = true;
+					break;
+				}
+			}
+			if ( !pending )
+				return;
+		}
+		wait .05;
+	}
 }
 
 hint()
@@ -489,9 +527,9 @@ entries( title )
 	switch ( title )
 	{
 		case "mw1": return strtok( "r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,ak47classic,m16,m4,g3,m14ebr,mp5compact,ak74u,p90,uzi,rpd,m40a3,dragunov,barrett,m21,m1014,beretta,usp,service,deserteagle,deserteaglegold,rpg", "," );
-		case "bo1": return strtok( "spectre,kiparis,mpl,pm63,mac11,l96a1,stakeout,skorpion,ak47classic,famasauto,augrifle,m4commando,m14ebr,m16,fal,mp5k,uzi,ak74u,dragunov,wa2000,spas12,aug,famas,service,rpg", "," );
-		case "bo2": return strtok( "chicom,pdw57,evo,msmc,mp7,r870,peacekeeper,scar30,vectorfast,falauto,tavorcqb,scar,tavor,fal,kriss,riotshield,beretta393,rpg", "," );
-		case "mw3": return strtok( "pp90m1,pm9,mp7,l118a,m60e4,skorpion,g36c,m4,acr68,m14ebr,m16,scar556,ak47,masada,mp5compact,ump45,p90,sa80,barrett,dragunov,riotshield,spas12,aa12,striker,model1887,usp,coltanaconda,deserteagle,glock,tmp,mp932,javelin,stinger,rpg", "," );
+		case "bo1": return strtok( "python,cz75,makarov,asp,spectre,kiparis,mpl,pm63,mac11,l96a1,stakeout,skorpion,ak47classic,famasauto,augrifle,m4commando,m14ebr,m16,fal,mp5k,uzi,ak74u,dragunov,wa2000,spas12,aug,famas,service,rpg", "," );
+		case "bo2": return strtok( "kap40,b23r,executioner,tac45,fiveseven,chicom,pdw57,evo,msmc,mp7,r870,peacekeeper,scar30,vectorfast,falauto,tavorcqb,scar,tavor,fal,kriss,riotshield,beretta393,rpg", "," );
+		case "mw3": return strtok( "fmg9,mp412,fiveseven,p99,pp90m1,pm9,mp7,l118a,m60e4,skorpion,g36c,m4,acr68,m14ebr,m16,scar556,ak47,masada,mp5compact,ump45,p90,sa80,barrett,dragunov,riotshield,spas12,aa12,striker,model1887,usp,coltanaconda,deserteagle,glock,tmp,mp932,javelin,stinger,rpg", "," );
 	}
 	return [];
 }
@@ -550,6 +588,18 @@ gunName( gun )
 		case "tavorcqb": return "Tavor CQB";
 		case "mp932": return "MP9 32";
 		case "service": return "M1911 .45";
+		case "fmg9": return "FMG9";
+		case "kap40": return "KAP-40";
+		case "b23r": return "B23R";
+		case "executioner": return "Executioner";
+		case "mp412": return "MP412";
+		case "python": return "Python";
+		case "tac45": return "TAC-45";
+		case "fiveseven": return "Five-seven";
+		case "p99": return "P99";
+		case "cz75": return "CZ75";
+		case "makarov": return "Makarov";
+		case "asp": return "ASP";
 		case "chicom": return "Chicom CQB";
 		case "pdw57": return "PDW-57";
 		case "evo": return "Skorpion EVO";

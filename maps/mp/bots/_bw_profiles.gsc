@@ -49,7 +49,7 @@ preload()
 promotionBadge( id )
 {
 	if ( authored( id ) )
-		return "unlock_bw_" + id;
+		return "card_bw_" + id;
 	return "cardicon_gun_" + base( id );
 }
 
@@ -75,6 +75,18 @@ base( id )
 		case "tavorcqb": return "tavor";
 		case "mp932": return "tmp";
 		case "service": return "usp";
+		case "fmg9": return "glock";
+		case "kap40": return "glock";
+		case "b23r": return "beretta393";
+		case "executioner": return "coltanaconda";
+		case "mp412": return "coltanaconda";
+		case "python": return "coltanaconda";
+		case "tac45": return "usp";
+		case "fiveseven": return "usp";
+		case "p99": return "usp";
+		case "cz75": return "beretta";
+		case "makarov": return "usp";
+		case "asp": return "usp";
 		case "chicom": return "mp5k";
 		case "pdw57": return "p90";
 		case "evo": return "mp5k";
@@ -122,6 +134,18 @@ profileLevel( id )
 		case "tavorcqb": return 76;
 		case "mp932": return 88;
 		case "service": return 9;
+		case "fmg9": return 81;
+		case "kap40": return 65;
+		case "b23r": return 53;
+		case "executioner": return 85;
+		case "mp412": return 57;
+		case "python": return 37;
+		case "tac45": return 25;
+		case "fiveseven": return 49;
+		case "p99": return 17;
+		case "cz75": return 63;
+		case "makarov": return 13;
+		case "asp": return 5;
 		case "chicom": return 43;
 		case "pdw57": return 31;
 		case "evo": return 41;
@@ -215,14 +239,56 @@ promotions()
 
 ids()
 {
-	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,fmg9,kap40,b23r,executioner,mp412,python,tac45,fiveseven,p99,cz75,makarov,asp,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
 }
 
 // Class weapons built with dedicated view and world art share their
 // parent's mastery record, but never silently display its model.
 authored( id )
 {
-	return id == "service" || id == "chicom" || id == "pdw57" || id == "evo" || id == "pp90m1" || id == "spectre" || id == "kiparis" || id == "mpl" || id == "msmc" || id == "pm63" || id == "mac11" || id == "pm9" || id == "mp7" || id == "l96a1" || id == "r870" || id == "stakeout" || id == "l118a" || id == "r700" || id == "w1200" || id == "m249saw" || id == "m60e4" || id == "skorpion" || id == "mp44" || id == "g36c" || id == "g3";
+	switch ( id )
+	{
+		case "service":
+		case "fmg9":
+		case "kap40":
+		case "b23r":
+		case "executioner":
+		case "mp412":
+		case "python":
+		case "tac45":
+		case "fiveseven":
+		case "p99":
+		case "cz75":
+		case "makarov":
+		case "asp":
+		case "chicom":
+		case "pdw57":
+		case "evo":
+		case "pp90m1":
+		case "spectre":
+		case "kiparis":
+		case "mpl":
+		case "msmc":
+		case "pm63":
+		case "mac11":
+		case "pm9":
+		case "mp7":
+		case "l96a1":
+		case "r870":
+		case "stakeout":
+		case "l118a":
+		case "r700":
+		case "w1200":
+		case "m249saw":
+		case "m60e4":
+		case "skorpion":
+		case "mp44":
+		case "g36c":
+		case "g3":
+			return true;
+		default:
+			return false;
+	}
 }
 
 // The first token identifies a mastery record, not the physical trigger.
@@ -230,15 +296,18 @@ authored( id )
 automatic( id )
 {
 	gun = base( id );
-	return gun != "usp" && gun != "spas12" && gun != "cheytac" && id != "g3" && id != "m14ebr" && id != "chicom";
+	return gun != "usp" && gun != "beretta" && gun != "beretta393" && gun != "coltanaconda" &&
+		gun != "spas12" && gun != "cheytac" && id != "g3" && id != "m14ebr" && id != "chicom";
 }
 
 supports( id, item )
 {
+	if ( base( id ) == "coltanaconda" && id != "coltanaconda" )
+		return item == "fmj" || item == "none";
 	if ( base( id ) == id || item == "none" || item == "fmj" || item == "xmags" || item == "silencer" )
 		return true;
 	if ( authored( id ) )
-		return base( id ) != "usp" && base( id ) != "cheytac" && item == "reflex";
+		return base( id ) != "usp" && base( id ) != "beretta" && base( id ) != "cheytac" && item == "reflex";
 	if ( item == "thermal" )
 		return id != "mp932";
 	smg = id == "mp5compact" || id == "vectorfast";

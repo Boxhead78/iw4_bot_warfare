@@ -16,11 +16,11 @@ import menu_layout
 
 LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
           "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21}
 PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "uzi": 50, "p90": 26, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
            "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1, "m240": 64, "rpd": 1,
-           "spas12": 1, "cheytac": 1}
+           "spas12": 1, "cheytac": 1, "beretta": 54, "glock": 24, "coltanaconda": 30, "beretta393": 44}
 PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
 LINK = (ROOT / "maps/mp/bots/_bw_classlink.gsc").read_text(encoding="ascii")
 UI = ui.files()
@@ -35,7 +35,7 @@ class ProfileTests(unittest.TestCase):
         tapped.update(key for key, gun in guns.PROFILES.items() if gun.platform in platforms)
         self.assertEqual(tapped, {key for key, gun in guns.PROFILES.items()
                                   if guns.definition(gun, ())["fireType"] != "Full Auto"})
-        reduced = {"chicom": "3-Round Burst"}
+        reduced = {"chicom": "3-Round Burst", "b23r": "3-Round Burst"}
         for key, gun in guns.PROFILES.items():
             for variant in guns.variants(gun):
                 self.assertEqual(guns.definition(gun, variant)["fireType"],
@@ -97,7 +97,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 609)
+        self.assertEqual(len(files), 690)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -142,11 +142,13 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(float(values["adsGunKickPitchMax"]) < round(info.kick * 67, 2), "grip" in chosen)
             self.assertEqual(float(values["adsGunKickPitchMax"]) > round(info.kick * 67, 2), "rof" in chosen)
             self.assertGreater(float(values["reloadTime"]), float(values["reloadAddTime"]))
-            extended = {"l96a1": 10, "r870": 11, "msmc": 40, "evo": 42, "pdw57": 65, "chicom": 48}.get(key.removeprefix("bw"), info.magazine * 3 // 2)
+            extended = {"l96a1": 10, "r870": 11, "msmc": 40, "evo": 42, "pdw57": 65, "chicom": 48,
+                        "tac45": 14, "kap40": 20, "b23r": 21}.get(key.removeprefix("bw"), info.magazine * 3 // 2)
             self.assertEqual(int(values["clipSize"]), extended if "xmags" in chosen else info.magazine)
             self.assertEqual(int(values["silenced"]), int("silencer" in chosen))
             self.assertEqual(float(values["penetrateMultiplier"]) > 1, "fmj" in chosen)
-            self.assertEqual("tag_silencer" in values["hideTags"], "silencer" not in chosen)
+            self.assertEqual("tag_silencer" in values["hideTags"],
+                             parent != "coltanaconda" and "silencer" not in chosen)
 
     def test_unlocks_and_extra_rewards_use_the_native_notice_queue(self):
         menu = (ROOT / "scripts/mp/bw_arsenal.gsc").read_text(encoding="ascii")
@@ -165,11 +167,18 @@ class ProfileTests(unittest.TestCase):
         self.assertIn("precacheshader( badge )", strikes)
         self.assertIn("now > last + 2", PROFILE)
 
-    def test_weapon_promotions_use_a_square_badge_for_the_actual_platform(self):
+    def test_weapon_promotions_reuse_wide_card_only_for_the_active_profile(self):
         preload = PROFILE.split("\npreload()\n", 1)[1].split("\npromotionBadge( id )", 1)[0]
         self.assertIn("precacheshader( promotionBadge( id ) );", preload)
         self.assertIn('return "cardicon_gun_" + base( id );', PROFILE)
-        self.assertIn('return "unlock_bw_" + id;', PROFILE)
+        self.assertIn('return "card_bw_" + id;', PROFILE)
+        notices = (ROOT / "scripts/mp/bw_arsenal.gsc").read_text(encoding="ascii")
+        helper = notices.split("\nsizePortrait( card )", 1)[1].split("\nhint()", 1)[0]
+        self.assertIn("self.doingSplash[0] == card", helper)
+        self.assertIn("queued == card", helper)
+        self.assertIn('getsubstr( badge, 0, 8 ) == "card_bw_"', notices)
+        self.assertIn("setshader( card.iconName, 84, 42 )", helper)
+        self.assertNotIn("newclienthudelem", helper.lower())
         card, = [line for line in PROFILE.splitlines() if '::notice( "Weapon unlocked"' in line]
         self.assertIn("promotionBadge( id ), true", card)
 
@@ -196,12 +205,15 @@ class ProfileTests(unittest.TestCase):
         for key in keys:
             parent = guns.PROFILES[key].platform
             available = {"silencer", "fmj", "xmags"}
-            custom = guns.PROFILES[key].authored and parent not in {"usp", "cheytac"}
-            if custom:
-                available.add("reflex")
-            elif parent not in {"m21", "usp", "cheytac"}:
+            custom = guns.PROFILES[key].authored
+            if parent == "coltanaconda":
+                available = {"fmj"}
+            elif custom:
+                if parent not in {"usp", "cheytac", "beretta"}:
+                    available.add("reflex")
+            elif parent != "m21":
                 available.update(("reflex", "eotech"))
-            if parent not in {"tmp", "usp", "cheytac"} and not custom:
+            if parent != "tmp" and not custom:
                 available.update(("thermal", "rof" if parent in {"mp5k", "kriss"} else "heartbeat"))
                 if parent != "m21":
                     available.add("acog")
@@ -461,8 +473,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (78, 58))
-        self.assertEqual(sum(map(len, groups.values())), 105)
+        self.assertEqual((len(names), len(rewards)), (90, 58))
+        self.assertEqual(sum(map(len, groups.values())), 118)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():
@@ -503,7 +515,15 @@ class MenuTests(unittest.TestCase):
         self.assertNotIn(ui.SLOT, rows)
         self.assertNotIn("Classic MW2", rows)
         self.assertNotIn("bw_set_classic", UI[ui.FRONT].decode("ascii"))
-        for label in [*labels.values(), "Assault", "Support", "Specialist"]:
+        for key, label in labels.items():
+            if key in guns.PROFILES:
+                self.assertIn(f'== "{key}"', rows)
+                field = "s" if key in ui.SECONDARY else "p"
+                for source in ("bwh", "bwa"):
+                    self.assertIn(f'"bw_view_" + dvarstring("{source}_{field}" + string(localvarint("classIndex")))', rows)
+            else:
+                self.assertIn(f'text "{label}"', rows)
+        for label in ("Assault", "Support", "Specialist"):
             self.assertIn(f'text "{label}"', rows)
         self.assertIn('localvarbool("bwCustomSlot")', rows)
         for f in ("p", "s", "x"):

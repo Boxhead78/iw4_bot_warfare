@@ -1,0 +1,2263 @@
+{
+  "handling": [
+    {
+      "engine": "r5510",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 90,
+      "arsenal_sha256": "5147bfb398387ca7ef033b0370f30c7aed560cf3e2f99caa4f1a202e95dc4968",
+      "asp": {
+        "level": 5,
+        "shots": 1
+      },
+      "makarov": {
+        "level": 13,
+        "shots": 1
+      },
+      "p99": {
+        "level": 17,
+        "shots": 1
+      },
+      "tac45": {
+        "level": 25,
+        "shots": 1
+      },
+      "python": {
+        "level": 37,
+        "shots": 1
+      },
+      "fiveseven": {
+        "level": 49,
+        "shots": 1
+      },
+      "b23r": {
+        "level": 53,
+        "shots": 1
+      },
+      "mp412": {
+        "level": 57,
+        "shots": 1
+      },
+      "cz75": {
+        "level": 63,
+        "shots": 1
+      },
+      "kap40": {
+        "level": 65,
+        "shots": 1
+      },
+      "fmg9": {
+        "level": 81,
+        "shots": 1
+      },
+      "executioner": {
+        "level": 85,
+        "shots": 1
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "paired_loadouts": 93,
+      "paired_reloads": 186,
+      "arsenal_sha256": "5147bfb398387ca7ef033b0370f30c7aed560cf3e2f99caa4f1a202e95dc4968",
+      "asp": {
+        "paired_reloads": 4
+      },
+      "makarov": {
+        "paired_reloads": 4
+      },
+      "p99": {
+        "paired_reloads": 4
+      },
+      "tac45": {
+        "paired_reloads": 4
+      },
+      "python": {
+        "paired_reloads": 2
+      },
+      "fiveseven": {
+        "paired_reloads": 4
+      },
+      "b23r": {
+        "paired_reloads": 4
+      },
+      "mp412": {
+        "paired_reloads": 2
+      },
+      "cz75": {
+        "paired_reloads": 4
+      },
+      "kap40": {
+        "paired_reloads": 4
+      },
+      "fmg9": {
+        "paired_reloads": 4
+      },
+      "executioner": {
+        "paired_reloads": 2
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1670,
+      "weapon_types": 90,
+      "stat_variants": 1670,
+      "arsenal_sha256": "5147bfb398387ca7ef033b0370f30c7aed560cf3e2f99caa4f1a202e95dc4968",
+      "asp": {
+        "clips": {
+          "usp_none_none_bwasp_mp": 7,
+          "usp_fmj_none_bwasp_mp": 7,
+          "usp_fmj_silencer_bwasp_mp": 7,
+          "usp_fmj_xmags_bwasp_mp": 10,
+          "usp_silencer_none_bwasp_mp": 7,
+          "usp_silencer_xmags_bwasp_mp": 10,
+          "usp_xmags_none_bwasp_mp": 10
+        }
+      },
+      "makarov": {
+        "clips": {
+          "usp_none_none_bwmakarov_mp": 8,
+          "usp_fmj_none_bwmakarov_mp": 8,
+          "usp_fmj_silencer_bwmakarov_mp": 8,
+          "usp_fmj_xmags_bwmakarov_mp": 12,
+          "usp_silencer_none_bwmakarov_mp": 8,
+          "usp_silencer_xmags_bwmakarov_mp": 12,
+          "usp_xmags_none_bwmakarov_mp": 12
+        }
+      },
+      "p99": {
+        "clips": {
+          "usp_none_none_bwp99_mp": 12,
+          "usp_fmj_none_bwp99_mp": 12,
+          "usp_fmj_silencer_bwp99_mp": 12,
+          "usp_fmj_xmags_bwp99_mp": 18,
+          "usp_silencer_none_bwp99_mp": 12,
+          "usp_silencer_xmags_bwp99_mp": 18,
+          "usp_xmags_none_bwp99_mp": 18
+        }
+      },
+      "tac45": {
+        "clips": {
+          "usp_none_none_bwtac45_mp": 10,
+          "usp_fmj_none_bwtac45_mp": 10,
+          "usp_fmj_silencer_bwtac45_mp": 10,
+          "usp_fmj_xmags_bwtac45_mp": 14,
+          "usp_silencer_none_bwtac45_mp": 10,
+          "usp_silencer_xmags_bwtac45_mp": 14,
+          "usp_xmags_none_bwtac45_mp": 14
+        }
+      },
+      "python": {
+        "clips": {
+          "coltanaconda_none_none_bwpython_mp": 6,
+          "coltanaconda_fmj_none_bwpython_mp": 6
+        }
+      },
+      "fiveseven": {
+        "clips": {
+          "usp_none_none_bwfiveseven_mp": 20,
+          "usp_fmj_none_bwfiveseven_mp": 20,
+          "usp_fmj_silencer_bwfiveseven_mp": 20,
+          "usp_fmj_xmags_bwfiveseven_mp": 30,
+          "usp_silencer_none_bwfiveseven_mp": 20,
+          "usp_silencer_xmags_bwfiveseven_mp": 30,
+          "usp_xmags_none_bwfiveseven_mp": 30
+        }
+      },
+      "b23r": {
+        "clips": {
+          "beretta393_none_none_bwb23r_mp": 15,
+          "beretta393_reflex_none_bwb23r_mp": 15,
+          "beretta393_reflex_silencer_bwb23r_mp": 15,
+          "beretta393_fmj_reflex_bwb23r_mp": 15,
+          "beretta393_reflex_xmags_bwb23r_mp": 21,
+          "beretta393_silencer_none_bwb23r_mp": 15,
+          "beretta393_fmj_silencer_bwb23r_mp": 15,
+          "beretta393_silencer_xmags_bwb23r_mp": 21,
+          "beretta393_fmj_none_bwb23r_mp": 15,
+          "beretta393_fmj_xmags_bwb23r_mp": 21,
+          "beretta393_xmags_none_bwb23r_mp": 21
+        }
+      },
+      "mp412": {
+        "clips": {
+          "coltanaconda_none_none_bwmp412_mp": 6,
+          "coltanaconda_fmj_none_bwmp412_mp": 6
+        }
+      },
+      "cz75": {
+        "clips": {
+          "beretta_none_none_bwcz75_mp": 12,
+          "beretta_fmj_none_bwcz75_mp": 12,
+          "beretta_fmj_silencer_bwcz75_mp": 12,
+          "beretta_fmj_xmags_bwcz75_mp": 18,
+          "beretta_silencer_none_bwcz75_mp": 12,
+          "beretta_silencer_xmags_bwcz75_mp": 18,
+          "beretta_xmags_none_bwcz75_mp": 18
+        }
+      },
+      "kap40": {
+        "clips": {
+          "glock_none_none_bwkap40_mp": 15,
+          "glock_reflex_none_bwkap40_mp": 15,
+          "glock_reflex_silencer_bwkap40_mp": 15,
+          "glock_fmj_reflex_bwkap40_mp": 15,
+          "glock_reflex_xmags_bwkap40_mp": 20,
+          "glock_silencer_none_bwkap40_mp": 15,
+          "glock_fmj_silencer_bwkap40_mp": 15,
+          "glock_silencer_xmags_bwkap40_mp": 20,
+          "glock_fmj_none_bwkap40_mp": 15,
+          "glock_fmj_xmags_bwkap40_mp": 20,
+          "glock_xmags_none_bwkap40_mp": 20
+        }
+      },
+      "fmg9": {
+        "clips": {
+          "glock_none_none_bwfmg9_mp": 36,
+          "glock_reflex_none_bwfmg9_mp": 36,
+          "glock_reflex_silencer_bwfmg9_mp": 36,
+          "glock_fmj_reflex_bwfmg9_mp": 36,
+          "glock_reflex_xmags_bwfmg9_mp": 54,
+          "glock_silencer_none_bwfmg9_mp": 36,
+          "glock_fmj_silencer_bwfmg9_mp": 36,
+          "glock_silencer_xmags_bwfmg9_mp": 54,
+          "glock_fmj_none_bwfmg9_mp": 36,
+          "glock_fmj_xmags_bwfmg9_mp": 54,
+          "glock_xmags_none_bwfmg9_mp": 54
+        }
+      },
+      "executioner": {
+        "clips": {
+          "coltanaconda_none_none_bwexecutioner_mp": 5,
+          "coltanaconda_fmj_none_bwexecutioner_mp": 5
+        }
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 690,
+      "trigger_modes": 690,
+      "arsenal_sha256": "5147bfb398387ca7ef033b0370f30c7aed560cf3e2f99caa4f1a202e95dc4968",
+      "asp": {
+        "cycles": 7
+      },
+      "trigger_families": {
+        "assault_rifle": 279,
+        "smg": 253,
+        "semi_auto": 27,
+        "pistol": 53,
+        "shotgun": 35,
+        "sniper": 21,
+        "lmg": 22
+      },
+      "makarov": {
+        "cycles": 7
+      },
+      "p99": {
+        "cycles": 7
+      },
+      "tac45": {
+        "cycles": 7
+      },
+      "python": {
+        "cycles": 2
+      },
+      "fiveseven": {
+        "cycles": 7
+      },
+      "b23r": {
+        "cycles": 11,
+        "runtime_burst_counts": [
+          3
+        ],
+        "held_trigger_ms": 850,
+        "rounds_fired": [
+          3
+        ]
+      },
+      "mp412": {
+        "cycles": 2
+      },
+      "cz75": {
+        "cycles": 7
+      },
+      "kap40": {
+        "cycles": 11
+      },
+      "fmg9": {
+        "cycles": 11
+      },
+      "executioner": {
+        "cycles": 2
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 90,
+      "arsenal_sha256": "5147bfb398387ca7ef033b0370f30c7aed560cf3e2f99caa4f1a202e95dc4968",
+      "asp": {
+        "level": 5,
+        "shots": 1
+      },
+      "makarov": {
+        "level": 13,
+        "shots": 1
+      },
+      "p99": {
+        "level": 17,
+        "shots": 1
+      },
+      "tac45": {
+        "level": 25,
+        "shots": 1
+      },
+      "python": {
+        "level": 37,
+        "shots": 1
+      },
+      "fiveseven": {
+        "level": 49,
+        "shots": 1
+      },
+      "b23r": {
+        "level": 53,
+        "shots": 1
+      },
+      "mp412": {
+        "level": 57,
+        "shots": 1
+      },
+      "cz75": {
+        "level": 63,
+        "shots": 1
+      },
+      "kap40": {
+        "level": 65,
+        "shots": 1
+      },
+      "fmg9": {
+        "level": 81,
+        "shots": 1
+      },
+      "executioner": {
+        "level": 85,
+        "shots": 1
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "paired_loadouts": 93,
+      "paired_reloads": 186,
+      "arsenal_sha256": "5147bfb398387ca7ef033b0370f30c7aed560cf3e2f99caa4f1a202e95dc4968",
+      "asp": {
+        "paired_reloads": 4
+      },
+      "makarov": {
+        "paired_reloads": 4
+      },
+      "p99": {
+        "paired_reloads": 4
+      },
+      "tac45": {
+        "paired_reloads": 4
+      },
+      "python": {
+        "paired_reloads": 2
+      },
+      "fiveseven": {
+        "paired_reloads": 4
+      },
+      "b23r": {
+        "paired_reloads": 4
+      },
+      "mp412": {
+        "paired_reloads": 2
+      },
+      "cz75": {
+        "paired_reloads": 4
+      },
+      "kap40": {
+        "paired_reloads": 4
+      },
+      "fmg9": {
+        "paired_reloads": 4
+      },
+      "executioner": {
+        "paired_reloads": 2
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1670,
+      "weapon_types": 90,
+      "stat_variants": 1670,
+      "arsenal_sha256": "5147bfb398387ca7ef033b0370f30c7aed560cf3e2f99caa4f1a202e95dc4968",
+      "asp": {
+        "clips": {
+          "usp_none_none_bwasp_mp": 7,
+          "usp_fmj_none_bwasp_mp": 7,
+          "usp_fmj_silencer_bwasp_mp": 7,
+          "usp_fmj_xmags_bwasp_mp": 10,
+          "usp_silencer_none_bwasp_mp": 7,
+          "usp_silencer_xmags_bwasp_mp": 10,
+          "usp_xmags_none_bwasp_mp": 10
+        }
+      },
+      "makarov": {
+        "clips": {
+          "usp_none_none_bwmakarov_mp": 8,
+          "usp_fmj_none_bwmakarov_mp": 8,
+          "usp_fmj_silencer_bwmakarov_mp": 8,
+          "usp_fmj_xmags_bwmakarov_mp": 12,
+          "usp_silencer_none_bwmakarov_mp": 8,
+          "usp_silencer_xmags_bwmakarov_mp": 12,
+          "usp_xmags_none_bwmakarov_mp": 12
+        }
+      },
+      "p99": {
+        "clips": {
+          "usp_none_none_bwp99_mp": 12,
+          "usp_fmj_none_bwp99_mp": 12,
+          "usp_fmj_silencer_bwp99_mp": 12,
+          "usp_fmj_xmags_bwp99_mp": 18,
+          "usp_silencer_none_bwp99_mp": 12,
+          "usp_silencer_xmags_bwp99_mp": 18,
+          "usp_xmags_none_bwp99_mp": 18
+        }
+      },
+      "tac45": {
+        "clips": {
+          "usp_none_none_bwtac45_mp": 10,
+          "usp_fmj_none_bwtac45_mp": 10,
+          "usp_fmj_silencer_bwtac45_mp": 10,
+          "usp_fmj_xmags_bwtac45_mp": 14,
+          "usp_silencer_none_bwtac45_mp": 10,
+          "usp_silencer_xmags_bwtac45_mp": 14,
+          "usp_xmags_none_bwtac45_mp": 14
+        }
+      },
+      "python": {
+        "clips": {
+          "coltanaconda_none_none_bwpython_mp": 6,
+          "coltanaconda_fmj_none_bwpython_mp": 6
+        }
+      },
+      "fiveseven": {
+        "clips": {
+          "usp_none_none_bwfiveseven_mp": 20,
+          "usp_fmj_none_bwfiveseven_mp": 20,
+          "usp_fmj_silencer_bwfiveseven_mp": 20,
+          "usp_fmj_xmags_bwfiveseven_mp": 30,
+          "usp_silencer_none_bwfiveseven_mp": 20,
+          "usp_silencer_xmags_bwfiveseven_mp": 30,
+          "usp_xmags_none_bwfiveseven_mp": 30
+        }
+      },
+      "b23r": {
+        "clips": {
+          "beretta393_none_none_bwb23r_mp": 15,
+          "beretta393_reflex_none_bwb23r_mp": 15,
+          "beretta393_reflex_silencer_bwb23r_mp": 15,
+          "beretta393_fmj_reflex_bwb23r_mp": 15,
+          "beretta393_reflex_xmags_bwb23r_mp": 21,
+          "beretta393_silencer_none_bwb23r_mp": 15,
+          "beretta393_fmj_silencer_bwb23r_mp": 15,
+          "beretta393_silencer_xmags_bwb23r_mp": 21,
+          "beretta393_fmj_none_bwb23r_mp": 15,
+          "beretta393_fmj_xmags_bwb23r_mp": 21,
+          "beretta393_xmags_none_bwb23r_mp": 21
+        }
+      },
+      "mp412": {
+        "clips": {
+          "coltanaconda_none_none_bwmp412_mp": 6,
+          "coltanaconda_fmj_none_bwmp412_mp": 6
+        }
+      },
+      "cz75": {
+        "clips": {
+          "beretta_none_none_bwcz75_mp": 12,
+          "beretta_fmj_none_bwcz75_mp": 12,
+          "beretta_fmj_silencer_bwcz75_mp": 12,
+          "beretta_fmj_xmags_bwcz75_mp": 18,
+          "beretta_silencer_none_bwcz75_mp": 12,
+          "beretta_silencer_xmags_bwcz75_mp": 18,
+          "beretta_xmags_none_bwcz75_mp": 18
+        }
+      },
+      "kap40": {
+        "clips": {
+          "glock_none_none_bwkap40_mp": 15,
+          "glock_reflex_none_bwkap40_mp": 15,
+          "glock_reflex_silencer_bwkap40_mp": 15,
+          "glock_fmj_reflex_bwkap40_mp": 15,
+          "glock_reflex_xmags_bwkap40_mp": 20,
+          "glock_silencer_none_bwkap40_mp": 15,
+          "glock_fmj_silencer_bwkap40_mp": 15,
+          "glock_silencer_xmags_bwkap40_mp": 20,
+          "glock_fmj_none_bwkap40_mp": 15,
+          "glock_fmj_xmags_bwkap40_mp": 20,
+          "glock_xmags_none_bwkap40_mp": 20
+        }
+      },
+      "fmg9": {
+        "clips": {
+          "glock_none_none_bwfmg9_mp": 36,
+          "glock_reflex_none_bwfmg9_mp": 36,
+          "glock_reflex_silencer_bwfmg9_mp": 36,
+          "glock_fmj_reflex_bwfmg9_mp": 36,
+          "glock_reflex_xmags_bwfmg9_mp": 54,
+          "glock_silencer_none_bwfmg9_mp": 36,
+          "glock_fmj_silencer_bwfmg9_mp": 36,
+          "glock_silencer_xmags_bwfmg9_mp": 54,
+          "glock_fmj_none_bwfmg9_mp": 36,
+          "glock_fmj_xmags_bwfmg9_mp": 54,
+          "glock_xmags_none_bwfmg9_mp": 54
+        }
+      },
+      "executioner": {
+        "clips": {
+          "coltanaconda_none_none_bwexecutioner_mp": 5,
+          "coltanaconda_fmj_none_bwexecutioner_mp": 5
+        }
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 690,
+      "trigger_modes": 690,
+      "arsenal_sha256": "5147bfb398387ca7ef033b0370f30c7aed560cf3e2f99caa4f1a202e95dc4968",
+      "asp": {
+        "cycles": 7
+      },
+      "trigger_families": {
+        "assault_rifle": 279,
+        "smg": 253,
+        "semi_auto": 27,
+        "pistol": 53,
+        "shotgun": 35,
+        "sniper": 21,
+        "lmg": 22
+      },
+      "makarov": {
+        "cycles": 7
+      },
+      "p99": {
+        "cycles": 7
+      },
+      "tac45": {
+        "cycles": 7
+      },
+      "python": {
+        "cycles": 2
+      },
+      "fiveseven": {
+        "cycles": 7
+      },
+      "b23r": {
+        "cycles": 11,
+        "runtime_burst_counts": [
+          3
+        ],
+        "held_trigger_ms": 850,
+        "rounds_fired": [
+          3
+        ]
+      },
+      "mp412": {
+        "cycles": 2
+      },
+      "cz75": {
+        "cycles": 7
+      },
+      "kap40": {
+        "cycles": 11
+      },
+      "fmg9": {
+        "cycles": 11
+      },
+      "executioner": {
+        "cycles": 2
+      }
+    }
+  ],
+  "extra_checks": {
+    "r5510": {
+      "reload_sequences": {
+        "probe": 29,
+        "players": 4,
+        "count": 16,
+        "rotated": true,
+        "starting_clip": 1,
+        "reserve_at_start": "2 x capacity",
+        "trials": [
+          {
+            "weapon": "stakeout",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 4,
+            "inserted": 3,
+            "fired": 0,
+            "clip": 4,
+            "reserve": 5,
+            "first_ms": 1150,
+            "elapsed_ms": 2250
+          },
+          {
+            "weapon": "stakeout",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 6,
+            "inserted": 5,
+            "fired": 0,
+            "clip": 6,
+            "reserve": 7,
+            "first_ms": 1150,
+            "elapsed_ms": 3350
+          },
+          {
+            "weapon": "r870",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 8,
+            "inserted": 7,
+            "fired": 0,
+            "clip": 8,
+            "reserve": 9,
+            "first_ms": 1150,
+            "elapsed_ms": 4450
+          },
+          {
+            "weapon": "stakeout",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 4,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 7,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r870",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 11,
+            "inserted": 10,
+            "fired": 0,
+            "clip": 11,
+            "reserve": 12,
+            "first_ms": 1150,
+            "elapsed_ms": 6100
+          },
+          {
+            "weapon": "stakeout",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 6,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 11,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r870",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 8,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 15,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r870",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 11,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 21,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 7,
+            "inserted": 6,
+            "fired": 0,
+            "clip": 7,
+            "reserve": 8,
+            "first_ms": 1150,
+            "elapsed_ms": 3900
+          },
+          {
+            "weapon": "r700",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 4,
+            "inserted": 3,
+            "fired": 0,
+            "clip": 4,
+            "reserve": 5,
+            "first_ms": 1050,
+            "elapsed_ms": 1950
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 10,
+            "inserted": 9,
+            "fired": 0,
+            "clip": 10,
+            "reserve": 11,
+            "first_ms": 1150,
+            "elapsed_ms": 5550
+          },
+          {
+            "weapon": "r700",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 6,
+            "inserted": 5,
+            "fired": 0,
+            "clip": 6,
+            "reserve": 7,
+            "first_ms": 1050,
+            "elapsed_ms": 2850
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 7,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 13,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r700",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 4,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 7,
+            "first_ms": 1050,
+            "elapsed_ms": 1800
+          },
+          {
+            "weapon": "r700",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 6,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 11,
+            "first_ms": 1050,
+            "elapsed_ms": 1800
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 10,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 19,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          }
+        ]
+      },
+      "class_editor": {
+        "probe": 16,
+        "players": 3,
+        "count": 48,
+        "rotated": true
+      },
+      "preset_checks": {
+        "probe": 21,
+        "players": 3,
+        "count": 33,
+        "rotated": true
+      },
+      "class_transfers": {
+        "probe": 17,
+        "players": 18,
+        "count": 108,
+        "rotated": true
+      }
+    },
+    "r5550": {
+      "reload_sequences": {
+        "probe": 29,
+        "players": 4,
+        "count": 16,
+        "rotated": true,
+        "starting_clip": 1,
+        "reserve_at_start": "2 x capacity",
+        "trials": [
+          {
+            "weapon": "stakeout",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 4,
+            "inserted": 3,
+            "fired": 0,
+            "clip": 4,
+            "reserve": 5,
+            "first_ms": 1150,
+            "elapsed_ms": 2250
+          },
+          {
+            "weapon": "stakeout",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 6,
+            "inserted": 5,
+            "fired": 0,
+            "clip": 6,
+            "reserve": 7,
+            "first_ms": 1150,
+            "elapsed_ms": 3350
+          },
+          {
+            "weapon": "r870",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 8,
+            "inserted": 7,
+            "fired": 0,
+            "clip": 8,
+            "reserve": 9,
+            "first_ms": 1150,
+            "elapsed_ms": 4450
+          },
+          {
+            "weapon": "stakeout",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 4,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 7,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r870",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 11,
+            "inserted": 10,
+            "fired": 0,
+            "clip": 11,
+            "reserve": 12,
+            "first_ms": 1150,
+            "elapsed_ms": 6100
+          },
+          {
+            "weapon": "stakeout",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 6,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 11,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r870",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 8,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 15,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r870",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 11,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 21,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 7,
+            "inserted": 6,
+            "fired": 0,
+            "clip": 7,
+            "reserve": 8,
+            "first_ms": 1150,
+            "elapsed_ms": 3900
+          },
+          {
+            "weapon": "r700",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 4,
+            "inserted": 3,
+            "fired": 0,
+            "clip": 4,
+            "reserve": 5,
+            "first_ms": 1050,
+            "elapsed_ms": 1950
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 10,
+            "inserted": 9,
+            "fired": 0,
+            "clip": 10,
+            "reserve": 11,
+            "first_ms": 1150,
+            "elapsed_ms": 5550
+          },
+          {
+            "weapon": "r700",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 6,
+            "inserted": 5,
+            "fired": 0,
+            "clip": 6,
+            "reserve": 7,
+            "first_ms": 1050,
+            "elapsed_ms": 2850
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 7,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 13,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r700",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 4,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 7,
+            "first_ms": 1050,
+            "elapsed_ms": 1800
+          },
+          {
+            "weapon": "r700",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 6,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 11,
+            "first_ms": 1050,
+            "elapsed_ms": 1800
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 10,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 19,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          }
+        ]
+      },
+      "class_editor": {
+        "probe": 16,
+        "players": 3,
+        "count": 48,
+        "rotated": true
+      },
+      "preset_checks": {
+        "probe": 21,
+        "players": 3,
+        "count": 33,
+        "rotated": true
+      },
+      "class_transfers": {
+        "probe": 17,
+        "players": 18,
+        "count": 108,
+        "rotated": true
+      }
+    }
+  },
+  "bot_draws": {
+    "r5510": {
+      "engine": "r5510",
+      "conditions": "Forced 100 percent draw, max rank. One stable random choice per case, then controlled issue of the indexed compatible variant.",
+      "requests": 690,
+      "random_draws": {
+        "acr68": 31,
+        "asp": 6,
+        "augrifle": 40,
+        "b23r": 11,
+        "chicom": 10,
+        "cz75": 7,
+        "evo": 10,
+        "executioner": 1,
+        "falauto": 33,
+        "famasauto": 31,
+        "fiveseven": 7,
+        "fmg9": 7,
+        "g3": 9,
+        "g36c": 11,
+        "kap40": 15,
+        "kiparis": 9,
+        "l118a": 6,
+        "l96a1": 7,
+        "m14ebr": 16,
+        "m249saw": 11,
+        "m4commando": 31,
+        "m60e4": 11,
+        "mac11": 13,
+        "makarov": 8,
+        "mp412": 1,
+        "mp44": 11,
+        "mp5compact": 34,
+        "mp7": 6,
+        "mp932": 15,
+        "mpl": 14,
+        "msmc": 9,
+        "p99": 9,
+        "pdw57": 11,
+        "pm63": 15,
+        "pm9": 12,
+        "pp90m1": 9,
+        "python": 4,
+        "r700": 8,
+        "r870": 12,
+        "scar30": 30,
+        "scar556": 32,
+        "service": 8,
+        "skorpion": 11,
+        "spectre": 11,
+        "stakeout": 11,
+        "tac45": 4,
+        "tavorcqb": 31,
+        "vectorfast": 31,
+        "w1200": 10
+      },
+      "eligible_options": {
+        "1": 306,
+        "2": 106,
+        "3": 93,
+        "5": 55,
+        "6": 42,
+        "8": 88
+      },
+      "verified_issues": 690,
+      "launcher_rejections": 690
+    },
+    "r5550": {
+      "engine": "r5550",
+      "conditions": "Forced 100 percent draw, max rank. One stable random choice per case, then controlled issue of the indexed compatible variant.",
+      "requests": 690,
+      "random_draws": {
+        "acr68": 31,
+        "asp": 5,
+        "augrifle": 40,
+        "b23r": 11,
+        "chicom": 11,
+        "cz75": 7,
+        "evo": 15,
+        "executioner": 2,
+        "falauto": 34,
+        "famasauto": 31,
+        "fiveseven": 6,
+        "fmg9": 10,
+        "g3": 9,
+        "g36c": 9,
+        "kap40": 12,
+        "kiparis": 9,
+        "l118a": 9,
+        "l96a1": 9,
+        "m14ebr": 16,
+        "m249saw": 11,
+        "m4commando": 33,
+        "m60e4": 11,
+        "mac11": 10,
+        "makarov": 11,
+        "mp412": 1,
+        "mp44": 10,
+        "mp5compact": 31,
+        "mp7": 6,
+        "mp932": 15,
+        "mpl": 9,
+        "msmc": 11,
+        "p99": 8,
+        "pdw57": 11,
+        "pm63": 12,
+        "pm9": 16,
+        "pp90m1": 9,
+        "python": 3,
+        "r700": 3,
+        "r870": 9,
+        "scar30": 30,
+        "scar556": 32,
+        "service": 7,
+        "skorpion": 11,
+        "spectre": 13,
+        "stakeout": 11,
+        "tac45": 5,
+        "tavorcqb": 31,
+        "vectorfast": 31,
+        "w1200": 13
+      },
+      "eligible_options": {
+        "1": 306,
+        "2": 106,
+        "3": 93,
+        "5": 55,
+        "6": 42,
+        "8": 88
+      },
+      "verified_issues": 690,
+      "launcher_rejections": 690
+    }
+  },
+  "camouflage": {
+    "r5510": {
+      "probe": 28,
+      "models": 288,
+      "primaries": 32,
+      "secondaries": 17
+    },
+    "r5550": {
+      "probe": 28,
+      "models": 288,
+      "primaries": 32,
+      "secondaries": 17
+    }
+  },
+  "client_ads": [
+    {
+      "name": "usp_none_none_bwasp_mp",
+      "ammo_after_burst": 6,
+      "ammo_after_empty_reload": 7,
+      "reserve_before": 42,
+      "reserve_after": 35,
+      "changes": 1
+    },
+    {
+      "name": "usp_none_none_bwmakarov_mp",
+      "ammo_after_burst": 7,
+      "ammo_after_empty_reload": 8,
+      "reserve_before": 48,
+      "reserve_after": 40,
+      "changes": 1
+    },
+    {
+      "name": "beretta_none_none_bwcz75_mp",
+      "ammo_after_burst": 11,
+      "ammo_after_empty_reload": 12,
+      "reserve_before": 72,
+      "reserve_after": 60,
+      "changes": 1
+    },
+    {
+      "name": "usp_none_none_bwp99_mp",
+      "ammo_after_burst": 11,
+      "ammo_after_empty_reload": 12,
+      "reserve_before": 72,
+      "reserve_after": 60,
+      "changes": 1
+    },
+    {
+      "name": "usp_none_none_bwfiveseven_mp",
+      "ammo_after_burst": 19,
+      "ammo_after_empty_reload": 20,
+      "reserve_before": 120,
+      "reserve_after": 100,
+      "changes": 1
+    },
+    {
+      "name": "usp_none_none_bwtac45_mp",
+      "ammo_after_burst": 9,
+      "ammo_after_empty_reload": 10,
+      "reserve_before": 60,
+      "reserve_after": 50,
+      "changes": 1
+    },
+    {
+      "name": "coltanaconda_none_none_bwpython_mp",
+      "ammo_after_burst": 5,
+      "ammo_after_empty_reload": 6,
+      "reserve_before": 36,
+      "reserve_after": 30,
+      "changes": 1
+    },
+    {
+      "name": "coltanaconda_none_none_bwmp412_mp",
+      "ammo_after_burst": 5,
+      "ammo_after_empty_reload": 6,
+      "reserve_before": 36,
+      "reserve_after": 30,
+      "changes": 1
+    },
+    {
+      "name": "coltanaconda_none_none_bwexecutioner_mp",
+      "ammo_after_burst": 4,
+      "ammo_after_empty_reload": 5,
+      "reserve_before": 30,
+      "reserve_after": 25,
+      "changes": 1
+    },
+    {
+      "name": "beretta393_none_none_bwb23r_mp",
+      "ammo_after_burst": 12,
+      "ammo_after_empty_reload": 15,
+      "reserve_before": 90,
+      "reserve_after": 75,
+      "changes": 1
+    },
+    {
+      "name": "glock_none_none_bwkap40_mp",
+      "ammo_after_burst": 12,
+      "ammo_after_empty_reload": 15,
+      "reserve_before": 90,
+      "reserve_after": 75,
+      "changes": 1
+    },
+    {
+      "name": "glock_none_none_bwfmg9_mp",
+      "ammo_after_burst": 31,
+      "ammo_after_empty_reload": 36,
+      "reserve_before": 216,
+      "reserve_after": 180,
+      "changes": 1
+    },
+    {
+      "name": "usp_silencer_xmags_bwasp_mp",
+      "ammo_after_burst": 9,
+      "ammo_after_empty_reload": 10,
+      "reserve_before": 60,
+      "reserve_after": 50,
+      "changes": 1
+    },
+    {
+      "name": "usp_silencer_xmags_bwmakarov_mp",
+      "ammo_after_burst": 11,
+      "ammo_after_empty_reload": 12,
+      "reserve_before": 72,
+      "reserve_after": 60,
+      "changes": 1
+    },
+    {
+      "name": "beretta_silencer_xmags_bwcz75_mp",
+      "ammo_after_burst": 17,
+      "ammo_after_empty_reload": 18,
+      "reserve_before": 108,
+      "reserve_after": 90,
+      "changes": 1
+    },
+    {
+      "name": "usp_silencer_xmags_bwp99_mp",
+      "ammo_after_burst": 17,
+      "ammo_after_empty_reload": 18,
+      "reserve_before": 108,
+      "reserve_after": 90,
+      "changes": 1
+    },
+    {
+      "name": "usp_silencer_xmags_bwfiveseven_mp",
+      "ammo_after_burst": 29,
+      "ammo_after_empty_reload": 30,
+      "reserve_before": 180,
+      "reserve_after": 150,
+      "changes": 1
+    },
+    {
+      "name": "usp_silencer_xmags_bwtac45_mp",
+      "ammo_after_burst": 13,
+      "ammo_after_empty_reload": 14,
+      "reserve_before": 84,
+      "reserve_after": 70,
+      "changes": 1
+    },
+    {
+      "name": "coltanaconda_fmj_none_bwpython_mp",
+      "ammo_after_burst": 5,
+      "ammo_after_empty_reload": 6,
+      "reserve_before": 36,
+      "reserve_after": 30,
+      "changes": 1
+    },
+    {
+      "name": "coltanaconda_fmj_none_bwmp412_mp",
+      "ammo_after_burst": 5,
+      "ammo_after_empty_reload": 6,
+      "reserve_before": 36,
+      "reserve_after": 30,
+      "changes": 1
+    },
+    {
+      "name": "coltanaconda_fmj_none_bwexecutioner_mp",
+      "ammo_after_burst": 4,
+      "ammo_after_empty_reload": 5,
+      "reserve_before": 30,
+      "reserve_after": 25,
+      "changes": 1
+    },
+    {
+      "name": "beretta393_reflex_xmags_bwb23r_mp",
+      "ammo_after_burst": 18,
+      "ammo_after_empty_reload": 21,
+      "reserve_before": 126,
+      "reserve_after": 105,
+      "changes": 1
+    },
+    {
+      "name": "glock_reflex_xmags_bwkap40_mp",
+      "ammo_after_burst": 15,
+      "ammo_after_empty_reload": 20,
+      "reserve_before": 120,
+      "reserve_after": 100,
+      "changes": 1
+    },
+    {
+      "name": "glock_reflex_xmags_bwfmg9_mp",
+      "ammo_after_burst": 49,
+      "ammo_after_empty_reload": 54,
+      "reserve_before": 324,
+      "reserve_after": 270,
+      "changes": 1
+    }
+  ],
+  "client": "r5550",
+  "server": "r5510",
+  "client_menu": {
+    "asp_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "makarov_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "cz75_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "p99_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "fiveseven_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "tac45_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "python_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mp412_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "executioner_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "b23r_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "kap40_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "fmg9_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "asp_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "makarov_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "cz75_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "p99_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "fiveseven_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "tac45_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "python_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mp412_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "executioner_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "b23r_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "kap40_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "fmg9_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    }
+  },
+  "two_weapons": {
+    "1280x720": {
+      "phases": [
+        "start",
+        "xp",
+        "primary",
+        "fit",
+        "paint",
+        "primary_save",
+        "secondary",
+        "entry",
+        "side_save",
+        "list",
+        "edit",
+        "select",
+        "choice",
+        "pending",
+        "different",
+        "back",
+        "clear"
+      ],
+      "primary": "mp7",
+      "secondary": "executioner",
+      "uncommitted_secondary": "fmg9"
+    },
+    "1024x768": {
+      "phases": [
+        "start",
+        "xp",
+        "primary",
+        "fit",
+        "paint",
+        "primary_save",
+        "secondary",
+        "entry",
+        "side_save",
+        "list",
+        "edit",
+        "select",
+        "choice",
+        "pending",
+        "different",
+        "back",
+        "clear"
+      ],
+      "primary": "mp7",
+      "secondary": "executioner",
+      "uncommitted_secondary": "fmg9"
+    }
+  },
+  "category_headers": {
+    "asp_1280x720": {
+      "context": "Main menu, synthetic max-level profile, programmatic focus. Includes rank eligibility.",
+      "checks": [
+        "main",
+        "parent",
+        "group",
+        "fit",
+        "fitback",
+        "groupback",
+        "parentback",
+        "again",
+        "fit2",
+        "dep3",
+        "top",
+        "xp",
+        "valid"
+      ]
+    },
+    "fmg9_1024x768": {
+      "context": "Main menu, synthetic max-level profile, programmatic focus. Includes rank eligibility.",
+      "checks": [
+        "main",
+        "parent",
+        "group",
+        "fit",
+        "fitback",
+        "groupback",
+        "parentback",
+        "again",
+        "fit2",
+        "dep3",
+        "top",
+        "xp",
+        "valid"
+      ]
+    }
+  },
+  "heavy_reloads": {
+    "equipped": 150,
+    "fired": 135,
+    "aimed": 123,
+    "loading": 1,
+    "loaded": 6,
+    "method": "Last round of the loaded launcher fired with six in reserve. The two belt bursts used the same clip from the hip and then ADS."
+  },
+  "dropped_items": {
+    "usp_none_none_bwasp_mp": "weapon_bw_asp",
+    "usp_none_none_bwmakarov_mp": "weapon_bw_makarov",
+    "beretta_none_none_bwcz75_mp": "weapon_bw_cz75",
+    "usp_none_none_bwp99_mp": "weapon_bw_p99",
+    "usp_none_none_bwfiveseven_mp": "weapon_bw_fiveseven",
+    "usp_none_none_bwtac45_mp": "weapon_bw_tac45",
+    "coltanaconda_none_none_bwpython_mp": "weapon_bw_python",
+    "coltanaconda_none_none_bwmp412_mp": "weapon_bw_mp412",
+    "coltanaconda_none_none_bwexecutioner_mp": "weapon_bw_executioner",
+    "beretta393_none_none_bwb23r_mp": "weapon_bw_b23r",
+    "glock_none_none_bwkap40_mp": "weapon_bw_kap40",
+    "glock_none_none_bwfmg9_mp": "weapon_bw_fmg9"
+  },
+  "bot_world": [
+    {
+      "name": "usp_silencer_xmags_bwasp_mp",
+      "model": "weapon_bw_asp",
+      "clip_after_fire": 9,
+      "capacity": 10
+    },
+    {
+      "name": "usp_silencer_xmags_bwmakarov_mp",
+      "model": "weapon_bw_makarov",
+      "clip_after_fire": 11,
+      "capacity": 12
+    },
+    {
+      "name": "beretta_silencer_xmags_bwcz75_mp",
+      "model": "weapon_bw_cz75",
+      "clip_after_fire": 17,
+      "capacity": 18
+    },
+    {
+      "name": "usp_silencer_xmags_bwp99_mp",
+      "model": "weapon_bw_p99",
+      "clip_after_fire": 17,
+      "capacity": 18
+    },
+    {
+      "name": "usp_silencer_xmags_bwfiveseven_mp",
+      "model": "weapon_bw_fiveseven",
+      "clip_after_fire": 29,
+      "capacity": 30
+    },
+    {
+      "name": "usp_silencer_xmags_bwtac45_mp",
+      "model": "weapon_bw_tac45",
+      "clip_after_fire": 13,
+      "capacity": 14
+    },
+    {
+      "name": "coltanaconda_fmj_none_bwpython_mp",
+      "model": "weapon_bw_python",
+      "clip_after_fire": 5,
+      "capacity": 6
+    },
+    {
+      "name": "coltanaconda_fmj_none_bwmp412_mp",
+      "model": "weapon_bw_mp412",
+      "clip_after_fire": 5,
+      "capacity": 6
+    },
+    {
+      "name": "coltanaconda_fmj_none_bwexecutioner_mp",
+      "model": "weapon_bw_executioner",
+      "clip_after_fire": 4,
+      "capacity": 5
+    },
+    {
+      "name": "beretta393_reflex_xmags_bwb23r_mp",
+      "model": "weapon_bw_b23r",
+      "clip_after_fire": 18,
+      "capacity": 21
+    },
+    {
+      "name": "glock_reflex_xmags_bwkap40_mp",
+      "model": "weapon_bw_kap40",
+      "clip_after_fire": 18,
+      "capacity": 20
+    },
+    {
+      "name": "glock_reflex_xmags_bwfmg9_mp",
+      "model": "weapon_bw_fmg9",
+      "clip_after_fire": 52,
+      "capacity": 54
+    }
+  ],
+  "dedicated_map_pools": [
+    {
+      "map": "mp_paris",
+      "xanim": 2476,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2662,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2175,
+      "xmodel_limit": 10250,
+      "material": 3937,
+      "material_limit": 4096,
+      "image": 5064,
+      "image_limit": 7168,
+      "sound": 6471,
+      "sound_limit": 16000,
+      "loaded_sound": 1308,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1942,
+      "weapon_limit": 2400,
+      "fx": 595,
+      "fx_limit": 2400,
+      "rawfile": 667,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_nightshift",
+      "xanim": 2480,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2281,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1909,
+      "xmodel_limit": 10250,
+      "material": 3527,
+      "material_limit": 4096,
+      "image": 4449,
+      "image_limit": 7168,
+      "sound": 5217,
+      "sound_limit": 16000,
+      "loaded_sound": 1363,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1944,
+      "weapon_limit": 2400,
+      "fx": 534,
+      "fx_limit": 2400,
+      "rawfile": 637,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_underground",
+      "xanim": 2488,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2532,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2056,
+      "xmodel_limit": 10250,
+      "material": 3905,
+      "material_limit": 4096,
+      "image": 5089,
+      "image_limit": 7168,
+      "sound": 6516,
+      "sound_limit": 16000,
+      "loaded_sound": 1347,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1942,
+      "weapon_limit": 2400,
+      "fx": 584,
+      "fx_limit": 2400,
+      "rawfile": 671,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    }
+  ],
+  "active_weapon": {
+    "server": "r5510",
+    "client": "r5550",
+    "remote": true,
+    "unique_weapons": 690,
+    "acknowledged": 690,
+    "matching_clips": 690,
+    "camouflage_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "observations": {
+      "issued": 690,
+      "replies": 690,
+      "missing": 0,
+      "slowest": 500,
+      "slowest_answer_interval": 1050,
+      "ready_over_3100": 0
+    },
+    "check": "Client menu checks weaponname() against bwt_mount before replying ready. Server compares active weapon and clip to the requested configuration."
+  },
+  "media": {
+    "mod.ff": "c33e7a848cfd344abdb5ffdad6942c723b1d8b062e01293a1caa772b18bf318d",
+    "bw_assets.iwd": "a57fbd94a68323f4e34f6b3415d8e8c23557268445954601095f381f6c0e3835"
+  }
+}

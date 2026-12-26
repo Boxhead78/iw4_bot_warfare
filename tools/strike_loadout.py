@@ -29,6 +29,8 @@ FINISH = {
     "sand": ((0.174,0.139,0.078),0.13,0.72),
     "silver": ((0.239,0.24,0.231),0.59,0.28),
     "brass": ((0.295,0.186,0.073),0.41,0.28),
+    "copper": ((0.274, 0.111, 0.043), 0.5, 0.32),
+    "blued": ((0.039, 0.045, 0.051), 0.47, 0.34),
     "alloy": ((0.055,0.061,0.066),0.5,0.33),
     "red": ((0.41,0.022,0.011),0.11,0.67),
     "tape": ((0.30,0.276,0.18),0.085,0.79),
@@ -133,6 +135,7 @@ class Arm(Parts):
     def __init__(self):
         super().__init__()
         self.slots = {}
+        self.parents = {}
         self.density = []
         self.markers = [(0, None)]
 
@@ -176,6 +179,48 @@ class Arm(Parts):
             return [(xx, y + r*cos(i*tau/n), z + r*sin(i*tau/n)) for i in range(n)]
         self.solid([rim(x, outer), rim(end, outer), rim(end, inner), rim(x, inner), rim(x, outer)],
                    key, True, False)
+
+    def feed(self, saw):
+        # Keep each link pivot aligned with its stock hand animation.
+        x, y, z, step, radius = (8.733, 0.691, 2.658, 0.4161, 0.186) if saw else (
+            6.409, 0.133, 1.846, 0.281, 0.131)
+        self.rest_pose = {}
+        # The inventory world model has no XAnim. Lay its links over
+        # the edge of the pouch and down into the opening.
+        points = ([(0.691, 2.658), (1.107, 2.658), (1.523, 2.658), (1.939, 2.658),
+                   (2.315, 2.55), (2.604, 2.26), (2.721, 1.86), (2.715, 1.447),
+                   (2.677, 1.034), (2.612, 0.631), (2.514, 0.232), (2.402, -0.162),
+                   (2.245, -0.55), (2.219, -0.961)] if saw else
+                  [(0.133, 1.846), (0.414, 1.846), (0.696, 1.846), (0.978, 1.846),
+                   (1.251, 1.815), (1.496, 1.689), (1.699, 1.497), (1.821, 1.244),
+                   (1.86, 0.97), (1.886, 0.691), (1.906, 0.411), (1.922, 0.131),
+                   (1.947, -0.15), (1.965, -0.431)])
+        for i, (side, height) in enumerate(points):
+            label = ("j_ammo_0" if saw else "j_bullet") + str(i+1)
+            cy = y + step*i
+            self.socket(label, (x, cy, z))
+            if i:
+                self.parents[label] = previous
+            elif not saw:
+                self.cross_feeds = {label}
+            self.rest_pose[label] = (x, side, height)
+            previous = label
+            self.bind(label)
+
+            def piece(start, end, size, key, tip=None):
+                self.tube((x+start, cy, z), (x+end, cy, z), radius*size, key, 10,
+                          None if tip is None else radius*tip)
+            piece(-1.095, 0.416, 1, "brass", 0.94)
+            piece(-1.177, -1.088, 1.04, "brass")
+            piece(-1.194, -1.16, 0.417, "copper")
+            piece(0.403, 0.579, 0.961, "brass", 0.662)
+            piece(0.561, 0.7, 0.677, "brass")
+            piece(0.693, 1.109, 0.61, "copper", 0.216)
+            piece(-0.75, -0.5, 1.141, "blued")
+            piece(-0.025, 0.231, 1.101, "panel")
+            if i < 13:
+                self.box((x-0.263, cy+step/2, z), (0.505, step*0.49, radius*0.845), "alloy", 0.036)
+        self.bind()
 
     def ladder(self, x, length, z, width=0.95):
         self.box((x,0,z), (length,width*0.72,0.24), "black", 0.045)
@@ -463,14 +508,7 @@ def rotary(out):
         p.warning(8.57,2.095*side,-2.19)
         p.box((8.65,2.12*side,-0.36),(1.2,0.26,0.71),"alloy",0.076)
     p.bind()
-    for i in range(10):
-        theta = tau*0.305*i/9
-        y,z = 1.53+1.94*sin(theta),0.36+1.94*cos(theta)
-        p.tube((7.75,y,z),(9.63,y,z),0.189,"brass",10,0.164,0.023)
-        p.tube((7.68,y,z),(7.81,y,z),0.201,"brass",10)
-        p.tube((9.58,y,z),(10.19,y,z),0.152,"alloy",10,0.025)
-        p.tube((8.13,y,z),(8.42,y,z),0.213,"black",10)
-        p.tube((8.86,y,z),(9.04,y,z),0.196,"panel",10)
+    p.feed(True)
     p.bind("tag_barrel_rotate")
     p.tube((20.41,0,1.58),(35.2,0,1.58),0.477,"alloy",14)
     for x,r,width in ((21.49,1.78,1.78),(28.26,1.64,0.67),(34.5,1.71,0.98)):
@@ -494,7 +532,9 @@ def cylinder(out):
     p.socket("tag_flash",(15.54,0,1.53))
     p.socket("tag_brass",(2.41,0,1.53))
     p.socket("j_front_end_reload",(6.093,0,0.31))
-    p.socket("j_grenade_round",(3.193,0,1.533))
+    p.socket("j_grenade_round",(3.19338,-4.25318,1.533))
+    p.socket("j_brass_round",(2.37125,-2.19128,1.533))
+    p.view_only = {"j_grenade_round", "j_brass_round"}
     # Telescoping stock with a padded comb and textured shoulder stop.
     p.box((-9.35,0,0.23),(1.04,1.69,4.42),"rubber",0.26)
     p.box((-8.81,0,0.48),(0.45,1.58,3.98),"olive",0.11)
@@ -535,10 +575,6 @@ def cylinder(out):
         p.tube((3.72,y,z),(3.98,y,z),1.101,"black",16)
         p.tube((7.02,y,z),(7.27,y,z),1.101,"black",16)
         p.breech(2.98,3.37,y,z,1.017,0.835,"alloy",16)
-        if i:
-            p.tube((2.989,y,z),(3.19,y,z),0.828,"brass",16)
-            p.tube((2.977,y,z),(3.08,y,z),0.21,"black",12)
-            p.tube((2.965,y,z),(3.065,y,z),0.138,"alloy",12)
         for t in (a-0.14,a+0.14):
             cy,cz = 2.85*sin(t),-0.32+2.85*cos(t)
             p.tube((4.19,cy,cz),(6.86,cy,cz),0.097,"panel",8,bevel=0.035)
@@ -548,12 +584,35 @@ def cylinder(out):
     p.tube((7.61,0,-0.32),(8.04,0,-0.32),2.93,"alloy",32,bevel=0.085)
     p.tube((7.71,0,-0.32),(7.83,0,-0.32),2.955,"amber",32)
 
-    p.bind("j_grenade_round")
-    p.tube((2.98,0,1.53),(4.57,0,1.53),0.822,"brass",20,bevel=0.052)
-    p.tube((2.96,0,1.53),(3.1,0,1.53),0.214,"alloy",14)
-    p.tube((4.49,0,1.53),(5.93,0,1.53),0.782,"black",18,0.676,0.094)
-    p.tube((5.19,0,1.53),(5.57,0,1.53),0.753,"amber",18,0.72)
-    p.tube((5.81,0,1.53),(6.31,0,1.53),0.68,"sand",16,0.31,0.092)
+    # A single carrier brings six rounds to the exposed cylinder.
+    # The upper round follows the hand. Keep each of the five other
+    # chambers on the same circular pitch as the drum.
+    for fresh, joint in ((False, "j_brass_round"), (True, "j_grenade_round")):
+        p.bind(joint)
+        # Bind both carriers in the original off-centre hand positions.
+        # The mounted motion brings their upper chamber onto the bore.
+        origin = p.slots[joint][1]
+        face = 2.98 if fresh else 2.37
+        p.breech(face-.031, face+.082,origin,-.32,2.742,2.584,"black",32)
+        p.breech(face-.044, face+.093,origin,-.32,1.228,.673,"panel",24)
+        for i in range(6):
+            a = i*tau/6
+            y,z = origin+1.845*sin(a),-.32+1.845*cos(a)
+            mid = a+tau/12
+            p.tube((face+.049,origin+1.079*sin(mid),-.32+1.079*cos(mid)),
+                   (face+.049,origin+2.645*sin(mid),-.32+2.645*cos(mid)),
+                   .099,"black",8)
+            p.breech(face-.019,face+.124,y,z,.905,.783,"alloy",16)
+            p.tube((face,y,z),(face+1.48,y,z),.811,"brass",16,bevel=.049)
+            p.tube((face-.042,y,z),(face+.155,y,z),.253,"dark",12)
+            p.tube((face-.055,y,z),(face+.004,y,z),.182,"alloy",12)
+            p.tube((face-.061,y,z),(face+.013,y,z),.069,"dark" if not fresh else "brass",10)
+            if fresh:
+                p.tube((face+1.44,y,z),(face+2.931,y,z),.782,"black",16,.676,.094)
+                p.tube((face+2.21,y,z),(face+2.59,y,z),.753,"amber",16,.72)
+                p.tube((face+2.83,y,z),(face+3.33,y,z),.68,"sand",16,.31,.092)
+            else:
+                p.breech(face+1.469,face+1.625,y,z,.81,.736,"brass",16)
     p.bind()
 
     # Fixed bridge, sight hardware and forend. Leave the chamber

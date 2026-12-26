@@ -15,7 +15,6 @@ FINISH.update({
     "phosphate": ((0.059, 0.061, 0.055), 0.33, 0.56),
     "canvas": ((0.084, 0.071, 0.043), 0.09, 0.82),
     "webbing": ((0.051, 0.052, 0.032), 0.08, 0.75),
-    "copper": ((0.274, 0.111, 0.043), 0.5, 0.32),
 })
 
 
@@ -26,48 +25,6 @@ class Belt(Rifle):
         if all(v[0] < -4 for v in rows[0]) and any(v[0] > -8 for v in rows[0]):
             for i in range(first, len(self.vertices)):
                 self.density[i] *= 3.2
-
-    def feed(self, saw):
-        # Keep each link pivot aligned with its stock hand animation.
-        x, y, z, step, radius = (8.733, 0.691, 2.658, 0.4161, 0.186) if saw else (
-            6.409, 0.133, 1.846, 0.281, 0.131)
-        self.rest_pose = {}
-        # The inventory world model has no XAnim. Lay its links over
-        # the edge of the pouch and down into the opening.
-        points = ([(0.691, 2.658), (1.107, 2.658), (1.523, 2.658), (1.939, 2.658),
-                   (2.315, 2.55), (2.604, 2.26), (2.721, 1.86), (2.715, 1.447),
-                   (2.677, 1.034), (2.612, 0.631), (2.514, 0.232), (2.402, -0.162),
-                   (2.245, -0.55), (2.219, -0.961)] if saw else
-                  [(0.133, 1.846), (0.414, 1.846), (0.696, 1.846), (0.978, 1.846),
-                   (1.251, 1.815), (1.496, 1.689), (1.699, 1.497), (1.821, 1.244),
-                   (1.86, 0.97), (1.886, 0.691), (1.906, 0.411), (1.922, 0.131),
-                   (1.947, -0.15), (1.965, -0.431)])
-        for i, (side, height) in enumerate(points):
-            label = ("j_ammo_0" if saw else "j_bullet") + str(i+1)
-            cy = y + step*i
-            self.socket(label, (x, cy, z))
-            if i:
-                self.parents[label] = previous
-            elif not saw:
-                self.cross_feeds = {label}
-            self.rest_pose[label] = (x, side, height)
-            previous = label
-            self.bind(label)
-
-            def piece(start, end, size, key, tip=None):
-                self.tube((x+start, cy, z), (x+end, cy, z), radius*size, key, 10,
-                          None if tip is None else radius*tip)
-            piece(-1.095, 0.416, 1, "brass", 0.94)
-            piece(-1.177, -1.088, 1.04, "brass")
-            piece(-1.194, -1.16, 0.417, "copper")
-            piece(0.403, 0.579, 0.961, "brass", 0.662)
-            piece(0.561, 0.7, 0.677, "brass")
-            piece(0.693, 1.109, 0.61, "copper", 0.216)
-            piece(-0.75, -0.5, 1.141, "blued")
-            piece(-0.025, 0.231, 1.101, "panel")
-            if i < 13:
-                self.box((x-0.263, cy+step/2, z), (0.505, step*0.49, radius*0.845), "alloy", 0.036)
-        self.bind()
 
     def case(self, x, y, top, depth, width, fabric):
         self.bind("tag_clip")

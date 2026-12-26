@@ -104,8 +104,12 @@ filter. The test only covers these controls at this size.
   person and world models. Each uses a 2048-pixel DXT1 color texture and a
   separate 1024-pixel specular map. Texture parameters are stored in engine
   hash order. The stock M240 and M79 provide the hand animations and weapon
-  sounds. The rotary barrel is fixed during fire. The launcher retains the
-  single-round handling animation even when the game replenishes six rounds.
+  sounds. Fourteen separate belt pivots follow the M240 animation on the
+  Death Machine. Its barrel assembly stays fixed during fire. The War
+  Machine uses two six-round carriers on the M79 extraction and loading
+  joints. The hand still follows the M79 motion. The animation shows
+  empty cases leaving together and a fresh set entering the drum. Neither
+  carrier appears on a dropped launcher or on a player in third person.
 * The [M1911](../tools/arsenal_sidearms.py) has its own first-person and
   world geometry, 1024-pixel color and 512-pixel specular map. Its optional
   pieces occupy separate model surfaces. The extended magazine follows the
@@ -118,8 +122,18 @@ filter. The test only covers these controls at this size.
   uses the FAL hand animations and challenge parent. It references the
   mounted G3 fire and reload aliases and the silenced M4 sound. The
   1024-pixel color atlas gives more space to the near sights. The
-  512-pixel specular map shares those coordinates. A separate 4:1 HUD
-  silhouette, promotion badge and class portrait use the same geometry.
+  512-pixel specular map shares those coordinates. The 4:1 HUD silhouette
+  and 2:1 class portrait use the same geometry.
+* The [semi-automatic pistols](../tools/arsenal_pistols.py) have
+  individual slides, controls, frames and magazines. The CZ75 uses the
+  M9 motions. The other five use the USP set. The [revolvers](../tools/arsenal_revolvers.py)
+  use the .44 Magnum hammer, cylinder and speedloader joints. The
+  separate ammunition and loader surfaces appear only in first person.
+  The MP412 uses the same swing-out reload. The
+  [machine pistols](../tools/arsenal_machinepistols.py) use the M93
+  Raffica and G18 sets. B23R and KAP-40 carry the rear sight with the
+  slide. The FMG9 uses a fixed sight bridge. All twelve use mounted
+  multiplayer weapon sounds.
 * The [G36C](../tools/arsenal_carbines.py) has a skeleton stock, short
   handguard, raised sight rail and a separate, animated magazine. The
   game uses M4A1 hands, suppressed fire and challenge requirements. Normal
@@ -185,6 +199,12 @@ filter. The test only covers these controls at this size.
   hands and shell lifter use the mounted joints. The separate surface
   for the loose round is omitted from world models, class cards, unlock
   art and silhouettes. Fixed shells on the receiver stay with the gun.
+* The original notification queue uses a square image by default.
+  Authored guns share a single 512 by 256 material between the class
+  menu and their unlock notification. Only the current custom weapon
+  notice uses the wider aspect ratio. Reusing the portrait saves one
+  material slot per gun on maps such as Resistance. The next stock
+  notice retains its square image.
 * The new red dot sights use the mounted `mc/mtl_weapon_red_dot2`
   material. A separate first-person surface shares the selected sight
   joint. Removing the sight also removes the red dot. The open housing,

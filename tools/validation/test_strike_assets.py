@@ -79,10 +79,19 @@ class FieldAssets(unittest.TestCase):
         # held by the local hand needs one independent surface. A dropped
         # item shares the rig but must have no round outside the breech.
         counts = {}
+        skeletons = {}
         for match in re.finditer(rb"((?:viewmodel|weapon)_bw_\w+)\0", payload):
             marker, joints, roots, surfaces = struct.unpack_from("<I3B", payload, match.start() - 304)
             if marker == 0xFFFFFFFF and joints and roots == 1:
-                counts[match[1].decode("ascii")] = surfaces
+                name = match[1].decode("ascii")
+                counts[name] = surfaces
+                skeletons[name] = joints
+        # A flexible belt adds fourteen pivots but stays attached in both
+        # views. Only the local launcher needs the two moving carriers.
+        for prefix in ("viewmodel_", "weapon_"):
+            self.assertEqual(skeletons[prefix + "bw_rotary"], 20)
+        self.assertEqual(counts["viewmodel_bw_rotary"], counts["weapon_bw_rotary"])
+        self.assertEqual(counts["viewmodel_bw_cylinder"], counts["weapon_bw_cylinder"] + 2)
         self.assertIn(b",mc/mtl_weapon_red_dot2\0", payload)
         self.assertNotIn(b"weapon_red_dot_reflexsight\0", payload)
         for profile in arms.PROFILES.values():
@@ -90,6 +99,8 @@ class FieldAssets(unittest.TestCase):
                 continue
             model = profile.view
             hands = int(model in {"bw_w1200", "bw_stakeout", "bw_r870", "bw_r700"})
+            if profile.platform == "coltanaconda":
+                hands = 2
             dot = int("reflex" in arms.profile_options(profile))
             names = [model]
             if model in media.arsenal_finishes.COAT:

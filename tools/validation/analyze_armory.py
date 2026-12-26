@@ -289,7 +289,7 @@ def check_exercise(probe, bots, rows, failures):
         expect("point_checks", [(0, 0, len(POINTS))])
     elif probe == 24:
         from arsenal_menu import SECONDARY
-        from arsenal_profiles import PROFILES
+        from arsenal_profiles import PROFILES, profile_options
 
         def inventory(key, option):
             def magazine(gun):
@@ -298,7 +298,8 @@ def check_exercise(probe, bots, rows, failures):
             a, b = magazine(main), magazine(side)
             reserve = a + 7 if a > 56 else 47
             return ["1", *map(str, (min(reserve, 3*a), min(59, 3*b), min(9, a-2), min(11, b-2)))]
-        pairs = {(gun, option) for gun in PROFILES if gun != "mp932" for option in ("none", "xmags")}
+        pairs = {(gun, option) for gun, spec in PROFILES.items() if gun != "mp932"
+                 for option in ("none", "xmags") if option == "none" or option in profile_options(spec)}
         fixed("pair_done", bots, len(pairs))
         valid = {(str(i), key, option) for i in range(bots) for key, option in pairs}
         ready = [tuple(row[4:7]) for row in rows["pair_ready"]]

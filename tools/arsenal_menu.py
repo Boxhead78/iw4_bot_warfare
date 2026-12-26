@@ -47,10 +47,11 @@ CATEGORIES = {
     "lmg_primary": ("sa80 rpd mg4 aug m240", "m60e4 m249saw"),
     "shotgun_secondary": ("spas12 aa12 striker ranger m1014 model1887", "w1200 r870 stakeout"),
     "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr r700 l96a1 l118a"),
-    "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932"),
-    "handgun_secondary": ("usp coltanaconda beretta deserteagle deserteaglegold", "service"),
+    "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932 fmg9 kap40 b23r"),
+    "handgun_secondary": ("usp coltanaconda beretta deserteagle deserteaglegold", "service executioner mp412 python tac45 fiveseven p99 cz75 makarov asp"),
 }
-SECONDARY = set("glock tmp mp932 service beretta393 beretta usp deserteagle coltanaconda deserteaglegold rpg stinger javelin "
+SECONDARY = set("asp makarov cz75 p99 fiveseven tac45 python mp412 executioner b23r kap40 fmg9 "
+                "glock tmp mp932 service beretta393 beretta usp deserteagle coltanaconda deserteaglegold rpg stinger javelin "
                 "model1887 striker aa12 m1014 spas12 w1200 stakeout r870".split())
 BADGES = {
     "uav": "uav radar", "carepackage": "airdrop", "predator_missile": "predator",
@@ -223,6 +224,41 @@ def preview(f, keys, fallback=False):
     return f"!( {blocked(f)} ) && {test}" if f == "s" else test
 
 
+def card_rows(field, labels, editing, slot=SLOT):
+    """Share a pair of table lookups across short, slot-specific groups.
+
+    The native stat table already has preview-only rows for additions.
+    Never write the focused class into the editor to obtain its picture.
+    Short groups protect IW4's expression and item limits independently.
+    """
+    secondary = field == "s"
+    allowed = [key for key in labels if (key in SECONDARY) == secondary]
+    additions = [key for key in allowed if key in arsenal_profiles.PROFILES]
+    native = [key for key in allowed if key not in arsenal_profiles.PROFILES]
+
+    def guarded(test):
+        if secondary:
+            return f'!( {blocked(field, slot)} ) && ( {test} )'
+        return test
+
+    for key in native:
+        check = guarded(member(KEYS[field], [key])) if editing else preview(field, [key]).replace(SLOT, slot)
+        yield check, art(key), labels[key], False
+
+    sources = [(KEYS[field], "1")]
+    if not editing:
+        dirty = f'dvarint("bwa_dirty" + string({slot}))'
+        ready = f'dvarstring("bwh_p" + string({slot}))'
+        valid = f'( !{dirty} && {ready} != "" )'
+        sources = [(f'dvarstring("bwh_{field}" + string({slot}))', valid), (saved(field, slot), "!" + valid)]
+    for value, active in sources:
+        picture = f'tablelookup("mp/statstable.csv", 4, "bw_view_" + {value}, 6)'
+        label = f'"@" + tablelookup("mp/statstable.csv", 4, "bw_view_" + {value}, 3)'
+        for start in range(0, len(additions), 8):
+            test = member(value, additions[start:start+8])
+            yield guarded(f"{active} && {test}"), picture, label, True
+
+
 def loadout_preview(labels, choices, editing):
     """Use one class preview for staged edits, server snapshots and pending slots."""
     body = [mw.words(-250, 6, 236, PLAYER + ', "name")', anchor=3, font=9, expr=True)]
@@ -246,11 +282,9 @@ def loadout_preview(labels, choices, editing):
         ]
         if n:
             body.append(mw.words(x, 66, 122, "One Man Army", anchor=3, align=5, show=blocked(f)))
-        for key in labels:
-            if (key in SECONDARY) == bool(n):
-                check = selected(f, [key])
-                body += [mw.art(x+2, 33, 118, 59, art(key), anchor=3, expr=True, show=check),
-                         mw.words(x, 93, 122, labels[key], anchor=3, align=5, scale=".33", show=check)]
+        for check, image, caption, dynamic in card_rows(f, labels, editing):
+            body += [mw.art(x+2, 33, 118, 59, image, anchor=3, expr=True, show=check),
+                     mw.words(x, 93, 122, caption, anchor=3, align=5, scale=".33", show=check, expr=dynamic)]
     for kind in ("assault", "support", "specialist"):
         ids = [k for k, r in choices.items() if r.kind == kind]
         check = selected("x", ids)
@@ -1064,6 +1098,18 @@ def variant_row(gun, index, labels, levels, inline):
 
 DESCRIPTIONS = {
     "service": "High damage at close range.",
+    "fmg9": "High fire rate. Wide spread.",
+    "kap40": "Fast fire. Small magazine.",
+    "b23r": "Compact. Short bursts.",
+    "executioner": "Fires buckshot. Very short range.",
+    "mp412": "Strong impact. Fast handling.",
+    "python": "Heavy recoil. Good range.",
+    "tac45": "High damage up close.",
+    "fiveseven": "High capacity. Light kick.",
+    "p99": "Quick draw. Low recoil.",
+    "cz75": "Balanced range and fire rate.",
+    "makarov": "Low recoil. Short range.",
+    "asp": "Fast trigger. Small magazine.",
     "chicom": "Short delay between bursts.",
     "pdw57": "High capacity. Low recoil.",
     "evo": "Very high rate of fire.",
@@ -1298,9 +1344,8 @@ def class_summary(labels, choices):
         base = f'getplayerdata("customClasses", {slot}, "weaponSetups", {num}, "weapon")'
         column(x, width, f'"@" + tablelookup("mp/statstable.csv", 4, {base}, 3)',
                selected(field, ["none"], True), expr=True)
-        for key, name in labels.items():
-            if (key in SECONDARY) == bool(num):
-                column(x, width, name, selected(field, [key]))
+        for check, _, caption, dynamic in card_rows(field, labels, False, slot):
+            column(x, width, caption, check, expr=dynamic)
     column(255, 92, "PACKAGE", "1", heading=True)
     # Between join and the first authoritative server snapshot.
     column(255, 92, "Support", selected("x", ["none"], True) + " && " + original_support())

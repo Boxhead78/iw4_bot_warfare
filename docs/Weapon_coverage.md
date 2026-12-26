@@ -9,10 +9,10 @@ empty-slot melee, campaign and Zombies weapons are outside the count.
 | Original game | Selections | Mounted | Authored | Profile | Related | Open |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Call of Duty 4](https://www.supercheats.com/guides/call-of-duty-4/multiplayer.shtml) | 26 | 13 | 9 | 0 | 4 | 0 |
-| [Black Ops](https://www.videogamesblogger.com/2010/11/09/call-of-duty-black-ops-weapons-guide-xbox-360-ps3-pc-wii.htm) | 42 | 8 | 9 | 2 | 4 | 19 |
-| [Black Ops II](https://www.supercheats.com/guides/call-of-duty-black-ops-2/multiplayer-weapons-and-equipment) with [specials](https://gamesbeat.com/call-of-duty-black-ops-ii-multiplayer-unlock-guide/) and [Revolution](https://store.steampowered.com/app/219097/Call_of_Duty_Black_Ops_II__Revolution/) | 39 | 2 | 6 | 1 | 4 | 26 |
-| [Modern Warfare 3 (2011)](https://www.cheapassgamer.com/threads/call-of-duty-modern-warfare-3-july-elite-dlc-out-now-terminal-free-for-everyone.260737/page-13) | 50 | 20 | 7 | 2 | 3 | 18 |
-| **Total** | **157** | **43** | **31** | **5** | **15** | **63** |
+| [Black Ops](https://www.videogamesblogger.com/2010/11/09/call-of-duty-black-ops-weapons-guide-xbox-360-ps3-pc-wii.htm) | 42 | 8 | 13 | 2 | 4 | 15 |
+| [Black Ops II](https://www.supercheats.com/guides/call-of-duty-black-ops-2/multiplayer-weapons-and-equipment) with [specials](https://gamesbeat.com/call-of-duty-black-ops-ii-multiplayer-unlock-guide/) and [Revolution](https://store.steampowered.com/app/219097/Call_of_Duty_Black_Ops_II__Revolution/) | 39 | 2 | 11 | 1 | 4 | 21 |
+| [Modern Warfare 3 (2011)](https://www.cheapassgamer.com/threads/call-of-duty-modern-warfare-3-july-elite-dlc-out-now-terminal-free-for-everyone.260737/page-13) | 50 | 20 | 11 | 2 | 3 | 14 |
+| **Total** | **157** | **43** | **44** | **5** | **15** | **50** |
 
 **Mounted** means a corresponding weapon is already available through IW4x.
 **Authored** means a new set of local and world models with its own artwork
@@ -30,6 +30,10 @@ The [additional SMGs](Arsenal.md#additional-smgs) use Mini-Uzi, MP5K,
 P90 and TAR-21 hand animations. Their silhouettes, sights and magazines
 are separate from the mounted weapons. The Chicom CQB shares MP5K
 challenges. Each of the twelve weapons has one Expert record.
+The [additional sidearms](Arsenal.md#additional-handguns-and-machine-pistols)
+use the USP, M9, .44 Magnum, M93 Raffica and G18 sets. The Five-seven
+serves both Black Ops II and MW3. All twelve occupy a secondary slot
+without camouflage. The MP412 uses a swing-out cylinder.
 **Profile** means an independent handling configuration represents the named
 weapon on an existing platform. **Related** means a different model or a
 related member of that family is playable. **Open** means the selection is
@@ -37,7 +41,7 @@ absent. Even a name match makes no claim of matching another game's original
 art, audio, tuning or animation.
 
 The table counts a weapon again when it appears in another game. The
-four reference groups cover 78 distinct options across 105 positions. The
+four reference groups cover 90 distinct options across 118 positions. The
 [editor](Arsenal.md) puts choices in their regular weapon categories and
 avoids repeating an existing weapon once per title. Multiple options can
 refer to the same entry in the table. The MW1 group also includes the RPG-7,
@@ -57,13 +61,11 @@ threshold where possible, at the threshold and after a rank reset.
 * **MW1** has an option for each selection. Four use related platforms.
   The CSV distinguishes them from the 13 mounted and nine newly authored
   weapons.
-* **Black Ops** has no complete pistol, light machine gun or special weapon
-  group. The open list also includes the Galil, G11 and PSG1.
+* **Black Ops** lacks four light machine guns and both special weapons. The open list also includes the Galil, G11 and PSG1.
 * **Black Ops II** has the largest gap. It includes all four sniper rifles,
-  three shotguns, four light machine guns, the AN-94 and the pistols.
+  three shotguns, four light machine guns, the AN-94 and two launchers.
 * **MW3** lacks three rifles, three light machine guns, three
-  sniper rifles, two shotguns, one machine pistol, three handguns and
-  three launchers. The MP7 uses one selection for both BO2 and MW3.
+  sniper rifles, two shotguns and three launchers. The MP7 uses one selection for both BO2 and MW3.
 
 Related choices still need dedicated work. For instance the MW3 SCAR-L slot
 points to a 5.56 profile on the SCAR-H platform, and the Black Ops Uzi slot

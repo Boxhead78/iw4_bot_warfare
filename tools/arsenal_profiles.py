@@ -157,6 +157,42 @@ PROFILES = {
     "chicom": Profile("mp5k", "Chicom CQB", "bw_chicom", "bw_chicom", "tavor_hb_open", "tavor", "bw_chicom",
                       36, 48, 33, 18, 544, 1218, 164, 2300, 2890, 1670, 1.067, 1,
                       loader="m4carbine", suppressed="mp5sd", aspect=2, extended=48, burst=3),
+    "asp": Profile("usp", "ASP", "bw_asp", "bw_asp", "usp", "m9", "bw_asp",
+                    7, 64, 33, 18, 425, 970, 124, 1455, 1780, 960, 0.81, 1,
+                    single=True, loader="m9", suppressed="usp45sd", aspect=2),
+    "makarov": Profile("usp", "Makarov", "bw_makarov", "bw_makarov", "usp", "usp45", "bw_makarov",
+                        8, 96, 39, 20, 418, 998, 142, 1500, 1840, 985, 0.88, 1,
+                        single=True, loader="usp45", suppressed="usp45sd", aspect=2),
+    "cz75": Profile("beretta", "CZ75", "bw_cz75", "bw_cz75", "beretta", "m9", "bw_cz75",
+                     12, 96, 40, 20, 490, 1230, 144, 1570, 1897, 1012, 1.08, 1,
+                     single=True, loader="m9", suppressed="usp45sd", aspect=2),
+    "p99": Profile("usp", "P99", "bw_p99", "bw_p99", "usp", "usp45", "bw_p99",
+                    12, 109, 42, 19, 450, 1120, 139, 1450, 1830, 972, 0.93, 1,
+                    single=True, loader="usp45", suppressed="usp45sd", aspect=2),
+    "fiveseven": Profile("usp", "Five-seven", "bw_fiveseven", "bw_fiveseven", "usp", "m9", "bw_fiveseven",
+                          20, 80, 33, 18, 498, 1100, 152, 1620, 1990, 1106, 0.78, 1,
+                          single=True, loader="m9", suppressed="usp45sd", aspect=2),
+    "tac45": Profile("usp", "TAC-45", "bw_tac45", "bw_tac45", "usp", "m1911colt45", "bw_tac45",
+                      10, 96, 52, 22, 295, 876, 164, 1660, 1990, 1150, 1.56, 1,
+                      single=True, loader="usp45", suppressed="usp45sd", aspect=2, extended=14),
+    "python": Profile("coltanaconda", "Python", "bw_python", "bw_python", "coltanaconda", "anaconda", "bw_python",
+                       6, 169, 57, 38, 575, 1337, 168, 2880, 2880, 2120, 1.84, 1,
+                       single=True, aspect=2),
+    "mp412": Profile("coltanaconda", "MP412", "bw_mp412", "bw_mp412", "coltanaconda", "anacondashepard", "bw_mp412",
+                      6, 142, 54, 32, 534, 1138, 159, 2570, 2570, 1980, 1.58, 1,
+                      single=True, aspect=2),
+    "executioner": Profile("coltanaconda", "Executioner", "bw_executioner", "bw_executioner", "coltanaconda", "deserteagle", "bw_executioner",
+                            5, 205, 20, 5, 131, 428, 172, 2970, 2970, 2210, 1.81, 1,
+                            single=True, aspect=2),
+    "b23r": Profile("beretta393", "B23R", "bw_b23r", "bw_b23r", "beretta393", "m9", "bw_b23r",
+                     15, 65, 33, 17, 448, 1189, 151, 1790, 2010, 1168, 0.91, 1,
+                     loader="m9", suppressed="mp5sd", aspect=2, extended=21, burst=3),
+    "kap40": Profile("glock", "KAP-40", "bw_kap40", "bw_kap40", "glock", "glock", "bw_kap40",
+                      15, 64, 31, 17, 326, 822, 149, 1890, 2430, 1260, 1.12, 1,
+                      loader="usp45", suppressed="mp5sd", aspect=2, extended=20),
+    "fmg9": Profile("glock", "FMG9", "bw_fmg9", "bw_fmg9", "glock", "pp2000", "bw_fmg9",
+                     36, 60, 30, 16, 317, 842, 179, 2170, 2630, 1467, 1.37, 1,
+                     loader="miniuzi", suppressed="mp5sd"),
 }
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
 EXTRAS = {
@@ -175,7 +211,9 @@ EXTRAS = {
 def profile_options(info: Profile) -> tuple[str, ...]:
     """Selectable mounts in menu order. Challenge checks stay with IW4."""
     if info.authored:
-        if info.platform in {"usp", "cheytac"}:
+        if info.platform == "coltanaconda":
+            return ("fmj",)
+        if info.platform in {"usp", "cheytac", "beretta"}:
             return ("fmj", "silencer", "xmags")
         return ("reflex", "silencer", "fmj", "xmags")
     if info.platform == "tmp":
@@ -197,7 +235,8 @@ def hide_tags(info: Profile, optics: str | None, attachments: tuple[str, ...]) -
     # the attachment with the matching optic animation and folding sights.
     gun = info.platform
     if info.authored:
-        hidden = ["tag_" + tag for tag in ("silencer", "xmags") if tag not in attachments]
+        hidden = ["tag_" + tag for tag in ("silencer", "xmags")
+                  if tag in profile_options(info) and tag not in attachments]
         if "reflex" in profile_options(info):
             hidden.append("tag_sight_on" if optics else "tag_red_dot")
         return "\n".join(hidden)
@@ -251,6 +290,15 @@ def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) 
         "sprintIn": "sprint_in", "sprintLoop": "sprint_loop", "sprintOut": "sprint_out",
         "adsFire": aimed_fire, "adsLastShot": aimed_fire,
     }
+    if weapon == "beretta":
+        names.update(lastShot="lastfire", adsLastShot="lastfire", adsFire="fire_ads",
+                     reloadEmpty="reload_empty2", emptyRaise="pullout_empty", emptyDrop="putaway_empty")
+    if weapon == "coltanaconda":
+        names["reloadEmpty"] = "reload"
+    if weapon == "glock" and optics:
+        names.update(adsFire="sight_ads_fire", adsLastShot="sight_ads_fire")
+    if weapon == "beretta393":
+        names.update(adsFire="fire_ads", adsLastShot="fire_ads_last")
     if weapon == "uzi":
         names["reloadEmpty"] = "attachment_reload_empty"
         if optics:
@@ -302,7 +350,7 @@ def models(info: Profile) -> dict:
              "m21": "m14ebr"}.get(info.platform, info.world)
     art = {"handModel": "viewmodel_base_viewhands", "gunModel": "viewmodel_" + info.view,
            "worldModel": "weapon_" + info.world}
-    if info.platform in {"usp", "tmp", "spas12"}:
+    if info.platform in {"usp", "tmp", "spas12", "beretta", "coltanaconda", "beretta393", "glock"}:
         return art
     if info.authored:
         view, world = info.view, info.world
@@ -448,8 +496,8 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
                  hipSpreadProneMin=2.46, hipSpreadMax=10.4, hipSpreadDuckedMax=8.3,
                  hipSpreadProneMax=6.9, hipSpreadDecayRate=4.42, hipSpreadFireAdd=1.09,
                  adsIdleAmount=3.5, dropAmmoMin=38, dropAmmoMax=121, lowAmmoWarningThreshold=0.16)
-    if gun == "usp":
-        w.update(playerAnimType="pistol", weaponClass="pistol", fireType="Single Shot",
+    if gun in {"usp", "beretta", "coltanaconda", "beretta393", "glock"}:
+        w.update(playerAnimType="pistol", weaponClass="pistol",
                  penetrateType="small", impactType="bullet_small", rifleBullet=0,
                  raiseTime=320, dropTime=250,
                  firstRaiseTime=455, quickRaiseTime=205, quickDropTime=180, emptyRaiseTime=320,
@@ -461,10 +509,28 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
                  sprintOutTime=190, adsZoomFov=57, tracerType="smg", dropAmmoMin=4, dropAmmoMax=17)
         if not quiet:
             w.update(viewFlashEffect="muzzleflashes/pistolflash_view", worldFlashEffect="muzzleflashes/pistolflash")
+    if gun in {"beretta393", "glock"}:
+        w.update(weaponClass="smg", adsMoveSpeedScale=.806, hipSpreadStandMin=2.76,
+                 hipSpreadMax=7.6, hipSpreadFireAdd=.7, raiseTime=369, dropTime=293,
+                 firstRaiseTime=507, quickRaiseTime=223, sprintOutTime=222)
+    if gun == "coltanaconda":
+        # Brass comes out with the open cylinder. Keep the shot clear of
+        # automatic-pistol ejecta and use the mounted speedloader hand track.
+        w.update(viewShellEjectEffect="", worldShellEjectEffect="", adsMoveSpeedScale=.811,
+                 hipSpreadFireAdd=1.04, penetrateType="medium", raiseTime=363, firstRaiseTime=494,
+                 ammoCounterClip="ShortMagazine", dropAmmoMax=12,
+                 reloadSound="weap_m9_reload_npc", reloadEmptySound="weap_m9_reload_npc")
+        if info.view == "bw_executioner":
+            w.update(weaponClass="spread", shotCount=8, impactType="shotgun",
+                     maxRange=info.range_end, maxDist=info.range_end, fightDist=info.range_start+44,
+                     adsSpread=4.46, hipSpreadStandMin=5.18, hipSpreadDuckedMin=4.67,
+                     hipSpreadProneMin=4.42, hipSpreadMax=9.18, hipSpreadFireAdd=1.52,
+                     aimAssistRange=info.range_end-82, aimAssistRangeAds=info.range_end,
+                     viewFlashEffect="muzzleflashes/shotgunflash_view", worldFlashEffect="muzzleflashes/shotgunflash")
     if quiet:
         w.update(maxDamageRange=int(info.range_start * 0.78), minDamageRange=int(info.range_end * 0.78))
     if "fmj" in attachments:
-        w.update(impactType="shotgun_explode" if gun == "spas12" else "bullet_explode",
+        w.update(impactType="shotgun_explode" if w["weaponClass"] == "spread" else "bullet_explode",
                  penetrateMultiplier=1.48, tracerType="fmj_tracer")
     if smg and info.authored:
         # Keep the two shortest receivers clear of the support hand. This

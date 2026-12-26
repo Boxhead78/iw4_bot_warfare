@@ -1337,6 +1337,8 @@ pairedTrial()
 			continue;
 		foreach ( option in strtok( "none,xmags", "," ) )
 		{
+			if ( !maps\mp\bots\_bw_profiles::supports( id, option ) )
+				continue;
 			if ( position % total == idx )
 				self checkPair( id, option );
 			position++;
@@ -1545,7 +1547,7 @@ cycleProfile( gun, id, first, second )
 	{
 		models = getweaponmodel( name ) == "weapon_bw_" + id && getweaponmodel( name ) != getweaponmodel( reference );
 		baseHidden = [];
-		if ( gun != "usp" && gun != "cheytac" )
+		if ( maps\mp\bots\_bw_profiles::supports( id, "reflex" ) )
 		{
 			if ( first == "reflex" || second == "reflex" )
 				baseHidden[baseHidden.size] = "tag_sight_on";
@@ -1554,7 +1556,7 @@ cycleProfile( gun, id, first, second )
 		}
 		foreach ( tag in strtok( "silencer,xmags", "," ) )
 		{
-			if ( first != tag && second != tag )
+			if ( maps\mp\bots\_bw_profiles::supports( id, tag ) && first != tag && second != tag )
 				baseHidden[baseHidden.size] = "tag_" + tag;
 		}
 	}

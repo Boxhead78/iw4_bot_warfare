@@ -185,9 +185,12 @@ INVENTORY = {"bw_service": (1024, 2), "bw_g3": (1024, 4), "bw_g36c": (1024, 4),
              "bw_pm63": (1024, 2), "bw_msmc": (1024, 2),
              "bw_mpl": (1024, 2), "bw_kiparis": (1024, 2), "bw_spectre": (1024, 2),
              "bw_evo": (1024, 2), "bw_pp90m1": (1024, 2),
-             "bw_pdw57": (1024, 2), "bw_chicom": (1024, 2)}
+             "bw_pdw57": (1024, 2), "bw_chicom": (1024, 2),
+             "bw_asp": (1024, 2), "bw_makarov": (1024, 2), "bw_cz75": (1024, 2),
+             "bw_p99": (1024, 2), "bw_fiveseven": (1024, 2), "bw_tac45": (1024, 2),
+             "bw_python": (1024, 2), "bw_mp412": (1024, 2), "bw_executioner": (1024, 2),
+             "bw_b23r": (1024, 2), "bw_kap40": (1024, 2), "bw_fmg9": (1024, 4)}
 PORTRAITS = {**{"card_" + n: (512, 256) for n in INVENTORY},
-             **{"unlock_" + n: (128, 128) for n in INVENTORY},
              **{"hud_" + n: (256, 256 // ratio) for n, (_, ratio) in INVENTORY.items()}}
 ARM_MODELS = ("bw_rotary", "bw_cylinder", *INVENTORY)
 FIELD_MODELS = {"bw_hound": 1024, "bw_guardian": 512, "bw_hunter": 256,
@@ -218,6 +221,7 @@ def world(dest, zone, models=None):
          b"tag_weapon,none\nj_gun,none\ntag_flash,none\ntag_brass,none\ntag_clip,none\n"
          b"tag_barrel_rotate,none\nj_reload,none\nj_front_end_reload,none\nj_grenade_round,none\n"
          b"j_bolt,none\nj_pump,none\nj_reload_plate,none\nbullet_joint,none\n"
+         b"j_hammer,none\nj_cylinder_rot,none\nj_cylinder,none\nj_cylinder_ammo,none\nj_speed_loader,none\n"
          b"tag_xmags,none\ntag_silencer,none\ntag_red_dot,none\ntag_sight_on,none\n")
     # Resolve the original MP sight on the client. Never ship a texture
     # or a replacement for the mounted material in this archive.
@@ -250,7 +254,7 @@ def world(dest, zone, models=None):
             zone.append("xmodel," + name)
         if name in INVENTORY:
             arsenal_finishes.register(raw, zone, name)
-            for kind in ("card_", "unlock_", "hud_"):
+            for kind in ("card_", "hud_"):
                 image = kind + name
                 save(raw / "images" / (image + ".iwi"), portrait(dest / (image + ".png"), *PORTRAITS[image]))
                 save(raw / "materials" / (image + ".json"), json.dumps(material(image), indent=2).encode("ascii"))
@@ -409,7 +413,8 @@ def build_geometry(dest, blender, source):
     for builder in ("strike_geometry.py", "strike_devices.py", "strike_loadout.py", "arsenal_sidearms.py",
                     "arsenal_longarms.py", "arsenal_carbines.py", "arsenal_vintage.py",
                     "arsenal_compacts.py", "arsenal_belts.py", "arsenal_actions.py",
-                       "arsenal_patrol.py", "arsenal_precision.py", "arsenal_machine.py", "arsenal_folded.py", "arsenal_bullpups.py"):
+                       "arsenal_patrol.py", "arsenal_precision.py", "arsenal_machine.py", "arsenal_folded.py", "arsenal_bullpups.py", "arsenal_pistols.py",
+                 "arsenal_revolvers.py", "arsenal_machinepistols.py"):
         # Parallel split-normal reductions can differ at packed-normal boundaries.
         threads = "5" if builder == "strike_devices.py" else "1"
         subprocess.run([str(blender), "--background", "--factory-startup", "--disable-autoexec", "--threads", threads,

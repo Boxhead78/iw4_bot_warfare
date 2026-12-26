@@ -244,7 +244,19 @@
     "bw_evo": 1024,
     "bw_pp90m1": 1024,
     "bw_pdw57": 1024,
-    "bw_chicom": 1024
+    "bw_chicom": 1024,
+    "bw_asp": 1024,
+    "bw_makarov": 1024,
+    "bw_cz75": 1024,
+    "bw_p99": 1024,
+    "bw_fiveseven": 1024,
+    "bw_tac45": 1024,
+    "bw_python": 1024,
+    "bw_mp412": 1024,
+    "bw_executioner": 1024,
+    "bw_b23r": 1024,
+    "bw_kap40": 1024,
+    "bw_fmg9": 1024
   },
   "finishes": {
     "bw_pdw57": [
@@ -485,7 +497,19 @@
     "bw_evo_s": 512,
     "bw_pp90m1_s": 512,
     "bw_pdw57_s": 512,
-    "bw_chicom_s": 512
+    "bw_chicom_s": 512,
+    "bw_asp_s": 512,
+    "bw_makarov_s": 512,
+    "bw_cz75_s": 512,
+    "bw_p99_s": 512,
+    "bw_fiveseven_s": 512,
+    "bw_tac45_s": 512,
+    "bw_python_s": 512,
+    "bw_mp412_s": 512,
+    "bw_executioner_s": 512,
+    "bw_b23r_s": 512,
+    "bw_kap40_s": 512,
+    "bw_fmg9_s": 512
   },
   "portraits": {
     "card_bw_service": [
@@ -588,105 +612,53 @@
       512,
       256
     ],
-    "unlock_bw_service": [
-      128,
-      128
+    "card_bw_asp": [
+      512,
+      256
     ],
-    "unlock_bw_g3": [
-      128,
-      128
+    "card_bw_makarov": [
+      512,
+      256
     ],
-    "unlock_bw_g36c": [
-      128,
-      128
+    "card_bw_cz75": [
+      512,
+      256
     ],
-    "unlock_bw_mp44": [
-      128,
-      128
+    "card_bw_p99": [
+      512,
+      256
     ],
-    "unlock_bw_skorpion": [
-      128,
-      128
+    "card_bw_fiveseven": [
+      512,
+      256
     ],
-    "unlock_bw_m60e4": [
-      128,
-      128
+    "card_bw_tac45": [
+      512,
+      256
     ],
-    "unlock_bw_m249saw": [
-      128,
-      128
+    "card_bw_python": [
+      512,
+      256
     ],
-    "unlock_bw_w1200": [
-      128,
-      128
+    "card_bw_mp412": [
+      512,
+      256
     ],
-    "unlock_bw_r700": [
-      128,
-      128
+    "card_bw_executioner": [
+      512,
+      256
     ],
-    "unlock_bw_stakeout": [
-      128,
-      128
+    "card_bw_b23r": [
+      512,
+      256
     ],
-    "unlock_bw_r870": [
-      128,
-      128
+    "card_bw_kap40": [
+      512,
+      256
     ],
-    "unlock_bw_l118a": [
-      128,
-      128
-    ],
-    "unlock_bw_l96a1": [
-      128,
-      128
-    ],
-    "unlock_bw_mp7": [
-      128,
-      128
-    ],
-    "unlock_bw_pm9": [
-      128,
-      128
-    ],
-    "unlock_bw_mac11": [
-      128,
-      128
-    ],
-    "unlock_bw_pm63": [
-      128,
-      128
-    ],
-    "unlock_bw_msmc": [
-      128,
-      128
-    ],
-    "unlock_bw_mpl": [
-      128,
-      128
-    ],
-    "unlock_bw_kiparis": [
-      128,
-      128
-    ],
-    "unlock_bw_spectre": [
-      128,
-      128
-    ],
-    "unlock_bw_evo": [
-      128,
-      128
-    ],
-    "unlock_bw_pp90m1": [
-      128,
-      128
-    ],
-    "unlock_bw_pdw57": [
-      128,
-      128
-    ],
-    "unlock_bw_chicom": [
-      128,
-      128
+    "card_bw_fmg9": [
+      512,
+      256
     ],
     "hud_bw_service": [
       256,
@@ -787,11 +759,59 @@
     "hud_bw_chicom": [
       256,
       128
+    ],
+    "hud_bw_asp": [
+      256,
+      128
+    ],
+    "hud_bw_makarov": [
+      256,
+      128
+    ],
+    "hud_bw_cz75": [
+      256,
+      128
+    ],
+    "hud_bw_p99": [
+      256,
+      128
+    ],
+    "hud_bw_fiveseven": [
+      256,
+      128
+    ],
+    "hud_bw_tac45": [
+      256,
+      128
+    ],
+    "hud_bw_python": [
+      256,
+      128
+    ],
+    "hud_bw_mp412": [
+      256,
+      128
+    ],
+    "hud_bw_executioner": [
+      256,
+      128
+    ],
+    "hud_bw_b23r": [
+      256,
+      128
+    ],
+    "hud_bw_kap40": [
+      256,
+      128
+    ],
+    "hud_bw_fmg9": [
+      256,
+      64
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "eae7442eae42f42dcb1f652fc6a87f3ffd50c46cb0306bee7302978f910ef8a7",
-    "bw_assets.iwd": "8b9a9a0e47267275c83537f9bc153c2c7be1c8f5031c02146655693cbfae7308"
+    "mod.ff": "c33e7a848cfd344abdb5ffdad6942c723b1d8b062e01293a1caa772b18bf318d",
+    "bw_assets.iwd": "a57fbd94a68323f4e34f6b3415d8e8c23557268445954601095f381f6c0e3835"
   }
 }

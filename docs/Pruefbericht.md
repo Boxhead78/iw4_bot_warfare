@@ -597,3 +597,58 @@ Zwischen zwei Bestätigungen vergingen höchstens 1.200 Millisekunden.
 Resistance, Nightshift und Underground liefen mit je vier Bots bis zum
 Kartenwechsel. Mindestens 170 Materialplätze und 537 Waffenplätze waren
 noch verfügbar.
+
+## Zusätzliche Pistolen, Revolver und Maschinenpistolen
+
+Die [Messwerte](validation/sidearms.json) trennen Serverprüfungen,
+Menü und Spielszenen. Auf r5510 und r5550 liefen jeweils 90 Rangprüfungen,
+1.670 Katalogeinträge, 690 Schussfolgen und 93 Waffenkombinationen mit
+186 Nachladevorgängen. Die B23R gab in allen elf Ausführungen genau drei
+Schüsse ab. Bei erzwungener Profilwahl zogen die Bots alle 49 Profile.
+Die Prüfung der tatsächlich ausgegebenen Waffe erfolgte separat für
+alle 690 Varianten. Die 288 Ansichten der Primärwaffen mit und ohne
+Tarnung blieben verfügbar. Alle 17 Sekundärwaffen lehnten Tarnungen ab.
+
+Für jede der zwölf neuen Kurzwaffen prüfte der englische Client 16
+Schritte bei 1280×720 und 1024×768. Die 384 Bestätigungen umfassen
+Sperre, Freischaltung, Aufsätze, Speichern und Rückkehr zur bisherigen
+Auswahl. Die letzten Einträge Gold Desert Eagle und MP9 32 waren
+erreichbar. Bei zwei weiteren Durchgängen mit je 17 Schritten blieben
+MP7 und Executioner nach dem Klassenwechsel erhalten. In der Vorschau
+ersetzte die FMG9 den Revolver. Nach dem Abbruch erschien wieder die
+Executioner. Der Test führte Menüaktionen ohne Maussteuerung aus.
+
+Der Client schoss mit zwölf Grundmodellen und zwölf Varianten mit
+Aufsätzen und lud jede Waffe aus leerem Zustand nach. Die Reserve sank
+jeweils um die geladene Menge. Auf dem Boden waren Modell, Name und
+Symbol zu sehen. Ein Bot führte alle zwölf ausgerüsteten Varianten und
+schoss mit ihnen. Die MP412 nutzt die vorhandene Animation mit seitlich
+ausgeschwenkter Trommel. Ein Kipplauf fehlt. Die Tonverweise wurden
+geprüft, der Spielclient blieb stumm.
+
+Die War Machine wirft sechs Hülsen aus und lädt sechs Granaten nach.
+Der erste Entwurf zeigte die neuen Granaten seitlich versetzt. Nach
+der Korrektur sitzen sie in der Trommel. Bei der Death Machine bewegt
+sich der Gurt. Die Munition sank beim Schießen aus der Hüfte von 150
+auf 135 und beim Zielen auf 123. Ein Versuch mit rotierenden Läufen
+versetzte die Hände und wurde verworfen. Die Läufe stehen noch still.
+
+Beim Aufstieg nutzt die Meldung jetzt das Klassenbild im Seitenverhältnis
+2 zu 1. Im Spiel behielten MPL, M1911 und L96A1 ihre Proportionen. Das
+anschließende Abzeichen der M4 blieb quadratisch. Dadurch entfallen
+37 zusätzliche Materialien.
+
+Die Auswahl der Sekundärwaffen ist im Hauptmenü geladen. Beim direkten
+Einstieg in die Unterkategorie während des Spiels fehlte die übergeordnete
+Überschrift. Direkt beim Programmstart konnte der Test den Spielerstand
+noch nicht lesen. Nach einer privaten Partie öffnete er deshalb den
+Klasseneditor mit geladenem Profil auf Stufe 100. Die Überschriften
+blieben auf beiden Wegen bis zu den Aufsätzen, beim zweimaligen
+Zurückgehen und beim erneuten Öffnen korrekt.
+
+Der Client bestätigte alle 690 Waffen in der erwarteten Reihenfolge.
+Bei allen 690 stimmte die Magazinfüllung auf dem Server. Schon bei der
+ersten Messung nach 500 Millisekunden war jeweils die richtige Waffe
+aktiv. Zwischen zwei Bestätigungen vergingen höchstens 1.050 Millisekunden.
+Auf Resistance, Nightshift und Underground mit je vier Bots blieben
+mindestens 159 Materialplätze und 456 Waffenplätze frei.

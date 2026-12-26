@@ -99,8 +99,8 @@ def ratings(info):
     interval and move scale. Pistol and machine-pistol bars compare against
     their own class. Movement uses the game's narrow range of multipliers.
     """
-    pistol = info.platform == "usp"
-    machine_pistol = info.platform == "tmp"
+    pistol = info.platform in {"usp", "beretta", "coltanaconda"}
+    machine_pistol = info.platform in {"tmp", "glock", "beretta393"}
     stability = 130 - 60 * info.kick
     power = 1.65 * info.near + 1.5 * info.far - 39
     reach = (info.range_start + info.range_end) / 40
@@ -116,6 +116,10 @@ def ratings(info):
         stability = 107 - 9 * info.kick
         power = info.near * 1.4
         cadence = 22000 / (info.interval + info.cycle_ms)
+    elif info.view == "bw_executioner":
+        power = info.near * 3.65
+        reach = (info.range_start + info.range_end) / 39
+        stability -= 7
     elif pistol:
         stability -= 10
         power -= 30

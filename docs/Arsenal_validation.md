@@ -801,3 +801,58 @@ on the active weapon and clip for all 609 configurations. The slowest
 measured ready time was 500 ms. The longest interval between replies
 was 1,200 ms. Resistance, Nightshift and Underground rotated with four
 bots and at least 170 free material and 537 free weapon slots.
+
+## Additional handguns and machine pistols
+
+The [sidearm results](validation/sidearms.json) separate trigger and inventory
+checks from the client observations. Each of r5510 and r5550 tested 90
+unlock boundaries, 1,670 catalogue combinations, 690 trigger and fire
+cycles and 93 paired inventories with 186 reloads. All 11 B23R combinations
+reported and fired three shots. With the profile draw forced for the test,
+all 49 profiles appeared. The 690 indexed bot issues are separate from the
+random draws. All 288 primary finishes still loaded. The paint test rejected
+all 17 secondaries. Checks also covered 16 interruptible reload sequences,
+48 editor cases, 33 preset checks and 108 transfers per build.
+
+The English client exercised 16 steps for each of the 12 additions at
+1280x720 and 1024x768. The 384 replies included locked and eligible
+selection, attachment choice, saving and return to the stock choice.
+The bottom rows were Gold Desert Eagle and MP9 32. In two further tests,
+17 steps each, the MP7 and Executioner remained selected across a class
+change. The FMG9 appeared only in the pending preview. Cancelling brought
+back the Executioner. Test actions targeted menu items directly. These
+checks do not simulate mouse movement.
+
+The private client fired and reloaded all 12 base configurations and
+12 fitted alternatives from empty. After every reload the magazine
+reached the expected size and the reserve decreased by the same amount.
+The ground and pickup models, prompts and icons were inspected for all
+twelve. A bot also equipped and fired each fitted version. The MP412
+uses the mounted swing-out reload in place of a top-break mechanism.
+Audio references use existing aliases. The test client was muted.
+
+The War Machine now ejects six shells and inserts six rounds. The
+first render placed the incoming rounds off centre. Both carriers
+now follow their mounted joint positions and the clip reached six.
+The Death Machine belt moved during hip and aimed fire. Its clip went
+from 150 to 135 to 123. A separate spinning-barrel experiment displaced
+the hands. It was excluded. The barrels remain stationary.
+
+An earlier promotion test needed a manually registered image. The
+release now uses the class portrait in a 2-to-1 rectangle for the
+duration of its own splash. The MPL, M1911 and L96A1 kept their proportions
+and the following M4 badge was square. This removed 37 redundant materials.
+
+The parent menu for secondary categories is part of the front end.
+Jumping straight to a category during a match omitted its parent
+heading. At cold startup the profile was unavailable to the test hook.
+The final tests opened Create a Class after leaving a private match,
+with an initialized level-100 profile. Both category paths retained their
+localized titles through the attachment page, two Back actions and
+reopening the same weapon. Menu actions were invoked programmatically.
+
+The client reported all 690 active weapons in the expected order and
+the server counted 690 correct clips. Each server check found the weapon
+active at its first sample (500 ms). The longest interval between replies
+was 1,050 ms. With four bots each on Resistance, Nightshift and Underground,
+the smallest remaining reserves were 159 materials and 456 weapons.

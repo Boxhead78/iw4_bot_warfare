@@ -91,7 +91,11 @@ class ClassPreview(unittest.TestCase):
 
     def test_dedicated_art_has_no_parent_camouflage_or_kill_icon(self):
         menu_text = menu.files()[menu.FRONT].decode("ascii")
-        self.assertIn('CAC_SECONDARY_WEAPON_W_GOLD(5,"deserteaglegold")', menu_text)
+        from career import LEVELS
+        names = " ".join(menu.CATEGORIES["handgun_secondary"]).split()
+        gold = sorted(names, key=LEVELS.get).index("deserteaglegold")
+        self.assertIn(f'CAC_SECONDARY_WEAPON_W_GOLD({gold},"deserteaglegold")', menu_text)
+        labels = menu.catalog()[1]
         self.assertEqual(set(media.INVENTORY), {p.view for p in profiles.PROFILES.values()
                                                if p.view.startswith("bw_")})
         with patch.object(strike_feed, "KNOWN", sha256(strike_feed.CALL).hexdigest()):
@@ -101,8 +105,21 @@ class ClassPreview(unittest.TestCase):
                 continue
             self.assertIn(f'level.bw_feed["{key}"] = "{profiles.weapon_name(key, ())}";', hook)
             self.assertEqual(menu.art(key), f'"card_{info.view}"')
-            self.assertIn(f'"card_{info.view}"', menu_text)
-            self.assertIn("unlock_" + info.view, media.PORTRAITS)
+            field = "s" if key in menu.SECONDARY else "p"
+            for editing, expected in ((True, 1), (False, 2)):
+                entries = [(test, art, label) for test, art, label, dynamic in
+                           menu.card_rows(field, labels, editing)
+                           if dynamic and f'== "{key}"' in test]
+                self.assertEqual(len(entries), expected)
+                for test, art, label in entries:
+                    self.assertIn(test, menu_text)
+                    self.assertIn(art, menu_text)
+                    self.assertIn(label, menu_text)
+                    self.assertIn('"bw_view_" + ', art)
+                    self.assertTrue(art.endswith(", 6)"))
+                    self.assertTrue(label.endswith(", 3)"))
+            self.assertNotIn("unlock_" + info.view, media.PORTRAITS)
+            self.assertEqual(media.PORTRAITS["card_" + info.view], (512, 256))
             for mounts in profiles.variants(info):
                 spec = profiles.definition(info, mounts)
                 self.assertEqual(spec["gunModel"], "viewmodel_" + info.view)
@@ -118,7 +135,7 @@ class ClassPreview(unittest.TestCase):
                     self.assertEqual(spec[field], "hud_" + info.view)
                     self.assertEqual(spec[field + "Ratio"], str(media.INVENTORY[info.view][1]) + ":1")
                 if spec["weaponClass"] == "smg":
-                    pose = "pistol" if key in {"mac11", "pm63"} else "smg"
+                    pose = "pistol" if key in {"mac11", "pm63", "b23r", "kap40", "fmg9"} else "smg"
                     self.assertEqual(spec["playerAnimType"], pose)
                 if key == "service":
                     self.assertEqual(spec["fireType"], "Single Shot")
@@ -126,6 +143,20 @@ class ClassPreview(unittest.TestCase):
                     self.assertEqual("tag_xmags" not in spec["hideTags"], "xmags" in mounts)
                     self.assertEqual(spec["fireSoundPlayer"], "weap_usp45sd_fire_plr" if "silencer" in mounts
                                      else "weap_m1911colt45_fire_plr")
+
+                elif info.platform in {"glock", "beretta393", "beretta", "usp", "coltanaconda"}:
+                    self.assertEqual(spec["playerAnimType"], "pistol")
+                    expected = "smg" if info.platform in {"glock", "beretta393"} else "pistol"
+                    self.assertEqual(spec["weaponClass"], "spread" if key == "executioner" else expected)
+                    if key == "executioner":
+                        self.assertEqual((spec["clipSize"], spec["shotCount"]), (5, 8))
+                    if info.platform == "coltanaconda":
+                        self.assertEqual(spec["viewShellEjectEffect"], "")
+                        self.assertEqual(spec["reloadAnim"], spec["reloadEmptyAnim"])
+                        self.assertNotIn("silencer", mounts)
+                        self.assertNotIn("xmags", mounts)
+                    else:
+                        self.assertEqual("tag_xmags" not in spec["hideTags"], "xmags" in mounts)
 
                 elif key in {"l118a", "l96a1"}:
                     self.assertEqual((spec["weaponClass"], spec["ammoCounterClip"]), ("sniper", "ShortMagazine"))
