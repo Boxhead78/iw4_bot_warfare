@@ -1,0 +1,302 @@
+{
+  "handling": [
+    {
+      "engine": "r5510",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1337,
+      "weapon_types": 54,
+      "stat_variants": 1337,
+      "arsenal_sha256": "8207ee118ef1dd95da5549b081295dcb46425f4b8f220557d9c989da95483d44",
+      "service_clips": {
+        "usp_none_none_bwservice_mp": 7,
+        "usp_fmj_none_bwservice_mp": 7,
+        "usp_fmj_silencer_bwservice_mp": 7,
+        "usp_fmj_xmags_bwservice_mp": 10,
+        "usp_silencer_none_bwservice_mp": 7,
+        "usp_silencer_xmags_bwservice_mp": 10,
+        "usp_xmags_none_bwservice_mp": 10
+      },
+      "service_selected_on_spawn": 1
+    },
+    {
+      "engine": "r5550",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1337,
+      "weapon_types": 54,
+      "stat_variants": 1337,
+      "arsenal_sha256": "8207ee118ef1dd95da5549b081295dcb46425f4b8f220557d9c989da95483d44",
+      "service_clips": {
+        "usp_none_none_bwservice_mp": 7,
+        "usp_fmj_none_bwservice_mp": 7,
+        "usp_fmj_silencer_bwservice_mp": 7,
+        "usp_fmj_xmags_bwservice_mp": 10,
+        "usp_silencer_none_bwservice_mp": 7,
+        "usp_silencer_xmags_bwservice_mp": 10,
+        "usp_xmags_none_bwservice_mp": 10
+      },
+      "service_selected_on_spawn": 0
+    },
+    {
+      "engine": "r5550",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 357,
+      "arsenal_sha256": "8207ee118ef1dd95da5549b081295dcb46425f4b8f220557d9c989da95483d44",
+      "service_cycles": 7
+    },
+    {
+      "engine": "r5510",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 357,
+      "arsenal_sha256": "8207ee118ef1dd95da5549b081295dcb46425f4b8f220557d9c989da95483d44",
+      "service_cycles": 7
+    },
+    {
+      "engine": "r5550",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 12,
+      "paired_loadouts": 24,
+      "paired_reloads": 48,
+      "arsenal_sha256": "8207ee118ef1dd95da5549b081295dcb46425f4b8f220557d9c989da95483d44",
+      "reloads_in_service_pairs": 4
+    },
+    {
+      "engine": "r5510",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 12,
+      "paired_loadouts": 24,
+      "paired_reloads": 48,
+      "arsenal_sha256": "8207ee118ef1dd95da5549b081295dcb46425f4b8f220557d9c989da95483d44",
+      "reloads_in_service_pairs": 4
+    },
+    {
+      "engine": "r5510",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 54,
+      "arsenal_sha256": "8207ee118ef1dd95da5549b081295dcb46425f4b8f220557d9c989da95483d44",
+      "service_level": 9
+    },
+    {
+      "engine": "r5550",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 54,
+      "arsenal_sha256": "8207ee118ef1dd95da5549b081295dcb46425f4b8f220557d9c989da95483d44",
+      "service_level": 9
+    }
+  ],
+  "client": "r5550",
+  "server": "r5510",
+  "client_menu": {
+    "class_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "class_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "package_1280x720": {
+      "responses": [
+        "here",
+        "list",
+        "group",
+        "new",
+        "confirm",
+        "keep",
+        "assault",
+        "last",
+        "unlock",
+        "support",
+        "moab",
+        "special",
+        "cancel"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "package_1024x768": {
+      "responses": [
+        "here",
+        "list",
+        "group",
+        "new",
+        "confirm",
+        "keep",
+        "assault",
+        "last",
+        "unlock",
+        "support",
+        "moab",
+        "special",
+        "cancel"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    }
+  },
+  "menu_rendering": [
+    {
+      "material": "popup_button_selection_bar_short",
+      "compared_pixels": 2736,
+      "initial_mismatch": 2736,
+      "final_mismatch": 0
+    },
+    {
+      "material": "ks_button_selection_bar",
+      "compared_pixels": 2736,
+      "initial_mismatch": 2736,
+      "final_mismatch": 0
+    },
+    {
+      "material": "specialty_locked",
+      "compared_pixels": 2736,
+      "initial_mismatch": 2736,
+      "final_mismatch": 0
+    },
+    {
+      "material": "specialty_new",
+      "compared_pixels": 2736,
+      "initial_mismatch": 2736,
+      "final_mismatch": 0
+    },
+    {
+      "material": "ks_button_check_fg",
+      "compared_pixels": 2736,
+      "initial_mismatch": 2736,
+      "final_mismatch": 0
+    },
+    {
+      "material": "ks_button_check_locked",
+      "compared_pixels": 2736,
+      "initial_mismatch": 2736,
+      "final_mismatch": 0
+    },
+    {
+      "material": "ks_button_check_bg",
+      "compared_pixels": 2736,
+      "initial_mismatch": 2736,
+      "final_mismatch": 0
+    },
+    {
+      "material": "gradient_inset_rect",
+      "compared_pixels": 2736,
+      "initial_mismatch": 2736,
+      "final_mismatch": 0
+    }
+  ],
+  "final_kill": {
+    "weapon": "usp_none_none_bwservice_mp",
+    "challenge": "usp_mp",
+    "start_health": 100,
+    "health_clip": [
+      [
+        52,
+        6
+      ],
+      [
+        4,
+        5
+      ],
+      [
+        0,
+        4
+      ]
+    ],
+    "obituary": "service",
+    "replay_samples": 10
+  },
+  "remote": {
+    "server": "r5510",
+    "client": "r5550",
+    "remote": true,
+    "unique_weapons": 357,
+    "acknowledged": 357,
+    "matching_clips": 357,
+    "camouflage_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ]
+  }
+}

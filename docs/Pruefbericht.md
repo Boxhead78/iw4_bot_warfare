@@ -275,3 +275,27 @@ Prüfsummen. Der Server startete mit Demolition auf Toujane und bestätigte
 zwölf Bots. Die [Waffenübersicht](Weapon_coverage.md) trennt vorhandene
 Waffen, Varianten und noch fehlende Modelle. Die vollständige frühere
 Kartenmatrix wurde für diese Paketversion noch nicht wiederholt.
+
+## M1911 und Klassenauswahl in einer laufenden Partie
+
+Die [Messwerte](validation/sidearm.json) zu `9c0ffed` stammen aus getrennten
+Serverläufen mit r5510 und r5550 sowie einem verbundenen r5550-Testclient.
+Beide Server prüften je 54 Freischaltgrenzen, 1.337 Kombinationen und 24
+Waffenpaare. Der Client bestätigte alle 357 Waffenvarianten mit passender
+Magazingröße. Die letzte Antwort und die Abschlussmeldung stehen vor dem
+Zeitlimit im Protokoll. Ein Bot wählte die M1911 selbst als Zweitwaffe.
+
+Die M1911 wird ab Stufe 9 verfügbar. Das eigene Modell verwendet die
+Handanimationen und Waffenherausforderungen der USP. Die Ansicht über
+Kimme und Korn, der Magazinwechsel, der Schalldämpfer und ein letzter
+Abschuss mit drei Treffern wurden im Spiel aufgenommen und geprüft.
+Eine Hörprobe der Schüsse in der Partie steht aus.
+
+Beim ersten Aufruf des Assault-Menüs in einer laufenden Partie blieb
+die Anzeige stehen. Nach der Korrektur antworteten alle 13 Prüfschritte
+in 4:3 und 16:9. Abbrechen bei Osprey Gunner ließ alle 40 Punkte erhalten.
+Die Auswahl reichte bis zur M.O.A.B. Bei den Pistolen funktionierten je
+16 Prüfschritte einschließlich Sperre, Speichern, Wiederöffnen und der
+letzten goldenen Desert Eagle. Die Spielskripte steuerten die Menüaktionen.
+Acht zuvor fehlerhafte Bedienelemente stimmten auf den geprüften 21.888
+Bildpunkten mit der Darstellung im Hauptmenü überein.

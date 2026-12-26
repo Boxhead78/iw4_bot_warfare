@@ -423,3 +423,37 @@ attempts expired as expected. All four alternative field items still
 deployed. Two native markers were consumed. A null use time records no
 activation during that round. These observations measure use after an award,
 without estimating the chance of earning one.
+
+## M1911 and the in-match editor
+
+The [sidearm results](validation/sidearm.json) cover the M1911 and the
+in-match editor in 9c0ffed. The two dedicated builds ran the same four
+probes on Rust with 16 bots. Each applied 1,337 logical configurations,
+exercised the 357 generated weapon files, checked 24 paired inventories
+and tested 54 rank boundaries. One r5510 bot independently equipped the
+M1911 at spawn. The seven M1911 combinations used seven or ten rounds.
+
+An English r5550 client connected to a German r5510 server. The server
+equipped 357 distinct configurations. All 357 client responses matched
+the weapon and all initial clip counts matched the definition. The last
+acknowledgement and completion marker were logged before the harness
+timeout. Separate in-engine frames show the iron sights, slide, magazine
+change and suppressor. In a score-limit game three close shots took a bot
+from 100 to 52, 4 and 0 health. The M1911 had its own obituary and the USP
+challenge parent. Ten replay samples and the final frames covered the kill.
+
+In the private client, scripted menu actions checked 16 sidearm states
+and 13 package states at both 1024 x 768 and 1280 x 720. These included
+the level 9 boundary, saving and reopening a class, the last gold pistol,
+Osprey Gunner, the M.O.A.B., Specialist and cancelling a purchase with 40
+points unchanged. A fullscreen pause during an active connection had
+prevented the first Assault panel from responding. The retained editor
+uses an opaque backdrop without suspending the game. The widescreen
+package run tested that correction as an override. The 4:3 run used the
+released property. The client test supplied focus and menu actions
+through game scripts. No physical input devices were tested.
+
+All 21,888 RGB samples from eight 72 by 38 control regions in the match
+matched the front end after restoring the eight material bindings.
+These comparisons cover individual controls. Subjective audio quality
+and overall parity with stock content still need independent review.
