@@ -107,7 +107,7 @@ class ClassPreview(unittest.TestCase):
                 spec = profiles.definition(info, mounts)
                 self.assertEqual(spec["gunModel"], "viewmodel_" + info.view)
                 self.assertEqual(spec["worldModel"], "weapon_" + info.view)
-                if key == "service":
+                if key in menu.SECONDARY:
                     self.assertNotIn("gunModel2", spec)
                     self.assertNotIn("worldModel2", spec)
                 else:
@@ -124,6 +124,33 @@ class ClassPreview(unittest.TestCase):
                     self.assertEqual(spec["fireSoundPlayer"], "weap_usp45sd_fire_plr" if "silencer" in mounts
                                      else "weap_m1911colt45_fire_plr")
 
+                elif key in {"w1200", "r700"}:
+                    pump = key == "w1200"
+                    self.assertEqual((spec["weaponClass"], spec["ammoCounterClip"]),
+                                     ("spread", "Shotgun") if pump else ("sniper", "ShortMagazine"))
+                    self.assertEqual(spec["fireType"], "Single Shot")
+                    self.assertEqual(spec["shotCount"], 8 if pump else 1)
+                    self.assertEqual(spec["segmentedReload"], 1)
+                    self.assertEqual((spec["reloadStartAdd"], spec["reloadAmmoAdd"]), (0, 1))
+                    self.assertLess(spec["rechamberBoltTime"], spec["rechamberTime"])
+                    self.assertTrue(spec["reloadStartAnim"].endswith("reload_in" if pump else "reload_intro"))
+                    self.assertTrue(spec["reloadAnim"].endswith("reload_loop"))
+                    self.assertTrue(spec["reloadEndAnim"].endswith("reload_out"))
+                    tags = set(spec["hideTags"].splitlines())
+                    self.assertEqual("tag_silencer" in tags, "silencer" not in mounts)
+                    self.assertEqual("tag_xmags" in tags, "xmags" not in mounts)
+                    if pump:
+                        self.assertEqual("tag_sight_on" in tags, "reflex" in mounts)
+                        self.assertEqual("tag_red_dot" in tags, "reflex" not in mounts)
+                        self.assertEqual("reddot_" in spec["adsUpAnim"], "reflex" in mounts)
+                        self.assertTrue(spec["adsSpread"] > 0)
+                    else:
+                        self.assertFalse({"tag_sight_on", "tag_red_dot"} & tags)
+                        self.assertEqual(spec["adsOverlayShader"], "scope_overlay_m40a3")
+                        self.assertEqual(spec["adsOverlayReticle"], "crosshair")
+                        self.assertGreaterEqual(spec["playerDamage"]*spec["locHead"], 100)
+                        self.assertEqual(spec["playerDamage"]*spec["locTorsoUpper"] >= 100,
+                                         "silencer" not in mounts)
                 elif key in {"m60e4", "m249saw"}:
                     self.assertEqual((spec["weaponClass"], spec["ammoCounterClip"]), ("mg", "Beltfed"))
                     self.assertEqual(spec["clipSize"], 150 if "xmags" in mounts else 100)

@@ -646,3 +646,54 @@ on Resistance and 723 weapon slots on Nightshift. Both maps and
 Underground loaded and rotated to the next map with four bots. The
 localized font check covered 558 fixed labels and 425 samples in each
 of English and German with no measured overflow.
+
+## Pump and bolt actions
+
+[Checks for W1200 and R700](validation/bolt_pump.json) cover the German
+r5510 dedicated instance and the English r5550 dedicated instance. Each
+completed eight insert sequences, 62 rank checks, 40 paired inventories
+with 80 independent reloads, 1,421 registered names and stat lookups,
+441 handling sequences and 441 controlled bot choices. The spawn role
+test seeds the opposite sniper status before replacing a primary weapon
+and alternates the status before replacing a secondary. The flag must
+agree with the primary afterwards. Both runs also checked 162 camouflage
+models, all three secondary exclusions and class editing and recall.
+
+A separate English client joined the German server. Each resolution
+(1280x720 and 1024x768) passed 16 W1200 and 17 R700 menu checks with
+a synthetic account. The last visible and selectable entries were
+Model 1887 and M14 EBR. The account retained all 40 reward points.
+In first person six equipped configurations lost ammunition on firing
+and reloaded from empty one round at a time. The server observed
+7, 4, 10, 6, 7 and 4 inserts, respectively, and exact reserve deltas.
+Four dropped configurations and six bot-held configurations were
+reviewed in the test client. The third-person meshes were adjusted
+against the hand positions relative to tag_weapon_right. The first-person
+hand sets are SPAS-12 and M40A3. Audio aliases were checked separately.
+The rendering trial used muted audio.
+
+For the counter test each participant used private test records. Enemy
+bots had 36 health. With four headshots on each test weapon, the control
+round recorded a headshot for M60E4 and two ordinary bullet kills for
+M249 SAW and R700. Only the first counter advanced. At closer range all
+three aimed kills were headshots. Each weapon unlocked Woodland. The
+corresponding MW2 Expert records stayed at zero. Each platform still
+counted one Marksman kill. After restarting both processes, the client
+received the selected Woodland R700, switched to an unpainted W1200,
+failed to apply Desert to it and switched back.
+
+The connected run issued all 441 weapons. At each step the server checked
+the equipped weapon and clip, opened a private client menu and waited
+for a reply. All 441 replies arrived with the expected weapon still
+active. The server sampled at 450 ms and all were already active. The
+longest gap between replies was 850 ms. A second run required the
+client menu to compare weaponname() with the issued name before
+responding ready. All 441 matched. This time the longest measured
+ready time was 500 ms and the longest gap was 750 ms. Only the server
+checked the number of rounds.
+
+The three dedicated map trials with four bots left at least 234
+material slots and 705 weapon slots free. The limiting maps were
+Resistance and Nightshift respectively. Both maps and Underground
+completed rotation. The English and German font measurements each
+covered 601 fixed labels and 429 samples without overflow.

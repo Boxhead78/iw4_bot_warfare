@@ -106,7 +106,17 @@ def ratings(info):
     reach = (info.range_start + info.range_end) / 40
     cadence = 6000 / info.interval - 6
     mobility = 66 + (info.speed - .95) * 680
-    if pistol:
+    if info.platform == "spas12":
+        # Per pellet damage and a pump cycle give different scales.
+        power = info.near * 2.26
+        cadence = 29000 / (info.interval + 672)
+        mobility -= 21
+    elif info.platform == "cheytac":
+        # Reticle precision before the shot and the complete bolt cycle.
+        stability = 107 - 9 * info.kick
+        power = info.near * 1.4
+        cadence = 22000 / (info.interval + 887)
+    elif pistol:
         stability -= 10
         power -= 30
         reach *= 1.4

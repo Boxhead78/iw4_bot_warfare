@@ -45,12 +45,13 @@ CATEGORIES = {
                         "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3 mp44 g36c"),
     "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast skorpion"),
     "lmg_primary": ("sa80 rpd mg4 aug m240", "m60e4 m249saw"),
-    "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr"),
+    "shotgun_secondary": ("spas12 aa12 striker ranger m1014 model1887", "w1200"),
+    "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr r700"),
     "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932"),
     "handgun_secondary": ("usp coltanaconda beretta deserteagle deserteaglegold", "service"),
 }
 SECONDARY = set("glock tmp mp932 service beretta393 beretta usp deserteagle coltanaconda deserteaglegold rpg stinger javelin "
-                "model1887 striker aa12 m1014 spas12".split())
+                "model1887 striker aa12 m1014 spas12 w1200".split())
 BADGES = {
     "uav": "uav radar", "carepackage": "airdrop", "predator_missile": "predator",
     "airdrop_sentry_minigun": "sentry", "precision_airstrike": "precision", "helicopter_support": "heli",
@@ -481,7 +482,7 @@ MARKSMAN = (
     ("glock tmp beretta393", "reflex silencer fmj akimbo eotech xmags"),
     ("mp5k uzi p90 kriss ump45", "rof reflex silencer acog fmj"),
     ("ak47 m16 m4 masada famas fal scar tavor", "gl reflex silencer acog fmj"),
-    ("barrett wa2000 m21", "silencer acog fmj"),
+    ("barrett wa2000 m21 cheytac", "silencer acog fmj"),
     ("model1887", "akimbo fmj"),
     ("striker aa12 m1014 spas12", "reflex silencer grip fmj eotech xmags"),
     ("rpd sa80 aug m240", "grip reflex silencer acog fmj"),
@@ -1059,6 +1060,8 @@ def variant_row(gun, index, labels, levels, inline):
 
 DESCRIPTIONS = {
     "service": "High damage at close range.",
+    "r700": "High damage. Fixed scope.",
+    "w1200": "Powerful at close range.",
     "m249saw": "Rapid fire. Long reload.",
     "m60e4": "High damage. Low rate of fire.",
     "skorpion": "Powerful at very close range.",
@@ -1070,7 +1073,8 @@ DESCRIPTIONS = {
 
 def variant_note(key, labels):
     info = arsenal_profiles.PROFILES[key]
-    action = "Semi-automatic" if info.single else "Fully automatic"
+    action = {"cheytac": "Bolt action", "spas12": "Pump action"}.get(
+        info.platform, "Semi-automatic" if info.single else "Fully automatic")
     note = DESCRIPTIONS[key] if info.authored else labels[info.platform].partition(" (")[0] + " variant."
     return f"{action}. {note}"
 

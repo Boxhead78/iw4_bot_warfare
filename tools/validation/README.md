@@ -216,6 +216,15 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 26 | Recon splash reports and Marksman identification with aim, smoke and cover controls |
 | 27 | Bot profile eligibility, stable draws, attachment retention, issue and launcher exclusion |
 | 28 | Primary finishes, exact headshot gates, class transfer, model identity, revalidation, secondary exclusion and private record parsing |
+| 29 | Per-cartridge reload, reserve conservation, interrupted reload and shot with the standard and extended capacities |
+
+For probe 29 use four bots and allow a full minute on a small map. Each
+bot runs a subset of the weapons using individual inserts. For each
+capacity the test reloads from one remaining round, then repeats the
+test and requests a shot after the first insert. Review reload_sequences,
+reserve changes, the first-insert time and the final clip together.
+The analyzer counts inserts actually received before the shot. A completed
+reload followed by a shot does not qualify as an interruption.
 
 Pass e.g. `--exercise ims,sam,vest` for probes 4, 5, 10 and 11. Choose IDs
 appropriate to the exercise, such as `reaper,remote,recon,assaultdrone` for 5.

@@ -23,7 +23,7 @@ beretta masada ak74u javelin augrifle m240 m1014 scar556 peacekeeper m21 tmp tav
 fn2000 m40a3 acr68 deserteagle dragunov mp932 rpg m14ebr model1887 deserteaglegold ak47classic ak47
 """.split()
 # Fill unoccupied steps without changing a previous player's earned levels.
-ADDITIONS = {"service": 9, "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21, "g3": 45}
+ADDITIONS = {"service": 9, "r700": 87, "w1200": 67, "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21, "g3": 45}
 LEVELS = {**dict.fromkeys(STARTERS, 1), **{key: 6 + 2 * i for i, key in enumerate(REWARDS)}, **ADDITIONS}
 NATIVE = {ref: level for ref, level in LEVELS.items() if ref not in PROFILES}
 UNLOCK = "mp/unlocktable.csv"

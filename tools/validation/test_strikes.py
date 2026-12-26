@@ -178,7 +178,8 @@ class StrikeTests(unittest.TestCase):
         self.assertEqual(run_matrix.equipment_settings(26)["scr_game_perks"], 1)
         self.assertEqual(run_matrix.equipment_settings(27)["bots_weapon_profile_chance"], 100)
         self.assertEqual(run_matrix.equipment_settings(28)["bots_weapon_profile_chance"], 0)
-        for args in [(29,), (28, "uav"), (27, "uav"), (26, "uav"), (24, "sentry"), (23,), (23, "osprey"), (22, "heli"), (21, "scan"), (20,), (20, "heli,pave"), (20, "ims"), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
+        self.assertEqual(run_matrix.equipment_settings(29)["bots_weapon_profile_chance"], 0)
+        for args in [(30,), (29, "uav"), (28, "uav"), (27, "uav"), (26, "uav"), (24, "sentry"), (23,), (23, "osprey"), (22, "heli"), (21, "scan"), (20,), (20, "heli,pave"), (20, "ims"), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
             with self.assertRaises(ValueError):
                 run_matrix.equipment_settings(*args)
 

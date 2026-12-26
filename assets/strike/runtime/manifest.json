@@ -226,9 +226,21 @@
     "bw_mp44": 1024,
     "bw_skorpion": 1024,
     "bw_m60e4": 1024,
-    "bw_m249saw": 1024
+    "bw_m249saw": 1024,
+    "bw_w1200": 1024,
+    "bw_r700": 1024
   },
   "finishes": {
+    "bw_r700": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
     "bw_m60e4": [
       "woodland",
       "desert",
@@ -299,7 +311,9 @@
     "bw_mp44_s": 512,
     "bw_skorpion_s": 512,
     "bw_m60e4_s": 512,
-    "bw_m249saw_s": 512
+    "bw_m249saw_s": 512,
+    "bw_w1200_s": 512,
+    "bw_r700_s": 512
   },
   "portraits": {
     "card_bw_service": [
@@ -327,6 +341,14 @@
       256
     ],
     "card_bw_m249saw": [
+      512,
+      256
+    ],
+    "card_bw_w1200": [
+      512,
+      256
+    ],
+    "card_bw_r700": [
       512,
       256
     ],
@@ -358,6 +380,14 @@
       128,
       128
     ],
+    "unlock_bw_w1200": [
+      128,
+      128
+    ],
+    "unlock_bw_r700": [
+      128,
+      128
+    ],
     "hud_bw_service": [
       256,
       128
@@ -385,11 +415,19 @@
     "hud_bw_m249saw": [
       256,
       64
+    ],
+    "hud_bw_w1200": [
+      256,
+      64
+    ],
+    "hud_bw_r700": [
+      256,
+      64
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "289f7b312ae9de762347b890a978009cced55c969928297570b2918d2a279f62",
-    "bw_assets.iwd": "f00d3414077abcd2cd75f95f9fa5f32aa1312459691372f3509b7a5925c95100"
+    "mod.ff": "9e603acd9af731130303c0e999dfa837676eebdab3c435788790105c13527c90",
+    "bw_assets.iwd": "295452f6f768b825f136e77b10b719637960165ae9974682aeadc0ec99ef700e"
   }
 }

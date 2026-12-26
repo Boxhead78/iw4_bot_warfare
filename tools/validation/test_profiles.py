@@ -16,10 +16,11 @@ import menu_layout
 
 LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45,
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "r700": 87, "w1200": 67,
           "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21}
 PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
-           "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1, "m240": 64, "rpd": 1}
+           "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1, "m240": 64, "rpd": 1,
+           "spas12": 1, "cheytac": 1}
 PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
 LINK = (ROOT / "maps/mp/bots/_bw_classlink.gsc").read_text(encoding="ascii")
 UI = ui.files()
@@ -92,7 +93,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 423)
+        self.assertEqual(len(files), 441)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -171,6 +172,7 @@ class ProfileTests(unittest.TestCase):
         self.assertIn("self setspawnweapon( replacement )", PROFILE)
         self.assertIn("self.secondaryweapon = replacement;", PROFILE)
         self.assertIn("self issueSlot( index, 1, self.secondaryweapon", PROFILE)
+        self.assertIn('self.isSniper = ( weaponclass( replacement ) == "sniper" );', PROFILE)
 
     def test_map_preload_covers_the_exact_shared_weapon_namespace(self):
         setup, body = PROFILE.split("\npreload()\n", 1)
@@ -186,12 +188,12 @@ class ProfileTests(unittest.TestCase):
         for key in keys:
             parent = guns.PROFILES[key].platform
             available = {"silencer", "fmj", "xmags"}
-            custom = guns.PROFILES[key].authored and parent != "usp"
+            custom = guns.PROFILES[key].authored and parent not in {"usp", "cheytac"}
             if custom:
                 available.add("reflex")
-            elif parent not in {"m21", "usp"}:
+            elif parent not in {"m21", "usp", "cheytac"}:
                 available.update(("reflex", "eotech"))
-            if parent not in {"tmp", "usp"} and not custom:
+            if parent not in {"tmp", "usp", "cheytac"} and not custom:
                 available.update(("thermal", "rof" if parent in {"mp5k", "kriss"} else "heartbeat"))
                 if parent != "m21":
                     available.add("acog")
@@ -434,8 +436,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (60, 58))
-        self.assertEqual(sum(map(len, groups.values())), 86)
+        self.assertEqual((len(names), len(rewards)), (62, 58))
+        self.assertEqual(sum(map(len, groups.values())), 88)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():

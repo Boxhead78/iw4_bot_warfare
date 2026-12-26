@@ -440,3 +440,52 @@ Abstand zwischen zwei Antworten betrug 8,15 Sekunden. Mit längerer
 Wartegrenze vor dem nächsten Wechsel stimmten alle 423 Waffen und
 Magazingrößen überein. Der längste gemessene Wechsel im zweiten Lauf
 dauerte 450 ms. Die Ursache des ersten Hängers ist ungeklärt.
+
+### W1200 und R700
+
+Die W1200 ist ab Stufe 67 als Sekundärwaffe verfügbar. Sie hat sieben
+Patronen, mit größerem Magazin zehn. Die R700 ist ab Stufe 87 eine
+Primärwaffe mit vier oder sechs Patronen und eigenem Kopftrefferzähler.
+Beide laden einzeln nach. Die acht Nachladetests pro Server prüften auch
+den Abbruch durch einen Schuss und den verbleibenden Munitionsvorrat.
+
+Der deutsche und der englische Testserver prüften jeweils 62
+Waffenfreigaben, 1.421 Waffenbezeichnungen mit Statistikzuordnung und
+441 Kombinationen mit Aufsätzen. Bei 40 Waffenpaaren blieben die
+Vorräte in 80 Nachladevorgängen getrennt. Die Ausgabe an Bots umfasste
+alle 21 Zusatzoptionen. Der Server übernimmt jetzt bei einem Wechsel der
+Primärwaffe die Scharfschützenrolle für die Spawnwahl. Ein Wechsel der
+Sekundärwaffe lässt die Rolle unverändert. Geprüft wurde die Zuordnung,
+keine statistische Änderung der tatsächlich gewählten Spawnorte.
+
+Im Menü des Testclients gelangen je 16 Schritte für die W1200 und 17
+für die R700 in 4:3 und 16:9. Dazu gehörten die Freigabe auf den Punkt,
+der letzte Eintrag, Abbruch, Speichern und Wiederöffnen. In sechs
+Testausrüstungen waren Zielen, Schießen und das Nachladen aus leerem
+Zustand zu sehen. Vier abgelegte und sechs von Bots getragene
+Ausrüstungen wurden gesichtet. Die Handbewegungen stammen von SPAS-12
+und M40A3. Die Tonverweise wurden überprüft. Der Testclient war stumm.
+
+Im privaten Testprofil standen M60E4, M249 SAW und R700 anfangs jeweils
+bei vier Kopftreffern. Im Kontrolllauf erhöhte nur der tatsächliche
+Kopftreffer mit dem M60E4 den Zähler. Im zweiten Lauf auf kürzere Distanz
+erzielte der Testspieler mit jeder Waffe einen Kopftreffer gegen einen
+Gegner mit 36 Lebenspunkten. Alle drei Waffen schalteten unabhängig
+Waldtarnung frei. Die Expert-Zähler von RPD, M240 und Intervention blieben
+auf null. Ihre normalen Abschusszähler stiegen auf eins. Nach dem Neustart
+von Client und Server trug die R700 weiterhin Waldtarnung. Die W1200
+blieb beim Waffenwechsel ohne Tarnung, auch bei einem Änderungsversuch.
+
+Bei den drei Prüfungen der Kartenbelastung blieben auf Resistance
+mindestens 234 Materialplätze und auf Nightshift mindestens 705
+Waffenplätze frei. Beide Karten und Underground erreichten mit vier Bots
+den Kartenwechsel. Die Textmessung fand bei je 601 festen Beschriftungen
+und 429 Beispielen auf Deutsch und Englisch keinen Überlauf.
+
+Beim ersten Durchlauf kamen alle 441 Antworten des Spielclients an.
+Die Waffe und die vom Server ausgelesene Magazingröße waren korrekt.
+Im zweiten Durchlauf prüfte der Client zusätzlich vor jeder Bestätigung
+selbst die aktuelle Waffenkennung. Alle 441 stimmten überein. Nach
+spätestens 500 ms war die Waffe aktiv. Der längste Abstand zwischen
+zwei Antworten lag im zweiten Test bei 750 ms. Die Magazingröße
+wurde weiterhin auf dem Server ausgelesen.

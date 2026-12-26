@@ -94,6 +94,30 @@ class AuditTests(unittest.TestCase):
                 result = summarize(dict(RUN, equipment=probe), ["mp_rust|war|100|" + MATCH[0]])
                 self.assertTrue(result["failures"])
 
+    def test_partial_reload_observes_single_inserts_and_interruption(self):
+        from arsenal_profiles import PROFILES, definition
+        data = []
+        for key, entry in PROFILES.items():
+            for opt in ("none", "xmags"):
+                spec = definition(entry, () if opt == "none" else (opt,))
+                if not spec.get("segmentedReload"):
+                    continue
+                size = spec["clipSize"]
+                data.extend([f"insert|0|{key}|{opt}|0|{size}|{size-1}|0|{size}|{size+1}|1|900|3400",
+                             f"insert|0|{key}|{opt}|1|{size}|1|1|1|{2*size-1}|1|900|1300"])
+        done = f"insert_done|0|{len(data)//2}"
+
+        def check(events):
+            return summarize(dict(RUN, equipment=29), ["mp_rust|war|3800|" + r
+                             for r in [MATCH[0], done, *events]])["failures"]
+        self.assertFalse(check(data))
+        self.assertIn("insert_coverage", check(data[1:]))
+        self.assertIn("insert_coverage", check([*data, data[0]]))
+        for idx in (4, 5, 6, 7, 8, 9, 10, 11):
+            parts = data[-1].split("|")
+            parts[idx] = "0"
+            self.assertIn("insert_handling", check([*data[:-1], "|".join(parts)]))
+
     def test_camouflage_checks_models_ownership_and_last_entry(self):
         from arsenal_finishes import TARGETS
         from arsenal_menu import SECONDARY
@@ -355,7 +379,9 @@ class AuditTests(unittest.TestCase):
                 inventory = "47|59|9|11"
                 if key in {"m60e4", "m249saw"}:
                     inventory = "107|59|9|11" if option == "none" else "157|59|9|11"
-                if key == "service":
+                if key == "r700":
+                    inventory = "12|59|2|11" if option == "none" else "18|59|4|11"
+                if key in {"w1200", "service"}:
                     inventory = "47|21|9|5" if option == "none" else "47|30|9|8"
                 rows.append(f"pair_ready|0|{key}|{option}|1|{inventory}")
                 for slot in (0, 1):

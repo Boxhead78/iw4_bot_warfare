@@ -111,6 +111,11 @@ exercise()
 			self fieldTrial();
 		return;
 	}
+	if ( getdvarint( "bw_arsenal_test" ) == 29 )
+	{
+		self segmentTrial();
+		return;
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 28 )
 	{
 		self paintTrial();
@@ -1222,6 +1227,97 @@ protection()
 	}
 }
 
+// Check individual inserts in live weapon state. Reading at every server
+// tick catches a magazine refill disguised as a sequence of shell animations.
+segmentTrial()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 11500 )
+		wait 0.1;
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( (-65,0,0) );
+	total = getdvarint( "bots_manage_fill" );
+	position = 0;
+	foreach ( id in maps\mp\bots\_bw_profiles::ids() )
+	{
+		base = maps\mp\bots\_bw_profiles::base( id );
+		if ( base != "spas12" && base != "cheytac" )
+			continue;
+		foreach ( option in strtok( "none,xmags", "," ) )
+		{
+			if ( position % total == self getentitynumber() )
+				self checkSegments( id, base, option );
+			position++;
+		}
+	}
+	self audit( "insert_done", position );
+}
+
+checkSegments( id, base, option )
+{
+	old = maps\mp\gametypes\_class::buildWeaponName( base, option, "none" );
+	name = maps\mp\bots\_bw_profiles::weapon( id, old );
+	self takeallweapons();
+	self giveweapon( name );
+	self switchtoweapon( name );
+	wait 1.65;
+	capacity = weaponclipsize( name );
+	for ( stop = 0; stop < 2; stop++ )
+	{
+		self setweaponammostock( name, capacity * 2 );
+		self setweaponammoclip( name, 1 );
+		wait 0.1;
+		last = self getweaponammoclip( name );
+		before = self getweaponammostock( name );
+		valid = self getcurrentweapon() == name && last == 1 && before == capacity * 2;
+		start = gettime();
+		sent = start;
+		first = 0;
+		count = 0;
+		shot = 0;
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+reload" );
+		while ( gettime() - start < 10000 )
+		{
+			wait 0.05;
+			if ( sent && gettime() - sent >= 200 )
+			{
+				self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-reload" );
+				sent = 0;
+			}
+			current = self getweaponammoclip( name );
+			if ( current < last )
+			{
+				shot = last - current;
+				break;
+			}
+			if ( current == last )
+				continue;
+			count++;
+			valid = valid && current == last + 1 && self getweaponammostock( name ) == before - count;
+			last = current;
+			if ( last == capacity )
+				break;
+			if ( !first )
+			{
+				first = gettime() - start;
+				if ( stop )
+					self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+fire" );
+			}
+		}
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-fire" );
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-reload" );
+		elapsed = gettime() - start;
+		wait 1.58;
+		reserve = self getweaponammostock( name );
+		ready = self getweaponammoclip( name );
+		valid = valid && self getcurrentweapon() == name && ready == 1 + count - shot && reserve == before - count;
+		self audit( "insert", id + "|" + option + "|" + stop + "|" + capacity + "|" + count + "|" +
+			shot + "|" + ready + "|" + reserve + "|" + valid + "|" + first + "|" + elapsed );
+	}
+}
+
 // Empty or reload one inventory slot and verify the other remains intact.
 pairedTrial()
 {
@@ -1396,8 +1492,16 @@ auditBotProfile( index, id, first, second )
 		self.pers[key] = pick;
 	self takeallweapons();
 	self giveweapon( old );
+	// Start with an incorrect primary flag. A secondary must leave it alone.
+	sniper = ( weaponclass( name ) == "sniper" );
+	self.isSniper = !sniper;
+	if ( slot )
+	{
+		sniper = ( first == "none" );
+		self.isSniper = sniper;
+	}
 	self maps\mp\bots\_bw_profiles::issueSlot( index, slot, old, 0 );
-	issued = self hasweapon( name ) && !self hasweapon( old );
+	issued = self hasweapon( name ) && !self hasweapon( old ) && self.isSniper == sniper;
 	blocked = !isdefined( self maps\mp\bots\_bw_profiles::botChoice( index, gun + "_gl_mp" ) );
 	self audit( "bot_profile", name + "|" + locked + "|" + label + "|" + available.size +
 		"|" + issued + "|" + blocked );
@@ -1439,7 +1543,7 @@ cycleProfile( gun, id, first, second )
 	{
 		models = getweaponmodel( name ) == "weapon_bw_" + id && getweaponmodel( name ) != getweaponmodel( reference );
 		baseHidden = [];
-		if ( id != "service" )
+		if ( id != "service" && id != "r700" )
 		{
 			if ( first == "reflex" || second == "reflex" )
 				baseHidden[baseHidden.size] = "tag_sight_on";
@@ -1502,7 +1606,10 @@ cycleProfile( gun, id, first, second )
 	wait 0.85;
 	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-fire" );
 	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-ads" );
-	wait 0.55;
+	if ( weaponclass( name ) == "spread" || weaponclass( name ) == "sniper" )
+		wait 1.15;
+	else
+		wait 0.55;
 	used = clip - self getweaponammoclip( name );
 	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+reload" );
 	wait 0.25;
@@ -1700,7 +1807,8 @@ paintTrial()
 			self takeallweapons();
 			self giveweapon( old );
 			self maps\mp\bots\_bw_profiles::issueSlot( index, 0, old, 8 );
-			issued = self hasweapon( weapon ) && !self hasweapon( old );
+			issued = self hasweapon( weapon ) && !self hasweapon( old ) &&
+				self.isSniper == ( weaponclass( weapon ) == "sniper" );
 			info = self maps\mp\bots\_bw_classlink::record( index );
 			saved = info[0] == id && info[9] == slot && keep == self scripts\mp\bw_arsenal::baseSlot( index, 0 );
 			recheck = true;

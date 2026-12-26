@@ -27,6 +27,7 @@ FIELDS = {
     "bw_collected": 6, "bw_perk": 6, "meter": 8, "replay_begin": 6, "replay_exit": 9,
     "leftover": 10, "catalog": 8, "done": 6, "late_outcome": 7, "art": 7, "locked": 8,
     "pair_done": 6, "pair_ready": 12, "pair_reload": 12,
+    "insert": 16, "insert_done": 6,
     "paint_secondary": 7, "paint_slot": 16, "paint_done": 8,
     "bot_profile": 10, "draw_retry": 7, "profile_trigger": 10, "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8, "recall": 17, "draw": 11,
@@ -225,6 +226,25 @@ def check_exercise(probe, bots, rows, failures):
         original = Counter(r[4] for r in rows["restored"] if r[5] == "1" and r[6] == r[7])
         if len(rows["restored"]) != bots or original != Counter(map(str, range(bots))):
             failures["quick_restore"] += 1
+    elif probe == 29:
+        from arsenal_profiles import PROFILES, definition
+        sizes = {(key, option): definition(info, () if option == "none" else (option,))["clipSize"]
+                 for key, info in PROFILES.items() if definition(info, ()).get("segmentedReload")
+                 for option in ("none", "xmags")}
+        fixed("insert_done", bots, len(sizes))
+        required = Counter((k, o, str(stop)) for k, o in sizes for stop in (0, 1))
+        if not sizes or Counter(tuple(r[5:8]) for r in rows["insert"]) != required:
+            failures["insert_coverage"] += 1
+        for row in rows["insert"]:
+            if not all(token.isdigit() for token in row[7:]):
+                failures["insert_fields"] += 1
+                continue
+            stop, size, count, shot, clip, reserve, valid, first, elapsed = map(int, row[7:])
+            if (size != sizes.get(tuple(row[5:7])) or valid != 1 or shot != stop or
+                    not 0 < first < elapsed <= 10000 or clip != 1 + count - shot or
+                    reserve != 2 * size - count or
+                    (not stop and count != size - 1) or (stop and not 0 < count < size - 1)):
+                failures["insert_handling"] += 1
     elif probe == 28:
         from arsenal_finishes import TARGETS
         from arsenal_menu import SECONDARY
@@ -843,6 +863,7 @@ def summarize(run, audit, *, require_match=False):
         "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
         "trigger_modes": len(rows["profile_trigger"]), "bot_choices": len(rows["bot_profile"]),
         "camo_models": len(rows["paint_slot"]),
+        "reload_sequences": len(rows["insert"]),
         "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),
         "class_transfers": len(rows["packet"]), "preset_checks": len(rows["recall"]),
         "paired_loadouts": len(rows["pair_ready"]), "paired_reloads": len(rows["pair_reload"]),

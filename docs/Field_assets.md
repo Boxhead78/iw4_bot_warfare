@@ -140,6 +140,12 @@ filter. The test only covers these controls at this size.
   The dropped gun uses a curved resting belt. The M60E4 uses the RPD
   reload and the mounted M60 audio references. The M249 SAW uses M240
   hands and M249 SAW references. Both use the suppressed LMG shot alias.
+* The [W1200 and R700](../tools/arsenal_actions.py) have articulated
+  actions and interruptible single-round reloads. The pump follows
+  the SPAS-12 fore-end joint. The R700 uses the M40A3 bolt motion
+  and scope overlay. Both have separate view and world meshes.
+  Fire, cycling and insert cues reference the mounted Winchester and
+  Remington aliases. Suppressed shots use the AA-12 and sniper cues.
 * [Primary camouflage](../tools/arsenal_finishes.py) uses eight shared
   512-square BC1 tile sets for the original meshes. An independent
   painted surface layout preserves the rig, moving controls and sight

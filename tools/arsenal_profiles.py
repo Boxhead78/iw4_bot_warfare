@@ -88,6 +88,12 @@ PROFILES = {
     "m249saw": Profile("m240", "M249 SAW", "bw_m249saw", "bw_m249saw", "m240_hb", "m249saw", "bw_m249saw",
                        100, 73, 33, 28, 1130, 2290, 357, 6340, 6340, 5110, 1.12, 0.881,
                        loader="m249saw", suppressed="lmgsilenced"),
+    "w1200": Profile("spas12", "W1200", "bw_w1200", "bw_w1200", "spas12_hb", "winch1200", "bw_w1200",
+                     7, 250, 36, 7, 236, 675, 225, 516, 516, 338, 1.65, 0.965,
+                     single=True, loader="winch1200", suppressed="aa12silenced"),
+    "r700": Profile("cheytac", "R700", "bw_r700", "bw_r700", "m40a3", "rem700sniper", "bw_r700",
+                    4, 176, 70, 70, 2048, 4600, 407, 435, 435, 271, 1.79, 0.944,
+                    single=True, loader="rem700", suppressed="snipersilenced"),
 }
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
 EXTRAS = {
@@ -106,7 +112,7 @@ EXTRAS = {
 def profile_options(info: Profile) -> tuple[str, ...]:
     """Selectable mounts in menu order. Challenge checks stay with IW4."""
     if info.authored:
-        if info.platform == "usp":
+        if info.platform in {"usp", "cheytac"}:
             return ("fmj", "silencer", "xmags")
         return ("reflex", "silencer", "fmj", "xmags")
     if info.platform == "tmp":
@@ -181,6 +187,16 @@ def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) 
         "sprintIn": "sprint_in", "sprintLoop": "sprint_loop", "sprintOut": "sprint_out",
         "adsFire": aimed_fire, "adsLastShot": aimed_fire,
     }
+    if weapon in {"spas12", "cheytac"}:
+        pump = weapon == "spas12"
+        if pump:
+            aim = "viewmodel_spas12_" + ("reddot_" if optics else "") + "ads"
+        names.update(quickRaise="pullout_quick", quickDrop="putaway_quick",
+                     reload="reload_loop", reloadEmpty="reload_loop", reloadEnd="reload_out",
+                     reloadStart="reload_in" if pump else "reload_intro",
+                     rechamber="rechamber", adsRechamber="ads_rechamber" if pump else "rechamber")
+        if not pump:
+            names.update(adsFire="fire", adsLastShot="fire")
     if weapon in {"rpd", "m240"}:
         # The M240 exposes the base iron and optic transitions separately
         # from its idle, fire and reload set. Each belt has a single reload.
@@ -214,7 +230,7 @@ def models(info: Profile) -> dict:
              "m21": "m14ebr"}.get(info.platform, info.world)
     art = {"handModel": "viewmodel_base_viewhands", "gunModel": "viewmodel_" + info.view,
            "worldModel": "weapon_" + info.world}
-    if info.platform in {"usp", "tmp"}:
+    if info.platform in {"usp", "tmp", "spas12"}:
         return art
     if info.authored:
         view, world = info.view, info.world
@@ -222,6 +238,49 @@ def models(info: Profile) -> dict:
         art[f"gunModel{num}"] = f"viewmodel_{view}_{camo}"
         art[f"worldModel{num}"] = f"weapon_{world}_{camo}"
     return art
+
+
+def manual_action(w, info, quiet):
+    """Use one engine reload segment per cartridge, with an interruptible loop."""
+    pump = info.platform == "spas12"
+    action = "pump" if pump else "rechamber"
+    mount = f"weap_{info.loader}_"
+    # The weapon stays empty during the lead-in. Each completed insert owns
+    # one round. The bolt or slide closes separately on the way out.
+    w.update(segmentedReload=1, reloadStartTime=702 if pump else 687, reloadStartAdd=0,
+             reloadStartAddTime=0, reloadAmmoAdd=1, reloadEndTime=587 if pump else 540,
+             boltAction=1, rechamberTime=672 if pump else 887, rechamberBoltTime=252 if pump else 391,
+             rechamberWhileAds=int(pump), emptyFireSound="weap_dryfire_rifle_npc",
+             emptyFireSoundPlayer="weap_dryfire_rifle_plr", reloadSoundPlayer=mount + "loop_plr",
+             reloadEmptySoundPlayer=mount + "loop_plr", reloadStartSoundPlayer=mount + "start_plr",
+             reloadEndSoundPlayer=mount + "end_plr", reloadEndSound=mount + "end_npc",
+             rechamberSound=mount + action + "_npc", rechamberSoundPlayer=mount + action + "_plr",
+             quickDropTime=218, quickRaiseTime=341, dropAmmoMin=1, dropAmmoMax=9)
+    if pump:
+        w.update(weaponClass="spread", shotCount=8, rifleBullet=0, ammoCounterClip="Shotgun",
+                 impactType="shotgun", penetrateType="small", maxRange=675, maxDist=675, fightDist=287,
+                 viewShellEjectEffect="shellejects/shotgun_view", worldShellEjectEffect="shellejects/shotgun",
+                 hipSpreadStandMin=4.64, hipSpreadDuckedMin=4.12, hipSpreadProneMin=3.67,
+                 hipSpreadMax=8.85, hipSpreadFireAdd=1.36, adsSpread=3.29,
+                 raiseTime=537, dropTime=392, adsZoomFov=57, adsMoveSpeedScale=.709,
+                 aimAssistRange=552, aimAssistRangeAds=675, lowAmmoWarningThreshold=.19)
+        if not quiet:
+            w.update(viewFlashEffect="muzzleflashes/shotgunflash_view", worldFlashEffect="muzzleflashes/shotgunflash")
+    else:
+        scope = "scope_overlay_m40a3"
+        w.update(weaponClass="sniper", playerAnimType="sniper", ammoCounterClip="ShortMagazine",
+                 penetrateType="large", impactType="bullet_ap", maxRange=10800, maxDist=10800,
+                 fightDist=2530, hipSpreadStandMin=9.51, hipSpreadDuckedMin=8.24,
+                 hipSpreadProneMin=6.9, hipSpreadMax=17.32, hipSpreadDuckedMax=14.75,
+                 hipSpreadProneMax=12.4, hipSpreadFireAdd=2.3, adsSpread=0, adsMoveSpeedScale=.404,
+                 adsIdleAmount=34, adsIdleSpeed=1.026, adsViewBobMult=.32, adsSwayMaxAngle=1.15,
+                 adsOverlayShader=scope, adsOverlayShaderLowRes=scope + "_low_res",
+                 adsOverlayReticle="crosshair", adsOverlayWidth=512, adsOverlayHeight=512,
+                 adsOverlayWidthSplitscreen=512, adsOverlayHeightSplitscreen=512, adsZoomFov=16,
+                 adsZoomInFrac=0, adsZoomOutFrac=0, lowAmmoWarningThreshold=.26,
+                 maxAmmo=w["clipSize"]*5, startAmmo=w["clipSize"]*3)
+        if quiet:
+            w.update(playerDamage=51, damage=51, minPlayerDamage=51, minDamage=51)
 
 
 def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
@@ -289,6 +348,8 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
         w.update(hudIcon=symbol, ammoCounterIcon=symbol, killIcon=symbol)
         for field in ("hudIconRatio", "pickupIconRatio", "ammoCounterIconRatio", "killIconRatio", "dpadIconRatio"):
             w[field] = f"{info.aspect}:1"
+    if gun in {"spas12", "cheytac"}:
+        manual_action(w, info, quiet)
     if gun in {"rpd", "m240"}:
         w.update(playerAnimType="mg", weaponClass="mg", ammoCounterClip="Beltfed",
                  penetrateType="large", impactType="bullet_ap", startAmmo=2*magazine,
@@ -314,7 +375,8 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     if quiet:
         w.update(maxDamageRange=int(info.range_start * 0.78), minDamageRange=int(info.range_end * 0.78))
     if "fmj" in attachments:
-        w.update(impactType="bullet_explode", penetrateMultiplier=1.48, tracerType="fmj_tracer")
+        w.update(impactType="shotgun_explode" if gun == "spas12" else "bullet_explode",
+                 penetrateMultiplier=1.48, tracerType="fmj_tracer")
     if smg:
         w.update(viewShellEjectEffect="shellejects/pistol_view", worldShellEjectEffect="shellejects/pistol",
                  hipSpreadStandMin=2.7, hipSpreadDuckedMin=2.3, hipSpreadProneMin=1.8, hipSpreadMax=6.9,
@@ -354,6 +416,9 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
         locations.extend(side + part for part in ("ArmUpper", "ArmLower", "Hand", "LegUpper", "LegLower", "Foot"))
     for key in locations:
         w["loc" + key] = 1.4 if key in {"Helmet", "Head"} else 1
+    if gun == "cheytac":
+        w.update(locHelmet=2, locHead=2, locNeck=1.75, locTorsoUpper=1.5,
+                 locLeftArmUpper=1.15, locRightArmUpper=1.15)
     for field in w:
         if field.endswith(("Time", "Delay")) and isinstance(w[field], int):
             w[field] /= 1000

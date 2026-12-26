@@ -75,6 +75,8 @@ base( id )
 		case "tavorcqb": return "tavor";
 		case "mp932": return "tmp";
 		case "service": return "usp";
+		case "r700": return "cheytac";
+		case "w1200": return "spas12";
 		case "m249saw": return "m240";
 		case "m60e4": return "rpd";
 		case "skorpion": return "mp5k";
@@ -104,6 +106,8 @@ profileLevel( id )
 		case "tavorcqb": return 76;
 		case "mp932": return 88;
 		case "service": return 9;
+		case "r700": return 87;
+		case "w1200": return 67;
 		case "m249saw": return 79;
 		case "m60e4": return 61;
 		case "skorpion": return 39;
@@ -179,21 +183,21 @@ promotions()
 
 ids()
 {
-	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
 }
 
 // Class weapons built with dedicated view and world art share their
 // parent's mastery record, but never silently display its model.
 authored( id )
 {
-	return id == "service" || id == "m249saw" || id == "m60e4" || id == "skorpion" || id == "mp44" || id == "g36c" || id == "g3";
+	return id == "service" || id == "r700" || id == "w1200" || id == "m249saw" || id == "m60e4" || id == "skorpion" || id == "mp44" || id == "g36c" || id == "g3";
 }
 
 // The first token identifies a mastery record, not the physical trigger.
 // IW4 weaponBurstCount is zero for both single-shot and automatic weapons.
 automatic( id )
 {
-	return id != "service" && id != "g3" && id != "m14ebr";
+	return id != "service" && id != "w1200" && id != "r700" && id != "g3" && id != "m14ebr";
 }
 
 supports( id, item )
@@ -201,7 +205,7 @@ supports( id, item )
 	if ( base( id ) == id || item == "none" || item == "fmj" || item == "xmags" || item == "silencer" )
 		return true;
 	if ( authored( id ) )
-		return id != "service" && item == "reflex";
+		return id != "service" && id != "r700" && item == "reflex";
 	if ( item == "thermal" )
 		return id != "mp932";
 	smg = id == "mp5compact" || id == "vectorfast";
@@ -417,7 +421,8 @@ issueSlot( index, slot, old, camo )
 	else
 	{
 		self.primaryweapon = replacement;
-		self.isSniper = false;
+		// Native spawn weighting caches this flag on primary weapon issue.
+		self.isSniper = ( weaponclass( replacement ) == "sniper" );
 		self setspawnweapon( replacement );
 		self maps\mp\gametypes\_weapons::updateMoveSpeedScale( "primary" );
 	}
