@@ -49,3 +49,14 @@ rewards, notifications, HUD, spectator views and replays.
   overhead symbol. Keep the MW2 scale, team colors, heading, visibility
   and jamming rules. Verify friendly and hostile views, hidden states and
   removal when the reward ends. Do not mark stealth targets for opponents.
+
+## Sound selection
+
+* Prefer the matching original effect from the mounted game or user-supplied
+  files. Identify the event, perspective and timing before using a recording.
+  Use an original production only when a suitable source is unavailable.
+  Keep supplied game data and derived audio out of the public distribution.
+* Review reward, activation, warning, use and release separately. Verify
+  the owner's mix, distance, looping, interruptions and cleanup in play.
+  Share listening previews with the user and distinguish prepared samples
+  from recordings of the isolated game client.
