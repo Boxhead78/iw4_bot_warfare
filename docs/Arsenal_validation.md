@@ -460,8 +460,9 @@ and overall parity with stock content still need independent review.
 
 ## G3 and weapon list scrolling
 
-In [four German r5510 runs](validation/g3.json), 16 bots passed all 55
-level boundaries and exercised all 368 installed profile combinations.
+In [four runs per build](validation/g3.json), both German r5510 and English
+r5550 passed the same checks. Sixteen bots exercised all 55
+level boundaries and all 368 installed profile combinations.
 The full roster applied 1,348 configurations, including all 11 G3 builds.
 A separate set of 13 bots checked 26 primary/secondary inventories with
 both magazines and 52 reloads. Equipping the G3 before 886,700 XP failed.

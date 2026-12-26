@@ -348,3 +348,27 @@ This checks UI scale and space for the level and lock indicators. User-supplied
 class names, translated stock strings, art, live HUD layers, display scaling and
 mouse or controller navigation need separate checks. The offline unit tests
 also check that every page keeps its game title as the user navigates.
+
+## Check sight alignment in a disposable client
+
+Use a separate test mount and an empty directory outside the game. Run
+`blender --background --factory-startup --threads 1 --python tools/validation/sight_fixture.py -- ABSOLUTE_TEST_FOLDER`.
+In the test build only, substitute the generated models and textures for
+the G3. Keep the same hand rig, animation names and ADS parameters as the
+weapon being checked. For other animation sets point only the disposable
+view model reference to `viewmodel_bw_g3`. Do not deploy the fixture.
+
+Record numbered game-rendered PPM frames locally and log the order and
+timing of fully aimed poses. With NumPy, OpenCV and Pillow installed, run
+`py -3 -B tools/validation/sight_projection.py FRAME_DIRECTORY --gap 62`.
+Match groups back to the recorded poses. Use at least two samples per
+pose. The four colored marker pairs allow for camera roll. Three pairs
+at distinct depths are required for an estimate. In the exported scene,
+the approximate height of the line of sight is `height + tilt * x`.
+Check again in the game with the shipping model, including its rear
+sight, front post, optional optic and reload. Rebuild and compare the
+production manifest before any deployment.
+
+The [r5550 observations](../../docs/validation/aim_poses.json) cover 21
+poses at 1280 by 720. The estimates are initial placement aids. Idle
+motion and pixel sampling can still move a sight by a few pixels.

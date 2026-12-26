@@ -1,0 +1,217 @@
+{
+  "width": 1280,
+  "height": 720,
+  "build": "r5550",
+  "samples": [
+    {
+      "first": 1124,
+      "last": 1158,
+      "samples": 2,
+      "height": 2.8011,
+      "tilt": 0.01477,
+      "maximum_residual": 0.0017,
+      "platform": "fal",
+      "optic": "none"
+    },
+    {
+      "first": 1294,
+      "last": 1328,
+      "samples": 2,
+      "height": 3.7267,
+      "tilt": -0.00302,
+      "maximum_residual": 0.0008,
+      "platform": "fal",
+      "optic": "reflex"
+    },
+    {
+      "first": 1464,
+      "last": 1498,
+      "samples": 2,
+      "height": 4.9864,
+      "tilt": -0.00623,
+      "maximum_residual": 0.0016,
+      "platform": "scar",
+      "optic": "none"
+    },
+    {
+      "first": 1634,
+      "last": 1668,
+      "samples": 2,
+      "height": 4.3226,
+      "tilt": 0.00103,
+      "maximum_residual": 0.0012,
+      "platform": "scar",
+      "optic": "reflex"
+    },
+    {
+      "first": 1804,
+      "last": 1838,
+      "samples": 2,
+      "height": 5.0439,
+      "tilt": 0.00375,
+      "maximum_residual": 0.0202,
+      "platform": "m4",
+      "optic": "none"
+    },
+    {
+      "first": 1974,
+      "last": 2008,
+      "samples": 2,
+      "height": 5.1117,
+      "tilt": 0.0017,
+      "maximum_residual": 0.0221,
+      "platform": "m4",
+      "optic": "reflex"
+    },
+    {
+      "first": 2144,
+      "last": 2178,
+      "samples": 2,
+      "height": 4.8358,
+      "tilt": 0.00657,
+      "maximum_residual": 0.0011,
+      "platform": "mp5k",
+      "optic": "none"
+    },
+    {
+      "first": 2314,
+      "last": 2382,
+      "samples": 3,
+      "height": 5.4364,
+      "tilt": 0.00073,
+      "maximum_residual": 0.0008,
+      "platform": "mp5k",
+      "optic": "reflex"
+    },
+    {
+      "first": 2484,
+      "last": 2552,
+      "samples": 3,
+      "height": 2.6148,
+      "tilt": -0.01194,
+      "maximum_residual": 0.0028,
+      "platform": "tmp",
+      "optic": "none"
+    },
+    {
+      "first": 2654,
+      "last": 2722,
+      "samples": 3,
+      "height": 3.4134,
+      "tilt": 0.00047,
+      "maximum_residual": 0.0017,
+      "platform": "tmp",
+      "optic": "reflex"
+    },
+    {
+      "first": 2824,
+      "last": 2892,
+      "samples": 3,
+      "height": 1.8324,
+      "tilt": 0.00205,
+      "maximum_residual": 0.009,
+      "platform": "usp",
+      "optic": "none"
+    },
+    {
+      "first": 2994,
+      "last": 3062,
+      "samples": 3,
+      "height": 5.7384,
+      "tilt": -0.00014,
+      "maximum_residual": 0.0142,
+      "platform": "famas",
+      "optic": "none"
+    },
+    {
+      "first": 3164,
+      "last": 3232,
+      "samples": 3,
+      "height": 5.6489,
+      "tilt": 0.00089,
+      "maximum_residual": 0.002,
+      "platform": "famas",
+      "optic": "reflex"
+    },
+    {
+      "first": 3334,
+      "last": 3402,
+      "samples": 3,
+      "height": 2.8573,
+      "tilt": 0.00037,
+      "maximum_residual": 0.0165,
+      "platform": "kriss",
+      "optic": "none"
+    },
+    {
+      "first": 3504,
+      "last": 3572,
+      "samples": 3,
+      "height": 2.5435,
+      "tilt": 0.00101,
+      "maximum_residual": 0.0013,
+      "platform": "kriss",
+      "optic": "reflex"
+    },
+    {
+      "first": 3674,
+      "last": 3742,
+      "samples": 3,
+      "height": 4.4917,
+      "tilt": 8e-05,
+      "maximum_residual": 0.0017,
+      "platform": "aug",
+      "optic": "none"
+    },
+    {
+      "first": 3844,
+      "last": 3912,
+      "samples": 3,
+      "height": 4.9807,
+      "tilt": 0.00115,
+      "maximum_residual": 0.0016,
+      "platform": "aug",
+      "optic": "reflex"
+    },
+    {
+      "first": 4014,
+      "last": 4082,
+      "samples": 3,
+      "height": 3.5534,
+      "tilt": 0.00373,
+      "maximum_residual": 0.0022,
+      "platform": "masada",
+      "optic": "none"
+    },
+    {
+      "first": 4184,
+      "last": 4252,
+      "samples": 3,
+      "height": 3.3979,
+      "tilt": 0.00101,
+      "maximum_residual": 0.0019,
+      "platform": "masada",
+      "optic": "reflex"
+    },
+    {
+      "first": 4354,
+      "last": 4422,
+      "samples": 3,
+      "height": 3.876,
+      "tilt": 0.00012,
+      "maximum_residual": 0.0007,
+      "platform": "tavor",
+      "optic": "none"
+    },
+    {
+      "first": 4524,
+      "last": 4592,
+      "samples": 3,
+      "height": 4.8347,
+      "tilt": 0.00086,
+      "maximum_residual": 0.0015,
+      "platform": "tavor",
+      "optic": "reflex"
+    }
+  ]
+}
