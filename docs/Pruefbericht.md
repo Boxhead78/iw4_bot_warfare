@@ -231,3 +231,47 @@ Der Entwicklungszweig heißt [codex/human-like-ai-map-expansion](https://github.
 Die [Werkzeuganleitung](https://github.com/Boxhead78/iw4_bot_warfare/blob/codex/human-like-ai-map-expansion/tools/validation/README.md) beschreibt Installation, Wiederherstellung und erneute Tests. Die lokalen Originale wurden vor dem Einspielen mit 966 SHA-256-Prüfsummen gesichert. Die getrennte Installationssicherung enthält zusätzlich den Änderungsplan, die ersetzten Originale und die geprüften Pakete. Beim Zurücksetzen prüft das Werkzeug spätere Änderungen, bevor es Dateien ersetzt. Neu hinzugefügte und unveränderte Dateien werden in der Sicherung abgelegt.
 
 Vor der Abendkorrektur erfasste der lokale Parserlauf mit GSC Tool 1.4.0 alle 24 versionierten GSC-Dateien. Die tatsächliche Laufzeitprüfung erfolgte auf IW4x. Die damals 57 Offlineprüfungen kontrollierten unter anderem die Testabläufe, die Freigabedaten, den Schutz der Installationen und das mehrfache Anwenden und Rücksetzen auf getrennten Testdateien. Der veröffentlichte Stand enthält Quellcode, eigene Wege, Start- und Prüfwerkzeuge sowie anonymisierte Ergebnisse. Lokale Spielarchive, extrahierte Kartendaten, Zugangsdaten und persönliche Rohprotokolle verbleiben außerhalb des Repositorys.
+
+## Nachtrag vom 26. Dezember 2026
+
+Der installierte Stand bis `f2e5c7b` enthält das gemeinsame Serienmenü mit
+30 Einträgen für Assault, 16 für Support und zwölf für Specialist. Die 40
+Freischaltpunkte gelten klassenübergreifend. Zwölf bereits bezahlte
+MW2-Serien ließen im Test 28 Punkte übrig. Eine erneute Anforderung der
+Tactical Nuke änderte den Stand nicht. Mit einem frischen Testprofil waren
+alle 58 Zeilen erreichbar. Nach 40 Käufen und einem vollständigen Neustart
+von Spiel und Server waren alle Käufe noch vorhanden.
+
+Die [Prüfdaten zu den Paketen](validation/strike_packages.json) trennen
+die normalen Botpartien von gezielt vergebenen Belohnungen. Je eine
+Partie in allen elf Modi ergab zusammen 18 Runden mit 705 Abschüssen.
+Alle 288 Wiederholungen endeten regulär. Die zusätzlich eingeblendeten
+Testanzeigen verschwanden bei allen Zuschauern. Im isolierten Spielclient
+wurden die letzten Abschüsse mit Death Machine, War Machine und dem
+Schäferhund auch im Bild geprüft. Damit ist die optische Gleichwertigkeit
+aller Ansichten und Animationen noch offen.
+
+Der [Schäferhundtest auf 85 Karten](validation/field_survey.csv) bestätigte
+das geladene Skelett, die Kopfposition und den Treffer auf den unsichtbaren
+Kollisionskörper. Die 35.388 Wegpunkte blieben unverändert. Das Modell
+und die Laufanimationen kommen aus den vorhandenen Mehrspielerdateien.
+Drei vorhandene Hundelaute sind per Verweis angebunden. Weitere kurze
+Geräusche wurden eigens für den Hund erzeugt. Ein Hörtest
+der fertigen Mischung im Spiel steht noch aus.
+
+Die fertigen Modarchive liefen ohne Testskripte mit einem verbundenen
+Testclient und 16 Bots über drei Kartenwechsel. Yemen wechselte zu Rust,
+Nightshift zu Nuketown und Carrier zu Matmata. Ein eigener Test mit
+`devmap` auf Yemen und einer Kartenabhängigkeit führte beim Wechsel auf
+beiden Serverversionen zu einem Absturz mit `0xC0000005`. Der reguläre
+Start über `Start-Server.ps1` nutzt die erfolgreich geprüfte Kartenrotation.
+Der Fehler im Entwicklermodus bleibt offen.
+
+Vor dem Einspielen wurden 53 Originale separat gesichert, darunter die
+48 gemeinsam genutzten `.arena`-Dateien auf Client und Server. Die Prüfung
+aller 57 Installationsziele war erfolgreich. Profile, Servereinstellungen,
+Startskript und die 48 Dateien für die Karteneinheiten behielten ihre
+Prüfsummen. Der Server startete mit Demolition auf Toujane und bestätigte
+zwölf Bots. Die [Waffenübersicht](Weapon_coverage.md) trennt vorhandene
+Waffen, Varianten und noch fehlende Modelle. Die vollständige frühere
+Kartenmatrix wurde für diese Paketversion noch nicht wiederholt.

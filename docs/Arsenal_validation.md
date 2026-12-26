@@ -5,7 +5,84 @@ The [weapon inventory](Weapon_coverage.md) describes the remaining gaps in
 the four reference rosters. No test establishes visual equivalence to another
 game, or certifies that a player will like the controls or the balance.
 
-## Combat and replays
+## Combined package release, 26 December
+
+[The new run summaries](validation/strike_packages.json) record the build
+with 30 Assault, 16 Support and 12 Specialist entries. The earlier series
+below document previous builds. They do not measure the Black Ops additions.
+
+### Unlocks and classes
+
+* On a synthetic r5550 client connected to r5510, the test executed the
+  actual menu actions and checked the results over the network. All 58 rows
+  were reachable. The test exercised scrolling, purchase confirmation,
+  selecting and clearing choices. It completed 200 checks and spent exactly
+  40 points. After both processes restarted, 120 checks passed with the same
+  40 purchases, no new payments and zero points left.
+* A separate profile with all twelve paid MW2 rewards already unlocked had
+  28 available points. Asking for Tactical Nuke again left the balance at
+  28 with zero new transactions. Both clean controls had 40. Another test
+  saved Osprey Gunner and M.O.A.B. on separate classes for two points total.
+* The dedicated test sampled 1,296 bot package assignments. All 144 attempts
+  below level four were rejected. The remaining 1,152 covered 57 distinct
+  choices. Tactical Nuke has a separate elite policy. A draw establishes
+  eligibility and selection only. The two M.O.A.B. scenarios credited two
+  objectives, retained progress over death and required 23 or 22 further
+  direct kills depending on Hardline.
+* All 12 Specialist perks ran through 48 steps over six spawns. Separate
+  visibility and damage tests covered smoke, team restrictions, Marksman
+  and expiry of the 3.5 second Recon mark.
+
+### Matches and presentation
+
+Eleven r5550 matches used 16 bots and one map per mode. One Flag ran at
+normal speed. The other ten ran at four times speed. No rewards were granted
+by the test in these matches. Observers inserted late HUD elements to check
+cleanup. Across 18 rounds there were 927 spawns, 705 kills and 72 profile
+kills attributed for challenges. All 288 viewer replays exited, with 5,760
+sampled frames and zero retained test overlays. All 33 monitored device
+lifetimes and 15 remote sessions ended. The deployment counters track custom
+actions. An empty native action counter here does not measure stock reward use.
+
+Separate granted exercises covered rare equipment, flight controls and
+vehicle recovery. On Terminal the RC-XD reached the upper landing from three
+starting headings and completed the descent. A separate round with active
+opponents confirmed a bot kill and return to the original weapon. A private
+r5550 client showed the earned weapon views, aim, hit and round-ending
+replays for Death Machine, War Machine and the mounted shepherd. The
+shepherd camera follows the moving animal. In-game sound playback and
+full visual parity with the stock game still need independent review.
+
+### Rotation and installation
+
+[All 85 maps](validation/field_survey.csv) passed the dedicated rig and
+collision tests. The route graphs loaded 35,388 nodes. The test checked
+one clear line per map, the head joint offset, and a trace hitting only
+the hidden damage body. It does not measure path quality on every surface.
+
+In three more runs the uninstrumented release archives joined an r5550
+client to r5510 with 16 bots. Each pair kept the client in the session
+across a normal map change.
+
+| Rotation | Joint LAN replies before | After |
+| --- | ---: | ---: |
+| Yemen to Rust | 103 | 56 |
+| Nightshift to Nuketown | 93 | 70 |
+| Carrier to Matmata | 85 | 69 |
+
+A separate developer-mode transition from Yemen with an arena dependency
+to Rust failed with exit code 0xC0000005 on r5510 and r5550. Normal rotation
+and normal map loading passed. This remains a developer-mode limitation.
+The matrix runner uses the normal rotation for this case and records the
+actual speed. It does not repair the engine.
+
+The deployment verified 53 independent backups, including both copies of
+all 24 port arena files. The 57 targets matched the tested versions after
+installation. The launcher, server settings, player stats and 48 entity
+adapters retained their previous hashes. The standard PowerShell launcher
+started Demolition on Toujane. LAN status and bot telemetry confirmed play.
+
+## Earlier combat and replays
 
 [Run summaries](validation/armory_runs.json) separate ordinary combat from
 targeted exercises. Each of four series used 16 bots in Team Deathmatch,
