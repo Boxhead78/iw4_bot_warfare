@@ -73,9 +73,12 @@ namespace IW4::field_audio
                 || !(nearRange >= 0 && reach > nearRange && reach <= 8192))
                 return AssetCreationResult::Failure();
 
-            auto* sample = context.LoadDependency<AssetLoadedSound>(name + ".wav");
+            // The three alert calls stream from the game's installed IWD.
+            // Never read a game sample into the linked zone.
+            const bool local = name == "bw_call_a" || name == "bw_call_b" || name == "bw_call_c";
+            auto* sample = local ? nullptr : context.LoadDependency<AssetLoadedSound>(name + ".wav");
             auto* curve = context.LoadDependency<AssetSoundCurve>("bw_field");
-            if (!sample || !curve)
+            if ((!local && !sample) || !curve)
                 return AssetCreationResult::Failure();
             auto* list = m_memory.Alloc<snd_alias_list_t>();
             auto* alias = m_memory.Alloc<snd_alias_t>();
@@ -100,9 +103,16 @@ namespace IW4::field_audio
                     }
                 }
             }
-            link->type = SAT_LOADED;
+            link->type = local ? SAT_STREAMED : SAT_LOADED;
             link->exists = 1;
-            link->u.loadSnd = sample->Asset();
+            if (local)
+            {
+                link->u.streamSnd.dir = m_memory.Dup("amb_elements");
+                const auto clip = name == "bw_call_a" ? "elm_dog10.wav" : name == "bw_call_b" ? "elm_dog11.wav" : "elm_dog12.wav";
+                link->u.streamSnd.name = m_memory.Dup(clip);
+            }
+            else
+                link->u.loadSnd = sample->Asset();
             list->aliasName = m_memory.Dup(name.c_str());
             list->head = alias;
             list->count = 1;
@@ -113,7 +123,7 @@ namespace IW4::field_audio
             alias->pitchMax = high;
             alias->distMin = nearRange;
             alias->distMax = reach;
-            alias->flags = (3 << 9) | (SAT_LOADED << 7) | loop;
+            alias->flags = (3 << 9) | (static_cast<int>(link->type) << 7) | loop;
             alias->slavePercentage = 1;
             alias->probability = 1;
             alias->volumeFalloffCurve = curve->Asset();

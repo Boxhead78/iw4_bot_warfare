@@ -8,6 +8,62 @@
       72,
       1520
     ],
+    "bw_k9_warn": [
+      0,
+      0.78,
+      0.87,
+      1.01,
+      70,
+      1280
+    ],
+    "bw_k9_snap": [
+      0,
+      0.81,
+      0.82,
+      0.97,
+      60,
+      780
+    ],
+    "bw_k9_yip": [
+      0,
+      0.54,
+      0.84,
+      0.99,
+      56,
+      860
+    ],
+    "bw_k9_paws": [
+      0,
+      0.24,
+      0.91,
+      1.09,
+      35,
+      510
+    ],
+    "bw_call_a": [
+      0,
+      0.6,
+      0.87,
+      1.02,
+      90,
+      1980
+    ],
+    "bw_call_b": [
+      0,
+      0.6,
+      0.87,
+      1.02,
+      90,
+      1980
+    ],
+    "bw_call_c": [
+      0,
+      0.6,
+      0.87,
+      1.02,
+      90,
+      1980
+    ],
     "bw_rc_motor": [
       1,
       0.44,
@@ -50,6 +106,17 @@
     ]
   },
   "bark": "337bf1c8201a93b0fd9d4b9258535df53891b54ea3fa06daa789a5504fb7edf8",
+  "field_cues": {
+    "bw_k9_warn.wav": "21f83bc3120773c37b06d6f6881459f8c65e87270a24d2a53ddcd777a9290eea",
+    "bw_k9_snap.wav": "7a97729cc514f3605f752a54edfbbd4644294c8d5fa35f321db1dace18033afd",
+    "bw_k9_paws.wav": "afb9e96886cb1a39c30863b55887274930296b730dc448f0a4135eeaefe396f5",
+    "bw_k9_yip.wav": "84ae79c827023841bc889eb2362c4b44df8514e2fb5b4ccb48faf809890c1bf1"
+  },
+  "game_streams": {
+    "bw_call_a": "elm_dog10.wav",
+    "bw_call_b": "elm_dog11.wav",
+    "bw_call_c": "elm_dog12.wav"
+  },
   "inputs": {
     "package.png": "d5656c9dedd41c217ef37916f2ab68cdf5141e1db9eb45752cb0e541f3189c7e",
     "operations.png": "2ae3207f235272bea321338b8e5305648512023dd38c3b515d64ef31cb3831ae",
@@ -102,9 +169,9 @@
     "bw_rcxd": 512,
     "bw_dragon": 512
   },
-  "credit": "1ae05d389a2e10a4d5e342558b78394a28dbc1b7297882597f7b6b65cdc4018d",
+  "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "bd8a92020e5053f4b4e65a74afee52f16c97aa4f24d0dfaad232a1db8fe32de1",
-    "bw_assets.iwd": "f50b55b7f46acce0529f9b296c07d2403b5ba860993db6a769406e1a4c7906b6"
+    "mod.ff": "5443ff0c92ca664e03b68239e998791689e8cc41653850176a32c766dbddc0bf",
+    "bw_assets.iwd": "9a707d63fcc0a137ef7e9c0cc399e5da0d843252efdb8466939e285fb302f34d"
   }
 }

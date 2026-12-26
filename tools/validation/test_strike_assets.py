@@ -26,6 +26,13 @@ class FieldAssets(unittest.TestCase):
         for name in names:
             self.assertIn(name.encode("ascii") + b"\0", payload, name)
         for key in audio.CUES:
+            if key in audio.STREAMS:
+                self.assertIn(b"amb_elements\0", payload)
+                self.assertIn(audio.STREAMS[key].encode("ascii") + b"\0", payload)
+                self.assertNotIn((key + ".wav").encode("ascii") + b"\0", payload)
+                with self.assertRaises(ValueError):
+                    audio.sample(key)
+                continue
             self.assertIn((key + ".wav").encode("ascii") + b"\0", payload)
             sample = audio.sample(key)
             self.assertTrue(sample in payload, key)

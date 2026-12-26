@@ -9,9 +9,16 @@ import wave
 
 RATE = 22050
 BARK = Path(__file__).resolve().parents[1] / "assets/strike/sounds/bw_bark.wav"
+EXTRAS = {f"bw_k9_{cue}": BARK.with_name(f"bw_k9_{cue}.wav") for cue in ("warn", "snap", "paws", "yip")}
+STREAMS = {"bw_call_a": "elm_dog10.wav", "bw_call_b": "elm_dog11.wav", "bw_call_c": "elm_dog12.wav"}
 # Loop flag, gain, pitch range and the full-volume / inaudible distances in inches.
 CUES = {
     "bw_bark": (0, 0.81, 0.78, 0.99, 72, 1520),
+    "bw_k9_warn": (0, 0.78, 0.87, 1.01, 70, 1280),
+    "bw_k9_snap": (0, 0.81, 0.82, 0.97, 60, 780),
+    "bw_k9_yip": (0, 0.54, 0.84, 0.99, 56, 860),
+    "bw_k9_paws": (0, 0.24, 0.91, 1.09, 35, 510),
+    **dict.fromkeys(STREAMS, (0, 0.6, 0.87, 1.02, 90, 1980)),
     "bw_rc_motor": (1, 0.44, 0.96, 1.05, 32, 620),
     "bw_rc_idle": (1, 0.18, 0.98, 1.02, 22, 290),
     "bw_rotors": (1, 0.50, 0.97, 1.02, 72, 1420),
@@ -70,9 +77,11 @@ def synth(name):
 
 
 def sample(name):
-    if name != "bw_bark":
+    if name in STREAMS:
+        raise ValueError("Use a reference to the mounted audio")
+    if name not in EXTRAS and name != "bw_bark":
         return synth(name)
-    with wave.open(str(BARK), "rb") as wav:
+    with wave.open(str(EXTRAS.get(name, BARK)), "rb") as wav:
         if ((wav.getframerate(), wav.getnchannels(), wav.getsampwidth()) != (RATE, 1, 2)
                 or not 1 <= wav.getnframes() <= 2*RATE):
             raise ValueError("Invalid bark source")
@@ -83,5 +92,6 @@ def export(raw, zone, save):
     save(raw / "soundaliases/bw_field.vfcurve", CURVE)
     for name, cue in CUES.items():
         save(raw / "soundaliases" / (name + ".cue"), (" ".join(map(str, cue)) + "\n").encode("ascii"))
-        save(raw / "sound" / (name + ".wav.pcm"), sample(name))
+        if name not in STREAMS:
+            save(raw / "sound" / (name + ".wav.pcm"), sample(name))
         zone.append("sound," + name)

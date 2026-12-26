@@ -159,6 +159,8 @@ def manifest(runtime):
     return {
         "cues": {name: list(settings) for name, settings in strike_sounds.CUES.items()},
         "bark": digest(strike_sounds.BARK),
+        "field_cues": {path.name: digest(path) for path in strike_sounds.EXTRAS.values()},
+        "game_streams": strike_sounds.STREAMS,
         "inputs": {name + ".png": digest(ART / (name + ".png")) for name in ATLASES},
         "sprites": {name: list(entries) for name, entries in ATLASES.items()},
         "models": FIELD_MODELS,

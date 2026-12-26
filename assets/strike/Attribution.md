@@ -24,3 +24,10 @@ The Guardian, Hunter Killer, RC-XD and Dragonfire meshes, their motor
 animations, surface materials and synthesized equipment sounds are original
 project work. Other game camera, weapon, effect, shader and sound references
 resolve to the player's installed game.
+
+The three longer dog calls refer to the player's own multiplayer sound
+directory. The mod supplies positional playback settings and does not
+contain those recordings. The four short bw_k9 cues were created with
+OpenAI Sound for this project. The close barks and the paw and collar
+foley were trimmed, filtered, mixed down to mono and resampled. They
+are distinct from the original single-player dog sounds.
