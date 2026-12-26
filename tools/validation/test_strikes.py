@@ -162,6 +162,11 @@ class StrikeTests(unittest.TestCase):
         battle = run_matrix.equipment_settings(11, "recon,vest", 65)
         self.assertEqual(battle["bots_pointstreak_chance"], 65)
         self.assertNotIn("bots_play_fire", battle)
+        self.assertEqual(run_matrix.equipment_settings(11, "emergency.radar,vest")["bw_exercise"],
+                         "emergency.radar,vest")
+        for args in [(11, "sam."), (4, "sam.radar"), (11, "sam..radar"), (11, "sam.radar.vest")]:
+            with self.assertRaises(ValueError):
+                run_matrix.equipment_settings(*args)
         self.assertEqual(run_matrix.equipment_settings(4, "sam")["bots_play_fire"], 0)
         self.assertEqual(run_matrix.equipment_settings(19)["bots_play_adaptive_loadouts"], 0)
         self.assertEqual(run_matrix.equipment_settings(20, "scan")["bw_exercise"], "scan")

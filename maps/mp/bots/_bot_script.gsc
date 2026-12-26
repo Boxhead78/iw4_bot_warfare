@@ -9989,7 +9989,138 @@ bot_call_ride_streak( streakName, ksWeap )
 	self BotStopMoving( false );
 }
 
-bot_call_airdrop_streak( streakName, ksWeap )
+// If a roof blocks every throw, walk to a nearby firing point on the
+// existing graph. Keep the bot on the approach side of the landing area.
+// Recheck the real eye position and bounce corridor after walking.
+// Compare the walk to the launch point, not just its straight-line
+// distance. On Terminal the closest open ground may be a floor below.
+bot_find_drop_approach( streakName )
+{
+	root = getNearestWaypoint( self.origin );
+	if ( !isdefined( root ) || root < 0 )
+		return undefined;
+	contact = self BotRecentContact( 5400, 1700 );
+	best = undefined;
+	cost = 1900;
+	queue = NewHeap( ::ReverseHeapAStar );
+	seen = [];
+	begin = spawnstruct();
+	begin.index = root;
+	begin.f = distance( self.origin, level.waypoints[root].origin );
+	seen[root] = begin;
+	queue HeapInsert( begin );
+	for ( scan = 0; queue.data.size && scan < 52; scan++ )
+	{
+		step = queue.data[0];
+		queue HeapRemove();
+		step.closed = true;
+		if ( step.f >= cost || step.f > 1540 )
+			break;
+		node = level.waypoints[step.index];
+		test = node.origin + (0,0,48);
+		launch = node.children.size >= 2 && distancesquared( self.origin, node.origin ) >= 84 * 84;
+		if ( launch && isdefined( contact ) && distancesquared( node.origin, contact ) < 620 * 620 )
+			launch = false;
+		foreach ( index in node.children )
+		{
+			point = level.waypoints[index];
+			if ( point.type == "climb" || point.type == "prone" || point.type == "ladder" )
+				continue;
+			reach = distance( point.origin, node.origin );
+			rise = abs( point.origin[2] - node.origin[2] );
+			walkCost = step.f + reach + rise * 0.6;
+			if ( walkCost < 1540 && walkCost < cost )
+			{
+				if ( !isdefined( seen[index] ) )
+				{
+					entry = spawnstruct();
+					entry.index = index;
+					entry.f = walkCost;
+					seen[index] = entry;
+					queue HeapInsert( entry );
+				}
+				else if ( !isdefined( seen[index].closed ) && seen[index].f > walkCost )
+				{
+					seen[index].f = walkCost;
+					queue HeapAStarRescore( seen[index] );
+				}
+			}
+			if ( !launch || reach < 164 || reach > 450 || rise > 38 || point.children.size < 2 )
+				continue;
+			value = step.f + abs( 280 - reach ) * 0.8;
+			if ( value >= cost )
+				continue;
+			position = point.origin + (0,0,18);
+			if ( isdefined( contact ) && distancesquared( position, contact ) < 555 * 555 )
+				continue;
+			if ( !bullettracepassed( test, position, false, self ) ||
+				 !bullettracepassed( node.origin + (0,0,19), position, false, self ) ||
+				 !self bot_airdrop_position_has_sky( position, streakName ) )
+				continue;
+			room = self bot_airdrop_clearance_cost( position );
+			if ( !isdefined( room ) || value + room >= cost )
+				continue;
+			cost = value + room;
+			best = step;
+		}
+	}
+	return best;
+}
+
+bot_watch_drop_route( item )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	self endon( "new_goal" );
+	self endon( "goal" );
+	self endon( "bad_path" );
+	self endon( "bw_drop_finished" );
+	level endon( "game_ended" );
+	for ( ;; )
+	{
+		wait 0.15;
+		if ( self bot_has_critical_objective_need() || self isusingremote() || self hasThreat() ||
+			 !isdefined( self.pers["killstreaks"][0] ) || self.pers["killstreaks"][0] != item ||
+			 ( isdefined( self.bot.last_hit_at ) && gettime() - self.bot.last_hit_at < 950 ) )
+		{
+			self notify( "bw_drop_interrupted" );
+			return;
+		}
+	}
+}
+
+bot_seek_drop_site( streakName, data )
+{
+	if ( !isdefined( data ) || !isdefined( level.waypoints ) || !level.waypoints.size || self HasScriptGoal() || self hasThreat() ||
+		!self bot_can_seek_crate() || self bot_has_critical_objective_need() || self HasScriptEnemy() ||
+		gettime() - data.ready_since < 950 ||
+		( isdefined( data.drop_retry ) && gettime() < data.drop_retry ) ||
+		( isdefined( level.bw_drop_search ) && gettime() < level.bw_drop_search ) )
+		return;
+
+	level.bw_drop_search = gettime() + 250;
+	data.drop_retry = gettime() + randomintrange( 9400, 12800 );
+	step = self bot_find_drop_approach( streakName );
+	if ( !isdefined( step ) )
+		return;
+	goal = level.waypoints[step.index].origin;
+	budget = clamp( 2.8 + step.f / 145.0, 4.5, 11 );
+	item = self.pers["killstreaks"][0];
+	self BotAiWrite( "utility", "drop_approach", streakName, "distance=" + int( distance( goal, self.origin ) ) );
+	self SetScriptGoal( goal, 36, "drop_approach" );
+	self thread bot_watch_drop_route( item );
+	path = self waittill_any_timeout( budget, "goal", "bad_path", "new_goal", "bw_drop_interrupted", "bw_order_changed" );
+	self notify( "bw_drop_finished" );
+	self BotAiWrite( "utility", "drop_result", streakName, "path=" + path );
+	if ( path != "new_goal" && isdefined( self.bot.objective_run ) && self.bot.objective_run == "drop_approach" )
+	{
+		self ClearScriptGoal();
+		if ( path == "goal" )
+			data.dofastcontinue = true;
+	}
+}
+
+bot_call_airdrop_streak( streakName, ksWeap, data )
 {
 	if ( self HasScriptAimPos() || ( streakName != "airdrop_mega" && level.littlebirds > 2 ) )
 	{
@@ -9998,7 +10129,10 @@ bot_call_airdrop_streak( streakName, ksWeap )
 
 	dropPosition = self bot_get_safe_airdrop_position( streakName );
 	if ( !isdefined( dropPosition ) )
+	{
+		self bot_seek_drop_site( streakName, data );
 		return;
+	}
 	aim = self bot_airdrop_marker_aim( dropPosition );
 
 	if ( self.pers[ "bots" ][ "skill" ][ "base" ] > 3 && ( distancesquared( self.origin, dropPosition ) < 96 * 96 || !self bot_airdrop_position_has_sky( dropPosition, streakName ) ) )
@@ -10112,6 +10246,49 @@ bot_call_map_streak( streakName, ksWeap )
 	}
 }
 
+// An unusable native marker must not hold every earned field item hostage.
+// Share the human deployment checks. Keep cover state separate for each queue.
+bot_try_extra_streak( data )
+{
+	if ( !isdefined( level.bw_strikes ) || !isdefined( self.pers["bw_ready"] ) || !self.pers["bw_ready"].size ||
+		self BotIsFrozen() || self HasBotJavelinLocation() || self bot_has_critical_objective_need() ||
+		self hasThreat() || self inLastStand() || self isusingremote() || self isemped() ||
+		( isdefined( self.bot.last_hit_at ) && gettime() - self.bot.last_hit_at < 1000 ) ||
+		( isdefined( self.iscarrying ) && self.iscarrying ) || isdefined( self.selectingLocation ) )
+		return false;
+
+	choices = self.pers["bw_ready"];
+	for ( index = choices.size - 1; index >= 0; index-- )
+	{
+		retry = choices[index].bw_retry;
+		if ( !isdefined( retry ) || gettime() >= retry )
+			break;
+	}
+	if ( index < 0 )
+		return false;
+	entry = choices[index];
+	if ( maps\mp\bots\_bw_remote::needsCover( entry.id ) )
+	{
+		if ( !isdefined( data.bw_choice ) || data.bw_choice != entry )
+		{
+			data.bw_choice = entry;
+			data.bw_cover = spawnstruct();
+			data.bw_cover.cover_attempted = false;
+		}
+		if ( self bot_move_to_killstreak_cover( entry.id, self.deaths, data.bw_cover ) )
+		{
+			data.dofastcontinue = true;
+			return true;
+		}
+	}
+	if ( self scripts\mp\bw_strikes::deploy( entry ) )
+		return true;
+	// A covered launch site can be unsuitable for the newest reward.
+	// Keep its receipt and allow another choice on the next pass.
+	entry.bw_retry = gettime() + randomintrange( 3400, 6200 );
+	return false;
+}
+
 bot_killstreak_think_loop( data )
 {
 	if ( data.dofastcontinue )
@@ -10126,35 +10303,7 @@ bot_killstreak_think_loop( data )
 	if ( !isdefined( self.pers[ "killstreaks" ][ 0 ] ) )
 	{
 		data.last_reward = undefined;
-		if ( isdefined( level.bw_strikes ) && self scripts\mp\bw_strikes::ready() && !self BotIsFrozen() &&
-			!self HasPriorityObjective() && !self HasBotJavelinLocation() && !self hasThreat() && !self inLastStand() &&
-			( !isdefined( self.bot.last_hit_at ) || gettime() - self.bot.last_hit_at > 1000 ) )
-		{
-			choices = self.pers["bw_ready"];
-			for ( index = choices.size - 1; index >= 0; index-- )
-			{
-				retry = choices[index].bw_retry;
-				if ( !isdefined( retry ) || gettime() >= retry )
-					break;
-			}
-			if ( index < 0 )
-				return;
-			entry = choices[index];
-			if ( maps\mp\bots\_bw_remote::needsCover( entry.id ) )
-			{
-				if ( !isdefined( data.bw_choice ) || data.bw_choice != entry )
-				{
-					data.bw_choice = entry;
-					data.cover_attempted = false;
-				}
-				if ( self bot_move_to_killstreak_cover( entry.id, self.deaths, data ) )
-					return;
-			}
-			// A covered launch site can be unsuitable for the newest
-			// reward. Leave the receipt intact and try another next time.
-			if ( !self scripts\mp\bw_strikes::deploy( entry ) )
-				entry.bw_retry = gettime() + randomintrange( 3400, 6200 );
-		}
+		self bot_try_extra_streak( data );
 		return;
 	}
 
@@ -10174,9 +10323,9 @@ bot_killstreak_think_loop( data )
 	if ( isdefined( self.bot.last_hit_at ) && gettime() - self.bot.last_hit_at < 950 )
 		return;
 
-	if ( !isdefined( data.last_reward ) || data.last_reward != streakName )
+	if ( !isdefined( data.last_reward ) || data.last_reward != self.pers["killstreaks"][0] )
 	{
-		data.last_reward = streakName;
+		data.last_reward = self.pers["killstreaks"][0];
 		data.ready_since = gettime();
 		data.cover_attempted = false;
 		self BotAiWrite( "combat", "reward_ready", streakName, "streak=" + self.pers[ "cur_kill_streak" ] );
@@ -10199,6 +10348,14 @@ bot_killstreak_think_loop( data )
 		self thread changeToWeapon( self getlastweapon() );
 		return;
 	}
+
+	// Give the current ticket the first attempt. If the sky or the
+	// airspace stays blocked, another earned item can still be useful.
+	if ( gettime() - data.ready_since >= 8000 && streakName != "nuke" && isWeaponPrimary( curWeap ) &&
+		!self HasScriptAimPos() && self bot_try_extra_streak( data ) )
+		return;
+	if ( !isdefined( self.pers["killstreaks"][0] ) || self.pers["killstreaks"][0] != data.last_reward )
+		return;
 
 	if ( level.ingraceperiod && maps\mp\killstreaks\_killstreaks::deadlykillstreak( streakName ) )
 	{
@@ -10245,7 +10402,7 @@ bot_killstreak_think_loop( data )
 
 	if ( streakName == "airdrop_mega" || streakName == "airdrop_sentry_minigun" || streakName == "airdrop" )
 	{
-		self bot_call_airdrop_streak( streakName, ksWeap );
+		self bot_call_airdrop_streak( streakName, ksWeap, data );
 		return;
 	}
 

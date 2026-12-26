@@ -236,7 +236,11 @@ later attempt succeeds. Requests rejected before the handler are outside
 that count. No observer, recorded as zero, means use is unknown for this
 metric. Check `failures` before using any counts. Only probe 1 observes
 unassisted earning and use. Probe 11 supplies a reward at spawn and lets
-the bot decide what to do next.
+the bot decide what to do next. With probe 11 only, put two IDs in one
+slot with a period, for example `--exercise emergency.radar,sentry.dogs`.
+That queues both rewards for the same bot. The audit requires both grants.
+Compare `bw_deployed` against the exact slot and `hardpoint_used` time to
+distinguish a blocked marker from an item deployed after a successful throw.
 
 Probe 10 assigns a fresh enemy shooter to each deployed device. Use enough
 players on both teams (e.g. 14 players for four devices) and allow 9.6 seconds

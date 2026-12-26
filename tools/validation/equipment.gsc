@@ -531,7 +531,20 @@ fieldTrial()
 		self openRange();
 	choices = strtok( getdvar( "bw_exercise" ), "," );
 	idx = self getentitynumber();
-	if ( idx >= choices.size || !isdefined( level.bw_defs[choices[idx]] ) )
+	if ( idx >= choices.size )
+		return;
+	if ( getdvarint( "bw_arsenal_test" ) == 11 )
+	{
+		foreach ( choice in strtok( choices[idx], "." ) )
+		{
+			if ( isdefined( level.bw_defs[choice] ) )
+				self scripts\mp\bw_strikes::reward( choice, level.bw_defs[choice].cost );
+			// A waittill listener receives only one occurrence per frame.
+			wait 0.05;
+		}
+		return;
+	}
+	if ( !isdefined( level.bw_defs[choices[idx]] ) )
 		return;
 	if ( getdvarint( "bw_arsenal_test" ) == 23 )
 	{
@@ -546,8 +559,6 @@ fieldTrial()
 	}
 	id = choices[idx];
 	self scripts\mp\bw_strikes::reward( id, level.bw_defs[id].cost );
-	if ( getdvarint( "bw_arsenal_test" ) == 11 )
-		return;
 	// Reserve a firing window per device so a second test shooter does
 	// not kill the first while it is still collecting the hit count.
 	startAt = 8500;

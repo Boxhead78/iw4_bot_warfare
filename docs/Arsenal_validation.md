@@ -398,3 +398,28 @@ requirements and boundaries are in [Career](Career.md) and [Arsenal](Arsenal.md)
   frames reached the server on three independent classes. Test acknowledgments
   run in separate frames from the actions to avoid masking a menu response.
   No desktop input was simulated.
+
+## Blocked call-ins and simultaneous rewards
+
+When a native supply marker has no clear throw, the bot can look for a
+nearby launch site along its existing waypoint graph. A bounded search
+ranks reachable points by walking cost, checks the corridor and sky, and
+rejects approaches close to a remembered threat. The bot checks the throw
+again from its real position. A new task, combat or an urgent objective can
+interrupt the walk. No step places the bot, teleports a marker or guarantees
+a drop. An outstanding native ticket gets eight seconds of priority before
+another earned field item can be attempted. This applies to bots only.
+
+The [r5510 ticket timelines](validation/queued_rewards.json) show four
+two-reward assignments in each of four sessions. These were seeded grants.
+The first three 16-bot matches on Terminal and Highrise used 22 of the 24
+assigned rewards before the time limit. Two approaches reached their goal
+and five were interrupted. On Terminal slot 3 deployed a Guardian at 17.90 s
+and the native sentry marker was consumed at 58.35 s. On Highrise a mortar
+at 17.75 s preceded a successful Emergency Airdrop at 37.60 s.
+
+The last session deliberately disabled normal movement and attacks. Six
+attempts expired as expected. All four alternative field items still
+deployed. Two native markers were consumed. A null use time records no
+activation during that round. These observations measure use after an award,
+without estimating the chance of earning one.

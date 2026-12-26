@@ -616,7 +616,8 @@ def summarize(run, audit, *, require_match=False):
     if (probe in (4, 5, 10, 11) or controlled) and "exercise" in run:
         # A misspelled ID does not emit a calling event. Check the original
         # slot assignments, including any repeated rewards on different slots.
-        requested = Counter((str(i), key) for i, key in enumerate(run["exercise"]))
+        requested = Counter((str(i), reward) for i, key in enumerate(run["exercise"])
+                            for reward in (key.split(".") if probe == 11 else [key]))
         event = "bw_reward" if probe == 11 else "calling"
         seen = Counter(by_device(event))
         if not requested or requested - seen or (probe != 11 and requested != seen):

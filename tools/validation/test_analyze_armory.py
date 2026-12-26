@@ -77,6 +77,17 @@ class AuditTests(unittest.TestCase):
         rows[-1] = rows[-1].replace("|famas_silencer_mp", "|famas_mp")
         self.assertEqual(run(rows, False)["failures"], {"stat_weapon": 1, "stat_attachments": 1})
 
+    def test_same_slot_needs_both_streak_grants(self):
+        def check(grants):
+            rows = ["mp_rust|war|6300|" + r for r in [MATCH[0], *grants]]
+            run = dict(RUN, equipment=11, exercise=["emergency.radar"])
+            return summarize(run, rows)["failures"]
+        events = ["bw_reward|0|emergency|8", "bw_reward|0|radar|4"]
+        self.assertEqual(check(events), {})
+        self.assertIn("missing_exercise", check(events[:1]))
+        self.assertIn("missing_exercise", check(events[:1] + ["bw_reward|1|radar|4"]))
+        self.assertIn("missing_exercise", check(events[:1] * 2))
+
     def test_synthetic_exercises_reject_missing_activity(self):
         for probe in (2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13, 19):
             with self.subTest(probe=probe):

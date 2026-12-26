@@ -1,0 +1,253 @@
+{
+  "exercise": 11,
+  "build": "r5510 dedicated",
+  "mode": "war",
+  "seed": "two granted rewards per slot, 50 ms apart",
+  "runs": [
+    {
+      "map": "mp_terminal",
+      "bots": 16,
+      "minutes": 1.58,
+      "overrides": {},
+      "tickets": [
+        {
+          "slot": 0,
+          "item": "emergency",
+          "grant_ms": 4200,
+          "first_use_ms": 87250
+        },
+        {
+          "slot": 0,
+          "item": "radar",
+          "grant_ms": 4250,
+          "first_use_ms": 9450
+        },
+        {
+          "slot": 1,
+          "item": "emergency",
+          "grant_ms": 4450,
+          "first_use_ms": 81450
+        },
+        {
+          "slot": 1,
+          "item": "radar",
+          "grant_ms": 4500,
+          "first_use_ms": 73700
+        },
+        {
+          "slot": 2,
+          "item": "emergency",
+          "grant_ms": 4700,
+          "first_use_ms": 80500
+        },
+        {
+          "slot": 2,
+          "item": "radar",
+          "grant_ms": 4750,
+          "first_use_ms": 9700
+        },
+        {
+          "slot": 3,
+          "item": "emergency",
+          "grant_ms": 4950,
+          "first_use_ms": 21350
+        },
+        {
+          "slot": 3,
+          "item": "radar",
+          "grant_ms": 5000,
+          "first_use_ms": 8800
+        }
+      ],
+      "walks": 2,
+      "outcomes": {
+        "bw_drop_interrupted": 2
+      }
+    },
+    {
+      "map": "mp_terminal",
+      "bots": 16,
+      "minutes": 1.75,
+      "overrides": {},
+      "tickets": [
+        {
+          "slot": 0,
+          "item": "emergency",
+          "grant_ms": 4200,
+          "first_use_ms": 17600
+        },
+        {
+          "slot": 0,
+          "item": "dogs",
+          "grant_ms": 4250,
+          "first_use_ms": 18550
+        },
+        {
+          "slot": 1,
+          "item": "emergency",
+          "grant_ms": 4450,
+          "first_use_ms": null
+        },
+        {
+          "slot": 1,
+          "item": "vest",
+          "grant_ms": 4500,
+          "first_use_ms": 17900
+        },
+        {
+          "slot": 2,
+          "item": "airdrop",
+          "grant_ms": 4700,
+          "first_use_ms": 22050
+        },
+        {
+          "slot": 2,
+          "item": "hunter",
+          "grant_ms": 4750,
+          "first_use_ms": 45000
+        },
+        {
+          "slot": 3,
+          "item": "sentry",
+          "grant_ms": 4950,
+          "first_use_ms": 58350
+        },
+        {
+          "slot": 3,
+          "item": "guardian",
+          "grant_ms": 5000,
+          "first_use_ms": 17900
+        }
+      ],
+      "walks": 2,
+      "outcomes": {
+        "goal": 2
+      }
+    },
+    {
+      "map": "mp_highrise",
+      "bots": 16,
+      "minutes": 1.43,
+      "overrides": {},
+      "tickets": [
+        {
+          "slot": 0,
+          "item": "emergency",
+          "grant_ms": 4200,
+          "first_use_ms": 45800
+        },
+        {
+          "slot": 0,
+          "item": "ims",
+          "grant_ms": 4250,
+          "first_use_ms": 27300
+        },
+        {
+          "slot": 1,
+          "item": "airdrop",
+          "grant_ms": 4450,
+          "first_use_ms": null
+        },
+        {
+          "slot": 1,
+          "item": "recon",
+          "grant_ms": 4500,
+          "first_use_ms": 44250
+        },
+        {
+          "slot": 2,
+          "item": "sentry",
+          "grant_ms": 4700,
+          "first_use_ms": 22850
+        },
+        {
+          "slot": 2,
+          "item": "hunter",
+          "grant_ms": 4750,
+          "first_use_ms": 53150
+        },
+        {
+          "slot": 3,
+          "item": "emergency",
+          "grant_ms": 4950,
+          "first_use_ms": 37600
+        },
+        {
+          "slot": 3,
+          "item": "mortar",
+          "grant_ms": 5000,
+          "first_use_ms": 17750
+        }
+      ],
+      "walks": 3,
+      "outcomes": {
+        "bw_drop_interrupted": 3
+      }
+    },
+    {
+      "map": "mp_terminal",
+      "bots": 16,
+      "minutes": 1.58,
+      "overrides": {
+        "bots_play_fire": 0,
+        "bots_play_nade": 0,
+        "bots_play_knife": 0,
+        "bots_play_move": 0
+      },
+      "tickets": [
+        {
+          "slot": 0,
+          "item": "emergency",
+          "grant_ms": 4200,
+          "first_use_ms": null
+        },
+        {
+          "slot": 0,
+          "item": "advanced",
+          "grant_ms": 4250,
+          "first_use_ms": 16900
+        },
+        {
+          "slot": 1,
+          "item": "emergency",
+          "grant_ms": 4450,
+          "first_use_ms": 48900
+        },
+        {
+          "slot": 1,
+          "item": "vest",
+          "grant_ms": 4500,
+          "first_use_ms": 17300
+        },
+        {
+          "slot": 2,
+          "item": "emergency",
+          "grant_ms": 4700,
+          "first_use_ms": null
+        },
+        {
+          "slot": 2,
+          "item": "dogs",
+          "grant_ms": 4750,
+          "first_use_ms": 16900
+        },
+        {
+          "slot": 3,
+          "item": "emergency",
+          "grant_ms": 4950,
+          "first_use_ms": 47250
+        },
+        {
+          "slot": 3,
+          "item": "mortar",
+          "grant_ms": 5000,
+          "first_use_ms": 16350
+        }
+      ],
+      "walks": 6,
+      "outcomes": {
+        "timeout": 6
+      }
+    }
+  ]
+}

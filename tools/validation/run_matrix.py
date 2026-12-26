@@ -141,7 +141,8 @@ def equipment_settings(test, ids="", chance=None):
         raise ValueError("Choose heli or pave to check owner credit and the final replay")
     fields = {4, 5, 10, 11, 20, 23}
     if test in fields:
-        if not re.fullmatch(r"[a-z0-9_]+(?:,[a-z0-9_]+){0,17}", ids):
+        item = r"[a-z0-9_]+(?:\.[a-z0-9_]+)?" if test == 11 else r"[a-z0-9_]+"
+        if not re.fullmatch(item + "(?:," + item + "){0,17}", ids):
             raise ValueError("Supply the comma-separated reward IDs for the exercise")
     elif ids:
         raise ValueError("Only a field exercise takes reward IDs")
