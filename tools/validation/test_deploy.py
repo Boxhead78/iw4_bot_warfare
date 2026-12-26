@@ -179,6 +179,28 @@ class InstallTest(unittest.TestCase):
             self.prepare()
         self.assertEqual(before, self.contents())
 
+    def test_strike_feed_never_shadows_a_private_callback(self):
+        feed = deploy.build.strike_feed
+        sample = b"before\n" + feed.CALL + b"\nafter\n"
+        for root in self.roots:
+            with zipfile.ZipFile(root / deploy.career.MOUNTS[0], "a") as archive:
+                archive.writestr(feed.SOURCE, sample)
+        with patch.object(feed, "KNOWN", feed.sha256(sample).hexdigest()):
+            foreign = self.client / "userraw" / feed.SOURCE
+            foreign.parent.mkdir(parents=True)
+            foreign.write_bytes(b"keep this custom file")
+            before = self.contents()
+            with self.assertRaisesRegex(ValueError, "loose file"):
+                self.prepare()
+            self.assertEqual(self.contents(), before)
+            foreign.unlink()
+            with zipfile.ZipFile(self.server / deploy.PACKAGE, "a") as archive:
+                archive.writestr(feed.HOOK.upper(), b"private")
+            before = self.contents()
+            with self.assertRaisesRegex(ValueError, "private mod"):
+                deploy.prepare(self.client, self.server, None, self.recovery.with_name("conflict"), packages_only=True)
+            self.assertEqual(self.contents(), before)
+
     def test_unrelated_asset_zone_is_protected(self):
         foreign = self.server / deploy.MOD / "mod.ff"
         foreign.write_bytes(b"other owner's local zone")

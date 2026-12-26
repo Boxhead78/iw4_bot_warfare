@@ -1289,6 +1289,7 @@ detonate( owner, team )
 	{
 		if ( enemy == owner || !isReallyAlive( enemy ) || enemy.sessionstate != "playing" || ( level.teambased && enemy.team == team ) )
 			continue;
+		enemy.bw_blastAt = gettime();
 		enemy thread maps\mp\gametypes\_damage::finishPlayerDamageWrapper( owner, owner, 100000, 0, "MOD_EXPLOSIVE", "nuke_mp", enemy.origin, (0,0,1), "none", 0, 0 );
 	}
 	level notify( "bw_moab_ended" );

@@ -214,12 +214,24 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
     menu = work / "packages" / build.MENU_IWD
     unlock_tables = []
     splash_tables = []
+    damage_callbacks = []
     for root in roots.values():
         local = [protected(root, p) for p in career.MOUNTS]
         unlock_tables.append(career.matching([career.read_unlocks(p) for p in local if p.is_file()]))
         splash_tables.append(build.strike_notifications.read(local))
+        damage_callbacks.append(build.strike_feed.read(local))
     maps = prepare_hounds(roots, staging, work, entries) if native_hounds else None
-    menu_sha = build.build_menu(menu, career.matching(unlock_tables), base_maps=maps,
+    damage = build.strike_feed.matching(damage_callbacks)
+    if damage is not None and build.strike_feed.files(damage):
+        for root in roots.values():
+            for parent in (MOD, "userraw"):
+                for key in build.strike_feed.FILES:
+                    if protected(root, parent + "/" + key).exists():
+                        raise ValueError(f"A loose file conflicts with the IW4x feed: {key}")
+            with zipfile.ZipFile(protected(root, PACKAGE)) as current:
+                if build.strike_feed.FILES.intersection(k.lower() for k in current.namelist()):
+                    raise ValueError("A private mod already supplies an IW4x feed file")
+    menu_sha = build.build_menu(menu, career.matching(unlock_tables), base_maps=maps, damage=damage,
                                 splashes=build.strike_notifications.matching(splash_tables))
     front = protected(roots["client"], FRONTEND, writable=True)
     # IW4 loads the class menus from the mounted mod. Retire only a byte-for-
@@ -252,6 +264,8 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                 accepted = [[build.MENU], expected, extended, current, portable, with_maps]
                 for files in (portable, with_maps):
                     accepted.append(sorted([*files, *build.strike_notifications.FILES]))
+                    accepted.append(sorted([*files, *build.strike_feed.FILES]))
+                    accepted.append(sorted([*files, *build.strike_notifications.FILES, *build.strike_feed.FILES]))
                 if sorted(archive.namelist()) not in accepted:
                     raise ValueError("An unrelated client mod uses the menu file name")
         entries.append((role, MENU_PACKAGE, menu, menu_sha))

@@ -14,6 +14,7 @@ import career
 import field_maps
 import strike_weapons
 import strike_notifications
+import strike_feed
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = "maps/mp/bots/_bot.gsc"
@@ -22,7 +23,7 @@ SCRIPT = "maps/mp/bots/_bot_script.gsc"
 SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
     "_bot", "_bot_chat", "_bot_internal", "_bot_script", "_bot_utility",
     "_menu", "_wp_editor", "waypoints/_custom_map", "_bw_field", "_bw_intel", "_bw_air", "_bw_remote", "_bw_profiles", "_bw_classlink", "_bw_unlocks", "_bw_specialist",
-    "_bw_patrol", "_bw_guided", "_bw_operations", "_bw_hounds", "_bw_ordnance",
+    "_bw_patrol", "_bw_guided", "_bw_operations", "_bw_hounds", "_bw_ordnance", "_bw_display",
 )) + tuple("scripts/mp/" + name + ".gsc" for name in (
     "bots", "bots_adapter_iw4x", "bots_chat", "bots_menu", "bots_wp_editor",
     "bw_port_objectives", "bw_spawn_layout", "bw_spawn_safety", "final_killcam",
@@ -170,7 +171,7 @@ def build(output: Path, base: Path | None = None, adapters: Path | None = None,
 
 
 def build_menu(output: Path, unlock_table: bytes, *, base_maps: bytes | None = None,
-               splashes: bytes | None = None) -> str:
+               splashes: bytes | None = None, damage: bytes | None = None) -> str:
     """Shared UI, originally authored weapons and local career settings."""
     if output.name != MENU_IWD or output.exists() or output.resolve().is_relative_to(ROOT):
         raise ValueError(f"Use a new {MENU_IWD} outside the repository")
@@ -181,6 +182,7 @@ def build_menu(output: Path, unlock_table: bytes, *, base_maps: bytes | None = N
     data.update(career.files(unlock_table))
     data.update(field_maps.files(base_maps))
     data.update(strike_notifications.files(splashes))
+    data.update(strike_feed.files(damage))
     output.parent.mkdir(exist_ok=True, parents=True)
     with zipfile.ZipFile(output, "x") as archive:
         for key in sorted(data):
@@ -207,7 +209,8 @@ def main() -> None:
         if args.probe or args.baseline or args.base or args.adapters:
             parser.error("--menu does not accept a game archive, adapters or probes")
         print("Menu package", build_menu(args.output, career.local(args.iw4x),
-                                         splashes=strike_notifications.local(args.iw4x)))
+                                         splashes=strike_notifications.local(args.iw4x),
+                                         damage=strike_feed.local(args.iw4x)))
         return
     digest = build(args.output, args.base, args.adapters, tuple(args.probe), args.baseline)
     print("Private validation package" if args.probe else "Play package", digest)

@@ -49,6 +49,7 @@ gunnerCargo()
 	{
 		if ( isdefined( level.chopper ) && isdefined( level.chopper.gunner ) && level.chopper.gunner == self )
 		{
+			level.chopper.bw_osprey = true;
 			locations = self dropPoints( 4 );
 			level.chopper thread releaseCargo( self, locations, 1 );
 			return;

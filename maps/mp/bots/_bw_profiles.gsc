@@ -222,6 +222,24 @@ statWeapon( name )
 // its damage and attribution intact when normalizing these weapon names.
 statDeath( attacker, name )
 {
+	self.bw_fatal = undefined;
+	raw = name;
+	actor = attacker;
+	if ( isdefined( self.useLastStandParams ) && isdefined( self.lastStandParams ) )
+	{
+		raw = self.lastStandParams.sWeapon;
+		actor = self.lastStandParams.attacker;
+	}
+	if ( isdefined( actor ) && isdefined( raw ) && ( raw == "m240_none_none_bwdeathmachine_mp" || raw == "m79_none_none_bwwarmachine_mp" ) )
+	{
+		self.bw_fatal = spawnstruct();
+		self.bw_fatal.at = gettime();
+		self.bw_fatal.actor = actor;
+		self.bw_fatal.stat = statWeapon( raw );
+		self.bw_fatal.id = "deathmachine";
+		if ( raw == "m79_none_none_bwwarmachine_mp" )
+			self.bw_fatal.id = "warmachine";
+	}
 	if ( isdefined( self.useLastStandParams ) && isdefined( self.lastStandParams ) &&
 		isdefined( self.lastStandParams.sWeapon ) )
 		self.lastStandParams.sWeapon = statWeapon( self.lastStandParams.sWeapon );
