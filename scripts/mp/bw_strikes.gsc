@@ -51,6 +51,9 @@ init()
 	maps\mp\bots\_bw_intel::setup();
 	maps\mp\bots\_bw_air::setup();
 	maps\mp\bots\_bw_remote::setup();
+	maps\mp\bots\_bw_operations::setup();
+	maps\mp\bots\_bw_hounds::setup();
+	maps\mp\bots\_bw_ordnance::setup();
 	foreach ( offer in level.bw_defs )
 	{
 		badge = rewardIcon( offer );
@@ -168,6 +171,20 @@ packageLevel( id )
 		case "reconarmor": return 62;
 		case "osprey": return 66;
 		case "escort": return 68;
+		case "rcxd": return 6;
+		case "hunter": return 12;
+		case "napalm": return 18;
+		case "hellstorm": return 24;
+		case "valkyrie": return 31;
+		case "guardian": return 36;
+		case "mortar": return 41;
+		case "deathmachine": return 48;
+		case "dragonfire": return 52;
+		case "warmachine": return 58;
+		case "stealthhelo": return 67;
+		case "dogs": return 72;
+		case "gunship": return 78;
+		case "swarm": return 89;
 		case "moab": return 95;
 	}
 	return -1;
@@ -789,6 +806,7 @@ record( victim, source, attacker, cause, weapon )
 {
 	if ( !isdefined( level.bw_strikes ) )
 		return;
+	victim maps\mp\bots\_bw_ordnance::revoke( false );
 	victim.bw_armor = undefined;
 	victim hidePrompt();
 	victim hideProgress();
@@ -812,10 +830,20 @@ record( victim, source, attacker, cause, weapon )
 
 	// Only Assault can chain rewards, and only during the earning life.
 	// Support objectives carry over independently of the direct-kill count.
-	if ( actor != attacker || isKillstreakWeapon( weapon ) )
+	if ( actor != attacker || isKillstreakWeapon( weapon ) ||
+		( isdefined( source ) && isdefined( source.bw_type ) ) ||
+		maps\mp\bots\_bw_ordnance::isReward( weapon ) )
 	{
 		life = actor.lifeId;
-		if ( issubstr( weapon, "ac130_" ) )
+		if ( isdefined( source ) && isdefined( source.bw_type ) && isdefined( source.lifeId ) )
+			life = source.lifeId;
+		else if ( maps\mp\bots\_bw_ordnance::isReward( weapon ) )
+		{
+			life = undefined;
+			if ( isdefined( attacker.bw_ordnance ) && attacker.bw_ordnance.weapon == weapon )
+				life = attacker.bw_ordnance.earned;
+		}
+		else if ( issubstr( weapon, "ac130_" ) )
 			life = attacker.ac130LifeId;
 		else if ( weapon == "cobra_player_minigun_mp" || weapon == "weapon_cobra_mk19_mp" )
 			life = attacker.heliRideLifeId;
@@ -949,6 +977,7 @@ ready()
 
 deploy( chosen )
 {
+	self endon( "disconnect" );
 	if ( ( !isdefined( chosen ) && !self ready() ) || !enabled() || !isReallyAlive( self ) || level.gameEnded ||
 		self.sessionstate != "playing" || self inLastStand() || self isonladder() || self ismantling() ||
 		self isUsingRemote() || self isEMPed() || self isUsingTurret() || !self isOnGround() ||
@@ -976,6 +1005,16 @@ deploy( chosen )
 	self.bw_using = undefined;
 	if ( !ok )
 		return false;
+	// Map marking can take several seconds. Consume only the accepted
+	// receipt, preserving rewards earned during selection and team resets.
+	queue = self.pers["bw_ready"];
+	if ( !isdefined( queue ) )
+		return true;
+	slot = queue.size - 1;
+	while ( slot >= 0 && queue[slot] != entry )
+		slot--;
+	if ( slot < 0 )
+		return true;
 	for ( i = slot; i < queue.size - 1; i++ )
 		queue[i] = queue[i + 1];
 	queue[queue.size - 1] = undefined;

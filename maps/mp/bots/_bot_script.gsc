@@ -4888,7 +4888,14 @@ bot_get_enemy_air_streak()
 		{
 			if ( isdefined( bird ) && isdefined( bird.bw_type ) && !isdefined( bird.bw_leaving ) &&
 				isdefined( bird.owner ) && self bot_is_enemy_air_owner( bird.owner ) )
+			{
+				if ( bird.bw_type == "stealthhelo" && ( !isReallyAlive( self ) ||
+					vectordot( anglestoforward( self getplayerangles() ), vectornormalize( bird.origin - self geteye() ) ) < 0.28 ||
+					!SmokeTrace( self geteye(), bird.origin, level.smokeradius ) ||
+					!bullettracepassed( self geteye(), bird.origin, false, self ) ) )
+					continue;
 				return bird;
+			}
 		}
 	}
 
@@ -9075,6 +9082,19 @@ bot_weapon_think_loop( data )
 	
 	curWeap = self getcurrentweapon();
 	hasTarget = self hasThreat();
+	if ( isdefined( self.bw_ordnance ) )
+	{
+		visible = undefined;
+		if ( hasTarget && isdefined( self.bot.target ) && self.bot.target.trace_time )
+			visible = self getThreat();
+		favorite = self maps\mp\bots\_bw_ordnance::botPreference( visible );
+		if ( isdefined( favorite ) && self hasweapon( favorite ) && self getammocount( favorite ) )
+		{
+			if ( curWeap != favorite )
+				self thread changeToWeapon( favorite );
+			return;
+		}
+	}
 	
 	if ( hasTarget )
 	{
@@ -10111,8 +10131,16 @@ bot_killstreak_think_loop( data )
 			( !isdefined( self.bot.last_hit_at ) || gettime() - self.bot.last_hit_at > 1000 ) )
 		{
 			choices = self.pers["bw_ready"];
-			entry = choices[choices.size - 1];
-			if ( entry.id == "remote" || entry.id == "assaultdrone" || entry.id == "reaper" || entry.id == "recon" )
+			for ( index = choices.size - 1; index >= 0; index-- )
+			{
+				retry = choices[index].bw_retry;
+				if ( !isdefined( retry ) || gettime() >= retry )
+					break;
+			}
+			if ( index < 0 )
+				return;
+			entry = choices[index];
+			if ( maps\mp\bots\_bw_remote::needsCover( entry.id ) )
 			{
 				if ( !isdefined( data.bw_choice ) || data.bw_choice != entry )
 				{
@@ -10122,7 +10150,10 @@ bot_killstreak_think_loop( data )
 				if ( self bot_move_to_killstreak_cover( entry.id, self.deaths, data ) )
 					return;
 			}
-			self scripts\mp\bw_strikes::deploy();
+			// A covered launch site can be unsuitable for the newest
+			// reward. Leave the receipt intact and try another next time.
+			if ( !self scripts\mp\bw_strikes::deploy( entry ) )
+				entry.bw_retry = gettime() + randomintrange( 3400, 6200 );
 		}
 		return;
 	}

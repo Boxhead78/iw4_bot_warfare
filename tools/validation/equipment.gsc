@@ -37,6 +37,8 @@ exercise()
 	self thread events( "bw_counterfire" );
 	self thread events( "bw_stat_weapon" );
 	self thread events( "bw_profile" );
+	foreach ( stream in strtok( "bw_pack,bw_bite,bw_issued,bw_mission,bw_launched,bw_lock,bw_impact,bw_contact", "," ) )
+		self thread events( stream );
 	self thread downed();
 	if ( getdvarint( "bw_arsenal_test" ) == 20 )
 	{
@@ -192,8 +194,43 @@ devices()
 		device.owner.bw_sample = device;
 		device.owner audit( "device", device.bw_type + "|" + device getentitynumber() );
 		device thread removed( device.owner getentitynumber(), device.bw_type );
+		if ( ( device.bw_type == "dogs" || device.bw_type == "rcxd" || device.bw_type == "dragonfire" ) &&
+			getdvarint( "bw_arsenal_test" ) != 1 )
+			device thread trail();
 		if ( device.bw_type == "sam" )
 			device thread intercept();
+	}
+}
+
+// Track real field units without influencing navigation or target choice.
+trail()
+{
+	self endon( "bw_removed" );
+	level endon( "game_ended" );
+	slot = self getentitynumber();
+	origin = self.origin;
+	travel = 0;
+	ticks = 0;
+	pickups = 0;
+	while ( isdefined( self.owner ) )
+	{
+		wait 0.25;
+		travel += distance( origin, self.origin );
+		origin = self.origin;
+		ticks++;
+		target = -1;
+		if ( isdefined( self.bw_quarry ) )
+			target = self.bw_quarry getentitynumber();
+		if ( isdefined( self.bw_session ) && isdefined( self.bw_session.focus ) )
+			target = self.bw_session.focus getentitynumber();
+		if ( target >= 0 )
+			pickups++;
+		if ( ticks % 8 == 1 )
+		{
+			where = "" + int( origin[0] ) + "," + int( origin[1] ) + "," + int( origin[2] );
+			self.owner audit( "trail", self.bw_type + "|" + slot + "|" + int( travel ) + "|" + target + "|" +
+				pickups + "|" + where + "|" + int( self.angles[1] ) );
+		}
 	}
 }
 
@@ -353,6 +390,76 @@ openRange()
 	}
 }
 
+// Exercise a real temporary weapon. Confirm the original weapon inventory
+// and both ammo counters after expending the complete issue.
+fieldWeapon( id )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	if ( !isdefined( self.bw_ordnance ) )
+		return;
+	name = self.bw_ordnance.weapon;
+	old = self.bw_ordnance.old;
+	was = self getweaponammoclip( old );
+	spare = self getweaponammostock( old );
+	wait 1.8;
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( (-68,90,0) );
+	self notify( "bot_ads" );
+	for ( i = 0; i < 10 && self playerads() < 0.95; i++ )
+	{
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+ads" );
+		wait 0.1;
+	}
+	self audit( "issue_ready", id + "|" + self getcurrentweapon() + "|" + self getweaponammoclip( name ) +
+		"|" + self getweaponammostock( name ) + "|" + ( self playerads() >= 0.95 ) );
+	self thread countFire( name );
+	self.bw_fired = 0;
+	self.bw_loads = 0;
+	till = gettime() + 19200;
+	while ( gettime() < till && self hasweapon( name ) )
+	{
+		if ( self getweaponammoclip( name ) <= 0 && self getweaponammostock( name ) > 0 )
+		{
+			self.bw_loads++;
+			self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-ads" );
+			self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+reload" );
+			wait 0.2;
+			self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-reload" );
+			wait 2.65;
+			continue;
+		}
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+fire" );
+		if ( id == "deathmachine" )
+			wait 0.85;
+		else
+			wait 0.18;
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-fire" );
+		if ( id == "warmachine" )
+			wait 0.35;
+		else
+			wait 0.1;
+	}
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-ads" );
+	self notify( "bw_stop_count" );
+	wait 1.65;
+	intact = self hasweapon( old ) && self getweaponammoclip( old ) == was && self getweaponammostock( old ) == spare;
+	self audit( "issue_done", id + "|" + self.bw_fired + "|" + self.bw_loads + "|" + intact + "|" +
+		( !self hasweapon( name ) ) + "|" + ( !isdefined( self.bw_ordnance ) ) + "|" + self getcurrentweapon() + "|" + old );
+}
+
+countFire( name )
+{
+	self endon( "death" );
+	self endon( "disconnect" );
+	self endon( "bw_stop_count" );
+	for ( ;; )
+	{
+		self waittill( "weapon_fired" );
+		if ( self getcurrentweapon() == name )
+			self.bw_fired++;
+	}
+}
+
 fieldTrial()
 {
 	self waittill( "spawned_player" );
@@ -411,6 +518,11 @@ fieldTrial()
 	if ( getdvarint( "bw_arsenal_test" ) == 10 )
 	{
 		self counterFire( choices.size );
+		return;
+	}
+	if ( id == "deathmachine" || id == "warmachine" )
+	{
+		self fieldWeapon( id );
 		return;
 	}
 	if ( isdefined( self.bw_remote ) )

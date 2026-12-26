@@ -261,7 +261,7 @@ lifetime()
 	self endon( "death" );
 	while ( hasOwner( self ) && gettime() < self.bw_expires && !level.gameEnded )
 	{
-		if ( self.owner isemped() )
+		if ( self.bw_type != "dogs" && self.owner isemped() )
 		{
 			self dispose( true );
 			return;
@@ -302,7 +302,11 @@ dispose( fx )
 	self.bw_disposed = true;
 	if ( isdefined( self.bw_session ) )
 		maps\mp\bots\_bw_remote::release( self.bw_session );
-	if ( fx && !level.gameEnded )
+	if ( isdefined( self.bw_loop ) )
+		self stoploopsound( self.bw_loop );
+	if ( fx && !level.gameEnded && self.bw_type == "dogs" )
+		self maps\mp\bots\_bw_hounds::down();
+	else if ( fx && !level.gameEnded )
 	{
 		playfx( level._effect["sentry_explode_mp"], self.origin );
 		self playsound( "sentry_explode" );
@@ -321,6 +325,8 @@ dispose( fx )
 
 part( model, offset, angles )
 {
+	if ( !isdefined( self.bw_parts ) )
+		self.bw_parts = [];
 	part = spawn( "script_model", self.origin );
 	part setmodel( model );
 	part linkto( self, "tag_origin", offset, angles );
@@ -338,7 +344,8 @@ contact( eye, radius, respectCold )
 		if ( !hostile( self.owner, other ) || ( respectCold && other _hasperk( "specialty_coldblooded" ) ) )
 			continue;
 		dist = distancesquared( other.origin, eye );
-		if ( dist >= best || !bullettracepassed( eye, other geteye(), false, self ) )
+		if ( dist >= best || !SmokeTrace( eye, other geteye(), level.smokeradius ) ||
+			!bullettracepassed( eye, other geteye(), false, self ) )
 			continue;
 		candidate = other;
 		best = dist;
@@ -377,7 +384,7 @@ blast( owner, origin, range, peak, source, weapon )
 	playfx( level._effect["sentry_explode_mp"], origin );
 	foreach ( enemy in level.players )
 	{
-		if ( !hostile( owner, enemy ) )
+		if ( !hostile( owner, enemy ) || ( isdefined( enemy.spawntime ) && gettime() - enemy.spawntime < 3000 ) )
 			continue;
 		point = enemy.origin + ( 0, 0, 28 );
 		dist = distance( origin, point );
@@ -600,6 +607,7 @@ armor( id )
 		self iprintlnbold( level.bw_defs[id].label );
 	if ( id == "vest" )
 		return;
+	self maps\mp\bots\_bw_ordnance::revoke( false );
 	self.bw_absorb = 550;
 	primary = "m240_mp";
 	if ( id == "reconarmor" )
@@ -690,6 +698,12 @@ botCounter()
 		offset = (0,0,16);
 		if ( item.bw_type == "recon" )
 			offset = (0,0,1);
+		if ( item.bw_type == "guardian" )
+			offset = (0,0,32);
+		if ( item.bw_type == "hunter" || item.bw_type == "swarm" || item.bw_type == "dragonfire" || item.bw_type == "gunship" )
+			offset = (0,0,0);
+		if ( item.bw_type == "rcxd" )
+			offset = (0,0,5);
 		if ( item.bw_type == "remote" )
 			offset = (0,0,27);
 		pos = item.origin + offset;

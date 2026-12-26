@@ -15,6 +15,7 @@ import psutil
 
 import build
 import career
+import field_maps
 import strike_assets
 from port_adapters import PORTS, make_local_adapter
 from stage_ports import ROOT, SUFFIXES, digest, is_link, read_catalog, rotation
@@ -26,8 +27,10 @@ FRONTEND = "userraw/" + build.arsenal_menu.FRONT
 ASSET_PATHS = tuple(MOD + "/" + key for key in strike_assets.FILES)
 # Published release hashes only. A mod.ff from a different mod must survive.
 PREVIOUS_ASSETS = {
-    "mod.ff": {"5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d"},
-    "bw_assets.iwd": {"a54e21c6bd8630317b059ae5aa2dc5880e3c26405f8ff3c1ebdde0ca792698ec"},
+    "mod.ff": {"5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d",
+               "bd8a92020e5053f4b4e65a74afee52f16c97aa4f24d0dfaad232a1db8fe32de1"},
+    "bw_assets.iwd": {"a54e21c6bd8630317b059ae5aa2dc5880e3c26405f8ff3c1ebdde0ca792698ec",
+                      "f50b55b7f46acce0529f9b296c07d2403b5ba860993db6a769406e1a4c7906b6"},
 }
 # These two earlier releases have a smaller set of generated profile files.
 PREVIOUS_UI = {
@@ -121,7 +124,32 @@ def check_target(role, rel):
     raise ValueError(f"Unmanaged installation path: {rel}")
 
 
-def prepare(client, server, staging, work, baseline=None, *, packages_only=False):
+def prepare_hounds(roots, staging, work, entries):
+    """Prepare a matched pair. No game files are modified in this step."""
+    bases = {field_maps.read_base([protected(root, p) for p in career.MOUNTS],
+                                  protected(root, field_maps.ZONE)) for root in roots.values()}
+    if len(bases) != 1:
+        raise ValueError("Client and server map catalogues differ")
+    for name, row in read_catalog().items():
+        rel = field_maps.rel(name)
+        if staging:
+            paths = [protected(staging, rel)]
+        else:
+            paths = [protected(root, rel, writable=True) for root in roots.values()]
+        updated = {field_maps.port(p.read_bytes(), name, row["metadata_sha256"]) for p in paths}
+        if len(updated) != 1:
+            raise ValueError(f"Inconsistent port metadata for {name}")
+        src = protected(work, "packages/" + rel)
+        src.parent.mkdir(parents=True, exist_ok=True)
+        with src.open("xb") as target:
+            target.write(updated.pop())
+        checksum = digest(src)
+        for role in roots:
+            entries.append((role, rel, src, checksum))
+    return bases.pop()
+
+
+def prepare(client, server, staging, work, baseline=None, *, packages_only=False, native_hounds=False):
     if (staging is None) != packages_only:
         raise ValueError("Provide either map staging or packages-only mode")
     if any(is_link(p) for p in (client, server, staging, work) if p is not None and p.exists()):
@@ -167,6 +195,8 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
             if dest.exists() and (is_link(dest) or not dest.is_dir() or any(dest.iterdir())):
                 raise ValueError(f"Port folder already in use: {dest}")
             for file, sha in hashes.items():
+                if native_hounds and file == name + ".arena":
+                    continue
                 entries.append((role, f"usermaps/{name}/{file}", src / file, sha))
             wp = ROOT / "scriptdata/waypoints" / csv
             entries.append((role, f"{MOD}/scriptdata/waypoints/{csv}", wp, digest(wp)))
@@ -183,7 +213,8 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
     for root in roots.values():
         local = [protected(root, p) for p in career.MOUNTS]
         unlock_tables.append(career.matching([career.read_unlocks(p) for p in local if p.is_file()]))
-    menu_sha = build.build_menu(menu, career.matching(unlock_tables))
+    maps = prepare_hounds(roots, staging, work, entries) if native_hounds else None
+    menu_sha = build.build_menu(menu, career.matching(unlock_tables), base_maps=maps)
     front = protected(roots["client"], FRONTEND, writable=True)
     # IW4 loads the class menus from the mounted mod. Retire only a byte-for-
     # byte duplicate created by an earlier release. Keep a reversible copy.
@@ -210,7 +241,9 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                 expected = sorted([build.MENU, *build.arsenal_profiles.weapon_files()])
                 extended = sorted([*expected, *build.arsenal_menu.files()])
                 current = sorted([*extended, *career.FILES])
-                if sorted(archive.namelist()) not in ([build.MENU], expected, extended, current):
+                portable = sorted([*current, field_maps.TABLE, *build.strike_weapons.files()])
+                with_maps = sorted([*portable, field_maps.BASE])
+                if sorted(archive.namelist()) not in ([build.MENU], expected, extended, current, portable, with_maps):
                     raise ValueError("An unrelated client mod uses the menu file name")
         entries.append((role, MENU_PACKAGE, menu, menu_sha))
         for full in ASSET_PATHS:
@@ -359,13 +392,16 @@ def main():
     parser.add_argument("action", choices=("prepare", "apply", "check", "restore"))
     parser.add_argument("work", type=Path)
     parser.add_argument("--packages-only", action="store_true", help="Update mod packages and migrate the old loose class menu")
+    parser.add_argument("--native-hounds", action="store_true",
+                        help="Use the local shepherd and back up shared port arena files before adding dependencies")
     for arg in ("client", "server", "staging", "baseline"):
         parser.add_argument("--" + arg, type=Path)
     args = parser.parse_args()
     if args.action == "prepare":
         if not all((args.client, args.server)) or bool(args.staging) == args.packages_only:
             parser.error("Provide --client, --server and either --staging or --packages-only")
-        prepare(args.client, args.server, args.staging, args.work, args.baseline, packages_only=args.packages_only)
+        prepare(args.client, args.server, args.staging, args.work, args.baseline,
+                packages_only=args.packages_only, native_hounds=args.native_hounds)
     else:
         change(args.work, args.action)
 

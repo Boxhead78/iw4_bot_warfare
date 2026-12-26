@@ -341,7 +341,7 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (53, 44))
+        self.assertEqual((len(names), len(rewards)), (53, 58))
         self.assertEqual(sum(map(len, groups.values())), 74)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))

@@ -9,10 +9,36 @@ setup()
 	scripts\mp\bw_strikes::register( "assaultdrone", "assault", 10, "Assault Drone", "Drive and fire a ground unit", "", ::start );
 	scripts\mp\bw_strikes::register( "recon", "support", 10, "Recon Drone", "Fly and mark visible enemies", "", ::start );
 	scripts\mp\bw_strikes::register( "remote", "support", 12, "Remote Sentry", "Control a stationary turret", "", ::start );
+	scripts\mp\bw_strikes::register( "rcxd", "assault", 3, "RC-XD", "Drive and detonate a remote car", "", ::start );
+	scripts\mp\bw_strikes::register( "hellstorm", "assault", 6, "Hellstorm Missile", "Guide a missile or split its payload", "", ::start );
+	scripts\mp\bw_strikes::register( "valkyrie", "assault", 7, "Valkyrie Rockets", "Steer two ground-launched rockets", "", ::start );
+	scripts\mp\bw_strikes::register( "dragonfire", "assault", 8, "Dragonfire", "Pilot an armed quadrotor", "", ::start );
+	scripts\mp\bw_strikes::register( "gunship", "assault", 13, "Gunship", "Pilot a gunship with rockets and cannon", "", ::start );
+	precachemodel( "bw_rcxd" );
+	precachemodel( "bw_dragon" );
+	precachempanim( "bw_dragon_spin" );
+	foreach ( motion in strtok( "drive,reverse,stop", "," ) )
+		precachempanim( "bw_rcxd_" + motion );
 	precachemodel( "tag_origin" );
 	precachemodel( "sentry_minigun" );
 	precachemodel( "prop_remotecontrol" );
 	precachemodel( "vehicle_uav_static_mp" );
+}
+
+needsCover( id )
+{
+	return id == "recon" || id == "assaultdrone" || id == "reaper" || id == "remote" ||
+		id == "gunship" || id == "dragonfire" || id == "valkyrie" || id == "hellstorm" || id == "rcxd";
+}
+
+mobile( id )
+{
+	return id == "recon" || id == "assaultdrone" || id == "dragonfire" || id == "rcxd";
+}
+
+guided( id )
+{
+	return id == "valkyrie" || id == "hellstorm";
 }
 
 watchButton( command, event, key, value )
@@ -42,6 +68,12 @@ buttons()
 	self thread watchButton( "-back", "bw_brake", "back", 0 );
 	self thread watchButton( "+attack", "bw_trigger", "fire", 1 );
 	self thread watchButton( "-attack", "bw_lift", "fire", 0 );
+	self thread watchButton( "+moveleft", "bw_port", "left", 1 );
+	self thread watchButton( "-moveleft", "bw_port_off", "left", 0 );
+	self thread watchButton( "+moveright", "bw_starboard", "right", 1 );
+	self thread watchButton( "-moveright", "bw_starboard_off", "right", 0 );
+	self thread watchButton( "+speed_throw", "bw_alt", "alt", 1 );
+	self thread watchButton( "-speed_throw", "bw_alt_off", "alt", 0 );
 	self thread watchButton( "+melee", "bw_cancel", "cancel", 1 );
 }
 
@@ -56,13 +88,37 @@ start( id )
 	duration = 42;
 	height = 54;
 	model = "sentry_minigun";
-	if ( id == "reaper" )
+	if ( id == "gunship" || id == "reaper" || id == "hellstorm" )
 	{
 		model = "vehicle_uav_static_mp";
 		health = 700;
 		height = -96;
 		duration = 39;
 		base = maps\mp\bots\_bw_air::reaperOrigin( base );
+		if ( id == "hellstorm" )
+		{
+			model = "projectile_stinger_missile";
+			height = 0;
+			duration = 14;
+		}
+		if ( id == "gunship" )
+		{
+			duration = 37;
+			base -= (0,0,240);
+		}
+	}
+	else if ( id == "valkyrie" )
+	{
+		base = self maps\mp\bots\_bw_guided::launchSpot( angles );
+		if ( !isdefined( base ) )
+		{
+			if ( !self istestclient() )
+				self iprintln( "Face an open launch path." );
+			return false;
+		}
+		model = "projectile_stinger_missile";
+		height = 0;
+		duration = 23;
 	}
 	else
 	{
@@ -81,6 +137,24 @@ start( id )
 			base += (0,0,45);
 			duration = 47;
 		}
+		if ( id == "dragonfire" )
+		{
+			model = "bw_dragon";
+			health = 160;
+			height = -9;
+			base += (0,0,53);
+			if ( !bullettracepassed( base - (0,0,50), base + (0,0,14), true, self ) )
+				return false;
+			duration = 36;
+		}
+		if ( id == "rcxd" )
+		{
+			model = "bw_rcxd";
+			health = 80;
+			duration = 29;
+			height = 12;
+			base -= (0,0,1.75);
+		}
 		if ( id == "assaultdrone" )
 		{
 			model = "sentry_minigun_folded";
@@ -91,11 +165,28 @@ start( id )
 			return false;
 	}
 
-	unit = self maps\mp\bots\_bw_field::create( id, base, angles[1], model, health, duration );
+	if ( id == "gunship" )
+		unit = self maps\mp\bots\_bw_air::gunship( base, angles[1], duration );
+	else
+		unit = self maps\mp\bots\_bw_field::create( id, base, angles[1], model, health, duration );
+	if ( !isdefined( unit ) )
+		return false;
+	if ( id == "rcxd" )
+	{
+		unit maps\mp\bots\_bw_patrol::initRoute( self getentitynumber() % 3 );
+		unit wheels( 0 );
+	}
+	else if ( id == "dragonfire" )
+	{
+		unit scriptmodelplayanim( "bw_dragon_spin" );
+		unit.bw_loop = "bw_rotors";
+		unit playloopsound( unit.bw_loop );
+	}
 	session = spawnstruct();
 	session.unit = unit;
 	session.user = self;
 	session.body = self.origin;
+	session.home = base;
 	session.life = self.pers["deaths"];
 	session.oldAngles = angles;
 	session.oldWeapon = self getcurrentweapon();
@@ -107,6 +198,11 @@ start( id )
 	session.keys["back"] = 0;
 	session.keys["fire"] = 0;
 	session.keys["cancel"] = 0;
+	session.keys["left"] = 0;
+	session.keys["right"] = 0;
+	session.keys["alt"] = 0;
+	session.nextRocket = gettime() + 1200;
+	session.rockets = 8;
 	session.pressed = false;
 	session.burst = 0;
 	session.rounds = 12;
@@ -117,8 +213,10 @@ start( id )
 	session.recent = [];
 	session.turn = 0;
 	session.heading = ( 0, angles[1], 0 );
-	if ( id == "reaper" )
+	if ( id == "reaper" || id == "gunship" )
 		session.heading = ( 61, angles[1], 0 );
+	if ( guided( id ) )
+		maps\mp\bots\_bw_guided::arm( session, angles );
 	session.eye = base + ( 0, 0, height );
 	session.camera = spawn( "script_model", session.eye );
 	session.camera setmodel( "tag_origin" );
@@ -178,20 +276,30 @@ interface( s )
 	keys = "[{+attack}] Fire";
 	if ( s.id == "recon" )
 		keys = "[{+attack}] Mark";
-	if ( s.id == "recon" || s.id == "assaultdrone" )
+	if ( s.id == "rcxd" )
+		keys = "[{+attack}] Detonate";
+	if ( s.id == "hellstorm" )
+		keys = "[{+attack}] Deploy cluster";
+	if ( s.id == "valkyrie" )
+		keys = "[{+attack}] Detonate";
+	if ( s.id == "gunship" )
+		keys = "[{+attack}] Fire     [{+speed_throw}] Rockets";
+	if ( mobile( s.id ) || s.id == "gunship" )
 		keys += "     [{+forward}] [{+back}] Move";
 	prompt settext( keys + "     [{+melee}] Exit" );
 	timer = self piece( s, 87, -72, "bottom" );
 	timer settimer( ( s.unit.bw_expires - gettime() ) / 1000 );
 	s.status = self piece( s, -87, -72, "bottom" );
 	s.status setvalue( s.unit.bw_hp );
-	if ( s.id == "reaper" )
+	if ( s.id == "reaper" || guided( s.id ) )
 		s.status setvalue( s.rounds );
+	else if ( s.id == "gunship" )
+		s.status setvalue( s.rockets );
 }
 
 active( s )
 {
-	return !level.gameEnded && !isdefined( s.closed ) && isdefined( s.unit ) &&
+	return !level.gameEnded && !isdefined( s.closed ) && isdefined( s.unit ) && gettime() < s.unit.bw_expires &&
 		maps\mp\bots\_bw_field::hasOwner( s.unit ) && isdefined( s.user ) &&
 		isReallyAlive( s.user ) && s.user.sessionstate == "playing" && s.user.pers["deaths"] == s.life &&
 		isdefined( s.user.usingRemote ) && s.user.usingRemote == s.mode && !s.user isEMPed() &&
@@ -245,27 +353,119 @@ control( s )
 			autopilot( s, now );
 		else
 			s.heading = s.user getplayerangles();
-		if ( s.id == "recon" || s.id == "assaultdrone" )
-			drive( s, now );
-		if ( s.id != "reaper" )
-			s.unit.angles = ( 0, s.heading[1], 0 );
-		if ( s.rounds && ( s.pressed || s.keys["fire"] ) && now >= s.nextFire )
-			shoot( s, now );
+		if ( guided( s.id ) )
+		{
+			if ( !maps\mp\bots\_bw_guided::step( s, now ) )
+			{
+				wait 0.05;
+				break;
+			}
+		}
+		else
+		{
+			if ( mobile( s.id ) )
+				drive( s, now );
+			if ( s.id == "gunship" )
+				fly( s, now );
+			else if ( s.id != "reaper" )
+				s.unit.angles = ( 0, s.heading[1], 0 );
+			if ( s.rounds && ( s.pressed || s.keys["fire"] ) && now >= s.nextFire )
+				shoot( s, now );
+		}
 		s.pressed = false;
 		if ( isdefined( s.status ) )
 		{
-			if ( s.id == "reaper" )
+			if ( s.id == "reaper" || guided( s.id ) )
 				s.status setvalue( s.rounds );
+			else if ( s.id == "gunship" )
+				s.status setvalue( s.rockets );
 			else
 				s.status setvalue( s.unit.bw_hp );
 		}
 		if ( !s.rounds && now >= s.nextFire )
+		{
+			wait 0.05;
 			break;
+		}
 		wait 0.05;
 	}
 	release( s );
-	if ( isdefined( s.unit ) )
+	if ( !isdefined( s.unit ) )
+		return;
+	if ( s.id == "gunship" )
+		s.unit maps\mp\bots\_bw_air::depart( false );
+	else
 		s.unit maps\mp\bots\_bw_field::dispose( false );
+}
+
+wheels( throttle )
+{
+	if ( isdefined( self.bw_drive ) && self.bw_drive == throttle )
+		return;
+	self.bw_drive = throttle;
+	clip = "stop";
+	if ( throttle > 0 )
+		clip = "drive";
+	else if ( throttle < 0 )
+		clip = "reverse";
+	self scriptmodelplayanim( "bw_rcxd_" + clip );
+	cue = "bw_rc_idle";
+	if ( throttle )
+		cue = "bw_rc_motor";
+	if ( isdefined( self.bw_loop ) && self.bw_loop == cue )
+		return;
+	if ( isdefined( self.bw_loop ) )
+		self stoploopsound( self.bw_loop );
+	self.bw_loop = cue;
+	self playloopsound( cue );
+}
+
+// The player remains vulnerable below. The camera follows the helicopter
+// instead of the movement goal. Only the aircraft receives velocity orders.
+fly( s, now )
+{
+	bird = s.unit;
+	s.eye = bird.origin + (0,0,s.height);
+	s.camera moveto( s.eye, 0.05 );
+	if ( now >= s.nextMove )
+	{
+		s.nextMove = now + 200;
+		yaw = s.heading[1];
+		bird setgoalyaw( yaw );
+		forward = anglestoforward( (0,yaw,0) );
+		right = anglestoforward( (0,yaw - 90,0) );
+		delta = forward * ( s.keys["go"] - s.keys["back"] ) + right * ( s.keys["right"] - s.keys["left"] );
+		if ( s.bot )
+			delta = right * 0.65;
+		goal = bird.origin + delta * 365;
+		if ( distancesquared( goal, s.home ) > 2350 * 2350 )
+		{
+			if ( s.bot )
+				goal = s.home;
+			else
+				goal = bird.origin;
+		}
+		if ( !bullettracepassed( bird.origin, goal, false, bird ) ||
+			!bullettracepassed( s.eye, goal + (0,0,s.height), false, bird ) )
+			goal = bird.origin;
+		bird setvehgoalpos( goal, true );
+	}
+	if ( !s.keys["alt"] || !s.rockets || s.nextRocket > now )
+		return;
+	look = anglestoforward( s.heading );
+	if ( look[2] > -0.07 )
+		return;
+	trace = bullettrace( s.eye, s.eye + look * 4800, true, bird );
+	if ( trace["fraction"] == 1 || trace["surfacetype"] == "sky" )
+		return;
+	rocket = magicbullet( "cobra_FFAR_mp", s.eye, trace["position"], s.user );
+	if ( !isdefined( rocket ) )
+		return;
+	rocket.lifeId = bird.lifeId;
+	rocket.bw_type = "gunship";
+	s.user notify( "bw_remote", "rocket", s.rockets );
+	s.rockets--;
+	s.nextRocket = now + 1350;
 }
 
 drive( s, now )
@@ -273,27 +473,47 @@ drive( s, now )
 	if ( now < s.nextMove )
 		return;
 	s.nextMove = now + 100;
+	interval = 0.1;
+	if ( s.id == "rcxd" )
+	{
+		s.nextMove = now + 50;
+		interval = 0.05;
+	}
 	throttle = s.keys["go"] - s.keys["back"];
-	if ( !throttle )
+	if ( !throttle && ( s.id != "dragonfire" || s.keys["left"] == s.keys["right"] ) )
+	{
+		if ( s.id == "rcxd" )
+			s.unit wheels( 0 );
 		return;
+	}
 	direction = anglestoforward( s.heading );
 	unit = s.unit;
 	start = unit.origin;
-	if ( s.id == "assaultdrone" )
+	if ( s.id == "assaultdrone" || s.id == "rcxd" )
 	{
 		direction = anglestoforward( ( 0, s.heading[1], 0 ) );
-		goal = start + direction * ( throttle * 17 );
+		speed = 17;
+		if ( s.id == "rcxd" )
+			speed = 16;
+		goal = start + direction * ( throttle * speed );
 		hit = maps\mp\bots\_bw_field::floorPoint( goal + (0,0,20), unit );
 		if ( !isdefined( hit ) || abs( hit[2] - start[2] ) > 13 )
 		{
-			s.turn = now + 650;
+			obstacle( s, now );
 			return;
 		}
 		goal = hit;
+		if ( s.id == "rcxd" )
+			goal -= (0,0,1.75);
 	}
 	else
 	{
 		goal = start + direction * ( throttle * 25 );
+		if ( s.id == "dragonfire" )
+		{
+			right = anglestoforward( (0,s.heading[1] - 90,0) );
+			goal += right * ( s.keys["right"] - s.keys["left"] ) * 18;
+		}
 		if ( goal[2] < s.body[2] - 720 || goal[2] > s.body[2] + 800 )
 			return;
 	}
@@ -308,25 +528,71 @@ drive( s, now )
 		delta = side * ( i * 12 ) + (0,0,14);
 		if ( s.id == "recon" )
 			delta = side * ( i * 9 );
+		if ( s.id == "rcxd" )
+			delta = side * ( i * 6 ) + (0,0,11);
+		if ( s.id == "dragonfire" )
+			delta = side * ( i * 14 );
 		if ( !bullettracepassed( start + delta, goal + delta + direction * ( throttle * 11 ), true, unit ) )
 		{
-			s.turn = now + 550;
+			obstacle( s, now );
 			return;
 		}
 	}
 	eye = goal + ( 0, 0, s.height );
 	if ( !bullettracepassed( s.eye, eye, true, unit ) || !bullettracepassed( goal, eye + (0,0,4), false, unit ) )
+	{
+		obstacle( s, now );
 		return;
-	unit moveto( goal, 0.1 );
-	s.camera moveto( eye, 0.1 );
+	}
+	if ( s.id == "rcxd" )
+		unit wheels( throttle );
+	unit moveto( goal, interval );
+	s.camera moveto( eye, interval );
 	s.eye = eye;
 }
 
 // Scout junctions on the same local route graph as infantry. Use only a
 // visible leg and reject steps that a ground unit cannot climb. Memory
 // discourages cycling between two adjacent nodes.
+// The RC-XD uses ground-level sight and the same bounded lane search as
+// the hounds. Pilot turns and the physical sweep are still independent.
+steerCar( s, now )
+{
+	unit = s.unit;
+	if ( s.turn > now )
+		return false;
+	if ( !isdefined( s.carUntil ) || s.carUntil <= now )
+	{
+		s.carGoal = unit maps\mp\bots\_bw_patrol::report( now );
+		s.carUntil = now + 380;
+		if ( isdefined( s.carGoal ) )
+			s.carUntil = now + 2600;
+	}
+	point = unit maps\mp\bots\_bw_patrol::destination( now, s.carGoal );
+	if ( !isdefined( point ) )
+		return false;
+	dir = vectortoangles( point - unit.origin );
+	yaw = angleclamp180( dir[1] - s.heading[1] );
+	s.heading = ( 0, angleclamp180( s.heading[1] + max( -13, min( 13, yaw ) ) ), 0 );
+	if ( abs( yaw ) < 36 )
+		s.keys["go"] = 1;
+	return true;
+}
+
+obstacle( s, now )
+{
+	s.turn = now + 550;
+	if ( s.id != "rcxd" )
+		return;
+	s.unit wheels( 0 );
+	s.turn = now + 240;
+	s.unit maps\mp\bots\_bw_patrol::reject( now );
+}
+
 patrol( s, now )
 {
+	if ( s.id == "rcxd" )
+		return steerCar( s, now );
 	if ( s.turn > now || !isdefined( level.waypoints ) || !level.waypoints.size )
 		return false;
 	if ( isdefined( s.leg ) && distancesquared( s.unit.origin, s.leg ) < 4096 )
@@ -351,7 +617,7 @@ patrol( s, now )
 				continue;
 			wp = level.waypoints[child];
 			point = wp.origin + (0,0,3);
-			if ( s.id == "recon" )
+			if ( s.id == "recon" || s.id == "dragonfire" )
 				point += (0,0,123);
 			else if ( abs( point[2] - s.unit.origin[2] ) > 45 )
 				continue;
@@ -372,7 +638,7 @@ patrol( s, now )
 		return false;
 	facing = vectortoangles( s.leg - s.unit.origin );
 	pitch = 4;
-	if ( s.id == "recon" )
+	if ( s.id == "recon" || s.id == "dragonfire" )
 		pitch = max( -34, min( 30, angleclamp180( facing[0] ) ) );
 	yaw = angleclamp180( facing[1] - s.heading[1] );
 	s.heading = ( pitch, angleclamp180( s.heading[1] + max( -6, min( 6, yaw ) ) ), 0 );
@@ -385,13 +651,14 @@ autopilot( s, now )
 {
 	s.keys["fire"] = 0;
 	s.keys["go"] = 0;
+	s.keys["alt"] = 0;
 	unit = s.unit;
 	if ( now >= s.nextScan )
 	{
 		s.nextScan = now + 300;
 		focus = undefined;
 		best = 6250000;
-		if ( s.id == "reaper" )
+		if ( s.id == "reaper" || s.id == "gunship" || s.id == "hellstorm" )
 			best = 25000000;
 		foreach ( other in level.players )
 		{
@@ -402,7 +669,7 @@ autopilot( s, now )
 			point = other geteye();
 			dist = distancesquared( s.eye, point );
 			if ( dist > best || vectordot( anglestoforward( s.heading ), vectornormalize( point - s.eye ) ) < 0.44 ||
-				!bullettracepassed( s.eye, point, false, unit ) )
+				!SmokeTrace( s.eye, point, level.smokeradius ) || !bullettracepassed( s.eye, point, false, unit ) )
 				continue;
 			focus = other;
 			best = dist;
@@ -413,18 +680,22 @@ autopilot( s, now )
 	}
 
 	if ( !isdefined( s.focus ) || !maps\mp\bots\_bw_field::hostile( s.user, s.focus ) ||
-		!bullettracepassed( s.eye, s.focus geteye(), false, unit ) )
+		!SmokeTrace( s.eye, s.focus geteye(), level.smokeradius ) || !bullettracepassed( s.eye, s.focus geteye(), false, unit ) )
 	{
-		if ( ( s.id == "assaultdrone" || s.id == "recon" ) && patrol( s, now ) )
+		if ( mobile( s.id ) && patrol( s, now ) )
 		{
 			s.user BotBuiltinBotAngles( s.heading );
 			return;
 		}
 		turn = 2.4;
 		pitch = 4;
-		if ( s.id == "reaper" )
+		if ( s.id == "reaper" || s.id == "gunship" )
 			pitch = 56;
-		if ( s.id == "recon" && unit.origin[2] < s.body[2] + 165 )
+		if ( s.id == "hellstorm" )
+			pitch = 68;
+		if ( s.id == "valkyrie" && now < s.launched + 650 )
+			pitch = -20;
+		if ( ( s.id == "recon" || s.id == "dragonfire" ) && unit.origin[2] < s.body[2] + 165 )
 			pitch = -22;
 		if ( s.turn > now )
 			turn = 8.5;
@@ -435,15 +706,35 @@ autopilot( s, now )
 	else
 	{
 		aim = s.focus geteye() - ( 0, 0, 11 );
-		if ( s.id == "reaper" )
+		if ( s.id == "reaper" || s.id == "hellstorm" )
 			aim = s.focus.origin;
+		if ( s.id == "rcxd" )
+			aim = s.focus.origin + (0,0,15);
 		goal = vectortoangles( aim - s.eye );
 		error = ( angleclamp180( goal[0] - s.heading[0] ), angleclamp180( goal[1] - s.heading[1] ), 0 );
 		if ( length( error ) > 5.2 )
 			error = vectornormalize( error ) * 5.2;
 		s.heading += error;
-		if ( now >= s.react && length( error ) < 2 )
-			s.keys["fire"] = 1;
+		if ( s.id == "rcxd" )
+		{
+			if ( abs( angleclamp180( goal[1] - s.heading[1] ) ) < 38 )
+				s.keys["go"] = 1;
+			if ( now >= s.react && distancesquared( aim, s.eye ) <= 105 * 105 )
+				s.keys["fire"] = 1;
+			if ( s.turn > now && !s.keys["fire"] )
+			{
+				s.focus = undefined;
+				s.nextScan = now + 490;
+			}
+		}
+		else if ( now >= s.react && length( error ) < 2 )
+		{
+			if ( !guided( s.id ) || ( s.id == "valkyrie" && distance( aim, s.eye ) < 128 ) ||
+				( s.id == "hellstorm" && distance( aim, s.eye ) < 930 && distance( aim, s.eye ) > 360 ) )
+				s.keys["fire"] = 1;
+			if ( s.id == "gunship" && distance( aim, s.eye ) > 380 )
+				s.keys["alt"] = 1;
+		}
 	}
 	s.user BotBuiltinBotAngles( s.heading );
 }
@@ -453,6 +744,15 @@ shoot( s, now )
 	unit = s.unit;
 	forward = anglestoforward( s.heading );
 	eye = s.camera.origin;
+	if ( s.id == "rcxd" )
+	{
+		unit playsound( "sentry_explode" );
+		maps\mp\bots\_bw_field::blast( s.user, unit.origin + (0,0,10), 215, 245, unit );
+		s.user notify( "bw_remote", "impact", 1 );
+		s.rounds = 0;
+		s.nextFire = now;
+		return;
+	}
 	if ( s.id == "reaper" )
 	{
 		s.nextFire = now + 300;
@@ -464,6 +764,7 @@ shoot( s, now )
 		rocket = spawn( "script_model", eye );
 		rocket setmodel( "projectile_stinger_missile" );
 		rocket.lifeId = unit.lifeId;
+		rocket.bw_type = s.id;
 		rocket thread guidance( s, forward, cast["position"] );
 		s.rounds--;
 		s.nextFire = now + 2400;
@@ -491,7 +792,10 @@ shoot( s, now )
 	if ( s.bot )
 		spread = 0.018;
 	offset = ( randomfloatrange( 0 - spread, spread ), randomfloatrange( 0 - spread, spread ), randomfloatrange( 0 - spread, spread ) );
-	unit maps\mp\bots\_bw_field::fireRound( eye, vectornormalize( forward + offset ), 2700, "sentry_minigun_mp", 25 );
+	if ( s.id == "gunship" )
+		unit maps\mp\bots\_bw_field::fireRound( eye, vectornormalize( forward + offset ), 4700, "cobra_20mm_mp", 48 );
+	else
+		unit maps\mp\bots\_bw_field::fireRound( eye, vectornormalize( forward + offset ), 2700, "sentry_minigun_mp", 25 );
 	s.nextFire = now + 98;
 	s.burst++;
 	if ( s.burst >= 18 )

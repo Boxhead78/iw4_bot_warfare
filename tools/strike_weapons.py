@@ -1,0 +1,63 @@
+"""Temporary reward weapons have independent ammo pools and no class slots."""
+from __future__ import annotations
+
+from dataclasses import replace
+import re
+
+import arsenal_profiles as profiles
+
+BELT = "m240_none_none_bwdeathmachine_mp"
+LAUNCHER = "m79_none_none_bwwarmachine_mp"
+
+
+def definition(belt: bool) -> dict:
+    # Reuse common view sway and stance data. The ready, fire and reload
+    # clips must agree with the view rig, including when aiming.
+    base = profiles.PROFILES["augrifle"]
+    if belt:
+        info = replace(base, label="Death Machine", animation="m240_hb", icon="m240", sound="m240",
+                       magazine=150, interval=52, near=54, far=38, range_start=1050, range_end=2640,
+                       ads=390, speed=0.76, kick=1.12)
+    else:
+        info = replace(base, label="War Machine", animation="m79", icon="m79", sound="m79",
+                       magazine=6, interval=385, near=120, far=110, range_start=650, range_end=1560,
+                       ads=305, speed=0.89, reload=2400, empty=2400, refill=1850, kick=1.38)
+    common = profiles.definition(info, ())
+    w = {k: v for k, v in common.items() if not re.fullmatch(r"(gun|world)Model\d+", k)}
+    family = "m240" if belt else "m79"
+    w.update(gunModel="viewmodel_" + family, worldModel="weapon_" + family,
+             firstRaiseAnim=w["raiseAnim"], reloadEmptyAnim=w["reloadAnim"],
+             adsUpAnim=f"viewmodel_{family}_ads_up", adsDownAnim=f"viewmodel_{family}_ads_down",
+             noAmmoPickup=1, dropAmmoMin=0, dropAmmoMax=0, ammoDropClipPercentMin=0,
+             ammoDropClipPercentMax=0, fireRumble="heavygun_fire")
+    if belt:
+        w.update(weaponClass="mg", ammoCounterClip="Beltfed", startAmmo=150, maxAmmo=150,
+                 hideTags="\n".join("tag_" + name for name in
+                                    "heartbeat red_dot silencer acog_2 eotech foregrip thermal_scope".split()),
+                 penetrateType="large", impactType="bullet_ap", hipSpreadStandMin=2.8,
+                 viewFlashEffect="muzzleflashes/saw_flash_view", worldFlashEffect="muzzleflashes/saw_flash_wv",
+                 tracerType="fmj_tracer")
+    else:
+        w.update(weaponClass="rocketlauncher", weaponType="projectile", fireType="Single Shot",
+                 hideTags="", startAmmo=12, maxAmmo=12, penetrateType="none", impactType="grenade_explode",
+                 rifleBullet=0, noPartialReload=1, explosionRadius=170, explosionRadiusMin=39,
+                 explosionInnerDamage=164, explosionOuterDamage=18, projectileSpeed=2350,
+                 projectileActivateDist=65, projectileLifetime=3.5, projImpactExplode=1,
+                 projectileModel="projectile_m203grenade", projExplosionEffect="explosions/grenadeexp_default",
+                 projExplosionSound="grenade_explode_default", projTrailEffect="smoke/smoke_geotrail_m203",
+                 viewFlashEffect="muzzleflashes/m203_flshview", reloadSound="weap_m203_reload_npc",
+                 reloadEmptySound="weap_m203_reload_npc", hipSpreadStandMin=1.7)
+        for key in ("tracerType", "viewShellEjectEffect", "worldShellEjectEffect"):
+            del w[key]
+    return w
+
+
+def files() -> dict[str, bytes]:
+    result = {}
+    for key in (BELT, LAUNCHER):
+        fields = definition(key == BELT)
+        if any("\\" in str(value) or "\0" in str(value) for value in fields.values()):
+            raise ValueError(f"Bad reward field for {key}")
+        body = "WEAPONFILE" + "".join(f"\\{k}\\{v}" for k, v in fields.items())
+        result["weapons/mp/" + key] = body.encode("ascii")
+    return result

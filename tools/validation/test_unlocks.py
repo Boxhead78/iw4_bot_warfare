@@ -21,7 +21,7 @@ class UnlockTests(unittest.TestCase):
         points, products, native = re.findall(r'return strtok\( "([^"]+)", "," \);', WALLET)
         self.assertEqual(list(map(int, points.split(","))), list(career.POINTS))
         self.assertEqual(products.split(","), ui.PAID)
-        self.assertEqual(len(set(ui.PAID)), 26)
+        self.assertEqual(len(set(ui.PAID)), 40)
         self.assertEqual(len(set(career.POINTS)), len(ui.PAID))
         self.assertEqual(native.split(","), list(ui.STOCK))
         self.assertTrue(set(ui.STOCK) < set(ui.PAID))
@@ -44,7 +44,7 @@ class UnlockTests(unittest.TestCase):
 
     def test_menu_confirmations_and_server_recheck(self):
         choices = ui.catalog()[4]
-        self.assertEqual(Counter(choices[k].kind for k in ui.PAID), {"assault": 15, "support": 11})
+        self.assertEqual(Counter(choices[k].kind for k in ui.PAID), {"assault": 27, "support": 13})
         self.assertFalse(set(ui.PAID) & {v for group in ui.starter_lists().values() for v in group})
         self.assertIn(r'self maps\mp\bots\_bw_unlocks::has( id )', STRIKES)
         self.assertIn(r'self maps\mp\bots\_bw_unlocks::confirm( batch.cart )', LINK)
@@ -62,7 +62,7 @@ class UnlockTests(unittest.TestCase):
 
     def test_every_offer_fits_and_the_lowest_and_highest_can_be_selected(self):
         choices, defaults = ui.catalog()[4:]
-        for kind, count, last in (("assault", 18, "nuke"), ("support", 14, "moab"),
+        for kind, count, last in (("assault", 30, "nuke"), ("support", 16, "moab"),
                                   ("specialist", 12, "marksman")):
             scene = ui.package(kind, choices, defaults[kind])
             self.assertIn("popup_cac_background.inc", scene)

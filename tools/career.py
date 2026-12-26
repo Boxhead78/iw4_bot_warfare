@@ -13,7 +13,8 @@ from arsenal_profiles import PROFILES
 
 CAP = 100
 PRESTIGES = 10
-POINTS = (5, 10, 11, 15, 17, 23, 25, 31, 35, 37, 43, 47, 49, 51, 55, 57, 59, 63, 65, 66, 68, 69, 77, 83, 89, 99)
+POINTS = (5, 7, 10, 11, 13, 15, 17, 19, 23, 25, 27, 29, 31, 33, 35, 37, 41, 43, 47, 49,
+          51, 53, 55, 57, 59, 63, 65, 66, 68, 69, 71, 75, 77, 81, 83, 85, 89, 91, 95, 99)
 STARTERS = "at4 sa80 rpd m4 famas mp5k ump45 cheytac barrett pp2000 spas12 usp".split()
 REWARDS = """
 famasauto scar mp5compact kriss m79 mg4 m4commando aa12 tavor glock p90 vectorfast

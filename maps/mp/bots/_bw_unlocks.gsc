@@ -2,12 +2,12 @@
 // A prestige tier owns an independent purchase history.
 milestones()
 {
-	return strtok( "5,10,11,15,17,23,25,31,35,37,43,47,49,51,55,57,59,63,65,66,68,69,77,83,89,99", "," );
+	return strtok( "5,7,10,11,13,15,17,19,23,25,27,29,31,33,35,37,41,43,47,49,51,53,55,57,59,63,65,66,68,69,71,75,77,81,83,85,89,91,95,99", "," );
 }
 
 catalogue()
 {
-	return strtok( "counter,sentry,precision,harrier,heli,emergency,pave,bomber,chopper,ac130,emp,nuke,ims,strafe,overwatch,reaper,assaultdrone,jugger,osprey,trap,recon,advanced,remote,escort,reconarmor,moab", "," );
+	return strtok( "counter,sentry,precision,harrier,heli,emergency,pave,bomber,chopper,ac130,emp,nuke,ims,strafe,overwatch,reaper,assaultdrone,jugger,osprey,trap,recon,advanced,remote,escort,reconarmor,rcxd,hunter,napalm,hellstorm,valkyrie,guardian,mortar,deathmachine,dragonfire,warmachine,stealthhelo,dogs,gunship,swarm,moab", "," );
 }
 
 // Read MW2 ownership directly, once per connection and prestige.

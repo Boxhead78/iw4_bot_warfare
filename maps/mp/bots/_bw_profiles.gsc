@@ -199,6 +199,10 @@ weapon( id, normal )
 // the weapon in hand keep the independent handling definition.
 statWeapon( name )
 {
+	if ( isdefined( name ) && name == "m240_none_none_bwdeathmachine_mp" )
+		return "m240_mp";
+	if ( isdefined( name ) && name == "m79_none_none_bwwarmachine_mp" )
+		return "m79_mp";
 	if ( !isdefined( name ) || !isstring( name ) || !issubstr( name, "_bw" ) )
 		return name;
 	parts = strtok( name, "_" );

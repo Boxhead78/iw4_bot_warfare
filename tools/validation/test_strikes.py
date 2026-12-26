@@ -20,11 +20,14 @@ ASSAULT = {
     "heli": 7, "strafe": 9, "overwatch": 9, "reaper": 9, "assaultdrone": 10,
     "ac130": 12, "pave": 12, "jugger": 15, "osprey": 17,
     "harrier": 7, "chopper": 11, "nuke": 25,
+    "rcxd": 3, "hunter": 4, "napalm": 5, "hellstorm": 6, "valkyrie": 7,
+    "deathmachine": 8, "dragonfire": 8, "warmachine": 9, "stealthhelo": 10,
+    "dogs": 11, "gunship": 13, "swarm": 18,
 }
 SUPPORT = {
     "radar": 4, "counter": 5, "vest": 5, "trap": 5, "sam": 8, "recon": 10,
     "advanced": 12, "remote": 12, "bomber": 14, "emp": 18, "reconarmor": 18,
-    "escort": 18, "moab": 25, "emergency": 8,
+    "escort": 18, "moab": 25, "emergency": 8, "guardian": 7, "mortar": 8,
 }
 
 
@@ -61,7 +64,8 @@ class StrikeTests(unittest.TestCase):
                 self.assertEqual(len({group[k] for k in picks}), 3)
 
     def test_optional_modules_are_staged_and_reachable(self):
-        for module in ("_bw_field", "_bw_intel", "_bw_air", "_bw_remote"):
+        for module in ("_bw_field", "_bw_intel", "_bw_air", "_bw_remote",
+                       "_bw_hounds", "_bw_ordnance", "_bw_operations"):
             self.assertIn(f"maps/mp/bots/{module}.gsc", build.SOURCES)
             self.assertIn(f"{module}::setup();", STRIKES)
         self.assertIn('setdvar( "bots_pointstreak_chance", 100 )', STRIKES)

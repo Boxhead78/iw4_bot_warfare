@@ -1,6 +1,7 @@
 // The engine owns vehicle physics, lock-on tracking and the gunner camera.
 // This module owns only the extra flight plans, crew and cargo.
 #include maps\mp\_utility;
+#include maps\mp\bots\_bot_utility;
 
 setup()
 {
@@ -10,6 +11,7 @@ setup()
 	scripts\mp\bw_strikes::register( "overwatch", "assault", 9, "AH-6 Overwatch", "A close protection helicopter", "", ::flight );
 	scripts\mp\bw_strikes::register( "osprey", "assault", 17, "Osprey Gunner", "Man a gunship and drop supplies", "helicopter_minigun" );
 	scripts\mp\bw_strikes::register( "escort", "support", 18, "Escort Airdrop", "Guard a multi-crate drop", "", ::flight );
+	scripts\mp\bw_strikes::register( "stealthhelo", "assault", 10, "Stealth Chopper", "Patrol off enemy radar", "", ::flight );
 	level thread connections();
 }
 
@@ -143,6 +145,19 @@ flight( id )
 	}
 	if ( id == "strafe" )
 		center += front * 850;
+	if ( id == "stealthhelo" )
+	{
+		// Area patrol, independent of the owner. Never register the
+		// chopper with the regular overhead radar marker.
+		center = reaperOrigin( self.origin );
+		center = ( center[0], center[1], self.origin[2] );
+		if ( self istestclient() && self is_bot() )
+		{
+			likely = self maps\mp\bots\_bot_script::getKillstreakTargetLocation();
+			if ( isdefined( likely ) )
+				center = likely;
+		}
+	}
 	height = center[2] + 950;
 	if ( isdefined( level.mapCenter ) && level.mapCenter[2] + 800 > height )
 		height = level.mapCenter[2] + 800;
@@ -157,7 +172,10 @@ flight( id )
 		if ( count > 1 )
 			lane += right * ( ( i - 2 ) * 395 ) + (0,0,abs( i - 2 ) * 72);
 		start = lane - front * ( 3260 + 240 * abs( i - 2 ) );
-		bird = spawnhelicopter( self, start, (0,yaw,0), "littlebird_mp", "vehicle_little_bird_armed" );
+		if ( id == "stealthhelo" )
+			bird = spawnhelicopter( self, start, (0,yaw,0), "cobra_mp", "vehicle_apache_mp" );
+		else
+			bird = spawnhelicopter( self, start, (0,yaw,0), "littlebird_mp", "vehicle_little_bird_armed" );
 		if ( !isdefined( bird ) )
 		{
 			foreach ( other in formation )
@@ -171,6 +189,8 @@ flight( id )
 		bird.bw_axis = front;
 		bird.lifeId = self.bw_using.life;
 		bird.health = 850;
+		if ( id == "stealthhelo" )
+			bird.health = 1150;
 		if ( count > 1 )
 			bird.health = 360;
 		bird.damageCallback = ::vehicleDamage;
@@ -194,6 +214,38 @@ flight( id )
 	if ( id == "escort" )
 		formation[0] thread releaseCargo( self, drops, 3.5 );
 	return true;
+}
+
+// Manual flight uses a real helicopter so lock-on, counterfire and
+// collision use the same vehicle path as the other attack aircraft.
+gunship( pos, yaw, duration )
+{
+	if ( isdefined( level.civilianJetFlyBy ) || level.littlebird.size >= 6 )
+	{
+		if ( !self istestclient() )
+			self iprintln( &"MP_AIR_SPACE_TOO_CROWDED" );
+		return undefined;
+	}
+	bird = spawnhelicopter( self, pos, (0,yaw,0), "cobra_mp", "vehicle_mi24p_hind_mp" );
+	if ( !isdefined( bird ) )
+		return undefined;
+	bird.owner = self;
+	bird.team = self.team;
+	bird.bw_type = "gunship";
+	bird.bw_expires = gettime() + int( duration * 1000 );
+	bird.lifeId = self.bw_using.life;
+	bird.health = 1600;
+	bird.bw_hp = bird.health;
+	bird.damageCallback = ::vehicleDamage;
+	bird setcandamage( true );
+	bird setmaxpitchroll( 24, 35 );
+	bird sethoverparams( 20, 42, 24 );
+	bird vehicle_setspeed( 56, 38 );
+	bird setvehgoalpos( pos, true );
+	level.littlebird[level.littlebird.size] = bird;
+	self notify( "bw_air", "gunship", bird getentitynumber() );
+	bird thread monitor();
+	return bird;
 }
 
 vehicleDamage( source, attacker, damage, flags, cause, weapon, point, dir, location, offset, index, part )
@@ -226,6 +278,8 @@ depart( explode )
 		return;
 	self.bw_gone = true;
 	self notify( "bw_depart" );
+	if ( isdefined( self.bw_session ) )
+		maps\mp\bots\_bw_remote::release( self.bw_session );
 	self maps\mp\killstreaks\_airdrop::trimActiveBirdList();
 	self notify( "helicopter_gone" );
 	if ( isdefined( self.owner ) )
@@ -272,7 +326,10 @@ guard()
 		center = self.bw_lane;
 		if ( self.bw_type == "overwatch" && isReallyAlive( self.owner ) )
 			center = ( self.owner.origin[0], self.owner.origin[1], center[2] );
-		orbit = center + anglestoforward( ( 0, i * 19, 0 ) ) * 415;
+		radius = 415;
+		if ( self.bw_type == "stealthhelo" )
+			radius = 720;
+		orbit = center + anglestoforward( ( 0, i * 19, 0 ) ) * radius;
 		if ( bullettracepassed( self.origin, orbit, false, self ) )
 			self setvehgoalpos( orbit, true );
 		wait 1;

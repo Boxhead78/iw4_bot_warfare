@@ -24,7 +24,9 @@ LIVE = "ui_mp/scriptmenus/bw_live.menu"
 HEADER = "// Bot Warfare | class editor v1\n"
 ORDER = "pabscdxyz"
 PAID = ("counter sentry precision harrier heli emergency pave bomber chopper ac130 emp nuke "
-        "ims strafe overwatch reaper assaultdrone jugger osprey trap recon advanced remote escort reconarmor moab").split()
+        "ims strafe overwatch reaper assaultdrone jugger osprey trap recon advanced remote escort reconarmor "
+        "rcxd hunter napalm hellstorm valkyrie guardian mortar deathmachine "
+        "dragonfire warmachine stealthhelo dogs gunship swarm moab").split()
 STOCK = {
     "counter": "counter_uav", "sentry": "airdrop_sentry_minigun", "precision": "precision_airstrike",
     "harrier": "harrier_airstrike", "heli": "helicopter", "emergency": "airdrop_mega",
@@ -97,7 +99,7 @@ def catalog():
     schedule = strikes.split("\npackageLevel( id )")[1].split("\nunlocked( id )")[0]
     required = {k: int(v) for k, v in re.findall(r'case "(\w+)": return (\d+);', schedule)}
     sources = strikes + "\n" + "\n".join((ROOT / f"maps/mp/bots/_bw_{n}.gsc").read_text(encoding="ascii")
-                                         for n in ("air", "field", "intel", "remote"))
+                                         for n in ("air", "field", "intel", "remote", "operations", "hounds", "ordnance"))
     icons = {k: "specialty_" + asset for asset, names in BADGES.items() for k in names.split()}
     icons.update({k: name for k, name in strike_assets.ICONS.items() if k in required})
     choices = {}

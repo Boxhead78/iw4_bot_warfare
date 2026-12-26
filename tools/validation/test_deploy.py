@@ -79,6 +79,43 @@ class InstallTest(unittest.TestCase):
                 deploy.change(self.recovery, op)
             self.assertEqual(self.originals, self.contents())
 
+    def test_native_shepherd_port_transaction_is_scoped_and_reversible(self):
+        fm = deploy.field_maps
+        name = "mp_testport"
+        metadata = b'{\n\tmap "mp_testport"\n\tgametype "war"\n}\n'
+        rel = fm.rel(name)
+        for root in self.roots:
+            path = root / rel
+            path.parent.mkdir(parents=True)
+            path.write_bytes(metadata)
+        approved = {name: {"metadata_sha256": deploy.digest(self.client / rel)}}
+        maps = {key: ("stock", ["war"]) for key in ["mp_rust", *fm.LOCAL]}
+        maps[name] = ("port", ["war"])
+        base = b'\n'.join(b'{ map "' + key.encode() + b'" }' for key in ["mp_rust", *sorted(fm.LOCAL), "mp_other"])
+        original = self.contents()
+        with patch.object(fm, "rotation", return_value=maps), patch.object(fm, "read_base", return_value=base), \
+                patch.object(fm, "read_catalog", return_value=approved), patch.object(deploy, "read_catalog", return_value=approved):
+            deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True, native_hounds=True)
+            self.assertEqual(self.contents(), original)
+            for role in ("client", "server"):
+                saved = self.recovery / "originals" / role / rel
+                self.assertEqual(saved.read_bytes(), metadata)
+            deploy.change(self.recovery, "apply")
+            deploy.change(self.recovery, "check")
+            for root in self.roots:
+                with zipfile.ZipFile(root / deploy.MENU_PACKAGE) as archive:
+                    self.assertEqual(archive.read(fm.BASE).count(b"dependency"), 1)
+                    self.assertIn(b'map "mp_rust"\n    dependency', archive.read(fm.BASE))
+                    self.assertNotIn(b"mp_other", archive.read(fm.TABLE))
+                    self.assertIn(b"mp_testport,", archive.read(fm.TABLE))
+                changed = (root / rel).read_bytes()
+                self.assertEqual(changed.replace(fm.ROW, b""), metadata)
+                self.assertEqual(fm.port(changed, name, approved[name]["metadata_sha256"]), changed)
+                with self.assertRaises(ValueError):
+                    fm.port(changed.replace(b"war", b"dom"), name, approved[name]["metadata_sha256"])
+            deploy.change(self.recovery, "restore")
+        self.assertEqual(self.contents(), original)
+
     def test_preflight_has_no_side_effects_on_drift(self):
         self.prepare()
         (self.server / "userraw/bw_maps.csv").write_text("another edit")
@@ -100,6 +137,8 @@ class InstallTest(unittest.TestCase):
                 expected = deploy.build.arsenal_profiles.weapon_files()
                 expected.update(deploy.build.arsenal_menu.files())
                 expected.update(deploy.career.files(self.settings))
+                expected.update(deploy.field_maps.files())
+                expected.update(deploy.build.strike_weapons.files())
                 self.assertEqual(archive.namelist(), sorted([deploy.build.MENU, *expected]))
                 self.assertFalse((self.client / deploy.FRONTEND).exists())
                 self.assertTrue(all(archive.read(k) == v for k, v in expected.items()))
