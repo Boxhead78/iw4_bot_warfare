@@ -128,6 +128,10 @@ spawnDog( spot, yaw, life, slot, duration )
 		dog hide();
 		dog.bw_rig = dog maps\mp\bots\_bw_field::part( "german_sheperd_dog", (14,0,0), (0,0,0) );
 	}
+	if ( isdefined( dog.bw_rig ) )
+		dog scripts\mp\final_killcam::watch( dog.bw_rig );
+	else
+		dog scripts\mp\final_killcam::watch( dog );
 	dog motion( "idle" );
 	return dog;
 }
@@ -220,6 +224,18 @@ motion( mode )
 	if ( mode == "run_attack" )
 		mode = "run";
 	self scriptmodelplayanim( "bw_hound_" + mode );
+}
+
+// Only a detached visual remains after the round. The hit body,
+// owner, target list and pursuit are released on the original tick.
+finishPose()
+{
+	if ( !isdefined( self.bw_rig ) )
+		return;
+	actor = self.bw_rig;
+	actor unlink();
+	self.bw_parts = [];
+	actor thread removeBody();
 }
 
 down()

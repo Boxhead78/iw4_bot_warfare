@@ -304,6 +304,8 @@ dispose( fx )
 		maps\mp\bots\_bw_remote::release( self.bw_session );
 	if ( isdefined( self.bw_loop ) )
 		self stoploopsound( self.bw_loop );
+	if ( level.gameEnded && isdefined( self.bw_camera ) && self.bw_type == "dogs" )
+		self maps\mp\bots\_bw_hounds::finishPose();
 	if ( fx && !level.gameEnded && self.bw_type == "dogs" )
 		self maps\mp\bots\_bw_hounds::down();
 	else if ( fx && !level.gameEnded )

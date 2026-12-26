@@ -3,6 +3,8 @@
 	camera after round_end_finished regardless of scr_forceKillcam. Replace
 	only that entry point. Leave player death cameras and scoring untouched.
 */
+#include maps\mp\_utility;
+
 init()
 {
 	if ( getdvar( "scr_finalkillcam_addon" ) == "" )
@@ -26,6 +28,70 @@ durationMs()
 	if ( ms > 10000 )
 		return 10000;
 	return int( ( ms + 25 ) / 50 ) * 50;
+}
+
+// An autonomous kill may be far away from its owner. Keep a short
+// camera path in the normal snapshot archive. This entity has neither
+// collision nor a damage callback. The native camera supplies the gaze.
+watch( actor )
+{
+	if ( !isdefined( level.bw_replay_open ) || !level.bw_replay_open )
+		return;
+	self.bw_focus = actor;
+	camera = spawn( "script_model", self.origin );
+	camera setmodel( "tag_origin" );
+	camera.birthtime = gettime();
+	self.bw_camera = camera;
+	camera thread follow( self );
+}
+
+// The IW4 camera rides above its reference point. Test the boom at
+// head and shoulder height. Retract before a wall and ease back out.
+room( unit, direction )
+{
+	eye = unit.origin + (0,0,44);
+	scan = bullettrace( eye, eye + direction * 197 + (0,0,30), false, unit );
+	span = scan["fraction"] * 197;
+	low = unit.origin + (0,0,19);
+	hit = bullettrace( low, low + direction * span + (0,0,21), false, unit );
+	return max( 0, span * hit["fraction"] - 14 );
+}
+
+follow( unit )
+{
+	yaw = unit.angles[1];
+	sign = 1;
+	reach = 184;
+	first = true;
+	while ( isdefined( unit ) && !level.gameEnded && !isdefined( unit.bw_disposed ) )
+	{
+		// Follow changes in heading without an instant orbit at corners.
+		yaw = angleclamp180( yaw + max( -24, min( 24, angleclamp180( unit.angles[1] - yaw ) ) ) );
+		rear = anglestoforward( (0,yaw + 180 + sign * 24,0) );
+		clear = room( unit, rear );
+		if ( clear < 104 )
+		{
+			alt = anglestoforward( (0,yaw + 180 - sign * 24,0) );
+			space = room( unit, alt );
+			if ( space > clear + 30 )
+			{
+				sign *= -1;
+				rear = alt;
+				clear = space;
+			}
+		}
+		reach = min( clear, reach + 23 );
+		goal = unit.origin + rear * reach;
+		if ( first || !bullettracepassed( self.origin + (0,0,60), goal + (0,0,60), false, unit ) )
+			self.origin = goal;
+		else
+			self moveto( goal, 0.1 );
+		first = false;
+		wait 0.1;
+	}
+	// Keep the final point through the short slow-motion tail.
+	wait 1.65;
+	self delete();
 }
 
 // The bot callback receives ordinary deaths before stock scoring. The game
@@ -61,7 +127,15 @@ record_kill( victim, inflictor, attacker, cause, weapon, offset )
 		if ( isdefined( entity.birthtime ) )
 			birth = entity.birthtime;
 	}
+	target = undefined;
+	if ( isdefined( inflictor ) && isdefined( inflictor.bw_camera ) && isdefined( inflictor.bw_focus ) )
+	{
+		index = inflictor.bw_camera getentitynumber();
+		birth = inflictor.bw_camera.birthtime;
+		target = inflictor.bw_focus getentitynumber();
+	}
 	remember( victim, attacker, weapon, index, birth, offset, at );
+	level.bw_last_shot.track = target;
 }
 
 eligible( victim, attacker, weapon )
@@ -111,8 +185,11 @@ nativeRequest( delay, victim, attacker, shooter, index, birth, weapon, deathOffs
 		remember( victim, attacker, weapon, index, birth, offset, gettime() - int( deathOffset * 1000 ) );
 	else
 	{
-		shot.index = index;
-		shot.birth = birth;
+		if ( !isdefined( shot.track ) )
+		{
+			shot.index = index;
+			shot.birth = birth;
+		}
 		shot.offset = offset;
 	}
 	replayLog( "native", "attacker=" + shooter );
@@ -233,7 +310,9 @@ prepareViewer( shot, offset, duration )
 	self.sessionstate = "spectator";
 	self.forcespectatorclient = shot.view;
 	self.killcamentity = -1;
-	if ( isdefined( shot.victim ) && !shot.posthumous )
+	if ( isdefined( shot.track ) )
+		self.killcamentitylookat = shot.track;
+	else if ( isdefined( shot.victim ) && !shot.posthumous )
 		self.killcamentitylookat = shot.lookAt;
 	else
 		self.killcamentitylookat = -1;
@@ -247,7 +326,7 @@ prepareViewer( shot, offset, duration )
 	self allowspectateteam( "axis", true );
 	self allowspectateteam( "freelook", true );
 	self allowspectateteam( "none", true );
-	if ( shot.index >= 0 && !shot.posthumous )
+	if ( shot.index >= 0 && ( !shot.posthumous || isdefined( shot.track ) ) )
 		self thread maps\mp\gametypes\_killcam::setKillCamEntity( shot.index, offset / 1000.0, shot.birth );
 }
 
