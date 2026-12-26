@@ -56,15 +56,43 @@ py -3 -B tools\deploy.py apply "$work\equipment"
 py -3 -B tools\deploy.py check "$work\equipment"
 ```
 
-This updates exactly five paths. Each installation gets its own rebuilt
-`mods/mp_bots/z_svr_bots.iwd` preserving unrelated entries, and the same
-`mods/mp_bots/bw_arsenal.iwd` for the menus and generated weapon definitions.
-The client additionally gets `userraw/ui_mp/bw_loadouts.txt` to make the editor
-available before connecting. The installer backs up existing managed files and
-checks the shared package and client menu for unexpected contents. No launcher,
-map or waypoint is staged by this option. Use `restore` with that same recovery
-directory to roll back. The separate runtime preferences in `scriptdata/bw_classes`
-belong to players and stay with the server.
+Each installation gets four files under `mods/mp_bots`. The two
+`z_svr_bots.iwd` files retain private entries from their respective installations.
+The shared files are `bw_arsenal.iwd`, `mod.ff` and `bw_assets.iwd`. The class
+editor loads from the mod. When upgrading, an earlier loose copy in
+`userraw/ui_mp/bw_loadouts.txt` moves into recovery only if it matches the
+previous package exactly. An unrelated loose file blocks the update. The
+launcher, geometry, waypoint data and private preferences in
+`scriptdata/bw_classes` remain in place.
+
+### Optional mounted shepherd
+
+For the 85-map rotation, append `--native-hounds` to **prepare** to use an
+existing IW4x model and clips on every approved map. The two installations
+must have matching catalogues, the expected local DLC zone and the checked
+port files. Without the option, the supplied rig remains available.
+
+This opt-in changes shared map metadata. For 59 standard maps a dependency
+lives in the mod's base map list. Two maps already mount the dog. For each
+of the 24 ports the game reads the adjacent `.arena` even outside this mod.
+Both copies of each existing file are backed up and verified during prepare,
+before apply can write a single reference. Preserve the recovery directory.
+Use `restore` against that same directory to reverse this release, including
+the metadata. A later update should use the same option. Rolling back an
+update to a previous opt-in build keeps that build's existing references.
+
+Use a separate private, paired installation for the rig exercise. Build the
+script archive with `--probe hounds`, keep the verified media and menu
+packages and set `sv_lanonly 1`, `bw_survey_hounds 1`, four bots and TDM.
+Append a sentinel map after the requested rotation and name it in
+`bw_end_map`. Archive `scriptdata/bw_hound_test.log` per batch together with
+a `rotation.jsonl` containing the map, mode, max_bots and replies from LAN
+polling in order, excluding the sentinel. Include the transition from
+`mp_nightshift` straight to `mp_nuked` within one batch. Run
+`py -3 -B tools/validation/field_survey.py <new.csv> <batch1> <batch2> ...`.
+The check requires a clear test line, expected head joint, subsequent hit on
+the intended body, expected runtime waypoint count and all 85 distinct maps.
+The rig exercise does not assess pursuit or contact animation.
 
 ## Engine trials
 
@@ -164,6 +192,7 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 23 | End a short Team Deathmatch with a native helicopter kill |
 | 24 | Reload each profile next to an MP9 32 with independent magazines and reserves |
 | 25 | Point grants, duplicate spends, demotion, prestige separation and invalid account data |
+| 26 | Recon splash reports and Marksman identification with aim, smoke and cover controls |
 
 Pass e.g. `--exercise ims,sam,vest` for probes 4, 5, 10 and 11. Choose IDs
 appropriate to the exercise, such as `reaper,remote,recon,assaultdrone` for 5.
@@ -182,7 +211,8 @@ actor moves to an outdoor waypoint to try again. A lost item, missing target
 or crossfire casualty fails the run. Older counterfire logs without the hit,
 death and shooter columns must be rerun before they can pass.
 For 19, odd-numbered players are given Hardline. The test samples the actual
-engine flags for ten perks before scoring and at each of eight points. On
+engine flags for ten perks and two additional script states before scoring
+and at each of eight points. On
 respawn the flags must match the new class even if a bot switched classes.
 For 20 choose one of the following with `--exercise`.
 

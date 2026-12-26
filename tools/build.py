@@ -31,7 +31,7 @@ SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
 ))
 MENU = "ui_mp/scriptmenus/bw_arsenal.menu"
 MENU_IWD = "bw_arsenal.iwd"
-PROBES = {"observer", "geometry", "objectives", "traverse", "profile", "scenario", "equipment"}
+PROBES = {"observer", "geometry", "objectives", "traverse", "profile", "scenario", "equipment", "hounds"}
 
 
 def replace_once(data: dict[str, bytes], path: str, marker: bytes, code: bytes) -> None:
