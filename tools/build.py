@@ -13,6 +13,7 @@ import arsenal_profiles
 import career
 import field_maps
 import strike_weapons
+import strike_notifications
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = "maps/mp/bots/_bot.gsc"
@@ -168,7 +169,8 @@ def build(output: Path, base: Path | None = None, adapters: Path | None = None,
     return sha256(output.read_bytes()).hexdigest()
 
 
-def build_menu(output: Path, unlock_table: bytes, *, base_maps: bytes | None = None) -> str:
+def build_menu(output: Path, unlock_table: bytes, *, base_maps: bytes | None = None,
+               splashes: bytes | None = None) -> str:
     """Shared UI, originally authored weapons and local career settings."""
     if output.name != MENU_IWD or output.exists() or output.resolve().is_relative_to(ROOT):
         raise ValueError(f"Use a new {MENU_IWD} outside the repository")
@@ -178,6 +180,7 @@ def build_menu(output: Path, unlock_table: bytes, *, base_maps: bytes | None = N
     data.update(strike_weapons.files())
     data.update(career.files(unlock_table))
     data.update(field_maps.files(base_maps))
+    data.update(strike_notifications.files(splashes))
     output.parent.mkdir(exist_ok=True, parents=True)
     with zipfile.ZipFile(output, "x") as archive:
         for key in sorted(data):
@@ -203,7 +206,8 @@ def main() -> None:
     if args.menu:
         if args.probe or args.baseline or args.base or args.adapters:
             parser.error("--menu does not accept a game archive, adapters or probes")
-        print("Menu package", build_menu(args.output, career.local(args.iw4x)))
+        print("Menu package", build_menu(args.output, career.local(args.iw4x),
+                                         splashes=strike_notifications.local(args.iw4x)))
         return
     digest = build(args.output, args.base, args.adapters, tuple(args.probe), args.baseline)
     print("Private validation package" if args.probe else "Play package", digest)

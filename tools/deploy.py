@@ -28,13 +28,16 @@ ASSET_PATHS = tuple(MOD + "/" + key for key in strike_assets.FILES)
 # Published release hashes only. A mod.ff from a different mod must survive.
 PREVIOUS_ASSETS = {
     "mod.ff": {"5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d",
-               "bd8a92020e5053f4b4e65a74afee52f16c97aa4f24d0dfaad232a1db8fe32de1"},
+               "bd8a92020e5053f4b4e65a74afee52f16c97aa4f24d0dfaad232a1db8fe32de1",
+               "5443ff0c92ca664e03b68239e998791689e8cc41653850176a32c766dbddc0bf"},
     "bw_assets.iwd": {"a54e21c6bd8630317b059ae5aa2dc5880e3c26405f8ff3c1ebdde0ca792698ec",
-                      "f50b55b7f46acce0529f9b296c07d2403b5ba860993db6a769406e1a4c7906b6"},
+                      "f50b55b7f46acce0529f9b296c07d2403b5ba860993db6a769406e1a4c7906b6",
+                      "9a707d63fcc0a137ef7e9c0cc399e5da0d843252efdb8466939e285fb302f34d"},
 }
-# These two earlier releases have a smaller set of generated profile files.
+# Accept known previous menu packages without replacing unrecognized local edits.
 PREVIOUS_UI = {
     "6600a22b0ff4ef224c89695ec243fb95a3b0c2696477846534e0296fd8b4e55c",
+    "85b6159d60700b122e66b046be53f1bb7912f2d5117c5a9b5906051198648ea9",
     "7ec4358d5af2915305d5e150a148beeb06a16b4a41d25b6d2d8c303d73369986",
 }
 SERVER_FILES = ("Start-Server.ps1", "userraw/bw_settings.cfg", "userraw/bw_maps.csv")
@@ -210,11 +213,14 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                 private[key] = data
     menu = work / "packages" / build.MENU_IWD
     unlock_tables = []
+    splash_tables = []
     for root in roots.values():
         local = [protected(root, p) for p in career.MOUNTS]
         unlock_tables.append(career.matching([career.read_unlocks(p) for p in local if p.is_file()]))
+        splash_tables.append(build.strike_notifications.read(local))
     maps = prepare_hounds(roots, staging, work, entries) if native_hounds else None
-    menu_sha = build.build_menu(menu, career.matching(unlock_tables), base_maps=maps)
+    menu_sha = build.build_menu(menu, career.matching(unlock_tables), base_maps=maps,
+                                splashes=build.strike_notifications.matching(splash_tables))
     front = protected(roots["client"], FRONTEND, writable=True)
     # IW4 loads the class menus from the mounted mod. Retire only a byte-for-
     # byte duplicate created by an earlier release. Keep a reversible copy.
@@ -243,7 +249,10 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                 current = sorted([*extended, *career.FILES])
                 portable = sorted([*current, field_maps.TABLE, *build.strike_weapons.files()])
                 with_maps = sorted([*portable, field_maps.BASE])
-                if sorted(archive.namelist()) not in ([build.MENU], expected, extended, current, portable, with_maps):
+                accepted = [[build.MENU], expected, extended, current, portable, with_maps]
+                for files in (portable, with_maps):
+                    accepted.append(sorted([*files, *build.strike_notifications.FILES]))
+                if sorted(archive.namelist()) not in accepted:
                     raise ValueError("An unrelated client mod uses the menu file name")
         entries.append((role, MENU_PACKAGE, menu, menu_sha))
         for full in ASSET_PATHS:

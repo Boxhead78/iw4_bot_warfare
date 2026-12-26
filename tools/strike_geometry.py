@@ -189,16 +189,19 @@ def decimate(obj, count):
     bpy.ops.object.shade_smooth()
 
 
-def bake(obj, out, resolution):
+def bake(obj, out, resolution, *, unwrap=None):
     """Render material color including vertex markings to a UV set shared by all LODs."""
     import bpy
     context = bpy.context
-    uv = obj.data.uv_layers.new(name="field_bake")
-    obj.data.uv_layers.active = uv
-    bpy.ops.object.mode_set(mode="EDIT")
-    bpy.ops.mesh.select_all(action="SELECT")
-    bpy.ops.uv.smart_project(angle_limit=1.16, island_margin=0.005, area_weight=0.3)
-    bpy.ops.object.mode_set(mode="OBJECT")
+    if unwrap:
+        unwrap(obj.data)
+    else:
+        uv = obj.data.uv_layers.new(name="field_bake")
+        obj.data.uv_layers.active = uv
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=1.16, island_margin=0.005, area_weight=0.3)
+        bpy.ops.object.mode_set(mode="OBJECT")
     uv = obj.data.uv_layers["field_bake"]
     image = bpy.data.images.new("field_albedo", width=resolution, height=resolution, alpha=False)
     image.colorspace_settings.name = "sRGB"

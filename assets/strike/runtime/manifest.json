@@ -167,11 +167,17 @@
     "bw_guardian": 512,
     "bw_hunter": 256,
     "bw_rcxd": 512,
-    "bw_dragon": 512
+    "bw_dragon": 512,
+    "bw_rotary": 2048,
+    "bw_cylinder": 2048
+  },
+  "specular": {
+    "bw_rotary_s": 1024,
+    "bw_cylinder_s": 1024
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "5443ff0c92ca664e03b68239e998791689e8cc41653850176a32c766dbddc0bf",
-    "bw_assets.iwd": "9a707d63fcc0a137ef7e9c0cc399e5da0d843252efdb8466939e285fb302f34d"
+    "mod.ff": "fa6d165e949767fce024c52087a6da899b0d1fa2de8cc0607f7a854c565839ee",
+    "bw_assets.iwd": "4e41d3c545e67f198d751279b743ea78f3cdc274bfd8ddeea8bce4322d591955"
   }
 }

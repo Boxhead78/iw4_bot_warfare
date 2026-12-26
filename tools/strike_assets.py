@@ -83,23 +83,86 @@ def field_image(src, size):
     return bytes(data)
 
 
+def compressed_albedo(raw, edge):
+    """Transcode the opaque authored mip chain to IW4 DXT1.
+
+    A 2048-square BGRA chain exceeds the image staging buffer on IW4x.
+    The client and the mod builder only need the resulting IWi. The DDS
+    encoder is needed solely when regenerating the artwork from source.
+    """
+    import io
+    from PIL import Image, __version__
+    if __version__ != "12.2.0":
+        raise RuntimeError("The deterministic BC1 export requires Pillow 12.2.0")
+    check_albedo(raw, edge, "source")
+    data = bytearray(32)
+    offsets = []
+    pos = 32
+    for power in range(edge.bit_length()):
+        width = 1 << power
+        size = width * width * 4
+        image = Image.frombytes("RGB", (width, width), raw[pos:pos+size], "raw", "BGRX")
+        pos += size
+        stream = io.BytesIO()
+        image.save(stream, "DDS", pixel_format="DXT1")
+        dds = stream.getvalue()
+        if dds[84:88] != b"DXT1" or len(dds) != 128 + 8 * max(1, width // 4)**2:
+            raise ValueError(f"Bad BC1 payload for {width} texels")
+        data.extend(dds[128:])
+        offsets.insert(0, len(data))
+    struct.pack_into("<4sIBB3H4I", data, 0, b"IWi\x08", 0x100, 11, 0, edge, edge, 1, *offsets[:4])
+    return bytes(data)
+
+
+def check_compressed(raw, edge, key):
+    sizes = [32 + sum(8 * max(1, (1 << i) // 4)**2 for i in range(edge.bit_length() - skip)) for skip in range(4)]
+    if (len(raw) != sizes[0] or raw[:32] != struct.pack("<4sIBB3H4I", b"IWi\x08", 0x100, 11, 0,
+                                                       edge, edge, 1, *sizes)):
+        raise ValueError("Invalid armament image " + key)
+    if len(set(raw[sizes[1]::128])) < 64:
+        raise ValueError("Insufficient armament color detail " + key)
+
+
+ARM_MODELS = ("bw_rotary", "bw_cylinder")
 FIELD_MODELS = {"bw_hound": 1024, "bw_guardian": 512, "bw_hunter": 256,
-                "bw_rcxd": 512, "bw_dragon": 512}
+                "bw_rcxd": 512, "bw_dragon": 512, **{name: 2048 for name in ARM_MODELS}}
+
+
+ARM_FINISHES = {name + "_s": 1024 for name in ARM_MODELS}
+TEXTURES = {**FIELD_MODELS, **ARM_FINISHES}
 
 
 def world(dest, zone, models=None):
     raw = dest / "raw"
-    save(raw / "partclassification.csv", b"tag_origin,none\nhead,head\nneck1,neck\nchest,torso_upper\nhips,torso_lower\n")
-    zone.append("techset,,mc_l_sm_r0c0")
+    save(raw / "partclassification.csv",
+         b"tag_origin,none\nhead,head\nneck1,neck\nchest,torso_upper\nhips,torso_lower\n"
+         b"tag_weapon,none\nj_gun,none\ntag_flash,none\ntag_brass,none\ntag_clip,none\n"
+         b"tag_barrel_rotate,none\nj_reload,none\nj_front_end_reload,none\nj_grenade_round,none\n")
+    zone.extend(("techset,,mc_l_sm_r0c0", "techset,,mc_l_sm_r0c0s0"))
     from strike_collision import attach
     for name in models or FIELD_MODELS:
-        attach(raw, name)
+        if name not in ARM_MODELS:
+            attach(raw, name)
         edge = FIELD_MODELS[name]
-        save(raw / "images" / (name + ".iwi"), field_image(dest / (name + ".png"), edge))
+        texture_data = field_image(dest / (name + ".png"), edge)
+        if name in ARM_MODELS:
+            texture_data = compressed_albedo(texture_data, edge)
+        save(raw / "images" / (name + ".iwi"), texture_data)
         mat = field_material(name, name != "bw_hound")
+        if name in ARM_MODELS:
+            reflection = name + "_s"
+            save(raw / "images" / (reflection + ".iwi"), field_image(dest / (reflection + ".png"), ARM_FINISHES[reflection]))
+            mat["techniqueSet"] = "mc_l_sm_r0c0s0"
+            spec = dict(mat["textures"][0], name="specularMap", semantic="specularMap", image=reflection)
+            # IW4 walks sampler bindings in ascending semantic hash order.
+            # specularMap (34ecccb3) must precede colorMap (a0ab1041).
+            mat["textures"].insert(0, spec)
         save(raw / "materials" / "mc" / (name + ".json"), json.dumps(mat, indent=2).encode("ascii"))
         zone.append("material,mc/" + name)
-        zone.append("xmodel," + name)
+        if name in ARM_MODELS:
+            zone.extend(("xmodel,viewmodel_" + name, "xmodel,weapon_" + name))
+        else:
+            zone.append("xmodel," + name)
     for clip in sorted((raw / "xanim").glob("bw_*")):
         zone.append("xanim," + clip.name)
 
@@ -164,6 +227,7 @@ def manifest(runtime):
         "inputs": {name + ".png": digest(ART / (name + ".png")) for name in ATLASES},
         "sprites": {name: list(entries) for name, entries in ATLASES.items()},
         "models": FIELD_MODELS,
+        "specular": ARM_FINISHES,
         "credit": hashlib.sha256(credit()).hexdigest(),
         "outputs": {name: digest(runtime / name) for name in FILES},
     }
@@ -180,7 +244,7 @@ def package(dest):
     save(folder / "mod.ff", zone[:13] + bytes(8) + zone[21:])
     with zipfile.ZipFile(folder / "bw_assets.iwd", "x") as archive:
         archive.writestr(zipfile.ZipInfo("credits/field-assets.txt"), credit(), compress_type=zipfile.ZIP_DEFLATED)
-        for sprite in sorted([*ICONS.values(), *FIELD_MODELS]):
+        for sprite in sorted([*ICONS.values(), *TEXTURES]):
             key = "images/" + sprite + ".iwi"
             archive.writestr(zipfile.ZipInfo(key), (dest / "raw" / key).read_bytes(),
                              compress_type=zipfile.ZIP_DEFLATED)
@@ -199,7 +263,7 @@ def validate(runtime=RUNTIME):
     if ff[:12] != b"IWffu100" + struct.pack("<I", 276):
         raise ValueError("Expected an IW4 material zone")
     with zipfile.ZipFile(runtime / "bw_assets.iwd") as archive:
-        expected = sorted("images/" + name + ".iwi" for name in [*ICONS.values(), *FIELD_MODELS])
+        expected = sorted("images/" + name + ".iwi" for name in [*ICONS.values(), *TEXTURES])
         if (archive.namelist() != ["credits/field-assets.txt", *expected] or
                 archive.read("credits/field-assets.txt") != credit()):
             raise ValueError("Unexpected asset manifest")
@@ -207,8 +271,12 @@ def validate(runtime=RUNTIME):
         for key in expected:
             raw = archive.read(key)
             name = Path(key).stem
-            if name in FIELD_MODELS:
-                check_albedo(raw, FIELD_MODELS[name], key)
+            if name in ARM_MODELS:
+                check_compressed(raw, TEXTURES[name], key)
+            elif name in TEXTURES:
+                check_albedo(raw, TEXTURES[name], key)
+                if name in ARM_FINISHES and (min(raw[35::4]) > 75 or max(raw[35::4]) < 164):
+                    raise ValueError("Missing surface roughness " + key)
             elif (len(raw) != 32 + 128*128*4 or raw[:16] != struct.pack("<4sIBB3H", b"IWi\x08", 0x173, 1, 0, 128, 128, 1)
                     or struct.unpack_from("<4I", raw, 16) != (len(raw),)*4
                     or max(raw[35::4]) < 245 or min(raw[35::4]) > 5):
@@ -239,9 +307,9 @@ def save(path, data):
 def build_geometry(dest, blender, source):
     environment = dict(os.environ, TEMP=str(dest), TMP=str(dest), TMPDIR=str(dest),
                        PYTHONDONTWRITEBYTECODE="1")
-    for builder in ("strike_geometry.py", "strike_devices.py"):
+    for builder in ("strike_geometry.py", "strike_devices.py", "strike_loadout.py"):
         # Parallel split-normal reductions can differ at packed-normal boundaries.
-        threads = "1" if builder == "strike_geometry.py" else "5"
+        threads = "5" if builder == "strike_devices.py" else "1"
         subprocess.run([str(blender), "--background", "--factory-startup", "--disable-autoexec", "--threads", threads,
                         "--python-exit-code", "22", "--python", str(Path(__file__).with_name(builder).resolve()),
                         "--", str(dest), str(source)], cwd=dest, env=environment, check=True,

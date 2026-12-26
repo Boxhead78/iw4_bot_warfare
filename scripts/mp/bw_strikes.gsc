@@ -873,6 +873,7 @@ score( reason )
 	if ( set.kind == "specialist" && state.points + state.bonus >= 8 )
 		return;
 	state.points++;
+	state.updated = gettime();
 	value = state.points + state.bonus;
 	self notify( "bw_point", reason, state.points, state.direct );
 	if ( set.kind == "specialist" )
@@ -931,6 +932,33 @@ specialist( count )
 		self thread scripts\mp\bw_arsenal::notice( "Specialist Bonus", "All bonus perks active" );
 }
 
+// Join the same award slot as the native streaks. Let the engine
+// arbitrate rank and challenge messages instead of drawing over them.
+earnedNotice( def, value )
+{
+	self endon( "disconnect" );
+	self endon( "death" );
+	level endon( "game_ended" );
+	waittillframeend;
+	if ( level.gameEnded || isdefined( self.bw_replay ) || self.sessionstate != "playing" )
+		return;
+	key = "bw_earned_" + def.id;
+	if ( tablelookup( "mp/splashtable.csv", 0, key, 0 ) != key )
+	{
+		self thread scripts\mp\bw_arsenal::notice( def.label + " ready", "[{+actionslot 4}]", rewardIcon( def ) );
+		return;
+	}
+	card = spawnstruct();
+	card.name = key;
+	card.slot = 0;
+	card.type = "killstreak";
+	card.optionalNumber = value;
+	if ( isdefined( self.pers["bw_counter"] ) && self.pers["bw_counter"].bonus )
+		card.optionalNumber = max( 1, value - 1 );
+	card.sound = tablelookup( "mp/splashtable.csv", 0, key, 9 );
+	self thread maps\mp\gametypes\_hud_message::actionNotify( card );
+}
+
 reward( id, value )
 {
 	if ( !available( id ) || level.gameEnded )
@@ -938,7 +966,16 @@ reward( id, value )
 	def = level.bw_defs[id];
 	if ( def.native != "" )
 	{
-		self maps\mp\killstreaks\_killstreaks::tryGiveKillstreak( def.native, value );
+		// Osprey uses the existing gun seat. Its display and callout
+		// must not identify the earned package as a Chopper Gunner.
+		if ( id == "osprey" && !self istestclient() )
+		{
+			level notify( "gave_killstreak", def.native );
+			self maps\mp\killstreaks\_killstreaks::giveKillstreak( def.native, value, true );
+			self thread earnedNotice( def, value );
+		}
+		else
+			self maps\mp\killstreaks\_killstreaks::tryGiveKillstreak( def.native, value );
 		self.pers["killstreaks"][0].bw_rewardId = id;
 		if ( id == "osprey" )
 			self.pers["killstreaks"][0].bw_osprey = true;
@@ -952,7 +989,7 @@ reward( id, value )
 		pending[pending.size] = entry;
 		self.pers["bw_ready"] = pending;
 		if ( !self istestclient() )
-			self thread scripts\mp\bw_arsenal::notice( def.label + " ready", "Change Class   /   Ready rewards", rewardIcon( def ) );
+			self thread earnedNotice( def, value );
 	}
 	self notify( "bw_reward", id, value );
 }
@@ -1078,7 +1115,11 @@ progress()
 {
 	state = self.pers["bw_counter"];
 	set = self.bw_live;
-	if ( !isdefined( state ) || !isdefined( set ) || level.hardcoreMode || !enabled() )
+	// Keep the right side free for the native spawn perk cards, and
+	// only show progress briefly when the score actually changes.
+	if ( !isdefined( state ) || !isdefined( set ) || level.hardcoreMode || !enabled() ||
+		!state.points || !isdefined( state.updated ) || gettime() - state.updated > 5150 ||
+		( isdefined( self.spawntime ) && gettime() - self.spawntime < 6250 ) )
 	{
 		self hideProgress();
 		return;
@@ -1156,6 +1197,9 @@ hidePrompt()
 {
 	if ( isdefined( self.bw_prompt ) )
 		self.bw_prompt destroy();
+	if ( isdefined( self.bw_readyIcon ) )
+		self.bw_readyIcon destroy();
+	self.bw_readyIcon = undefined;
 	self.bw_prompt = undefined;
 	self.bw_lastPrompt = undefined;
 }
@@ -1172,7 +1216,8 @@ updatePrompt()
 		return;
 	}
 	self progress();
-	if ( !self ready() )
+	if ( !self ready() || level.hardcoreMode || isdefined( self.selectingLocation ) ||
+		( isdefined( self.spawntime ) && gettime() - self.spawntime < 6250 ) )
 	{
 		self hidePrompt();
 		return;
@@ -1187,15 +1232,26 @@ updatePrompt()
 	hud.vertalign = "bottom";
 	hud.alignx = "right";
 	hud.aligny = "bottom";
-	hud.x = -20;
-	hud.y = -114;
+	hud.x = -56;
+	hud.y = -96;
 	hud.font = "objective";
-	hud.fontscale = 1.35;
-	hud.color = ( 0.85, 0.97, 0.55 );
+	hud.fontscale = 1.27;
+	hud.color = ( 0.96, 0.96, 0.9 );
 	hud.hidewheninmenu = true;
 	hud.archived = false;
 	hud settext( "[{+actionslot 4}]   " + level.bw_defs[id].label );
 	self.bw_prompt = hud;
+	icon = newclienthudelem( self );
+	icon.horzalign = "right";
+	icon.vertalign = "bottom";
+	icon.alignx = "right";
+	icon.aligny = "bottom";
+	icon.x = -20;
+	icon.y = -88;
+	icon.hidewheninmenu = true;
+	icon.archived = false;
+	icon setshader( rewardIcon( level.bw_defs[id] ), 30, 30 );
+	self.bw_readyIcon = icon;
 	self.bw_lastPrompt = id;
 }
 

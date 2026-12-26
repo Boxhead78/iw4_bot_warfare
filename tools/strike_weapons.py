@@ -25,21 +25,26 @@ def definition(belt: bool) -> dict:
     common = profiles.definition(info, ())
     w = {k: v for k, v in common.items() if not re.fullmatch(r"(gun|world)Model\d+", k)}
     family = "m240" if belt else "m79"
-    w.update(gunModel="viewmodel_" + family, worldModel="weapon_" + family,
+    # Keep the mounted hand clips. Both issued models, their effect
+    # sockets and the identification artwork are part of this package.
+    rig = "bw_rotary" if belt else "bw_cylinder"
+    badge = "bw_badge_deathmachine" if belt else "bw_badge_warmachine"
+    w.update(gunModel="viewmodel_" + rig, worldModel="weapon_" + rig,
+             playerAnimType="mg" if belt else "m203", hideTags="",
+             hudIcon=badge, ammoCounterIcon=badge, killIcon=badge,
+             hudIconRatio="1:1", ammoCounterIconRatio="1:1", killIconRatio="1:1",
              firstRaiseAnim=w["raiseAnim"], reloadEmptyAnim=w["reloadAnim"],
              adsUpAnim=f"viewmodel_{family}_ads_up", adsDownAnim=f"viewmodel_{family}_ads_down",
              noAmmoPickup=1, dropAmmoMin=0, dropAmmoMax=0, ammoDropClipPercentMin=0,
              ammoDropClipPercentMax=0, fireRumble="heavygun_fire")
     if belt:
         w.update(weaponClass="mg", ammoCounterClip="Beltfed", startAmmo=150, maxAmmo=150,
-                 hideTags="\n".join("tag_" + name for name in
-                                    "heartbeat red_dot silencer acog_2 eotech foregrip thermal_scope".split()),
                  penetrateType="large", impactType="bullet_ap", hipSpreadStandMin=2.8,
                  viewFlashEffect="muzzleflashes/saw_flash_view", worldFlashEffect="muzzleflashes/saw_flash_wv",
                  tracerType="fmj_tracer")
     else:
         w.update(weaponClass="rocketlauncher", weaponType="projectile", fireType="Single Shot",
-                 hideTags="", startAmmo=12, maxAmmo=12, penetrateType="none", impactType="grenade_explode",
+                 ammoCounterClip="Rocket", startAmmo=12, maxAmmo=12, penetrateType="none", impactType="grenade_explode",
                  rifleBullet=0, noPartialReload=1, explosionRadius=170, explosionRadiusMin=39,
                  explosionInnerDamage=164, explosionOuterDamage=18, projectileSpeed=2350,
                  projectileActivateDist=65, projectileLifetime=3.5, projImpactExplode=1,

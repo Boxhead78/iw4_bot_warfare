@@ -1,0 +1,514 @@
+"""Build the two original temporary weapons. Run under headless Blender.
+
+The first-person and carried models share a single authored mesh and UV
+set. The root and effect sockets are named for the mounted IW4 hand and
+player rigs. No source game model or animation is needed by this builder.
+"""
+from pathlib import Path
+import json
+from math import cos, sin, tau
+import sys
+
+import bpy
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from strike_devices import Parts  # noqa: E402
+from strike_geometry import bake, geometry, save  # noqa: E402
+
+
+# Diffuse reflectance, specular intensity and surface roughness. The
+# cylindrical receiver, painted trim and fabric should respond differently
+# to the same light even when the map has almost no direct illumination.
+FINISH = {
+    "black": ((0.016,0.017,0.019),0.29,0.47),
+    "rubber": ((0.012,0.012,0.013),0.064,0.80),
+    "dark": ((0.006,0.006,0.007),0.034,0.83),
+    "panel": ((0.032,0.036,0.038),0.38,0.39),
+    "olive": ((0.058,0.062,0.043),0.18,0.63),
+    "sand": ((0.174,0.139,0.078),0.13,0.72),
+    "silver": ((0.239,0.24,0.231),0.59,0.28),
+    "brass": ((0.295,0.186,0.073),0.41,0.28),
+    "alloy": ((0.055,0.061,0.066),0.5,0.33),
+    "red": ((0.41,0.022,0.011),0.11,0.67),
+    "tape": ((0.30,0.276,0.18),0.085,0.79),
+    "amber": ((0.9,0.43,0.025),0.21,0.45),
+    "ceramic": ((0.51,0.55,0.49),0.085,0.55),
+    "light": ((0.53,0.91,0.61),0.21,0.45),
+}
+
+
+def coating(key):
+    """Build a worn finish in object space. Areas rubbing against the
+    hand and exposed edge breaks catch light, recesses retain grime."""
+    tint, gloss, rough = FINISH[key]
+    m = bpy.data.materials.new(key)
+    m.use_nodes = True
+    nodes = m.node_tree.nodes
+    wire = m.node_tree.links.new
+
+    def assign(node, inputs):
+        for slot, val in inputs.items():
+            if isinstance(val,bpy.types.NodeSocket):
+                wire(val, node.inputs[slot])
+            else:
+                node.inputs[slot].default_value = val
+        return node
+
+    def mathop(op, a, b, clamp=False):
+        n = nodes.new("ShaderNodeMath")
+        n.operation, n.use_clamp = op, clamp
+        return assign(n, {0:a,1:b}).outputs[0]
+
+    def mix(kind, factor, a, b):
+        n = nodes.new("ShaderNodeMixRGB")
+        n.blend_type = kind
+        return assign(n,{0:factor,1:a,2:b}).outputs[0]
+
+    vector = nodes.new("ShaderNodeTexCoord").outputs["Object"]
+    def noise(scale, detail):
+        return assign(nodes.new("ShaderNodeTexNoise"),
+                      {"Vector":vector,"Scale":scale,"Detail":detail,"Roughness":0.74}).outputs[0]
+
+    powder = noise(9,3)
+    broad = noise(0.85,4)
+    wear = mathop("ADD",mathop("MULTIPLY",broad,0.54),mathop("MULTIPLY",powder,0.46))
+    base = mix("MIX",mathop("MULTIPLY",mathop("SUBTRACT",wear,0.28),2.18,True),
+               tuple(c*0.28 for c in tint)+(1,), tuple(c*1.72 for c in tint)+(1,))
+
+    geo = nodes.new("ShaderNodeNewGeometry")
+    border = assign(nodes.new("ShaderNodeBevel"),{"Radius":0.038})
+    border.samples = 8
+    dot = nodes.new("ShaderNodeVectorMath")
+    dot.operation = "DOT_PRODUCT"
+    assign(dot,{0:geo.outputs["Normal"],1:border.outputs[0]})
+    edge = mathop("MULTIPLY",mathop("SUBTRACT",1.0,dot.outputs["Value"]),12.0,True)
+    chipping = mathop("MULTIPLY",mathop("SUBTRACT",powder,0.411),3.7,True)
+    factor = mathop("MULTIPLY",edge,chipping)
+    if key not in ("rubber","dark","tape","red","amber","light","ceramic"):
+        base = mix("MIX",factor,base,(0.172,0.167,0.149,1))
+
+    ao = assign(nodes.new("ShaderNodeAmbientOcclusion"), {"Distance":1.34})
+    ao.samples, ao.only_local = 16, True
+    base = mix("MULTIPLY",0.79,base,ao.outputs["Color"])
+    polished = mix("MIX",factor,(gloss,)*3+(1,), (min(gloss*1.78,0.85),)*3+(1,))
+    metal = mix("MULTIPLY",0.6,polished,ao.outputs["Color"])
+    metal = mix("MULTIPLY",0.62,metal,powder)
+    assign(nodes["Principled BSDF"],{"Base Color":base,"Roughness":rough,"Specular":metal})
+    return m
+
+
+def highlights(obj, out, resolution):
+    """Pack specular response into linear RGB and gloss into alpha."""
+    image = bpy.data.images.new("field_reflection", width=resolution, height=resolution, alpha=False)
+    image.colorspace_settings.name = "Non-Color"
+    for slot in obj.material_slots:
+        graph = slot.material.node_tree
+        source = graph.nodes["Principled BSDF"].inputs["Specular"].links[0].from_socket
+        lit = graph.nodes.new("ShaderNodeEmission")
+        graph.links.new(source, lit.inputs[0])
+        graph.links.new(lit.outputs[0], graph.nodes["Material Output"].inputs[0])
+        target = graph.nodes.new("ShaderNodeTexImage")
+        target.image = image
+        target.select = True
+        graph.nodes.active = target
+    bpy.ops.object.bake(type="EMIT", margin=5, margin_type="EXTEND",
+                        use_clear=True, uv_layer="field_bake")
+    import numpy as np
+    # A wider, softer lobe on fabric, a smaller highlight on metal.
+    pixels = np.empty(4*resolution*resolution,dtype=np.float32)
+    image.pixels.foreach_get(pixels)
+    rgba = pixels.reshape((-1,4))
+    rgba[:,3] = np.clip(0.22+1.31*rgba[:,0],0.22,0.88)
+    result = bpy.data.images.new("field_finish", width=resolution, height=resolution, alpha=True)
+    result.colorspace_settings.name = "Non-Color"
+    result.alpha_mode = "CHANNEL_PACKED"
+    result.pixels.foreach_set(pixels)
+    result.filepath_raw = str(out)
+    result.file_format = "PNG"
+    result.save()
+
+
+class Arm(Parts):
+    def __init__(self):
+        super().__init__()
+        self.slots = {}
+        self.density = []
+        self.markers = [(0, None)]
+
+    def solid(self, rows, key, smooth=False, close=True):
+        base = len(self.vertices)
+        super().solid(rows, key, smooth, close)
+        # Allocate more of the UV atlas to shapes near the eye and the
+        # tiny sight dots. Distances are only changed during unwrapping.
+        x = sum(v[0] for v in rows[0])/len(rows[0])
+        factor = 12 if key == "light" else 3.2 if key == "amber" and x > 12 else 1
+        factor *= 1.77 if x < 6.5 else 1.18 if x < 10 else 0.79
+        self.density.extend([factor]*(len(self.vertices)-base))
+
+    def unwrap(self, mesh):
+        for v in mesh.vertices:
+            v.co *= self.density[v.index]
+        mesh.update()
+        uv = mesh.uv_layers.new(name="field_bake")
+        mesh.uv_layers.active = uv
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.uv.smart_project(angle_limit=1.09, island_margin=0.00155, area_weight=0.28)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        for v in mesh.vertices:
+            v.co = self.vertices[v.index]
+        mesh.update()
+
+    def socket(self, name, pos):
+        self.slots[name] = pos
+
+    def bind(self, tag=None):
+        self.markers.append((len(self.vertices), tag))
+
+    def screw(self, x, y, z, radius=0.105, sign=1):
+        self.tube((x, y, z), (x, y+sign*0.058, z), radius, "silver", 10, bevel=0.018)
+        self.tube((x, y+sign*0.055, z), (x, y+sign*0.060, z), radius*0.55, "dark", 6)
+
+    def breech(self, x, end, y, z, outer, inner, key, n=20):
+        # Annulus with open centre. The inside of a barrel stays dark.
+        def rim(xx, r):
+            return [(xx, y + r*cos(i*tau/n), z + r*sin(i*tau/n)) for i in range(n)]
+        self.solid([rim(x, outer), rim(end, outer), rim(end, inner), rim(x, inner), rim(x, outer)],
+                   key, True, False)
+
+    def ladder(self, x, length, z, width=0.95):
+        self.box((x,0,z), (length,width*0.72,0.24), "black", 0.045)
+        teeth = max(1, int(length / 0.42))
+        for i in range(teeth):
+            self.box((x-length*0.5+(i+0.5)*length/teeth,0,z+0.17), (0.25,width,0.165), "panel", 0.033)
+
+    def grip(self, x, z, sign=-1, key="rubber"):
+        low = x+sign*1.1
+        self.tube((low,0,z-4.1),(x,0,z),0.72,key,12,0.79,0.10)
+        for i in range(9):
+            zz = z-3.54 + 0.31*i
+            xx = x+sign*1.1*(z-zz)/4.1
+            self.tube((xx,0,zz),(xx-sign*0.05,0,zz+0.17),0.785,key,10,0.805,0.04)
+        self.box((low,0,z-4.12),(1.72,1.51,0.32),"black",0.125)
+        self.tube((x+0.48,0,z-1.6),(x+2.25,0,z-1.42),0.1,"black",8)
+        self.tube((x+2.25,0,z-1.42),(x+2.49,0,z+0.19),0.11,"black",8)
+        self.tube((x+1.58,0,z),(x+1.32,0,z-0.64),0.14,"alloy",10)
+        self.tube((x+1.32,0,z-0.64),(x+1.61,0,z-0.97),0.13,"alloy",10)
+
+    def range_sight(self, rear, front, high, base):
+        # The launcher is tilted relative to the camera in its aimed
+        # pose. A stepped range ladder and a lower post share the sightline.
+        self.box((rear,0,base),(1.36,1.67,0.22),"black",0.054)
+        self.tube((rear,-0.87,base+0.18),(rear,0.87,base+0.18),0.178,"panel",16,bevel=0.034)
+        self.box((front,0,base-0.18),(1.23,1.17,0.48),"black",0.078)
+        for side in (-1,1):
+            self.tube((front,0.21*side,base),(front,0.39*side,high+0.31),0.058,"black",10)
+            self.screw(rear,0.87*side,base+0.18,0.141,side)
+            self.box((rear,0.63*side,base+1.23),(0.276,0.17,2.14),"panel",0.028)
+            for i in range(7):
+                self.box((rear-0.138,(0.606 if i%2 else 0.63)*side,base+0.61+0.191*i),
+                         (0.014,0.077 if i%2 else 0.138,0.028),"tape")
+            self.box((rear,0.48*side,base+1.89),(0.313,0.418,0.33),"black",0.035)
+            self.tube((rear-0.15,0.435*side,base+1.939),(rear-0.178,0.435*side,base+1.939),0.038,"light",12)
+            self.box((rear,side*0.855,base+0.08),(0.47,0.13,0.39),"black",0.048)
+        self.box((rear,0,base+1.673),(0.281,1.22,0.122),"black",0.028)
+        self.tube((front,0,base),(front,0,high),0.091,"black",12,0.042)
+        self.tube((front-0.036,0,high-0.06),(front-0.067,0,high-0.06),0.046,"amber",12)
+
+    def sight(self, rear, front, high, base):
+        # Two open rear blades, a fine post and a small luminous bead.
+        self.box((rear,0,base),(1.95,1.33,0.28),"black",0.068)
+        self.box((rear-0.10,0,(high+base)*0.5-0.11),(0.52,1.04,high-base-0.355),"panel",0.089)
+        for s in (-1,1):
+            self.tube((rear-0.1,0.49*s,base+0.35),(rear-0.1,0.73*s,base+0.35),0.224,"alloy",14,bevel=0.044)
+            self.tube((rear-0.1,0.62*s,base+0.35),(rear-0.1,0.69*s,base+0.35),0.232,"black",14)
+        self.box((front,0,base-0.04),(0.95,0.83,0.36),"black",0.075)
+        for side in (-1,1):
+            self.box((rear,0.309*side,high-0.166),(0.36,0.36,0.463),"black",0.042)
+            self.tube((rear-0.182,0.275*side,high-0.105),(rear-0.197,0.275*side,high-0.105),
+                      0.043,"light",10)
+            self.tube((front,0.19*side,base),(front,0.32*side,high+0.37),0.068,"black",9)
+            self.screw(rear-0.12,0.56*side,base+0.14,0.185,side)
+        self.tube((front,0,base),(front,0,high),0.118,"black",10,0.043)
+        self.tube((front-0.045,0,high-0.05),(front-0.072,0,high-0.05),0.037,"amber",10)
+
+    def cable(self, points, radius, key="rubber"):
+        for a,b in zip(points,points[1:]):
+            self.tube(a,b,radius,key,9)
+
+    def warning(self, x, y, z):
+        self.box((x,y,z),(2.34,0.038,0.57),"dark",0.016)
+        yy = y + (0.021 if y>0 else -0.021)
+        self.plate([(x-1.06,yy,z-0.19),(x-0.68,yy,z-0.19),(x-0.87,yy,z+0.19)],(0,0.014 if y>0 else -0.014,0),"amber")
+        for i,w in enumerate((1.36,1.52,0.85)):
+            self.box((x-0.52+w/2,yy,z+0.142-i*0.137),(w,0.021,0.054),"tape")
+
+    def emit(self, out, name, scale, offset):
+        bpy.ops.object.select_all(action="SELECT")
+        bpy.ops.object.delete()
+        mesh = bpy.data.meshes.new(name)
+        mesh.from_pydata(self.vertices, [], self.faces)
+        mesh.update()
+        obj = bpy.data.objects.new(name, mesh)
+        bpy.context.collection.objects.link(obj)
+        bpy.context.view_layer.objects.active = obj
+        obj.select_set(True)
+        keys = sorted(set(self.names))
+        for key in keys:
+            mesh.materials.append(coating(key))
+        for face, key, smooth in zip(mesh.polygons, self.names, self.smooth):
+            face.material_index = keys.index(key)
+            face.use_smooth = smooth
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.normals_make_consistent(inside=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+        bake(obj, out / (name + ".png"), 2048, unwrap=self.unwrap)
+        highlights(obj, out / (name + "_s.png"), 1024)
+        mesh.calc_loop_triangles()
+        mesh.calc_normals_split()
+        uv = mesh.uv_layers["field_bake"]
+        links = [0]*len(self.vertices)
+        for i,(start,tag) in enumerate(self.markers):
+            if tag:
+                end = self.markers[i+1][0] if i+1 < len(self.markers) else len(self.vertices)
+                links[start:end] = [1+list(self.slots).index(tag)] * (end-start)
+        for world in (False, True):
+            def local(pos):
+                x,y,z = pos if not world else tuple(a*scale+b for a,b in zip(pos,offset))
+                return (x,z,-y)
+            handle = ("weapon_" if world else "viewmodel_") + name
+            root = "tag_weapon" if world else "j_gun"
+            nodes = [dict(name=root, translation=[0,0,0], rotation=[-2**-0.5,0,0,2**-0.5],
+                          children=list(range(1,1+len(self.slots))))]
+            for tag,pos in self.slots.items():
+                nodes.append(dict(name=tag, translation=local(pos)))
+            surface = []
+            for tri in mesh.loop_triangles:
+                if tri.area <= 1e-8:
+                    continue
+                for index in tri.loops:
+                    loop = mesh.loops[index]
+                    pos = local(mesh.vertices[loop.vertex_index].co)
+                    nx,ny,nz = loop.normal
+                    u,v = uv.data[index].uv
+                    skin = ((links[loop.vertex_index],1),(0,0),(0,0),(0,0))
+                    surface.append((pos,(nx,nz,-ny),(u,1-v),skin))
+            rel = f"model/{handle}.glb"
+            geometry(out / "raw" / rel, {"mc/"+name:surface}, nodes)
+            header = dict(_type="xmodel", _version=2, _game="iw4", type="animated", flags=0,
+                          rootBoneName=root, collLod=0, lods=[dict(file=rel,distance=7400)])
+            save(out / "raw" / "xmodel" / (handle+".json"), json.dumps(header,indent=2).encode("ascii"))
+
+
+def rotary(out):
+    p = Arm()
+    p.socket("tag_flash",(35.88,0,2.24))
+    p.socket("tag_brass",(8.47,-1.47,2.76))
+    p.socket("tag_clip",(8.68,0,-0.34))
+    p.socket("tag_barrel_rotate",(21,0,1.58))
+    p.socket("j_reload",(3.803,0,1.01))
+    # Recoil pad, tubular rails and padded comb.
+    p.box((-9.3,0,0.12),(1.23,1.84,4.7),"rubber",0.26)
+    p.box((-8.63,0,0.24),(0.37,1.64,4.29),"panel",0.1)
+    for side in (-1,1):
+        p.tube((-8.5,0.45*side,-1.23),(0,0.65*side,0.8),0.29,"black",12,bevel=0.07)
+        p.tube((-8.5,0.45*side,1.37),(0,0.51*side,1.37),0.38,"alloy",14,bevel=0.08)
+        p.screw(-8.63,0.845*side,1.42,0.167,side)
+    p.box((-5.7,0,1.8),(6.37,1.88,1.23),"rubber",0.28)
+    p.box((-2.13,0,1.32),(0.84,2.17,2.42),"panel",0.17)
+    p.grip(0,0.17)
+    # A ribbed loader housing, split top cover and feed side.
+    p.box((4.74,0,1.58),(12.48,2.87,2.95),"panel",0.28)
+    p.box((5.06,0,3.09),(12.63,2.46,0.44),"black",0.13)
+    p.box((5.38,0,3.33),(11.3,2.19,0.24),"alloy",0.08)
+    p.ladder(7.5,6.42,3.49)
+    for side in (-1,1):
+        p.box((4.57,1.444*side,1.67),(10.38,0.21,1.8),"olive",0.08)
+        p.box((3.67,1.56*side,1.77),(5.67,0.12,0.38),"dark",0.05)
+        p.box((3.15,1.63*side,1.78),(3.97,0.06,0.19),"alloy",0.023)
+        p.box((0.31,1.58*side,1.12),(0.86,0.16,1.45),"black",0.06)
+        p.box((8.67,1.57*side,1.67),(2.32,0.14,1.46),"black",0.09)
+        p.warning(2.93,1.566*side,2.31)
+        for x in (-0.75,0.29,6.89,10.36):
+            for z in (0.65,2.4):
+                p.screw(x,1.59*side,z,0.122,side)
+    p.bind("j_reload")
+    p.tube((6.3,1.5,1.78),(6.3,2.64,1.78),0.21,"alloy",10,bevel=0.055)
+    p.tube((6.3,2.11,1.78),(6.3,2.8,1.78),0.31,"black",14,bevel=0.06)
+    p.bind()
+    # Power unit and ventilated shroud around the barrel bearings.
+    p.tube((10.42,0,1.58),(20.54,0,1.58),1.87,"black",24,bevel=0.17)
+    for x,w,r,key in ((10.8,0.68,2.03,"alloy"),(11.45,3.39,1.98,"panel"),
+                      (14.84,0.64,2.02,"black"),(15.48,2.92,1.94,"alloy"),
+                      (18.4,1.93,2.02,"panel"),(20.31,0.63,1.86,"alloy")):
+        p.tube((x,0,1.58),(x+w,0,1.58),r,key,24,bevel=0.103)
+    for i in range(16):
+        a = i*tau/16
+        y,z = cos(a)*1.965,1.58+sin(a)*1.965
+        p.tube((11.67,y,z),(14.6,y,z),0.123,"black",8,bevel=0.032)
+        p.tube((17.86,y,z),(18.51,y,z),0.126,"panel",8)
+        p.tube((19.97,y,z),(20.34,y,z),0.113,"alloy",6)
+    p.ladder(15.46,5.25,3.65,0.78)
+    p.box((15.38,0,-0.51),(6.16,2.03,0.92),"rubber",0.25)
+    for x in (13.47,13.96,14.45,14.94,15.43,15.92,16.41,16.9,17.39):
+        p.box((x,0,-0.61),(0.23,2.18,0.88),"black",0.075)
+    p.cable([(8.4,-1.43,0.95),(9.2,-2.16,1.06),(12.2,-2.32,1.69),(17.31,-2.17,1.69),
+             (17.63,-1.81,1.74)],0.168)
+    p.tube((13.26,-2.3,1.69),(14.14,-2.29,1.69),0.226,"amber",12)
+    # Recessed latch, six lines on a range dial, and a transverse hinge
+    # are visible past the shoulder even at the narrowest field of view.
+    p.box((0.27,0,3.53),(3.36,1.71,0.17),"black",0.054)
+    p.box((0.14,0,3.62),(2.21,1.33,0.14),"panel",0.052)
+    for i in range(6):
+        w = 0.53 if i % 2 == 0 else 0.26
+        p.box((-0.57+i*0.268,0.51-0.5*w,3.698),(0.042,w,0.024),"tape")
+    p.tube((-0.98,-0.87,3.51),(-0.98,0.87,3.51),0.149,"alloy",12,bevel=0.034)
+    for side in (-1,1):
+        p.box((-0.83,0.79*side,3.49),(0.49,0.27,0.37),"black",0.049)
+        p.screw(-0.98,0.93*side,3.53,0.098,side)
+        p.box((-1.4,0.79*side,2.38),(0.49,0.57,1.61),"black",0.083)
+        p.tube((-1.75,0.79*side,2.78),(-1.59,0.79*side,2.78),0.173,"alloy",12,bevel=0.044)
+        p.tube((-1.762,0.79*side,2.78),(-1.729,0.79*side,2.78),0.093,"dark",6)
+    p.sight(3.12,18.95,4.92,3.56)
+    # A linked feed into a removable soft box. Cases and caps are
+    # individual silhouettes in first person as well as in spectator view.
+    p.bind("tag_clip")
+    p.box((8.66,0,-2.36),(4.6,4.14,4.58),"olive",0.31)
+    p.box((8.66,0,-0.23),(4.87,4.27,0.65),"black",0.16)
+    p.box((8.66,0,-4.41),(4.66,4.21,0.62),"panel",0.16)
+    for x in (7.07,10.03):
+        p.box((x,0,-2.29),(0.42,4.24,4.65),"black",0.1)
+    for side in (-1,1):
+        p.warning(8.57,2.095*side,-2.19)
+        p.box((8.65,2.12*side,-0.36),(1.2,0.26,0.71),"alloy",0.076)
+    p.bind()
+    for i in range(10):
+        theta = tau*0.305*i/9
+        y,z = 1.53+1.94*sin(theta),0.36+1.94*cos(theta)
+        p.tube((7.75,y,z),(9.63,y,z),0.189,"brass",10,0.164,0.023)
+        p.tube((7.68,y,z),(7.81,y,z),0.201,"brass",10)
+        p.tube((9.58,y,z),(10.19,y,z),0.152,"alloy",10,0.025)
+        p.tube((8.13,y,z),(8.42,y,z),0.213,"black",10)
+        p.tube((8.86,y,z),(9.04,y,z),0.196,"panel",10)
+    p.bind("tag_barrel_rotate")
+    p.tube((20.41,0,1.58),(35.2,0,1.58),0.477,"alloy",14)
+    for x,r,width in ((21.49,1.78,1.78),(28.26,1.64,0.67),(34.5,1.71,0.98)):
+        p.tube((x-width/2,0,1.58),(x+width/2,0,1.58),r,"black",24,bevel=0.105)
+        p.tube((x-0.18,0,1.58),(x+0.12,0,1.58),r+0.021,"alloy",24,bevel=0.035)
+    for i in range(6):
+        a = i*tau/6 + tau/12
+        y,z = cos(a)*1.01,1.58+sin(a)*1.01
+        p.tube((21.1,y,z),(35.51,y,z),0.359,"alloy",14,bevel=0.054)
+        p.tube((22.31,y,z),(25.7,y,z),0.421,"panel",14,0.38,0.049)
+        p.tube((33.5,y,z),(35.54,y,z),0.413,"black",14,bevel=0.053)
+        p.breech(35.41,35.88,y,z,0.405,0.22,"alloy",14)
+        p.tube((35.54,y,z),(35.61,y,z),0.234,"dark",12)
+        a += tau/12
+        p.tube((34.96,1.41*cos(a),1.58+1.41*sin(a)),(35.06,1.41*cos(a),1.58+1.41*sin(a)),0.105,"silver",6)
+    p.emit(out,"bw_rotary",0.86,(-10.59,0,-1.62))
+
+
+def cylinder(out):
+    p = Arm()
+    p.socket("tag_flash",(15.54,0,1.53))
+    p.socket("tag_brass",(2.41,0,1.53))
+    p.socket("j_front_end_reload",(6.093,0,0.31))
+    p.socket("j_grenade_round",(3.193,0,1.533))
+    # Telescoping stock with a padded comb and textured shoulder stop.
+    p.box((-9.35,0,0.23),(1.04,1.69,4.42),"rubber",0.26)
+    p.box((-8.81,0,0.48),(0.45,1.58,3.98),"olive",0.11)
+    p.tube((-8.85,0,0.85),(-1.28,0,0.85),0.73,"black",18,bevel=0.11)
+    p.tube((-8.72,0,0.85),(-4.59,0,0.85),0.85,"sand",16,bevel=0.15)
+    p.tube((-8.8,0,-1.34),(-4.47,0,0.7),0.43,"olive",10)
+    p.box((-6.19,0,1.57),(5.5,1.67,0.74),"rubber",0.17)
+    for i in range(6):
+        p.box((-9.867,0,-1.1+i*0.52),(0.13,1.19,0.195),"black",0.042)
+    for side in (-1,1):
+        p.screw(-8.74,0.8*side,1.13,0.155,side)
+        p.screw(-8.74,0.8*side,-1.02,0.142,side)
+
+    p.grip(-0.15,0.13)
+    p.box((0.52,0,1.1),(3.96,2.13,2.34),"olive",0.26)
+    p.box((1.67,0,1.35),(1.37,2.42,2.41),"black",0.18)
+    p.box((0.04,0,2.1),(2.62,1.81,0.9),"sand",0.15)
+    p.tube((1.48,0,-0.32),(2.91,0,-0.32),1.81,"black",24,2.69,0.12)
+    p.tube((2.61,0,-0.32),(2.96,0,-0.32),2.81,"alloy",28,bevel=0.065)
+    p.tube((2.37,0,-0.32),(2.68,0,-0.32),2.68,"panel",28,bevel=0.06)
+    for side in (-1,1):
+        p.box((0,side*1.092,1.24),(2.24,0.18,1.23),"panel",0.064)
+        p.screw(-0.74,side*1.198,0.92,0.117,side)
+        p.screw(0.61,side*1.198,1.47,0.207,side)
+        p.tube((0.61,side*1.27,1.47),(-0.17,side*1.29,1.15),0.127,"black",10,bevel=0.03)
+        p.tube((-0.41,1.196*side,1.63),(-0.41,1.214*side,1.63),0.084,"red",12)
+        p.tube((0.01,1.196*side,1.71),(0.01,1.214*side,1.71),0.071,"ceramic",12)
+
+    # A pivoted six-chamber drum. The rear pivots clear of the chamber
+    # face as the supporting hand drops for the reload.
+    p.bind("j_front_end_reload")
+    p.tube((2.94,0,-0.32),(8.3,0,-0.32),1.69,"black",24,bevel=0.1)
+    for i in range(6):
+        a = i*tau/6
+        y,z = 1.845*sin(a),-0.32+1.845*cos(a)
+        p.tube((3.01,y,z),(8.12,y,z),1.02,"panel",16,bevel=0.1)
+        p.tube((3.36,y,z),(7.65,y,z),1.065,"olive",16,bevel=0.08)
+        p.tube((3.72,y,z),(3.98,y,z),1.101,"black",16)
+        p.tube((7.02,y,z),(7.27,y,z),1.101,"black",16)
+        p.breech(2.98,3.37,y,z,1.017,0.835,"alloy",16)
+        if i:
+            p.tube((2.989,y,z),(3.19,y,z),0.828,"brass",16)
+            p.tube((2.977,y,z),(3.08,y,z),0.21,"black",12)
+            p.tube((2.965,y,z),(3.065,y,z),0.138,"alloy",12)
+        for t in (a-0.14,a+0.14):
+            cy,cz = 2.85*sin(t),-0.32+2.85*cos(t)
+            p.tube((4.19,cy,cz),(6.86,cy,cz),0.097,"panel",8,bevel=0.035)
+        cy,cz = 2.37*sin(a+tau/12),-0.32+2.37*cos(a+tau/12)
+        p.tube((3.14,cy,cz),(7.72,cy,cz),0.135,"black",10)
+    p.tube((3.07,0,-0.32),(3.4,0,-0.32),2.93,"black",32,bevel=0.07)
+    p.tube((7.61,0,-0.32),(8.04,0,-0.32),2.93,"alloy",32,bevel=0.085)
+    p.tube((7.71,0,-0.32),(7.83,0,-0.32),2.955,"amber",32)
+
+    p.bind("j_grenade_round")
+    p.tube((2.98,0,1.53),(4.57,0,1.53),0.822,"brass",20,bevel=0.052)
+    p.tube((2.96,0,1.53),(3.1,0,1.53),0.214,"alloy",14)
+    p.tube((4.49,0,1.53),(5.93,0,1.53),0.782,"black",18,0.676,0.094)
+    p.tube((5.19,0,1.53),(5.57,0,1.53),0.753,"amber",18,0.72)
+    p.tube((5.81,0,1.53),(6.31,0,1.53),0.68,"sand",16,0.31,0.092)
+    p.bind()
+
+    # Fixed bridge, sight hardware and forend. Leave the chamber
+    # fluting exposed and the bore open even on the carried mesh.
+    p.box((6.41,0,2.77),(12.48,1.27,0.435),"black",0.102)
+    p.ladder(5.3,7.94,3.05)
+    p.box((1.37,0,3.02),(1.72,1.12,0.32),"panel",0.065)
+    p.tube((0.36,-0.47,2.99),(0.36,0.47,2.99),0.152,"alloy",12)
+    for i in range(4):
+        p.box((0.73+0.29*i,0,3.201),(0.12,0.95,0.17),"black",0.034)
+    p.range_sight(8.48,12.68,4.2,3.29)
+    p.box((8.54,0,0.77),(0.96,2.68,3.82),"olive",0.19)
+    p.tube((8.07,0,-0.32),(9.19,0,-0.32),1.49,"black",20,1.26,0.086)
+    p.tube((8.78,0,1.53),(13.26,0,1.53),1.27,"alloy",22,bevel=0.146)
+    p.breech(12.96,15.54,0,1.53,1.098,0.807,"black",24)
+    p.breech(15.31,15.57,0,1.53,1.164,0.862,"alloy",24)
+    p.tube((13.26,0,1.53),(13.39,0,1.53),0.847,"dark",24)
+    for x in (9.13,9.42,12.74,13.87,14.31):
+        p.breech(x,x+0.19,0,1.53,1.34 if x<13 else 1.176,1.06,"black",22)
+    p.box((11.31,0,0.28),(4.57,2.23,1.52),"sand",0.215)
+    for side in (-1,1):
+        p.box((11.15,side*1.072,1.43),(4.27,0.645,2.02),"sand",0.21)
+        p.box((11.14,side*1.405,1.65),(3.81,0.085,0.53),"dark",0.027)
+        for i in range(6):
+            p.box((9.74+i*0.565,1.46*side,1.68),(0.205,0.105,0.632),"olive",0.026)
+        p.warning(10.96,1.405*side,0.91)
+        p.screw(8.47,1.34*side,1.93,0.174,side)
+        p.screw(8.47,1.38*side,-0.22,0.216,side)
+        p.screw(12.79,1.38*side,0.83,0.132,side)
+    for x in (9.35,9.83,10.31,10.79,11.27,11.75,12.23,12.71):
+        p.box((x,0,-0.21),(0.245,2.38,0.754),"rubber",0.077)
+    p.emit(out,"bw_cylinder",0.96,(-8.66,0,-1.46))
+
+
+if __name__ == "__main__":
+    dest = Path(sys.argv[sys.argv.index("--")+1])
+    rotary(dest)
+    cylinder(dest)
