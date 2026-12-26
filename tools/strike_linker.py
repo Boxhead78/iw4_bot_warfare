@@ -110,6 +110,14 @@ FINISH = r'''#if defined(FEATURE_IW4)
 '''
 
 
+# IW4 scales the translation channel separately from joint rotation. The
+# generic loader leaves the factor at zero on x86. Use the authored units
+# on first-person rigs, including the woodland source of each finish.
+MOTION = r'''                if (std::string_view(xmodel.name).starts_with("viewmodel_bw_"))
+                    xmodel.scale = 1.0f;
+'''
+
+
 def prepare(root):
     root = root.resolve()
 
@@ -139,8 +147,13 @@ def prepare(root):
     if final.count(FINISH_KEY) != 1:
         raise ValueError("Unexpected JSON model loader format")
     final = final.replace(FINISH_KEY, FINISH + FINISH_KEY)
+    without_motion = final
+    collision = '                if (jRoot.contains("fieldCollision"))'
+    if final.count(collision) != 1:
+        raise ValueError("Unexpected IW4 loader extension")
+    final = final.replace(collision, MOTION + collision)
     text = current.replace(b"\r\n", b"\n").decode("utf-8")
-    if text not in (original, old, previous, unpainted, final):
+    if text not in (original, old, previous, unpainted, without_motion, final):
         raise ValueError("Loader has local changes")
     if b"\r\n" in current:
         final = final.replace("\n", "\r\n")

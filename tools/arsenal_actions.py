@@ -8,6 +8,9 @@ from arsenal_vintage import Rifle, FINISH  # noqa: E402
 
 
 FINISH.update({
+    "hull": ((.356, .032, .016), .144, .589),
+    "crimp": ((.154, .021, .014), .101, .616),
+    "jacket": ((.318, .114, .044), .507, .314),
     "stock": ((0.067, 0.079, 0.053), 0.146, 0.64),
     "pecan": ((0.15, 0.065, 0.027), 0.162, 0.55),
     "recess": ((0.04, 0.015, 0.006), 0.082, 0.68),
@@ -25,6 +28,41 @@ class Action(Rifle):
         if all(v[0] < -4 for v in rows[0]) and any(v[0] > -12.1 for v in rows[0]):
             for i in range(base, len(self.vertices)):
                 self.density[i] *= 3.63
+
+    def insert_round(self, bolt=False):
+        """One cartridge in the loading hand, never in the dropped item."""
+        joint = "bullet_joint" if bolt else "tag_clip"
+        self.view_only = {joint}
+        self.bind(joint)
+        x,y,z = self.slots[joint]
+        start = len(self.vertices)
+
+        def band(a, b, r, key, end=None, bevel=0):
+            self.tube((x+a,y,z), (x+b,y,z), r, key, 24, end, bevel)
+
+        if bolt:
+            band(-1.382,-1.296,.24,"brass",bevel=.014)
+            band(-1.303,-1.243,.209,"brass")
+            band(-1.251,.139,.24,"brass",.222)
+            band(.131,.415,.222,"brass",.167)
+            band(.409,.635,.167,"brass")
+            band(.618,.941,.153,"jacket",.145)
+            band(.935,1.203,.145,"jacket",.088)
+            band(1.195,1.404,.088,"jacket",.023)
+            band(-1.391,-1.373,.103,"jacket")
+        else:
+            band(-1.213,-1.137,.408,"brass",bevel=.013)
+            band(-1.147,-.687,.387,"brass")
+            band(-.703,1.214,.369,"hull",bevel=.029)
+            band(-1.222,-1.204,.154,"shadow")
+            band(-1.227,-1.215,.13,"machined")
+            band(1.209,1.217,.308,"crimp")
+            for j in range(8):
+                t = j*tau/8
+                self.tube((x+1.215,y,z), (x+1.215,y+.312*cos(t),z+.312*sin(t)), .014,"hull",6)
+        for i in range(start,len(self.vertices)):
+            self.density[i] *= 2.45
+        self.bind()
 
     def stock(self, sections, key):
         def loop(x, width, top, lower):
@@ -68,6 +106,8 @@ def pump(out):
         ("tag_sight_on", (1.123, 0, 2.153)),
     ):
         p.socket(tag, point)
+    p.socket("j_reload_plate", (1.61, 0, -.27))
+    p.insert_round()
     p.stock([(-15.409, .854, .963, -3.437), (-14.987, .936, 1.078, -3.471),
              (-12.4, .947, 1.143, -2.872), (-9.12, .891, 1.217, -2.201),
              (-6.758, .854, 1.281, -1.924), (-5.984, .819, 1.287, -1.842),
@@ -95,7 +135,9 @@ def pump(out):
         p.tube((4.564,s*.924,.75), (4.564,s*.954,.75), .089, "slate", 20)
         p.tube((2.644, s*.995, .034), (10.681, s*.732, .023), .095, "machined", 10)
     p.box((3.849,0,-.469), (3.39,1.084,.093), "black", .044)
+    p.bind("j_reload_plate")
     p.box((3.871,0,-.519), (3.024,.876,.059), "alloy", .027)
+    p.bind()
     p.box((3.067,-.899,1.364), (3.694,.121,1.134), "dark", .057)
     p.bind("j_reload")
     p.box((3.469,-.952,1.404), (3.102,.089,.849), "machined", .038)
@@ -206,6 +248,8 @@ def bolt(out):
         ("tag_silencer", (24.009, 0, 1.695)),
     ):
         p.socket(tag, point)
+    p.socket("bullet_joint", (-3.71, -.04, 1.81))
+    p.insert_round(bolt=True)
     p.stock([(-21.482,.922,1.064,-3.127),(-21.017,.98,1.267,-3.301),
              (-17.438,.97,1.29,-2.614),(-14.418,.873,1.351,-2.114),
              (-13.437,.858,1.348,-2.112),(-12.504,.827,1.289,-2.324),

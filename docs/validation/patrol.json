@@ -1,0 +1,1526 @@
+{
+  "handling": [
+    {
+      "engine": "r5510",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 66,
+      "arsenal_sha256": "fc28ce8f9ad5a9719b5ea7b9f22f7971505c30e389204000760d28ca901b17c4",
+      "l118a": {
+        "level": 15,
+        "shots": 1
+      },
+      "stakeout": {
+        "level": 23,
+        "shots": 1
+      },
+      "r870": {
+        "level": 47,
+        "shots": 1
+      },
+      "l96a1": {
+        "level": 55,
+        "shots": 1
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "paired_loadouts": 48,
+      "paired_reloads": 96,
+      "arsenal_sha256": "fc28ce8f9ad5a9719b5ea7b9f22f7971505c30e389204000760d28ca901b17c4",
+      "l118a": {
+        "paired_reloads": 4
+      },
+      "stakeout": {
+        "paired_reloads": 4
+      },
+      "r870": {
+        "paired_reloads": 4
+      },
+      "l96a1": {
+        "paired_reloads": 4
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1457,
+      "weapon_types": 66,
+      "stat_variants": 1457,
+      "arsenal_sha256": "fc28ce8f9ad5a9719b5ea7b9f22f7971505c30e389204000760d28ca901b17c4",
+      "l118a": {
+        "clips": {
+          "cheytac_none_none_bwl118a_mp": 5,
+          "cheytac_silencer_none_bwl118a_mp": 5,
+          "cheytac_fmj_silencer_bwl118a_mp": 5,
+          "cheytac_silencer_xmags_bwl118a_mp": 7,
+          "cheytac_fmj_none_bwl118a_mp": 5,
+          "cheytac_fmj_xmags_bwl118a_mp": 7,
+          "cheytac_xmags_none_bwl118a_mp": 7
+        }
+      },
+      "stakeout": {
+        "clips": {
+          "spas12_none_none_bwstakeout_mp": 4,
+          "spas12_reflex_none_bwstakeout_mp": 4,
+          "spas12_reflex_silencer_bwstakeout_mp": 4,
+          "spas12_fmj_reflex_bwstakeout_mp": 4,
+          "spas12_reflex_xmags_bwstakeout_mp": 6,
+          "spas12_silencer_none_bwstakeout_mp": 4,
+          "spas12_fmj_silencer_bwstakeout_mp": 4,
+          "spas12_silencer_xmags_bwstakeout_mp": 6,
+          "spas12_fmj_none_bwstakeout_mp": 4,
+          "spas12_fmj_xmags_bwstakeout_mp": 6,
+          "spas12_xmags_none_bwstakeout_mp": 6
+        }
+      },
+      "r870": {
+        "clips": {
+          "spas12_none_none_bwr870_mp": 8,
+          "spas12_reflex_none_bwr870_mp": 8,
+          "spas12_reflex_silencer_bwr870_mp": 8,
+          "spas12_fmj_reflex_bwr870_mp": 8,
+          "spas12_reflex_xmags_bwr870_mp": 11,
+          "spas12_silencer_none_bwr870_mp": 8,
+          "spas12_fmj_silencer_bwr870_mp": 8,
+          "spas12_silencer_xmags_bwr870_mp": 11,
+          "spas12_fmj_none_bwr870_mp": 8,
+          "spas12_fmj_xmags_bwr870_mp": 11,
+          "spas12_xmags_none_bwr870_mp": 11
+        }
+      },
+      "l96a1": {
+        "clips": {
+          "cheytac_none_none_bwl96a1_mp": 5,
+          "cheytac_silencer_none_bwl96a1_mp": 5,
+          "cheytac_fmj_silencer_bwl96a1_mp": 5,
+          "cheytac_silencer_xmags_bwl96a1_mp": 10,
+          "cheytac_fmj_none_bwl96a1_mp": 5,
+          "cheytac_fmj_xmags_bwl96a1_mp": 10,
+          "cheytac_xmags_none_bwl96a1_mp": 10
+        }
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 477,
+      "trigger_modes": 477,
+      "arsenal_sha256": "fc28ce8f9ad5a9719b5ea7b9f22f7971505c30e389204000760d28ca901b17c4",
+      "l118a": {
+        "cycles": 7
+      },
+      "trigger_families": {
+        "assault_rifle": 279,
+        "smg": 88,
+        "semi_auto": 27,
+        "pistol": 7,
+        "shotgun": 33,
+        "sniper": 21,
+        "lmg": 22
+      },
+      "stakeout": {
+        "cycles": 11
+      },
+      "r870": {
+        "cycles": 11
+      },
+      "l96a1": {
+        "cycles": 7
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 66,
+      "arsenal_sha256": "fc28ce8f9ad5a9719b5ea7b9f22f7971505c30e389204000760d28ca901b17c4",
+      "l118a": {
+        "level": 15,
+        "shots": 1
+      },
+      "stakeout": {
+        "level": 23,
+        "shots": 1
+      },
+      "r870": {
+        "level": 47,
+        "shots": 1
+      },
+      "l96a1": {
+        "level": 55,
+        "shots": 1
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "paired_loadouts": 48,
+      "paired_reloads": 96,
+      "arsenal_sha256": "fc28ce8f9ad5a9719b5ea7b9f22f7971505c30e389204000760d28ca901b17c4",
+      "l118a": {
+        "paired_reloads": 4
+      },
+      "stakeout": {
+        "paired_reloads": 4
+      },
+      "r870": {
+        "paired_reloads": 4
+      },
+      "l96a1": {
+        "paired_reloads": 4
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1457,
+      "weapon_types": 66,
+      "stat_variants": 1457,
+      "arsenal_sha256": "fc28ce8f9ad5a9719b5ea7b9f22f7971505c30e389204000760d28ca901b17c4",
+      "l118a": {
+        "clips": {
+          "cheytac_none_none_bwl118a_mp": 5,
+          "cheytac_silencer_none_bwl118a_mp": 5,
+          "cheytac_fmj_silencer_bwl118a_mp": 5,
+          "cheytac_silencer_xmags_bwl118a_mp": 7,
+          "cheytac_fmj_none_bwl118a_mp": 5,
+          "cheytac_fmj_xmags_bwl118a_mp": 7,
+          "cheytac_xmags_none_bwl118a_mp": 7
+        }
+      },
+      "stakeout": {
+        "clips": {
+          "spas12_none_none_bwstakeout_mp": 4,
+          "spas12_reflex_none_bwstakeout_mp": 4,
+          "spas12_reflex_silencer_bwstakeout_mp": 4,
+          "spas12_fmj_reflex_bwstakeout_mp": 4,
+          "spas12_reflex_xmags_bwstakeout_mp": 6,
+          "spas12_silencer_none_bwstakeout_mp": 4,
+          "spas12_fmj_silencer_bwstakeout_mp": 4,
+          "spas12_silencer_xmags_bwstakeout_mp": 6,
+          "spas12_fmj_none_bwstakeout_mp": 4,
+          "spas12_fmj_xmags_bwstakeout_mp": 6,
+          "spas12_xmags_none_bwstakeout_mp": 6
+        }
+      },
+      "r870": {
+        "clips": {
+          "spas12_none_none_bwr870_mp": 8,
+          "spas12_reflex_none_bwr870_mp": 8,
+          "spas12_reflex_silencer_bwr870_mp": 8,
+          "spas12_fmj_reflex_bwr870_mp": 8,
+          "spas12_reflex_xmags_bwr870_mp": 11,
+          "spas12_silencer_none_bwr870_mp": 8,
+          "spas12_fmj_silencer_bwr870_mp": 8,
+          "spas12_silencer_xmags_bwr870_mp": 11,
+          "spas12_fmj_none_bwr870_mp": 8,
+          "spas12_fmj_xmags_bwr870_mp": 11,
+          "spas12_xmags_none_bwr870_mp": 11
+        }
+      },
+      "l96a1": {
+        "clips": {
+          "cheytac_none_none_bwl96a1_mp": 5,
+          "cheytac_silencer_none_bwl96a1_mp": 5,
+          "cheytac_fmj_silencer_bwl96a1_mp": 5,
+          "cheytac_silencer_xmags_bwl96a1_mp": 10,
+          "cheytac_fmj_none_bwl96a1_mp": 5,
+          "cheytac_fmj_xmags_bwl96a1_mp": 10,
+          "cheytac_xmags_none_bwl96a1_mp": 10
+        }
+      }
+    },
+    {
+      "engine": "r5550",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 477,
+      "trigger_modes": 477,
+      "arsenal_sha256": "fc28ce8f9ad5a9719b5ea7b9f22f7971505c30e389204000760d28ca901b17c4",
+      "l118a": {
+        "cycles": 7
+      },
+      "trigger_families": {
+        "assault_rifle": 279,
+        "smg": 88,
+        "semi_auto": 27,
+        "pistol": 7,
+        "shotgun": 33,
+        "sniper": 21,
+        "lmg": 22
+      },
+      "stakeout": {
+        "cycles": 11
+      },
+      "r870": {
+        "cycles": 11
+      },
+      "l96a1": {
+        "cycles": 7
+      }
+    }
+  ],
+  "extra_checks": {
+    "r5510": {
+      "reload_sequences": {
+        "probe": 29,
+        "players": 4,
+        "count": 16,
+        "rotated": true,
+        "starting_clip": 1,
+        "reserve_at_start": "2 x capacity",
+        "trials": [
+          {
+            "weapon": "stakeout",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 4,
+            "inserted": 3,
+            "fired": 0,
+            "clip": 4,
+            "reserve": 5,
+            "first_ms": 1150,
+            "elapsed_ms": 2250
+          },
+          {
+            "weapon": "stakeout",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 6,
+            "inserted": 5,
+            "fired": 0,
+            "clip": 6,
+            "reserve": 7,
+            "first_ms": 1150,
+            "elapsed_ms": 3350
+          },
+          {
+            "weapon": "r870",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 8,
+            "inserted": 7,
+            "fired": 0,
+            "clip": 8,
+            "reserve": 9,
+            "first_ms": 1150,
+            "elapsed_ms": 4450
+          },
+          {
+            "weapon": "stakeout",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 4,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 7,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r870",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 11,
+            "inserted": 10,
+            "fired": 0,
+            "clip": 11,
+            "reserve": 12,
+            "first_ms": 1150,
+            "elapsed_ms": 6100
+          },
+          {
+            "weapon": "stakeout",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 6,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 11,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r870",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 8,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 15,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r870",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 11,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 21,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 7,
+            "inserted": 6,
+            "fired": 0,
+            "clip": 7,
+            "reserve": 8,
+            "first_ms": 1150,
+            "elapsed_ms": 3900
+          },
+          {
+            "weapon": "r700",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 4,
+            "inserted": 3,
+            "fired": 0,
+            "clip": 4,
+            "reserve": 5,
+            "first_ms": 1050,
+            "elapsed_ms": 1950
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 10,
+            "inserted": 9,
+            "fired": 0,
+            "clip": 10,
+            "reserve": 11,
+            "first_ms": 1150,
+            "elapsed_ms": 5550
+          },
+          {
+            "weapon": "r700",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 6,
+            "inserted": 5,
+            "fired": 0,
+            "clip": 6,
+            "reserve": 7,
+            "first_ms": 1050,
+            "elapsed_ms": 2850
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 7,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 13,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r700",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 4,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 7,
+            "first_ms": 1050,
+            "elapsed_ms": 1800
+          },
+          {
+            "weapon": "r700",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 6,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 11,
+            "first_ms": 1050,
+            "elapsed_ms": 1800
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 10,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 19,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          }
+        ]
+      },
+      "class_editor": {
+        "probe": 16,
+        "players": 3,
+        "count": 48,
+        "rotated": true
+      },
+      "preset_checks": {
+        "probe": 21,
+        "players": 3,
+        "count": 33,
+        "rotated": true
+      },
+      "class_transfers": {
+        "probe": 17,
+        "players": 18,
+        "count": 108,
+        "rotated": true
+      }
+    },
+    "r5550": {
+      "reload_sequences": {
+        "probe": 29,
+        "players": 4,
+        "count": 16,
+        "rotated": true,
+        "starting_clip": 1,
+        "reserve_at_start": "2 x capacity",
+        "trials": [
+          {
+            "weapon": "stakeout",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 4,
+            "inserted": 3,
+            "fired": 0,
+            "clip": 4,
+            "reserve": 5,
+            "first_ms": 1150,
+            "elapsed_ms": 2250
+          },
+          {
+            "weapon": "stakeout",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 6,
+            "inserted": 5,
+            "fired": 0,
+            "clip": 6,
+            "reserve": 7,
+            "first_ms": 1150,
+            "elapsed_ms": 3350
+          },
+          {
+            "weapon": "r870",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 8,
+            "inserted": 7,
+            "fired": 0,
+            "clip": 8,
+            "reserve": 9,
+            "first_ms": 1150,
+            "elapsed_ms": 4450
+          },
+          {
+            "weapon": "stakeout",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 4,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 7,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r870",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 11,
+            "inserted": 10,
+            "fired": 0,
+            "clip": 11,
+            "reserve": 12,
+            "first_ms": 1150,
+            "elapsed_ms": 6100
+          },
+          {
+            "weapon": "stakeout",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 6,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 11,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r870",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 8,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 15,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r870",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 11,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 21,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 7,
+            "inserted": 6,
+            "fired": 0,
+            "clip": 7,
+            "reserve": 8,
+            "first_ms": 1150,
+            "elapsed_ms": 3900
+          },
+          {
+            "weapon": "r700",
+            "attachment": "none",
+            "interrupt": false,
+            "capacity": 4,
+            "inserted": 3,
+            "fired": 0,
+            "clip": 4,
+            "reserve": 5,
+            "first_ms": 1050,
+            "elapsed_ms": 1950
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 10,
+            "inserted": 9,
+            "fired": 0,
+            "clip": 10,
+            "reserve": 11,
+            "first_ms": 1150,
+            "elapsed_ms": 5550
+          },
+          {
+            "weapon": "r700",
+            "attachment": "xmags",
+            "interrupt": false,
+            "capacity": 6,
+            "inserted": 5,
+            "fired": 0,
+            "clip": 6,
+            "reserve": 7,
+            "first_ms": 1050,
+            "elapsed_ms": 2850
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 7,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 13,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          },
+          {
+            "weapon": "r700",
+            "attachment": "none",
+            "interrupt": true,
+            "capacity": 4,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 7,
+            "first_ms": 1050,
+            "elapsed_ms": 1800
+          },
+          {
+            "weapon": "r700",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 6,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 11,
+            "first_ms": 1050,
+            "elapsed_ms": 1800
+          },
+          {
+            "weapon": "w1200",
+            "attachment": "xmags",
+            "interrupt": true,
+            "capacity": 10,
+            "inserted": 1,
+            "fired": 1,
+            "clip": 1,
+            "reserve": 19,
+            "first_ms": 1150,
+            "elapsed_ms": 2000
+          }
+        ]
+      },
+      "class_editor": {
+        "probe": 16,
+        "players": 3,
+        "count": 48,
+        "rotated": true
+      },
+      "preset_checks": {
+        "probe": 21,
+        "players": 3,
+        "count": 33,
+        "rotated": true
+      },
+      "class_transfers": {
+        "probe": 17,
+        "players": 18,
+        "count": 108,
+        "rotated": true
+      }
+    }
+  },
+  "bot_draws": {
+    "r5510": {
+      "engine": "r5510",
+      "conditions": "Forced 100 percent draw, max rank. One stable random choice per case, then controlled issue of the indexed compatible variant.",
+      "requests": 477,
+      "random_draws": {
+        "acr68": 31,
+        "augrifle": 40,
+        "falauto": 29,
+        "famasauto": 31,
+        "g3": 15,
+        "g36c": 11,
+        "l118a": 12,
+        "l96a1": 5,
+        "m14ebr": 16,
+        "m249saw": 11,
+        "m4commando": 31,
+        "m60e4": 11,
+        "mp44": 9,
+        "mp5compact": 31,
+        "mp932": 15,
+        "r700": 4,
+        "r870": 14,
+        "scar30": 28,
+        "scar556": 34,
+        "service": 7,
+        "skorpion": 11,
+        "stakeout": 6,
+        "tavorcqb": 31,
+        "vectorfast": 31,
+        "w1200": 13
+      },
+      "eligible_options": {
+        "1": 284,
+        "2": 106,
+        "3": 87
+      },
+      "verified_issues": 477,
+      "launcher_rejections": 477
+    },
+    "r5550": {
+      "engine": "r5550",
+      "conditions": "Forced 100 percent draw, max rank. One stable random choice per case, then controlled issue of the indexed compatible variant.",
+      "requests": 477,
+      "random_draws": {
+        "acr68": 31,
+        "augrifle": 40,
+        "falauto": 34,
+        "famasauto": 31,
+        "g3": 9,
+        "g36c": 13,
+        "l118a": 10,
+        "l96a1": 4,
+        "m14ebr": 16,
+        "m249saw": 11,
+        "m4commando": 29,
+        "m60e4": 11,
+        "mp44": 10,
+        "mp5compact": 29,
+        "mp932": 15,
+        "r700": 7,
+        "r870": 8,
+        "scar30": 32,
+        "scar556": 30,
+        "service": 7,
+        "skorpion": 13,
+        "stakeout": 9,
+        "tavorcqb": 31,
+        "vectorfast": 31,
+        "w1200": 16
+      },
+      "eligible_options": {
+        "1": 284,
+        "2": 106,
+        "3": 87
+      },
+      "verified_issues": 477,
+      "launcher_rejections": 477
+    }
+  },
+  "camouflage": {
+    "r5510": {
+      "probe": 28,
+      "models": 180,
+      "primaries": 20,
+      "secondaries": 5
+    },
+    "r5550": {
+      "probe": 28,
+      "models": 180,
+      "primaries": 20,
+      "secondaries": 5
+    }
+  },
+  "client": "r5550",
+  "server": "r5510",
+  "client_menu": {
+    "l118a_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "l118a_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "stakeout_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "stakeout_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "r870_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "r870_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "l96a1_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "l96a1_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    }
+  },
+  "progression": {
+    "enemy_health": 36,
+    "weapon_scope": "Synthetic client, ADS and fire at enemy bots, initial values set to four for each added primary. Slot numbers are zero based.",
+    "unlocks": [
+      {
+        "weapon": "r700",
+        "base": "cheytac",
+        "method": "MOD_HEAD_SHOT",
+        "own_headshots": [
+          4,
+          5
+        ],
+        "stock_expert": [
+          0,
+          0
+        ],
+        "stock_marksman": [
+          0,
+          1
+        ],
+        "saved_finish": 1,
+        "counters_after": {
+          "l96a1": 4,
+          "l118a": 4,
+          "r700": 5
+        },
+        "recalled_slot": 1,
+        "secondary": "w1200"
+      },
+      {
+        "weapon": "l118a",
+        "base": "cheytac",
+        "method": "MOD_HEAD_SHOT",
+        "own_headshots": [
+          4,
+          5
+        ],
+        "stock_expert": [
+          0,
+          0
+        ],
+        "stock_marksman": [
+          1,
+          2
+        ],
+        "saved_finish": 1,
+        "counters_after": {
+          "l96a1": 4,
+          "l118a": 5,
+          "r700": 5
+        },
+        "recalled_slot": 2,
+        "secondary": "stakeout"
+      },
+      {
+        "weapon": "l96a1",
+        "base": "cheytac",
+        "method": "MOD_HEAD_SHOT",
+        "own_headshots": [
+          4,
+          5
+        ],
+        "stock_expert": [
+          0,
+          0
+        ],
+        "stock_marksman": [
+          2,
+          3
+        ],
+        "saved_finish": 1,
+        "counters_after": {
+          "l96a1": 5,
+          "l118a": 5,
+          "r700": 5
+        },
+        "recalled_slot": 3,
+        "secondary": "r870"
+      }
+    ],
+    "fresh_processes": true,
+    "active_slot": 3,
+    "equipped": "weapon_bw_l96a1_woodland",
+    "switch_to": "spas12_none_none_bwr870_mp",
+    "secondary_clip": 8,
+    "secondary_desert_allowed": false,
+    "returned": true
+  },
+  "client_ads": [
+    {
+      "name": "cheytac_none_none_bwl118a_mp",
+      "ammo_after_burst": 4,
+      "ammo_after_empty_reload": 5,
+      "reserve_before": 25,
+      "reserve_after": 20,
+      "changes": 1
+    },
+    {
+      "name": "spas12_reflex_xmags_bwstakeout_mp",
+      "ammo_after_burst": 5,
+      "ammo_after_empty_reload": 6,
+      "reserve_before": 36,
+      "reserve_after": 30,
+      "changes": 6
+    },
+    {
+      "name": "spas12_none_none_bwr870_mp",
+      "ammo_after_burst": 7,
+      "ammo_after_empty_reload": 8,
+      "reserve_before": 48,
+      "reserve_after": 40,
+      "changes": 8
+    },
+    {
+      "name": "cheytac_silencer_xmags_bwl96a1_mp",
+      "ammo_after_burst": 9,
+      "ammo_after_empty_reload": 10,
+      "reserve_before": 50,
+      "reserve_after": 40,
+      "changes": 1
+    },
+    {
+      "name": "spas12_none_none_bww1200_mp",
+      "ammo_after_burst": 6,
+      "ammo_after_empty_reload": 7,
+      "reserve_before": 42,
+      "reserve_after": 35,
+      "changes": 7
+    },
+    {
+      "name": "cheytac_none_none_bwr700_mp",
+      "ammo_after_burst": 3,
+      "ammo_after_empty_reload": 4,
+      "reserve_before": 20,
+      "reserve_after": 16,
+      "changes": 4
+    },
+    {
+      "name": "usp_none_none_bwservice_mp",
+      "ammo_after_burst": 6,
+      "ammo_after_empty_reload": 7,
+      "reserve_before": 42,
+      "reserve_after": 35,
+      "changes": 1
+    },
+    {
+      "name": "fal_none_none_bwg3_mp",
+      "ammo_after_burst": 19,
+      "ammo_after_empty_reload": 20,
+      "reserve_before": 120,
+      "reserve_after": 100,
+      "changes": 1
+    },
+    {
+      "name": "m4_reflex_xmags_bwg36c_mp",
+      "ammo_after_burst": 41,
+      "ammo_after_empty_reload": 45,
+      "reserve_before": 270,
+      "reserve_after": 225,
+      "changes": 1
+    },
+    {
+      "name": "fal_reflex_none_bwmp44_mp",
+      "ammo_after_burst": 27,
+      "ammo_after_empty_reload": 30,
+      "reserve_before": 180,
+      "reserve_after": 150,
+      "changes": 1
+    },
+    {
+      "name": "mp5k_none_none_bwskorpion_mp",
+      "ammo_after_burst": 17,
+      "ammo_after_empty_reload": 20,
+      "reserve_before": 120,
+      "reserve_after": 100,
+      "changes": 1
+    },
+    {
+      "name": "rpd_none_none_bwm60e4_mp",
+      "ammo_after_burst": 98,
+      "ammo_after_empty_reload": 100,
+      "reserve_before": 300,
+      "reserve_after": 200,
+      "changes": 1
+    },
+    {
+      "name": "m240_none_none_bwm249saw_mp",
+      "ammo_after_burst": 97,
+      "ammo_after_empty_reload": 100,
+      "reserve_before": 300,
+      "reserve_after": 200,
+      "changes": 1
+    },
+    {
+      "name": "m240_none_none_bwdeathmachine_mp",
+      "ammo_after_burst": 147,
+      "ammo_after_empty_reload": 150,
+      "reserve_before": 150,
+      "reserve_after": 0,
+      "changes": 1
+    },
+    {
+      "name": "m79_none_none_bwwarmachine_mp",
+      "ammo_after_burst": 5,
+      "ammo_after_empty_reload": 6,
+      "reserve_before": 12,
+      "reserve_after": 6,
+      "changes": 1
+    },
+    {
+      "name": "cheytac_silencer_xmags_bwl118a_mp",
+      "ammo_after_burst": 6,
+      "ammo_after_empty_reload": 7,
+      "reserve_before": 35,
+      "reserve_after": 28,
+      "changes": 1
+    },
+    {
+      "name": "spas12_none_none_bwstakeout_mp",
+      "ammo_after_burst": 3,
+      "ammo_after_empty_reload": 4,
+      "reserve_before": 24,
+      "reserve_after": 20,
+      "changes": 4
+    },
+    {
+      "name": "spas12_reflex_xmags_bwr870_mp",
+      "ammo_after_burst": 10,
+      "ammo_after_empty_reload": 11,
+      "reserve_before": 66,
+      "reserve_after": 55,
+      "changes": 11
+    },
+    {
+      "name": "cheytac_none_none_bwl96a1_mp",
+      "ammo_after_burst": 4,
+      "ammo_after_empty_reload": 5,
+      "reserve_before": 25,
+      "reserve_after": 20,
+      "changes": 1
+    },
+    {
+      "name": "spas12_none_none_bww1200_mp",
+      "ammo_after_burst": 6,
+      "ammo_after_empty_reload": 7,
+      "reserve_before": 42,
+      "reserve_after": 35,
+      "changes": 7
+    },
+    {
+      "name": "cheytac_none_none_bwr700_mp",
+      "ammo_after_burst": 3,
+      "ammo_after_empty_reload": 4,
+      "reserve_before": 20,
+      "reserve_after": 16,
+      "changes": 4
+    },
+    {
+      "name": "spas12_none_none_bwstakeout_mp",
+      "ammo_after_burst": 3,
+      "ammo_after_empty_reload": 4,
+      "reserve_before": 24,
+      "reserve_after": 20,
+      "changes": 4
+    },
+    {
+      "name": "spas12_none_none_bwr870_mp",
+      "ammo_after_burst": 7,
+      "ammo_after_empty_reload": 8,
+      "reserve_before": 48,
+      "reserve_after": 40,
+      "changes": 8
+    },
+    {
+      "name": "spas12_none_none_bwr870_mp",
+      "ammo_after_burst": 7,
+      "ammo_after_empty_reload": 8,
+      "reserve_before": 48,
+      "reserve_after": 40,
+      "changes": 8
+    },
+    {
+      "name": "cheytac_none_none_bwr700_mp",
+      "ammo_after_burst": 3,
+      "ammo_after_empty_reload": 4,
+      "reserve_before": 20,
+      "reserve_after": 16,
+      "changes": 4
+    },
+    {
+      "name": "spas12_mp",
+      "ammo_after_burst": 7,
+      "ammo_after_empty_reload": 8,
+      "reserve_before": 64,
+      "reserve_after": 56,
+      "changes": 8
+    }
+  ],
+  "dropped_items": {
+    "cheytac_none_none_bwl118a_mp": "weapon_bw_l118a",
+    "cheytac_silencer_xmags_bwl118a_mp": "weapon_bw_l118a",
+    "spas12_none_none_bwstakeout_mp": "weapon_bw_stakeout",
+    "spas12_reflex_xmags_bwstakeout_mp": "weapon_bw_stakeout",
+    "spas12_none_none_bwr870_mp": "weapon_bw_r870",
+    "spas12_reflex_xmags_bwr870_mp": "weapon_bw_r870",
+    "cheytac_none_none_bwl96a1_mp": "weapon_bw_l96a1",
+    "cheytac_silencer_xmags_bwl96a1_mp": "weapon_bw_l96a1"
+  },
+  "spawn_roles": "The issue check starts each primary with the opposite sniper flag. It alternates flags before issuing secondary weapons. The finish probe checks the flag again after primary replacement.",
+  "bot_world": [
+    {
+      "name": "cheytac_none_none_bwl118a_mp",
+      "model": "weapon_bw_l118a_woodland",
+      "clip_after_fire": 4,
+      "capacity": 5
+    },
+    {
+      "name": "cheytac_silencer_xmags_bwl118a_mp",
+      "model": "weapon_bw_l118a",
+      "clip_after_fire": 6,
+      "capacity": 7
+    },
+    {
+      "name": "spas12_none_none_bwstakeout_mp",
+      "model": "weapon_bw_stakeout",
+      "clip_after_fire": 3,
+      "capacity": 4
+    },
+    {
+      "name": "spas12_reflex_xmags_bwstakeout_mp",
+      "model": "weapon_bw_stakeout",
+      "clip_after_fire": 5,
+      "capacity": 6
+    },
+    {
+      "name": "spas12_none_none_bwr870_mp",
+      "model": "weapon_bw_r870",
+      "clip_after_fire": 7,
+      "capacity": 8
+    },
+    {
+      "name": "spas12_reflex_xmags_bwr870_mp",
+      "model": "weapon_bw_r870",
+      "clip_after_fire": 10,
+      "capacity": 11
+    },
+    {
+      "name": "cheytac_none_none_bwl96a1_mp",
+      "model": "weapon_bw_l96a1_woodland",
+      "clip_after_fire": 4,
+      "capacity": 5
+    },
+    {
+      "name": "cheytac_silencer_xmags_bwl96a1_mp",
+      "model": "weapon_bw_l96a1",
+      "clip_after_fire": 9,
+      "capacity": 10
+    }
+  ],
+  "dedicated_map_pools": [
+    {
+      "map": "mp_paris",
+      "xanim": 2476,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2590,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1935,
+      "xmodel_limit": 10250,
+      "material": 3878,
+      "material_limit": 4096,
+      "image": 4981,
+      "image_limit": 7168,
+      "sound": 6471,
+      "sound_limit": 16000,
+      "loaded_sound": 1308,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1729,
+      "weapon_limit": 2400,
+      "fx": 595,
+      "fx_limit": 2400,
+      "rawfile": 667,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_nightshift",
+      "xanim": 2480,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2209,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1669,
+      "xmodel_limit": 10250,
+      "material": 3468,
+      "material_limit": 4096,
+      "image": 4366,
+      "image_limit": 7168,
+      "sound": 5217,
+      "sound_limit": 16000,
+      "loaded_sound": 1363,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1731,
+      "weapon_limit": 2400,
+      "fx": 534,
+      "fx_limit": 2400,
+      "rawfile": 637,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_underground",
+      "xanim": 2488,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2460,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1816,
+      "xmodel_limit": 10250,
+      "material": 3846,
+      "material_limit": 4096,
+      "image": 5006,
+      "image_limit": 7168,
+      "sound": 6516,
+      "sound_limit": 16000,
+      "loaded_sound": 1347,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1729,
+      "weapon_limit": 2400,
+      "fx": 584,
+      "fx_limit": 2400,
+      "rawfile": 671,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    }
+  ],
+  "active_weapon": {
+    "server": "r5510",
+    "client": "r5550",
+    "remote": true,
+    "unique_weapons": 477,
+    "acknowledged": 477,
+    "matching_clips": 477,
+    "camouflage_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "observations": {
+      "issued": 477,
+      "replies": 477,
+      "missing": 0,
+      "slowest": 500,
+      "slowest_answer_interval": 1050,
+      "ready_over_3100": 0
+    },
+    "check": "Client menu checks weaponname() against bwt_mount before replying ready. Server compares active weapon and clip to the requested configuration."
+  },
+  "presentation": {
+    "menu": "English r5550, real LAN, at 1280x720 and 1024x768. German strings also measured outside the engine.",
+    "first_person": "19 clip sequences after restoring XModel translation, plus four empty reloads after adding the in-hand ammunition. A final series compares Remington 870 MCS, R700 and unmodified SPAS-12 at 1280x720.",
+    "third_person": "Eight firing configurations and eight pickups viewed before the ammunition detail pass. The loading hand round is intentionally absent from that mesh.",
+    "bursts": "Two held rewards were given spare rounds by the fixture for the empty reload test. Normal play keeps the reward limit.",
+    "audio": "Both mounted sound tables were inspected. No in-game mix review in the muted visual trial.",
+    "text_per_locale": {
+      "fixed": 621,
+      "samples": 437,
+      "overflow": 0
+    }
+  },
+  "media": {
+    "mod.ff": "b21eb629b51f0367be3cf29ffb0ee3321719d7f41535245630f4d7096a4a4096",
+    "bw_assets.iwd": "78930aa96f376e26ef9327c62d9e49b1540946784e1cac5f632f8b7ab4069d6d"
+  }
+}

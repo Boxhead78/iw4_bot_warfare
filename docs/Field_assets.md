@@ -146,6 +146,13 @@ filter. The test only covers these controls at this size.
   and scope overlay. Both have separate view and world meshes.
   Fire, cycling and insert cues reference the mounted Winchester and
   Remington aliases. Suppressed shots use the AA-12 and sniper cues.
+* The [Stakeout and Remington](../tools/arsenal_patrol.py) use the
+  Winchester cycling and insert cues with separate short shotgun and
+  M1014 firing aliases. They have individual stock, sight and pump
+  geometry. The [L96A1 and L118A](../tools/arsenal_precision.py) use
+  the CheyTac motion set, separate magazines and folded bipods.
+  Their firing aliases are from the mounted M40A3 and AW50 sets. The
+  optical overlay is shared with the R700.
 * [Primary camouflage](../tools/arsenal_finishes.py) uses eight shared
   512-square BC1 tile sets for the original meshes. An independent
   painted surface layout preserves the rig, moving controls and sight
@@ -155,6 +162,18 @@ filter. The test only covers these controls at this size.
   view and world materials by the engine's camouflage index. UI labels
   and preview swatches come from the mounted game. The procedural
   patterns are original interpretations of those finishes.
+* The private IW4 linker sets a unit translation scale for authored
+  first-person models. Its default zero still rotates the magazine but
+  leaves it in the well as the hand moves away. The engine now drives
+  translation and rotation together. Woodland and its material variants
+  inherit the same scale. The media test checks the compiled XModel for
+  every finish. Installed game models and the toolchain outside the
+  private build stay unchanged.
+* The insert loops move an individual brass and copper round for R700
+  and a red shell for W1200, Stakeout and Remington 870 MCS. The loading
+  hands and shell lifter use the mounted joints. The separate surface
+  for the loose round is omitted from world models, class cards, unlock
+  art and silhouettes. Fixed shells on the receiver stay with the gun.
 * Ten short positional cues use 22,050 Hz mono PCM. Five loops are synthesized
   in sample space. One bark uses the attributed source. Four new one-shots
   cover alerts, close attacks, paws and a yip. Three additional stream

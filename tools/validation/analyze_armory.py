@@ -293,8 +293,7 @@ def check_exercise(probe, bots, rows, failures):
 
         def inventory(key, option):
             def magazine(gun):
-                amount = PROFILES[gun].magazine
-                return amount * 3 // 2 if option == "xmags" else amount
+                return PROFILES[gun].capacity(option == "xmags")
             main, side = ("famasauto", key) if key in SECONDARY else (key, "mp932")
             a, b = magazine(main), magazine(side)
             reserve = a + 7 if a > 56 else 47

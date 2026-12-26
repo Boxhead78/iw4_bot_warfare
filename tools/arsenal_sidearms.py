@@ -145,7 +145,7 @@ class Equipment(Arm):
     def portraits(self, obj, out, name):
         omit = set()
         for i, (start, tag) in enumerate(self.markers):
-            if tag in self.optional and tag not in self.visible:
+            if tag in getattr(self, "view_only", ()) or (tag in self.optional and tag not in self.visible):
                 end = self.markers[i+1][0] if i+1 < len(self.markers) else len(self.vertices)
                 omit.update(range(start, end))
         card(obj, out, name, omit, self.ratio)

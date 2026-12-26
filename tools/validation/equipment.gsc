@@ -1243,7 +1243,7 @@ segmentTrial()
 	foreach ( id in maps\mp\bots\_bw_profiles::ids() )
 	{
 		base = maps\mp\bots\_bw_profiles::base( id );
-		if ( base != "spas12" && base != "cheytac" )
+		if ( base != "spas12" && id != "r700" )
 			continue;
 		foreach ( option in strtok( "none,xmags", "," ) )
 		{
@@ -1543,7 +1543,7 @@ cycleProfile( gun, id, first, second )
 	{
 		models = getweaponmodel( name ) == "weapon_bw_" + id && getweaponmodel( name ) != getweaponmodel( reference );
 		baseHidden = [];
-		if ( id != "service" && id != "r700" )
+		if ( gun != "usp" && gun != "cheytac" )
 		{
 			if ( first == "reflex" || second == "reflex" )
 				baseHidden[baseHidden.size] = "tag_sight_on";

@@ -173,7 +173,9 @@ def check_compressed(raw, edge, key):
 INVENTORY = {"bw_service": (1024, 2), "bw_g3": (1024, 4), "bw_g36c": (1024, 4),
              "bw_mp44": (1024, 4), "bw_skorpion": (1024, 2),
              "bw_m60e4": (1024, 4), "bw_m249saw": (1024, 4),
-             "bw_w1200": (1024, 4), "bw_r700": (1024, 4)}
+             "bw_w1200": (1024, 4), "bw_r700": (1024, 4),
+             "bw_stakeout": (1024, 4), "bw_r870": (1024, 4),
+             "bw_l118a": (1024, 4), "bw_l96a1": (1024, 4)}
 PORTRAITS = {**{"card_" + n: (512, 256) for n in INVENTORY},
              **{"unlock_" + n: (128, 128) for n in INVENTORY},
              **{"hud_" + n: (256, 256 // ratio) for n, (_, ratio) in INVENTORY.items()}}
@@ -205,7 +207,8 @@ def world(dest, zone, models=None):
          b"tag_origin,none\nhead,head\nneck1,neck\nchest,torso_upper\nhips,torso_lower\n"
          b"tag_weapon,none\nj_gun,none\ntag_flash,none\ntag_brass,none\ntag_clip,none\n"
          b"tag_barrel_rotate,none\nj_reload,none\nj_front_end_reload,none\nj_grenade_round,none\n"
-         b"j_bolt,none\nj_pump,none\ntag_xmags,none\ntag_silencer,none\ntag_red_dot,none\ntag_sight_on,none\n")
+         b"j_bolt,none\nj_pump,none\nj_reload_plate,none\nbullet_joint,none\n"
+         b"tag_xmags,none\ntag_silencer,none\ntag_red_dot,none\ntag_sight_on,none\n")
     zone.extend(("techset,,mc_l_sm_r0c0", "techset,,mc_l_sm_r0c0s0"))
     if models is None:
         arsenal_finishes.materials(raw, zone)
@@ -393,7 +396,8 @@ def build_geometry(dest, blender, source):
                        PYTHONDONTWRITEBYTECODE="1")
     for builder in ("strike_geometry.py", "strike_devices.py", "strike_loadout.py", "arsenal_sidearms.py",
                     "arsenal_longarms.py", "arsenal_carbines.py", "arsenal_vintage.py",
-                    "arsenal_compacts.py", "arsenal_belts.py", "arsenal_actions.py"):
+                    "arsenal_compacts.py", "arsenal_belts.py", "arsenal_actions.py",
+                       "arsenal_patrol.py", "arsenal_precision.py"):
         # Parallel split-normal reductions can differ at packed-normal boundaries.
         threads = "5" if builder == "strike_devices.py" else "1"
         subprocess.run([str(blender), "--background", "--factory-startup", "--disable-autoexec", "--threads", threads,

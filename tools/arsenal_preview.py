@@ -109,13 +109,13 @@ def ratings(info):
     if info.platform == "spas12":
         # Per pellet damage and a pump cycle give different scales.
         power = info.near * 2.26
-        cadence = 29000 / (info.interval + 672)
+        cadence = 29000 / (info.interval + info.cycle_ms)
         mobility -= 21
     elif info.platform == "cheytac":
         # Reticle precision before the shot and the complete bolt cycle.
         stability = 107 - 9 * info.kick
         power = info.near * 1.4
-        cadence = 22000 / (info.interval + 887)
+        cadence = 22000 / (info.interval + info.cycle_ms)
     elif pistol:
         stability -= 10
         power -= 30

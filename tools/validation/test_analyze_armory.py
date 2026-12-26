@@ -379,6 +379,14 @@ class AuditTests(unittest.TestCase):
                 inventory = "47|59|9|11"
                 if key in {"m60e4", "m249saw"}:
                     inventory = "107|59|9|11" if option == "none" else "157|59|9|11"
+                if key == "l118a":
+                    inventory = "15|59|3|11" if option == "none" else "21|59|5|11"
+                if key == "l96a1":
+                    inventory = "15|59|3|11" if option == "none" else "30|59|8|11"
+                if key == "stakeout":
+                    inventory = "47|12|9|2" if option == "none" else "47|18|9|4"
+                if key == "r870":
+                    inventory = "47|24|9|6" if option == "none" else "47|33|9|9"
                 if key == "r700":
                     inventory = "12|59|2|11" if option == "none" else "18|59|4|11"
                 if key in {"w1200", "service"}:

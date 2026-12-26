@@ -38,6 +38,20 @@ class Profile:
     loader: str = ""
     suppressed: str = ""
     aspect: int = 4
+    extended: int = 0
+
+    @property
+    def cycle_ms(self):
+        if self.platform == "spas12":
+            return {"bw_stakeout": 556, "bw_r870": 715}.get(self.view, 672)
+        if self.platform == "cheytac":
+            return 933 if self.animation == "cheytac" else 887
+        return 0
+
+    def capacity(self, extended):
+        if extended:
+            return self.extended or self.magazine * 3 // 2
+        return self.magazine
 
     @property
     def authored(self):
@@ -94,6 +108,18 @@ PROFILES = {
     "r700": Profile("cheytac", "R700", "bw_r700", "bw_r700", "m40a3", "rem700sniper", "bw_r700",
                     4, 176, 70, 70, 2048, 4600, 407, 435, 435, 271, 1.79, 0.944,
                     single=True, loader="rem700", suppressed="snipersilenced"),
+    "l118a": Profile("cheytac", "L118A", "bw_l118a", "bw_l118a", "cheytac", "aw50sniper", "bw_l118a",
+                     5, 233, 70, 70, 2160, 4880, 394, 2267, 3867, 1610, 1.71, 0.948,
+                     single=True, loader="aw50sniper", suppressed="snipersilenced"),
+    "stakeout": Profile("spas12", "Stakeout", "bw_stakeout", "bw_stakeout", "spas12_hb", "shotgunattach", "bw_stakeout",
+                        4, 192, 40, 6, 178, 562, 200, 516, 516, 338, 1.7, 0.994,
+                        single=True, loader="winch1200", suppressed="aa12silenced"),
+    "r870": Profile("spas12", "Remington 870 MCS", "bw_r870", "bw_r870", "spas12_hb", "m1014", "bw_r870",
+                    8, 226, 32, 8, 263, 730, 250, 516, 516, 338, 1.56, 0.948,
+                    single=True, loader="winch1200", suppressed="aa12silenced", extended=11),
+    "l96a1": Profile("cheytac", "L96A1", "bw_l96a1", "bw_l96a1", "cheytac", "m40a3sniper", "bw_l96a1",
+                     5, 233, 73, 73, 2110, 4730, 400, 2267, 3867, 1610, 1.86, 0.932,
+                     single=True, loader="m40a3sniper", suppressed="snipersilenced", extended=10),
 }
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
 EXTRAS = {
@@ -187,7 +213,11 @@ def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) 
         "sprintIn": "sprint_in", "sprintLoop": "sprint_loop", "sprintOut": "sprint_out",
         "adsFire": aimed_fire, "adsLastShot": aimed_fire,
     }
-    if weapon in {"spas12", "cheytac"}:
+    if info.animation == "cheytac":
+        names.update(quickRaise="pullout_quick", quickDrop="putaway_quick",
+                     adsFire="fire_ads", adsLastShot="fire_ads",
+                     rechamber="rechamber", adsRechamber="rechamber_ads")
+    elif weapon in {"spas12", "cheytac"}:
         pump = weapon == "spas12"
         if pump:
             aim = "viewmodel_spas12_" + ("reddot_" if optics else "") + "ads"
@@ -241,29 +271,42 @@ def models(info: Profile) -> dict:
 
 
 def manual_action(w, info, quiet):
-    """Use one engine reload segment per cartridge, with an interruptible loop."""
+    """Configure manual cycling separately from the ammunition feed."""
     pump = info.platform == "spas12"
-    action = "pump" if pump else "rechamber"
-    mount = f"weap_{info.loader}_"
-    # The weapon stays empty during the lead-in. Each completed insert owns
-    # one round. The bolt or slide closes separately on the way out.
-    w.update(segmentedReload=1, reloadStartTime=702 if pump else 687, reloadStartAdd=0,
-             reloadStartAddTime=0, reloadAmmoAdd=1, reloadEndTime=587 if pump else 540,
-             boltAction=1, rechamberTime=672 if pump else 887, rechamberBoltTime=252 if pump else 391,
-             rechamberWhileAds=int(pump), emptyFireSound="weap_dryfire_rifle_npc",
-             emptyFireSoundPlayer="weap_dryfire_rifle_plr", reloadSoundPlayer=mount + "loop_plr",
-             reloadEmptySoundPlayer=mount + "loop_plr", reloadStartSoundPlayer=mount + "start_plr",
-             reloadEndSoundPlayer=mount + "end_plr", reloadEndSound=mount + "end_npc",
-             rechamberSound=mount + action + "_npc", rechamberSoundPlayer=mount + action + "_plr",
-             quickDropTime=218, quickRaiseTime=341, dropAmmoMin=1, dropAmmoMax=9)
+    w.update(boltAction=1, dropAmmoMin=1, dropAmmoMax=9, emptyFireSound="weap_dryfire_rifle_npc",
+             emptyFireSoundPlayer="weap_dryfire_rifle_plr")
+    if info.animation == "cheytac":
+        # The magazine moves on its own joint. The mounted hand track
+        # supplies the bolt and magazine sounds on local notetracks.
+        w.update(rechamberTime=info.cycle_ms, rechamberBoltTime=409, rechamberWhileAds=1,
+                 rechamberSound="weap_m40a3sniper_rechamber_npc",
+                 raiseTime=1300, dropTime=1167, quickRaiseTime=667, quickDropTime=833)
+    else:
+        action = "pump" if pump else "rechamber"
+        mount = f"weap_{info.loader}_"
+        # The weapon stays empty during the lead-in. Each completed insert owns
+        # one round. The bolt or slide closes separately on the way out.
+        w.update(segmentedReload=1, reloadStartTime=702 if pump else 687, reloadStartAdd=0,
+                 reloadStartAddTime=0, reloadAmmoAdd=1, reloadEndTime=587 if pump else 540,
+                 rechamberTime=info.cycle_ms, rechamberBoltTime=252 if pump else 391,
+                 rechamberWhileAds=int(pump),
+                 reloadSoundPlayer=mount + "loop_plr",
+                 reloadEmptySoundPlayer=mount + "loop_plr", reloadStartSoundPlayer=mount + "start_plr",
+                 reloadEndSoundPlayer=mount + "end_plr", reloadEndSound=mount + "end_npc",
+                 rechamberSound=mount + action + "_npc", rechamberSoundPlayer=mount + action + "_plr",
+                 quickDropTime=218, quickRaiseTime=341)
     if pump:
         w.update(weaponClass="spread", shotCount=8, rifleBullet=0, ammoCounterClip="Shotgun",
-                 impactType="shotgun", penetrateType="small", maxRange=675, maxDist=675, fightDist=287,
+                 impactType="shotgun", penetrateType="small", maxRange=info.range_end, maxDist=info.range_end, fightDist=info.range_start+51,
                  viewShellEjectEffect="shellejects/shotgun_view", worldShellEjectEffect="shellejects/shotgun",
                  hipSpreadStandMin=4.64, hipSpreadDuckedMin=4.12, hipSpreadProneMin=3.67,
                  hipSpreadMax=8.85, hipSpreadFireAdd=1.36, adsSpread=3.29,
                  raiseTime=537, dropTime=392, adsZoomFov=57, adsMoveSpeedScale=.709,
-                 aimAssistRange=552, aimAssistRangeAds=675, lowAmmoWarningThreshold=.19)
+                 aimAssistRange=info.range_end-123, aimAssistRangeAds=info.range_end, lowAmmoWarningThreshold=.19)
+        if info.view == "bw_stakeout":
+            w.update(adsSpread=3.68, hipSpreadStandMin=4.95, hipSpreadDuckedMin=4.52)
+        if info.view == "bw_r870":
+            w.update(adsSpread=2.79, hipSpreadStandMin=4.21, hipSpreadDuckedMin=3.94)
         if not quiet:
             w.update(viewFlashEffect="muzzleflashes/shotgunflash_view", worldFlashEffect="muzzleflashes/shotgunflash")
     else:
@@ -300,7 +343,7 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     if info.loader:
         reload_sound = "usp45sd" if quiet and gun == "usp" else info.loader
     flash = "muzzleflashes/" + ("m4m203_silencer" if quiet else "rifle_flash_")
-    magazine = info.magazine * 3 // 2 if "xmags" in attachments else info.magazine
+    magazine = info.capacity("xmags" in attachments)
     w = dict(displayName=info.label, playerAnimType="autorifle", weaponType="bullet",
              weaponClass="smg" if smg else "rifle", penetrateType="medium", penetrateMultiplier=1,
              impactType="bullet_large", inventoryType="primary", fireType="Single Shot" if info.single else "Full Auto",

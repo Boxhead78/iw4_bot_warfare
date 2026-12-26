@@ -489,3 +489,50 @@ selbst die aktuelle Waffenkennung. Alle 441 stimmten überein. Nach
 spätestens 500 ms war die Waffe aktiv. Der längste Abstand zwischen
 zwei Antworten lag im zweiten Test bei 750 ms. Die Magazingröße
 wurde weiterhin auf dem Server ausgelesen.
+
+## L118A, L96A1, Stakeout und Remington 870 MCS
+
+[Die Messwerte](validation/patrol.json) enthalten je Serverfassung
+66 Rangprüfungen, 48 Waffenkombinationen mit 96 getrennten
+Nachladevorgängen, 1.457 Waffen- und Statistikabfragen, 477 Prüfungen
+zur Bedienung und 477 erzwungene Bot-Auswahlen. Alle 25 Profile kamen
+in beiden Läufen vor. Die Prüfungen der Tarnung deckten 20 Primärwaffen
+mit je neun Darstellungen und alle fünf ausgeschlossenen Sekundärwaffen
+ab. Hinzu kamen jeweils 16 normale und unterbrochene Nachladesequenzen,
+48 Bearbeitungen, 33 Prüfungen gespeicherter Klassen und 108 Übertragungen
+bei 18 belegten Plätzen.
+
+Im englischen Spielclient gelangen bei 1280×720 und 1024×768 jeweils
+66 Menüprüfungen. Geprüft wurden unter anderem der letzte Eintrag,
+gesperrte Waffen, Freischalten, Abbrechen, Speichern und Wiederöffnen.
+Der gemeinsame Punktestand blieb erhalten. Bei der Textmessung passten
+in beiden Sprachen je 621 feste Texte und 437 Beispiele in ihre Felder.
+Die eigene Waffenabfrage im Client und die Kontrolle der Waffe und
+Munition auf dem Server stimmten bei allen 477 Kombinationen überein.
+Die längste gemessene Zeit bis zum Ausrüsten betrug 500 ms, der größte
+Abstand zwischen zwei Bestätigungen 1.050 ms. Auf Resistance, Nightshift
+und Underground blieben mindestens 218 Materialplätze und 669 Waffenplätze
+frei. Alle drei Karten erreichten mit vier Bots den Kartenwechsel.
+
+Im privaten Testprofil hatten R700, L118A und L96A1 je vier Kopftreffer.
+Je ein weiterer Kopftreffer gegen einen Testbot mit 36 Lebenspunkten
+schaltete die Waldtarnung einzeln frei. Der Expert-Fortschritt der
+Intervention blieb bei null. Die drei Abschüsse zählten gemeinsam für
+Marksman. Nach dem Neustart von Testclient und Testserver blieben alle
+drei Zähler erhalten. Der Wechsel zwischen L96A1 mit Waldtarnung und
+Remington 870 MCS ohne Tarnung funktionierte in beide Richtungen.
+Der Versuch, der Flinte Wüstentarnung zu geben, wurde abgewiesen.
+
+Der Testclient erfasste nach der Korrektur der Magazinbewegung 19
+Sequenzen für Zielen, Schießen und Nachladen. Neben 13 Klassenwaffen
+waren beide schweren Belohnungen dabei, für die der Test zusätzliche
+Munition vergab. Nach dem Hinzufügen der einzelnen Patronen erfolgten
+weitere vier Nachladeprüfungen. Die Munition nahm schrittweise zu,
+die Reserve entsprechend ab. Die Prüfung der Außenansicht umfasste
+acht schießende Bot-Ausrüstungen und acht abgelegte Kombinationen
+mit Aufnahmeanzeige. Die Handbewegungen stammen von SPAS-12, M40A3
+und Intervention. Der Ton war stumm. Die Verweise auf die Geräusche
+wurden in beiden Installationen geprüft.
+Der Vergleich mit der eingebauten SPAS-12 bei 1280×720 zeigte auch die
+Patronen der Remington und R700 in der Hand. Der seitliche Halter und
+das Zielfernrohr verdecken einen Teil der Bewegung.

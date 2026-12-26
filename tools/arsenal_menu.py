@@ -45,13 +45,13 @@ CATEGORIES = {
                         "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3 mp44 g36c"),
     "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast skorpion"),
     "lmg_primary": ("sa80 rpd mg4 aug m240", "m60e4 m249saw"),
-    "shotgun_secondary": ("spas12 aa12 striker ranger m1014 model1887", "w1200"),
-    "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr r700"),
+    "shotgun_secondary": ("spas12 aa12 striker ranger m1014 model1887", "w1200 r870 stakeout"),
+    "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr r700 l96a1 l118a"),
     "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932"),
     "handgun_secondary": ("usp coltanaconda beretta deserteagle deserteaglegold", "service"),
 }
 SECONDARY = set("glock tmp mp932 service beretta393 beretta usp deserteagle coltanaconda deserteaglegold rpg stinger javelin "
-                "model1887 striker aa12 m1014 spas12 w1200".split())
+                "model1887 striker aa12 m1014 spas12 w1200 stakeout r870".split())
 BADGES = {
     "uav": "uav radar", "carepackage": "airdrop", "predator_missile": "predator",
     "airdrop_sentry_minigun": "sentry", "precision_airstrike": "precision", "helicopter_support": "heli",
@@ -1060,6 +1060,10 @@ def variant_row(gun, index, labels, levels, inline):
 
 DESCRIPTIONS = {
     "service": "High damage at close range.",
+    "l96a1": "High power. Fixed scope.",
+    "r870": "Tight spread. Long tube.",
+    "stakeout": "Fast handling. Short tube.",
+    "l118a": "Steady aim. Fixed scope.",
     "r700": "High damage. Fixed scope.",
     "w1200": "Powerful at close range.",
     "m249saw": "Rapid fire. Long reload.",

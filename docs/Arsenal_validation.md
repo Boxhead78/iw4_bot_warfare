@@ -697,3 +697,48 @@ material slots and 705 weapon slots free. The limiting maps were
 Resistance and Nightshift respectively. Both maps and Underground
 completed rotation. The English and German font measurements each
 covered 601 fixed labels and 429 samples without overflow.
+
+## Two additional sniper rifles and two additional pump shotguns
+
+[The validation record](validation/patrol.json) covers L118A, L96A1,
+Stakeout and Remington 870 MCS. Both r5510 and r5550 completed 66 rank
+checks, 48 paired inventories with 96 independent reloads, 1,457 weapon
+and stat lookups, 477 handling checks, 477 forced bot choices, 180 finish
+checks on 20 primaries and the five secondary exclusions. All 25 profiles
+appeared in each set of random choices. Each build also passed 16 complete
+and interrupted reload cases, 48 editor actions, 33 preset checks and 108
+transfers with 18 players. The weapon draw fixture forces the selection
+chance to 100 percent for coverage.
+
+The remote English client passed 66 checks per resolution, at 1280x720
+and 1024x768. Each series exercised the gate, last row, cancel, save,
+reopen and restore. No points were spent. The English and German font
+measurements covered 621 fixed labels and 437 samples each with no
+overflow. A second network trial required a client-side weaponname()
+match and an independent server check of weapon and clip. All 477
+configurations passed. The slowest measured ready time was 500 ms.
+The longest interval between replies was 1,050 ms.
+Resistance, Nightshift and Underground rotated with four bots. At least
+218 material slots and 669 weapon slots remained free.
+
+The three sniper profiles share Intervention mastery. Starting at four
+headshots each, R700, L118A and L96A1 earned Woodland in separate steps
+against 36-health test bots at close range. The three counters advanced
+one by one. Intervention Expert stayed at zero. Marksman advanced to
+three. After restarting both processes, the client retained all three
+counters, issued Woodland L96A1, switched to Remington 870 MCS and back,
+and could not apply Desert to the secondary.
+
+The r5550 client recorded 19 aim, fire and reload sequences on the
+translation fix. The trial included 13 authored class weapons and the
+two heavy rewards. The rewards received test ammunition. A second pass
+exercised the four single-round loaders after adding ammunition in the
+loading hand. The empty clips increased one round at a time with the
+corresponding reserve debits. The world checks covered eight fired
+configurations and eight pickup displays. The finish and optic
+combinations varied by gun. Details of the hand motion remain specific to
+the mounted SPAS-12, M40A3 and Intervention animations. The audio checks
+compare aliases in both game installations. The client was muted.
+A closer 1280x720 comparison with the mounted SPAS-12 confirmed the
+loose shell on the Remington and the R700 cartridge in the hand. The
+side carrier and scope cover part of the insertion in first person.

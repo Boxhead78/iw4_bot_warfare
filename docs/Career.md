@@ -22,9 +22,11 @@ still use their own insignia.
 The twelve original starters remain available. Create a Class still opens
 at level 4. Every even level from 6 through 100 unlocks another base weapon
 or handling variant. In between, level 9 adds the M1911 .45 at 23,600 XP.
-Level 21 adds the G36C at 159,500 XP. Level 39 adds the Skorpion at
-641,900 XP. Level 45 adds the G3 at 886,700 XP. The M60E4 unlocks at
-level 61 with 1,770,500 XP. Level 67 adds the W1200 at 2,199,800 XP.
+Level 15 adds the L118A at 73,700 XP. Level 21 adds the G36C at 159,500 XP.
+Level 23 adds the Stakeout at 196,100 XP. Level 39 adds the Skorpion at
+641,900 XP. Level 45 adds the G3 at 886,700 XP. Level 47 adds the Remington 870 MCS
+at 977,900 XP and level 55 the L96A1 at 1,395,200 XP. The M60E4 unlocks
+at level 61 with 1,770,500 XP. Level 67 adds the W1200 at 2,199,800 XP.
 The M249 SAW follows at level 79 with 3,220,400 XP. Level 87 adds the R700
 at 4,020,800 XP. Level 97 adds the MP44 at 5,156,300 XP.
 A variant always follows its base weapon. The shield
@@ -60,7 +62,7 @@ The repository only contains the generator, tests and original progression rules
 ## Verification
 
 The isolated r5510 and r5550 dedicated runs each checked 100 rank rows,
-both ends of each XP interval, the cap, ten prestige levels and 62 weapon
+both ends of each XP interval, the cap, ten prestige levels and 66 weapon
 references. The 70 original minimum XP values matched the reference run.
 The r5550 LAN client checked XP, level, AK-47 Classic, AK-47, Peacekeeper and
 the Barracks prestige condition at 2,515,999 / 2,516,000 / 5,526,199 /

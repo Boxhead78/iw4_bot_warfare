@@ -228,9 +228,33 @@
     "bw_m60e4": 1024,
     "bw_m249saw": 1024,
     "bw_w1200": 1024,
-    "bw_r700": 1024
+    "bw_r700": 1024,
+    "bw_stakeout": 1024,
+    "bw_r870": 1024,
+    "bw_l118a": 1024,
+    "bw_l96a1": 1024
   },
   "finishes": {
+    "bw_l118a": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_l96a1": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
     "bw_r700": [
       "woodland",
       "desert",
@@ -313,7 +337,11 @@
     "bw_m60e4_s": 512,
     "bw_m249saw_s": 512,
     "bw_w1200_s": 512,
-    "bw_r700_s": 512
+    "bw_r700_s": 512,
+    "bw_stakeout_s": 512,
+    "bw_r870_s": 512,
+    "bw_l118a_s": 512,
+    "bw_l96a1_s": 512
   },
   "portraits": {
     "card_bw_service": [
@@ -349,6 +377,22 @@
       256
     ],
     "card_bw_r700": [
+      512,
+      256
+    ],
+    "card_bw_stakeout": [
+      512,
+      256
+    ],
+    "card_bw_r870": [
+      512,
+      256
+    ],
+    "card_bw_l118a": [
+      512,
+      256
+    ],
+    "card_bw_l96a1": [
       512,
       256
     ],
@@ -388,6 +432,22 @@
       128,
       128
     ],
+    "unlock_bw_stakeout": [
+      128,
+      128
+    ],
+    "unlock_bw_r870": [
+      128,
+      128
+    ],
+    "unlock_bw_l118a": [
+      128,
+      128
+    ],
+    "unlock_bw_l96a1": [
+      128,
+      128
+    ],
     "hud_bw_service": [
       256,
       128
@@ -423,11 +483,27 @@
     "hud_bw_r700": [
       256,
       64
+    ],
+    "hud_bw_stakeout": [
+      256,
+      64
+    ],
+    "hud_bw_r870": [
+      256,
+      64
+    ],
+    "hud_bw_l118a": [
+      256,
+      64
+    ],
+    "hud_bw_l96a1": [
+      256,
+      64
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "9e603acd9af731130303c0e999dfa837676eebdab3c435788790105c13527c90",
-    "bw_assets.iwd": "295452f6f768b825f136e77b10b719637960165ae9974682aeadc0ec99ef700e"
+    "mod.ff": "b21eb629b51f0367be3cf29ffb0ee3321719d7f41535245630f4d7096a4a4096",
+    "bw_assets.iwd": "78930aa96f376e26ef9327c62d9e49b1540946784e1cac5f632f8b7ab4069d6d"
   }
 }

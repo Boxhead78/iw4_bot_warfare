@@ -310,10 +310,16 @@ class Arm(Parts):
             groups = {}
             painted = {}
             optional = {1+list(self.slots).index(n) for n in getattr(self, "optional", ()) if n in self.slots}
+            # Single rounds in the loading hand should not float below a
+            # weapon on the ground or hang from another player's gun.
+            hand = {1+list(self.slots).index(n) for n in getattr(self, "view_only", ())}
+            optional.update(hand)
             for tri in mesh.loop_triangles:
                 if tri.area <= 1e-8:
                     continue
                 group = links[tri.vertices[0]]
+                if world and group in hand:
+                    continue
                 groups_for_face = group if group in optional else 0
                 surface = groups.setdefault(("mc/" + name, groups_for_face), [])
                 if name in COAT:

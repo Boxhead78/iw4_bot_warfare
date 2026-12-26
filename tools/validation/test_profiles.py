@@ -16,7 +16,7 @@ import menu_layout
 
 LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "r700": 87, "w1200": 67,
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
           "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21}
 PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
            "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1, "m240": 64, "rpd": 1,
@@ -30,6 +30,9 @@ class ProfileTests(unittest.TestCase):
     def test_bot_triggers_match_every_weapon_definition(self):
         rules = PROFILE.split("automatic( id )", 1)[1].split("}", 1)[0]
         single = set(re.findall(r'id != "([^"]+)"', rules))
+        platforms = set(re.findall(r'gun != "([^"]+)"', rules))
+        self.assertIn("gun = base( id );", rules)
+        single.update(key for key, gun in guns.PROFILES.items() if gun.platform in platforms)
         self.assertEqual(single, {key for key, gun in guns.PROFILES.items()
                                   if guns.definition(gun, ())["fireType"] == "Single Shot"})
         for key, gun in guns.PROFILES.items():
@@ -93,7 +96,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 441)
+        self.assertEqual(len(files), 477)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -138,7 +141,8 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(float(values["adsGunKickPitchMax"]) < round(info.kick * 67, 2), "grip" in chosen)
             self.assertEqual(float(values["adsGunKickPitchMax"]) > round(info.kick * 67, 2), "rof" in chosen)
             self.assertGreater(float(values["reloadTime"]), float(values["reloadAddTime"]))
-            self.assertEqual(int(values["clipSize"]), info.magazine * 3 // 2 if "xmags" in chosen else info.magazine)
+            extended = {"l96a1": 10, "r870": 11}.get(key.removeprefix("bw"), info.magazine * 3 // 2)
+            self.assertEqual(int(values["clipSize"]), extended if "xmags" in chosen else info.magazine)
             self.assertEqual(int(values["silenced"]), int("silencer" in chosen))
             self.assertEqual(float(values["penetrateMultiplier"]) > 1, "fmj" in chosen)
             self.assertEqual("tag_silencer" in values["hideTags"], "silencer" not in chosen)
@@ -436,8 +440,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (62, 58))
-        self.assertEqual(sum(map(len, groups.values())), 88)
+        self.assertEqual((len(names), len(rewards)), (66, 58))
+        self.assertEqual(sum(map(len, groups.values())), 92)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():

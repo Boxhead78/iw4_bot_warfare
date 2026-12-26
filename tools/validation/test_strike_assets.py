@@ -46,6 +46,49 @@ class FieldAssets(unittest.TestCase):
                 self.assertNotIn("images/" + name + ".iwi", archive.namelist())
                 self.assertNotIn(source, payload)
 
+    def test_motion_uses_full_translation_for_each_first_person_finish(self):
+        # A zero XModel scale still renders and rotates normally. It also
+        # makes a moving magazine stay in the well on the local client.
+        import re
+        payload = zlib.decompress((media.RUNTIME / "mod.ff").read_bytes()[21:])
+        expected = {"viewmodel_" + arm for arm in media.ARM_MODELS}
+        expected.update(f"viewmodel_{arm}_{finish}" for arm in media.arsenal_finishes.COAT
+                        for finish in media.arsenal_finishes.SLOTS)
+        found = set()
+        for match in re.finditer(rb"(viewmodel_bw_\w+)\0", payload):
+            name = match[1].decode("ascii")
+            if name not in expected:
+                continue
+            # The pinned x86 IW4 writer emits the inline name immediately
+            # after its 304-byte XModel. Ignore any references elsewhere.
+            start = match.start() - 304
+            marker, joints, roots, _, _, scale = struct.unpack_from("<I4Bf", payload, start)
+            if marker == 0xFFFFFFFF and joints and roots == 1:
+                self.assertEqual(scale, 1.0, name)
+                self.assertNotIn(name, found)
+                found.add(name)
+        self.assertEqual(found, expected)
+
+    def test_loose_rounds_only_exist_in_the_first_person_model(self):
+        import re
+        payload = zlib.decompress((media.RUNTIME / "mod.ff").read_bytes()[21:])
+        for joint in (b"bullet_joint", b"j_reload_plate"):
+            self.assertIn(joint + b"\0", payload)
+        # Compare emitted surface counts in both orientations. A round
+        # held by the local hand needs one independent surface. A dropped
+        # item shares the rig but must have no round outside the breech.
+        counts = {}
+        for match in re.finditer(rb"((?:viewmodel|weapon)_bw_\w+)\0", payload):
+            marker, joints, roots, surfaces = struct.unpack_from("<I3B", payload, match.start() - 304)
+            if marker == 0xFFFFFFFF and joints and roots == 1:
+                counts[match[1].decode("ascii")] = surfaces
+        for model in ("bw_w1200", "bw_stakeout", "bw_r870", "bw_r700"):
+            names = [model]
+            if model in media.arsenal_finishes.COAT:
+                names += [model + "_" + finish for finish in media.arsenal_finishes.SLOTS]
+            for name in names:
+                self.assertEqual(counts["viewmodel_" + name], counts["weapon_" + name] + 1, name)
+
     def test_sampler_order_matches_the_iw4_renderer(self):
         # The renderer cannot look up the second sampler of an unsorted
         # table reliably. Exercise the serialized x86 table as installed.

@@ -12,7 +12,8 @@ its profile in the lobby.
   handling variants appear in the assault rifle, SMG, sniper rifle and
   machine pistol lists. Find the G3, G36C and MP44 in Assault Rifles,
   the Skorpion in SMGs, the M60E4 and M249 SAW in Light Machine Guns,
-  the R700 in Sniper Rifles, the W1200 in Shotguns and the M1911 .45
+  the R700, L96A1 and L118A in Sniper Rifles, the W1200, Stakeout and
+  Remington 870 MCS in Shotguns and the M1911 .45
   in Handguns. Lists longer than 15 entries support the scroll arrows,
   wheel, Page Up, Page Down, Home and End. Pick a
   weapon and attachments. Selecting an original weapon replaces the override
@@ -69,7 +70,8 @@ A headshot with any G36C setup counts toward the G36C alone. A kill can
 still contribute to the platform's Marksman and attachment challenges.
 Kills made before the counter was installed cannot be attributed reliably.
 The two free finishes are immediately available. There is no Gold reward
-or extra weapon XP. The M1911, MP9 32 and W1200 stay in the secondary flow.
+or extra weapon XP. The M1911, MP9 32 and all three new shotguns
+stay in the secondary flow.
 
 The server checks the recorded fatal weapon, attacker and native headshot
 classification. A teammate, a nonfatal hit or a client-side value cannot
@@ -131,10 +133,11 @@ unlock tokens or bindings.
 
 ## Weapon coverage
 
-The four groups contain **62 distinct choices**. They share 41 weapons already
+The four groups contain **66 distinct choices**. They share 41 weapons already
 mounted by IW4x. Twelve new configurations use their existing models and motion
 sets by name. The M1911, G3, G36C, MP44, Skorpion, M60E4, M249 SAW,
-W1200 and R700 have their own models and inventory art.
+W1200, R700, Stakeout, Remington 870 MCS, L96A1 and L118A have their
+own models and inventory art.
 A weapon listed in two groups has the same unlock and challenge
 history in both. The labels identify the IW4x configuration you will actually
 receive. Some are related weapon families from the same series. These are
@@ -144,9 +147,9 @@ titles are outside this release.
 | Reference group | IW4x choices by title, including shared entries |
 | --- | --- |
 | Modern Warfare (28) | AK-47 Classic, M16A4, M4A1, G3, G36C, MP44, M14 EBR, MP5 Compact, Skorpion, AK-74u, P90, Mini-Uzi, RPD, M60E4, M249 SAW, M40A3, Dragunov, Barrett .50cal, R700, M21 EBR, W1200, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
-| Black Ops (18) | AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Skorpion, Mini-Uzi, AK-74u, Dragunov, WA2000, SPAS-12, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
-| Black Ops II (12) | Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Riot Shield, M93 Raffica, RPG-7 |
-| Modern Warfare 3 (30) | M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, M60E4, Barrett .50cal, Dragunov, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Skorpion, Javelin, Stinger, RPG-7 |
+| Black Ops (20) | AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Skorpion, Mini-Uzi, AK-74u, Dragunov, WA2000, L96A1, SPAS-12, Stakeout, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
+| Black Ops II (13) | Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Remington 870 MCS, Riot Shield, M93 Raffica, RPG-7 |
+| Modern Warfare 3 (31) | M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, M60E4, Barrett .50cal, Dragunov, L118A, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Skorpion, Javelin, Stinger, RPG-7 |
 
 The [multiplayer coverage table](Weapon_coverage.md) identifies the missing
 weapons and maps every available option to its measured level.
@@ -187,13 +190,17 @@ the schedule below. All other base items use the same [local generator](../tools
 | 6 | FAMAS Auto | FAMAS, full auto |
 | 9 | M1911 .45 | New view and world models, USP animation set |
 | 10 | MP5 Compact | MP5K, lighter handling |
+| 15 | L118A | New view and world models, Intervention hand animations |
 | 18 | M4 Commando | M4A1, close-range handling |
 | 21 | G36C | New view and world models, M4A1 hand animations |
+| 23 | Stakeout | New view and world models, SPAS-12 hand animations |
 | 28 | Vector 36 | Vector, 36 rounds |
 | 39 | Skorpion | New view and world models, MP5K hand animations |
 | 40 | SCAR-H 30 | SCAR-H, 30 rounds |
 | 45 | G3 | New view and world models, FAL hand animations |
+| 47 | Remington 870 MCS | New view and world models, SPAS-12 hand animations |
 | 52 | FAL Auto | FAL, full auto |
+| 55 | L96A1 | New view and world models, Intervention hand animations |
 | 58 | AK-74u | IW4x |
 | 61 | M60E4 | New view and world models, RPD hand animations |
 | 62 | AUG 30 | AUG HBAR, rifle handling |
@@ -212,8 +219,8 @@ the schedule below. All other base items use the same [local generator](../tools
 | 97 | MP44 | New view and world models, FAL hand animations |
 | 98 | AK-47 Classic | IW4x |
 
-These 21 configurations use original text definitions for damage falloff,
-rate of fire, recoil, handling, clip size and reload timing. All 21 take
+These 25 configurations use original text definitions for damage falloff,
+rate of fire, recoil, handling, clip size and reload timing. All 25 take
 Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
 
 * The M1911 has seven rounds, or ten with Extended Mags. It uses iron sights
@@ -232,6 +239,16 @@ Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
   It follows the Intervention attachment track with its own Expert count.
   Both the R700 and W1200 load one round at a time. Firing interrupts
   the reload as soon as the action can close on a live round.
+* The [Stakeout](https://www.youtube.com/watch?v=b1VX9-6f0AY) carries four or
+  six shells and aims quickly. The [Remington 870 MCS](https://www.youtube.com/watch?v=3RR0K8D7w-0)
+  has a closer pattern and holds eight or eleven. Both share the SPAS-12
+  attachment challenges with the W1200 and reload one shell at a time.
+* The [L96A1](https://www.youtube.com/watch?v=arkEGdZQ0r0) and
+  [L118A](https://callofduty.neoseeker.com/wiki/L118A) use five-round
+  magazines. Extended Mags raises capacity to ten and seven respectively.
+  Their fixed scopes, bolt actions, separate Expert records and shared
+  Intervention attachment challenges follow MW2 rules. The links describe
+  the reference weapons. The exact handling and unlocks here are local.
 * The semi-automatic G3 uses 20 or 30 rounds. Red Dot replaces both iron
   sights. Its default finish is olive. It shares the FAL attachment track.
 * Red Dot and Holographic sights fit the remaining profiles except the M14 EBR. The
@@ -244,7 +261,7 @@ Silencer, FMJ and Extended Mags after the appropriate weapon challenges.
 * MP5 Compact and Vector 36 offer Rapid Fire with increased recoil and
   hip spread. The AUG 30 offers a Foregrip for reduced sway and recoil.
 
-All 441 combinations are registered before map start so remote players can
+All 477 combinations are registered before map start so remote players can
 use them as soon as the server selects them. The lobby shows the original IW4x
 stat bars for the mounted weapons. For each new choice it shows the same five
 comparison bars, the weapon preview, the rank requirement while locked

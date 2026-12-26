@@ -15,6 +15,8 @@ LABELS = ("None", "Woodland", "Desert", "Arctic", "Digital", "Urban", "Red Tiger
 EDGE = 512
 PAINT = {"bw_paint_" + s: EDGE for s in SLOTS}
 COAT = {
+    "bw_l118a": {"sand", "loam", "ceramic", "blued"},
+    "bw_l96a1": {"moss", "grip", "ceramic", "blued"},
     "bw_r700": {"stock", "olive", "forest", "blued", "enamel"},
     "bw_m60e4": {"slate", "shadow", "phosphate", "anodized"},
     "bw_m249saw": {"olive", "forest", "phosphate", "slate", "anodized"},

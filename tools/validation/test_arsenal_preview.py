@@ -124,8 +124,27 @@ class ClassPreview(unittest.TestCase):
                     self.assertEqual(spec["fireSoundPlayer"], "weap_usp45sd_fire_plr" if "silencer" in mounts
                                      else "weap_m1911colt45_fire_plr")
 
-                elif key in {"w1200", "r700"}:
-                    pump = key == "w1200"
+                elif key in {"l118a", "l96a1"}:
+                    self.assertEqual((spec["weaponClass"], spec["ammoCounterClip"]), ("sniper", "ShortMagazine"))
+                    self.assertEqual(spec["fireType"], "Single Shot")
+                    self.assertTrue(spec["boltAction"])
+                    self.assertFalse(spec.get("segmentedReload"))
+                    self.assertNotIn("reloadStartAnim", spec)
+                    self.assertTrue(spec["reloadAnim"].endswith("cheytac_reload"))
+                    self.assertTrue(spec["reloadEmptyAnim"].endswith("cheytac_reload_empty"))
+                    self.assertTrue(spec["adsRechamberAnim"].endswith("cheytac_rechamber_ads"))
+                    self.assertLess(spec["rechamberBoltTime"], spec["rechamberTime"])
+                    self.assertLess(spec["reloadTime"], spec["reloadEmptyTime"])
+                    tags = set(spec["hideTags"].splitlines())
+                    self.assertEqual("tag_silencer" in tags, "silencer" not in mounts)
+                    self.assertEqual("tag_xmags" in tags, "xmags" not in mounts)
+                    self.assertFalse({"tag_sight_on", "tag_red_dot"} & tags)
+                    self.assertEqual(spec["adsOverlayReticle"], "crosshair")
+                    self.assertGreaterEqual(spec["playerDamage"]*spec["locHead"], 100)
+                    self.assertEqual(spec["playerDamage"]*spec["locTorsoUpper"] >= 100,
+                                     "silencer" not in mounts)
+                elif key in {"w1200", "stakeout", "r870", "r700"}:
+                    pump = key != "r700"
                     self.assertEqual((spec["weaponClass"], spec["ammoCounterClip"]),
                                      ("spread", "Shotgun") if pump else ("sniper", "ShortMagazine"))
                     self.assertEqual(spec["fireType"], "Single Shot")
