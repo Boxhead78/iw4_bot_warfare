@@ -58,6 +58,8 @@ You can find the ModDB release post [here](https://www.moddb.com/mods/bot-warfar
 
 The dedicated server on this branch uses [Start-Server.ps1](server/Start-Server.ps1), a local `DedicatedServerBots.bat` for its existing settings and [a small configuration overlay](server/bw_settings.cfg). Run `.\Start-Server.ps1 -Preview` to see the next candidate rotation without writing files. Set `-FirstMap mp_shipment -FirstMode dm` to request an opening pair. Each launch builds a fresh list from the tested pairs available locally.
 
+A manual start opens the IW4x console. A second start reports the running process and the local connection command, leaving the active rotation alone. Interactive launch errors stay readable until you press Enter. For unattended scripts use `-PassThru` to obtain a new process with a hidden window, or `-PassThru -ShowConsole` to keep its console visible. Both fail if the installation is already running.
+
 The launcher reports `BeforeUsermap` in the preview and writes it as `bots_before_usermap` for the session. These are the maps immediately before a port, including the wrap to the first map. At match exit the server releases its own simulated clients after the scoreboard. This avoids reading the destination files again for each bot. Adaptive fill selects the roster for the new map. A manual roster retains its size.
 
 The approved list includes all 11 modes. Use `-DisableGtnw` to omit Global Thermonuclear War for the current launch. This flag is independent of the Tactical Nuke killstreak. See [installation, recovery and local validation](tools/validation/README.md) for private deployments and [the German test report](docs/Pruefbericht.md) for results and limitations.

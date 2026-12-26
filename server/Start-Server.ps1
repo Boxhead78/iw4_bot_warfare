@@ -5,12 +5,31 @@ param(
     [switch]$PassThru,
     [switch]$DisableGtnw,
     [string]$FirstMap,
-    [string]$FirstMode
+    [string]$FirstMode,
+    [switch]$ShowConsole
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
+
+# A script launched from Explorer otherwise disappears together with its message.
+# Never wait for input from a preview, a process owner or a redirected terminal.
+function Wait-LaunchMessage {
+    if ($PassThru -or $Preview -or $Host.Name -ne 'ConsoleHost' -or
+        ![Environment]::UserInteractive -or [Console]::IsInputRedirected -or
+        [Environment]::GetCommandLineArgs() -match '^-(?:noni|noninteractive)$') { return }
+    try { [void](Read-Host 'Press Enter to close this message') }
+    catch { } # Input may be disabled even in a console host.
+}
+
+trap {
+    if (!$PassThru -and !$Preview) {
+        Write-Host "IW4x could not start. $($_.Exception.Message)" -ForegroundColor Red
+        Wait-LaunchMessage
+    }
+    break
+}
 
 function Read-LaunchSetting {
     param([string]$Name, [string]$Pattern)
@@ -162,7 +181,13 @@ $beforePort = @(Get-UsermapPredecessor -Entries $plan.Entries -Ports $ports)
 Add-Member -InputObject $plan -NotePropertyName BeforeUsermap -NotePropertyValue $beforePort
 if ($Preview) { return $plan }
 foreach ($running in Get-Process -Name 'iw4x' -ErrorAction SilentlyContinue) {
-    if ($running.Path -eq $iw4x) { throw 'A server is already active in this installation.' }
+    if ($running.Path -ne $iw4x) { continue }
+    # Automation must never gain ownership of an existing server.
+    if ($PassThru) { throw 'A server is already active in this installation.' }
+    Write-Host "IW4x is already running (PID $($running.Id)). No second server was started."
+    Write-Host "Local connection on the configured port: connect 127.0.0.1:$gamePort"
+    Wait-LaunchMessage
+    return
 }
 
 # Keep the original random half-sized list and byte encoding, without duplicates.
@@ -187,5 +212,9 @@ $argsList = @('-dedicated', '-console', '+set', 'fs_game', $modName, '+set', 'sv
     '+exec', 'bw_rotation.cfg', '+set', 'ui_gametype', $plan.FirstMode,
     '+set', 'g_gametype', $plan.FirstMode, '+map_rotate')
 Write-Host "Starting $($plan.FirstMap) in $($plan.FirstMode), $($plan.Entries.Count) maps in this rotation."
-$instance = Start-Process -FilePath $iw4x -WorkingDirectory $root -ArgumentList $argsList -WindowStyle Hidden -PassThru
+$style = if ($PassThru -and !$ShowConsole) { 'Hidden' } else { 'Normal' }
+$instance = Start-Process -FilePath $iw4x -WorkingDirectory $root -ArgumentList $argsList -WindowStyle $style -PassThru
 if ($PassThru) { return $instance }
+if ($instance.WaitForExit(3000)) {
+    throw "IW4x exited during startup (code $($instance.ExitCode)). Check the server log in $mod."
+}
