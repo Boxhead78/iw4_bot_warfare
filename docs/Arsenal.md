@@ -10,7 +10,7 @@ its profile in the lobby.
 
 * In **Create a Class**, open the regular weapon category. The additional
   handling variants appear in the assault rifle, SMG, sniper rifle and
-  machine pistol lists. Find the G3, G36C and MP44 in Assault Rifles,
+  machine pistol lists. Find the G3, G36C, MP44 and [twelve other rifles](#additional-assault-rifles) in Assault Rifles,
   the Skorpion and the [twelve other SMGs](#additional-smgs) in Submachine
   Guns, the M60E4 and M249 SAW in Light Machine Guns,
   the R700, L96A1 and L118A in Sniper Rifles, the W1200, Stakeout and
@@ -135,11 +135,11 @@ unlock tokens or bindings.
 
 ## Weapon coverage
 
-The four groups contain **90 distinct choices**. They share 41 weapons already
+The four groups contain **102 distinct choices**. They share 41 weapons already
 mounted by IW4x. Twelve new configurations use their existing models and motion
 sets by name. The M1911, G3, G36C, MP44, Skorpion, M60E4, M249 SAW,
-W1200, R700, Stakeout, Remington 870 MCS, L96A1, L118A, the twelve SMGs and the
-twelve sidearms listed below have their own models and inventory art.
+W1200, R700, Stakeout, Remington 870 MCS, L96A1, L118A and the twelve weapons in each of
+the SMG, sidearm and assault rifle tables below have their own models and inventory art.
 A weapon listed in two groups has the same unlock and challenge
 history in both. The labels identify the IW4x configuration you will actually
 receive. Some are related weapon families from the same series. These are
@@ -149,9 +149,9 @@ titles are outside this release.
 | Reference group | IW4x choices by title, including shared entries |
 | --- | --- |
 | Modern Warfare (28) | AK-47 Classic, M16A4, M4A1, G3, G36C, MP44, M14 EBR, MP5 Compact, Skorpion, AK-74u, P90, Mini-Uzi, RPD, M60E4, M249 SAW, M40A3, Dragunov, Barrett .50cal, R700, M21 EBR, W1200, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
-| Black Ops (29) | ASP, Makarov, Python, CZ75, MPL, Kiparis, Spectre, PM63, MAC11, AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Skorpion, Mini-Uzi, AK-74u, Dragunov, WA2000, L96A1, SPAS-12, Stakeout, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
-| Black Ops II (23) | TAC-45, Five-seven, B23R, KAP-40, Executioner, PDW-57, Skorpion EVO, Chicom CQB, MSMC, MP7, Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Remington 870 MCS, Riot Shield, M93 Raffica, RPG-7 |
-| Modern Warfare 3 (38) | P99, Five-seven, MP412, FMG9, PP90M1, PM-9, MP7, M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, M60E4, Barrett .50cal, Dragunov, L118A, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Skorpion, Javelin, Stinger, RPG-7 |
+| Black Ops (32) | Enfield, Galil, G11, ASP, Makarov, Python, CZ75, MPL, Kiparis, Spectre, PM63, MAC11, AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Skorpion, Mini-Uzi, AK-74u, Dragunov, WA2000, L96A1, SPAS-12, Stakeout, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
+| Black Ops II (29) | M27, Type 25, SWAT-556, SMR, M8A1, AN-94, TAC-45, Five-seven, B23R, KAP-40, Executioner, PDW-57, Skorpion EVO, Chicom CQB, MSMC, MP7, Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Remington 870 MCS, Riot Shield, M93 Raffica, RPG-7 |
+| Modern Warfare 3 (41) | FAD, Type 95, CM901, P99, Five-seven, MP412, FMG9, PP90M1, PM-9, MP7, M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, M60E4, Barrett .50cal, Dragunov, L118A, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Skorpion, Javelin, Stinger, RPG-7 |
 
 The [multiplayer coverage table](Weapon_coverage.md) identifies the missing
 weapons and maps every available option to its measured level.
@@ -191,6 +191,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | ---: | --- | --- |
 | 5 | ASP | New view and world models, USP .45 hand animations |
 | 6 | FAMAS Auto | FAMAS, full auto |
+| 7 | M27 | New view and world models, M4A1 hand animations |
 | 9 | M1911 .45 | New view and world models, USP animation set |
 | 10 | MP5 Compact | MP5K, lighter handling |
 | 11 | MPL | New view and world models, MP5K hand animations |
@@ -204,7 +205,9 @@ the schedule below. All other base items use the same [local generator](../tools
 | 25 | TAC-45 | New view and world models, USP .45 hand animations |
 | 27 | Spectre | New view and world models, MP5K hand animations |
 | 28 | Vector 36 | Vector, 36 rounds |
+| 29 | Enfield | New view and world models, TAR-21 hand animations |
 | 31 | PDW-57 | New view and world models, P90 hand animations |
+| 33 | Type 25 | New view and world models, TAR-21 hand animations |
 | 35 | PP90M1 | New view and world models, MP5K hand animations |
 | 37 | Python | New view and world models, .44 Magnum hand animations |
 | 39 | Skorpion | New view and world models, MP5K hand animations |
@@ -216,6 +219,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 49 | Five-seven | New view and world models, USP .45 hand animations |
 | 51 | MAC11 | New view and world models, Mini-Uzi hand animations |
 | 52 | FAL Auto | FAL, full auto |
+| 53 | SWAT-556 | New view and world models, M4A1 hand animations |
 | 53 | B23R | New view and world models, M93 Raffica hand animations |
 | 55 | L96A1 | New view and world models, Intervention hand animations |
 | 57 | MP412 | New view and world models, .44 Magnum hand animations |
@@ -229,25 +233,33 @@ the schedule below. All other base items use the same [local generator](../tools
 | 68 | SCAR 5.56 | SCAR-H, lighter round |
 | 69 | MSMC | New view and world models, Mini-Uzi hand animations |
 | 70 | Peacekeeper | IW4x |
+| 71 | FAD | New view and world models, TAR-21 hand animations |
 | 73 | PM-9 | New view and world models, Mini-Uzi hand animations |
+| 75 | Type 95 | New view and world models, FAMAS hand animations |
 | 76 | Tavor CQB | TAR-21, compact configuration |
+| 77 | Galil | New view and world models, AK-47 hand animations |
 | 79 | M249 SAW | New view and world models, M240 hand animations |
 | 80 | M40A3 | IW4x |
 | 81 | FMG9 | New view and world models, G18 hand animations |
 | 82 | ACR 6.8 | ACR, heavier round |
+| 83 | CM901 | New view and world models, SCAR-H hand animations |
 | 85 | Executioner | New view and world models, .44 Magnum hand animations |
 | 86 | Dragunov | IW4x |
 | 87 | R700 | New view and world models, M40A3 hand animations |
 | 88 | MP9 32 | TMP, secondary weapon, 32 rounds |
+| 89 | SMR | New view and world models, TAR-21 hand animations |
+| 91 | M8A1 | New view and world models, M4A1 hand animations |
 | 92 | M14 EBR | M21 EBR, semi-auto, standard ACOG |
 | 93 | MP7 | New view and world models, Mini-Uzi hand animations |
+| 95 | AN-94 | New view and world models, AK-47 hand animations |
 | 96 | Gold Desert Eagle | IW4x |
 | 97 | MP44 | New view and world models, FAL hand animations |
 | 98 | AK-47 Classic | IW4x |
+| 99 | G11 | New view and world models, P90 hand animations |
 
-These 49 configurations have their own definitions for damage falloff,
+These 61 configurations have their own definitions for damage falloff,
 rate of fire, recoil, handling, clip size and reload timing. All support
-FMJ. Except for revolvers they can also use Silencer and Extended Mags
+FMJ. Except for revolvers and the G11 they can also use Silencer and Extended Mags
 after the appropriate weapon challenges.
 
 * The M1911 has seven rounds, or ten with Extended Mags. It uses iron sights
@@ -288,7 +300,7 @@ after the appropriate weapon challenges.
 * MP5 Compact and Vector 36 offer Rapid Fire with increased recoil and
   hip spread. The AUG 30 offers a Foregrip for reduced sway and recoil.
 
-All 690 configurations are registered before map start so remote players can
+All 815 configurations are registered before map start so remote players can
 use them as soon as the server selects them. The lobby shows the original IW4x
 stat bars for the mounted weapons. For each new choice it shows the same five
 comparison bars, the weapon preview, the rank requirement while locked
@@ -353,6 +365,36 @@ reload. The MP412 uses a swing-out cylinder in place of its original
 break action. Executioner fires eight pellets at short range. B23R
 fires a three-round burst. KAP-40 and FMG9 fire automatically. All
 three machine pistols can mount the Red Dot sight.
+
+## Additional assault rifles
+
+These rifles share the normal Assault Rifles list. Each has a separate
+Expert record, eight paint finishes and a default finish. The linked
+gameplay examples are visual and handling references. Timing, recoil,
+damage and unlocks are tuned for this installation.
+
+| Level | XP | Weapon | Fire mode | Rounds | Extended | Hand animations |
+| ---: | ---: | --- | --- | ---: | ---: | --- |
+| 7 | 13,500 | [M27](https://www.youtube.com/watch?v=GqJPVaxEaHs) | Automatic | 30 | 40 | M4A1 |
+| 29 | 329,900 | [Enfield](https://www.youtube.com/watch?v=OnNphTz9VD8) | Automatic | 30 | 45 | TAR-21 |
+| 33 | 440,300 | [Type 25](https://www.youtube.com/watch?v=3ZOx2FBqH3A) | Automatic | 30 | 40 | TAR-21 |
+| 53 | 1,282,100 | [SWAT-556](https://www.youtube.com/watch?v=VP-D0JEwxis) | 3-round burst | 30 | 39 | M4A1 |
+| 71 | 2,516,000 | [FAD](https://www.youtube.com/watch?v=xz2R4EGZjHw) | Automatic | 40 | 60 | TAR-21 |
+| 75 | 2,856,200 | [Type 95](https://www.youtube.com/watch?v=ZAWXyVxggLs) | 3-round burst | 30 | 45 | FAMAS |
+| 77 | 3,035,300 | [Galil](https://www.youtube.com/watch?v=TbuvWVynfgU) | Automatic | 35 | 50 | AK-47 |
+| 83 | 3,608,600 | [CM901](https://www.youtube.com/watch?v=bmj4cYRPIv8) | Automatic | 30 | 45 | SCAR-H |
+| 89 | 4,235,900 | [SMR](https://www.youtube.com/watch?v=hjIcB4zErrE) | Semi-auto | 20 | 26 | TAR-21 |
+| 91 | 4,457,000 | [M8A1](https://www.youtube.com/watch?v=CETdQb-Qz5E) | 4-round burst | 32 | 40 | M4A1 |
+| 95 | 4,917,200 | [AN-94](https://www.youtube.com/watch?v=d15iGAktS_E) | Automatic | 30 | 40 | AK-47 |
+| 99 | 5,401,400 | [G11](https://www.youtube.com/watch?v=Ig6qcCZMabA) | 3-round burst | 48 | - | P90 |
+
+The Galil and AN-94 share SCAR-H challenges. The AN-94 reduces the
+initial kick for two rounds. It has a fixed cyclic rate. The G11 uses
+the TAR-21 challenges and P90 top-feed animation. Its standard tube is
+an unpowered sight. Red Dot and FMJ are its only optional mounts. For
+the other entries, the challenge platform matches the hand set. Burst
+weapons use the engine's shot count for both the trigger test and bot
+handling.
 
 ## Scoring and rewards
 

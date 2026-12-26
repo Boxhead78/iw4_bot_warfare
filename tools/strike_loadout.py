@@ -131,6 +131,41 @@ def highlights(obj, out, resolution):
     result.save()
 
 
+def carried(obj, links):
+    """Build the carried and pickup geometry after the foreground export."""
+    by_joint = {}
+    for vertex, joint in enumerate(links):
+        by_joint.setdefault(joint, []).append(vertex)
+    if obj.vertex_groups:
+        raise ValueError("Expected new view mesh")
+    groups = {}
+    for joint, indices in by_joint.items():
+        group = obj.vertex_groups.new(name="part_" + str(joint))
+        groups[group.index] = joint
+        group.add(indices, 1, "REPLACE")
+    modifier = obj.modifiers.new("Carried details", "DECIMATE")
+    # Keep extra support on small sidearms. The front view keeps every
+    # edge, including the engraving and the knurling around the optics.
+    triangles = len(obj.data.loop_triangles)
+    modifier.ratio = max(.22, min(.42, 4600 / max(1, triangles)))
+    modifier.use_collapse_triangulate = True
+    bpy.ops.object.modifier_apply(modifier=modifier.name)
+    mesh = obj.data
+    mesh.calc_loop_triangles()
+    mesh.calc_normals_split()
+    reduced = []
+    for v in mesh.vertices:
+        owners = [groups[slot.group] for slot in v.groups if slot.weight > 0]
+        if len(owners) != 1:
+            raise ValueError("A simplified detail crossed joints")
+        reduced.append(owners[0])
+    if set(reduced) != set(links):
+        raise ValueError("A hidden or moving component disappeared")
+    if any(len({reduced[i] for i in tri.vertices}) != 1 for tri in mesh.loop_triangles):
+        raise ValueError("A simplified triangle crossed joints")
+    return mesh, reduced
+
+
 class Arm(Parts):
     def __init__(self):
         super().__init__()
@@ -321,7 +356,12 @@ class Arm(Parts):
             if tag:
                 end = self.markers[i+1][0] if i+1 < len(self.markers) else len(self.vertices)
                 links[start:end] = [1+list(self.slots).index(tag)] * (end-start)
+        positions = self.vertices
         for world in (False, True):
+            if world:
+                mesh, links = carried(obj, links)
+                uv = mesh.uv_layers["field_bake"]
+                positions = [tuple(v.co) for v in mesh.vertices]
             # Presentation-only joints such as linked belts need a resting
             # pose on a dropped weapon, where no first-person clip plays.
             rest = getattr(self, "rest_pose", {}) if world else {}
@@ -372,8 +412,8 @@ class Arm(Parts):
                     # ejection port, sights or moving controls. Keep the same
                     # mesh, normal split and skin weights in both layouts.
                     coat = (group == 0 and keys[tri.material_index] in COAT[name]
-                            and (name != "bw_g36c" or max(self.vertices[j][2] for j in tri.vertices) < 3.3)
-                            and all(self.vertices[j][0] < self.slots["tag_flash"][0] - 4.5 for j in tri.vertices))
+                            and (name != "bw_g36c" or max(positions[j][2] for j in tri.vertices) < 3.3)
+                            and all(positions[j][0] < self.slots["tag_flash"][0] - 4.5 for j in tri.vertices))
                     paint = "mc/bw_paint_woodland" if coat else "mc/" + name
                     coated = painted.setdefault((paint, groups_for_face), [])
                 for index in tri.loops:
@@ -384,7 +424,7 @@ class Arm(Parts):
                     skin = ((links[loop.vertex_index],1),(0,0),(0,0),(0,0))
                     surface.append((pos,(nx,nz,-ny),(u,1-v),skin))
                     if name in COAT:
-                        mapped = coat_uv(self.vertices[loop.vertex_index], tri.normal) if coat else (u, 1-v)
+                        mapped = coat_uv(positions[loop.vertex_index], tri.normal) if coat else (u, 1-v)
                         coated.append((pos, (nx, nz, -ny), mapped, skin))
             if not world and hasattr(self, "dot"):
                 # The MP renderer supplies its own illuminated reticle.

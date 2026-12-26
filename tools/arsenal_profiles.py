@@ -193,6 +193,42 @@ PROFILES = {
     "fmg9": Profile("glock", "FMG9", "bw_fmg9", "bw_fmg9", "glock", "pp2000", "bw_fmg9",
                      36, 60, 30, 16, 317, 842, 179, 2170, 2630, 1467, 1.37, 1,
                      loader="miniuzi", suppressed="mp5sd"),
+    "m27": Profile("m4", "M27", "bw_m27", "bw_m27", "m4", "m4carbine", "bw_m27",
+                    30, 80, 33, 23, 934, 2031, 222, 2040, 2360, 1430, 0.89, 0.967,
+                    loader="m4carbine", extended=40),
+    "enfield": Profile("tavor", "Enfield", "bw_enfield", "bw_enfield", "tavor_hb_open", "tavor", "bw_enfield",
+                        30, 80, 35, 25, 845, 1850, 204, 2170, 2820, 1580, 1.04, 0.972,
+                        loader="m4carbine"),
+    "type25": Profile("tavor", "Type 25", "bw_type25", "bw_type25", "tavor_hb_open", "fn2000", "bw_type25",
+                       30, 64, 33, 21, 771, 1776, 187, 2090, 2720, 1520, 1.128, 0.981,
+                       loader="m4carbine", extended=40),
+    "swat556": Profile("m4", "SWAT-556", "bw_swat556", "bw_swat556", "m4", "m16", "bw_swat556",
+                        30, 64, 39, 26, 913, 1966, 241, 2190, 2470, 1560, 0.946, 0.956,
+                        loader="m4carbine", extended=39, burst=3),
+    "fad": Profile("tavor", "FAD", "bw_fad", "bw_fad", "tavor_hb_open", "tavor", "bw_fad",
+                    40, 60, 30, 22, 812, 1839, 211, 2470, 3010, 1780, 1.063, 0.953,
+                    loader="m4carbine"),
+    "type95": Profile("famas", "Type 95", "bw_type95", "bw_type95", "famas", "famas", "bw_type95",
+                       30, 60, 47, 24, 671, 1623, 238, 2700, 3250, 1810, 1.241, 0.944,
+                       loader="m16", burst=3),
+    "galil": Profile("scar", "Galil", "bw_galil", "bw_galil", "ak47_tac", "ak47", "bw_galil",
+                      35, 80, 41, 28, 977, 1970, 262, 2670, 3510, 1970, 1.174, 0.937,
+                      loader="ak47", extended=50),
+    "cm901": Profile("scar", "CM901", "bw_cm901", "bw_cm901", "scar_h", "scar", "bw_cm901",
+                      30, 90, 45, 29, 1016, 2009, 276, 2680, 3260, 1850, 1.246, 0.929,
+                      loader="m4carbine"),
+    "smr": Profile("tavor", "SMR", "bw_smr", "bw_smr", "tavor_hb_open", "fnfal", "bw_smr",
+                    20, 112, 54, 38, 1297, 2233, 283, 2490, 3030, 1790, 1.36, 0.931,
+                    single=True, loader="m4carbine", extended=26),
+    "m8a1": Profile("m4", "M8A1", "bw_m8a1", "bw_m8a1", "m4", "g36c", "bw_m8a1",
+                     32, 48, 33, 23, 857, 1971, 232, 2120, 2490, 1500, 0.986, 0.959,
+                     loader="m4carbine", extended=40, burst=4),
+    "an94": Profile("scar", "AN-94", "bw_an94", "bw_an94", "ak47_tac", "ak74", "bw_an94",
+                     30, 96, 44, 28, 938, 1988, 246, 2540, 3380, 1870, 1.158, 0.949,
+                     loader="ak47", extended=40),
+    "g11": Profile("tavor", "G11", "bw_g11", "bw_g11", "p90", "famas", "bw_g11",
+                    48, 34, 35, 25, 1003, 2005, 247, 3100, 3630, 2300, 0.808, 0.943,
+                    loader="p90", burst=3),
 }
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
 EXTRAS = {
@@ -211,6 +247,8 @@ EXTRAS = {
 def profile_options(info: Profile) -> tuple[str, ...]:
     """Selectable mounts in menu order. Challenge checks stay with IW4."""
     if info.authored:
+        if info.view == "bw_g11":
+            return ("reflex", "fmj")
         if info.platform == "coltanaconda":
             return ("fmj",)
         if info.platform in {"usp", "cheytac", "beretta"}:
@@ -267,8 +305,9 @@ def hide_tags(info: Profile, optics: str | None, attachments: tuple[str, ...]) -
 
 
 def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) -> dict:
-    # A rear-feed SMG uses the bullpup hand set and retains SMG mastery.
-    weapon = "tavor" if info.animation == "tavor_hb_open" else info.platform
+    # Mastery stays with the platform even when a different mounted hand
+    # set is a closer match for the magazine position or charging handle.
+    weapon = {"tavor_hb_open": "tavor", "ak47_tac": "ak47", "p90": "p90"}.get(info.animation, info.platform)
     family = "viewmodel_" + info.animation + "_"
     aim = "viewmodel_tavor_ads" if weapon == "tavor" else family + "ads"
     if optics:
@@ -290,6 +329,8 @@ def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) 
         "sprintIn": "sprint_in", "sprintLoop": "sprint_loop", "sprintOut": "sprint_out",
         "adsFire": aimed_fire, "adsLastShot": aimed_fire,
     }
+    if weapon == "ak47":
+        names.update(firstRaise="first_time_pullout", quickRaise="pullout_quick", quickDrop="putaway_quick")
     if weapon == "beretta":
         names.update(lastShot="lastfire", adsLastShot="lastfire", adsFire="fire_ads",
                      reloadEmpty="reload_empty2", emptyRaise="pullout_empty", emptyDrop="putaway_empty")
@@ -562,6 +603,10 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
         w.update(adsIdleAmount=2.3, adsSwayMaxAngle=1.9)
         kick *= 0.76
     for position, scale in (("ads", 1), ("hip", 1.3)):
+        if info.view == "bw_an94":
+            # IW4 exposes an initial recoil window, but keeps a fixed cyclic rate.
+            w[position + "GunKickReducedKickBullets"] = 2
+            w[position + "GunKickReducedKickPercent"] = 46
         for field, magnitude in {
             "GunKickPitchMin": 35, "GunKickPitchMax": 67, "GunKickYawMin": -34, "GunKickYawMax": 38,
             "GunKickAccel": 865, "GunKickSpeedMax": 115, "GunKickSpeedDecay": 29, "GunKickStaticDecay": 22,

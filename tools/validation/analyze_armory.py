@@ -728,7 +728,7 @@ def summarize(run, audit, *, require_match=False):
             for attachments in variants(info):
                 spec = definition(info, attachments)
                 auto = "1" if spec["fireType"] == "Full Auto" else "0"
-                family = {"rifle": "assault_rifle" if auto == "1" else "semi_auto",
+                family = {"rifle": "burst_rifle" if info.burst else "assault_rifle" if auto == "1" else "semi_auto",
                           "smg": "smg", "pistol": "pistol", "mg": "lmg",
                           "spread": "shotgun", "sniper": "sniper"}[spec["weaponClass"]]
                 triggers[weapon_name(key, attachments)] = ([auto, auto, family], float(spec["fireTime"]))

@@ -134,6 +134,12 @@ filter. The test only covers these controls at this size.
   Raffica and G18 sets. B23R and KAP-40 carry the rear sight with the
   slide. The FMG9 uses a fixed sight bridge. All twelve use mounted
   multiplayer weapon sounds.
+* The [bullpup and top-feed rifles](../tools/arsenal_bullpup_rifles.py)
+  and [front-fed rifles](../tools/arsenal_service_rifles.py) have
+  independent magazines, controls, handguards, front and rear sights,
+  furniture, muzzle devices and reflex mounts. The G11 moves the magazine
+  above the receiver and only swaps the upper sight. The Galil and AN-94
+  use AK-47 reloads with a separate SCAR-H challenge record.
 * The [G36C](../tools/arsenal_carbines.py) has a skeleton stock, short
   handguard, raised sight rail and a separate, animated magazine. The
   game uses M4A1 hands, suppressed fire and challenge requirements. Normal
@@ -228,3 +234,25 @@ filter. The test only covers these controls at this size.
 The meshes and authored sounds are new project assets or attributed
 adaptations. Any references to stock content are resolved by the local game.
 No game archive, player profile or captured game frame is in this package.
+
+* [Apertures](../tools/arsenal_apertures.py) attach to the same optional
+  joint as the front sight. Selecting a reflex sight folds both. Round,
+  open and polygonal sights use different uprights, adjustment drums,
+  indexing marks and guards. The G11 retains its
+  unmagnified tube. The aim line comes from the mounted hand motion.
+* [Weapon material pages](../tools/arsenal_atlas.py) pack sets of four
+  complete finishes into a two-by-two grid. The builder adjusts UVs on
+  just the affected surfaces. It preserves camouflage, UI and dot surfaces.
+  It copies BC1 blocks down to the last complete 4 by 4 block of each
+  color map and all individual levels of the specular maps. At the final
+  page levels where four tiles no longer fit, one tile supplies the
+  fallback. This shares material entries without shrinking the weapons'
+  working textures. Class portraits, killfeed silhouettes and unlock
+  flashes keep their individual materials.
+* [Carried and dropped geometry](../tools/strike_loadout.py) is simplified
+  after the first-person mesh has been exported. The builder uses the
+  source bone groups, checks the reduced vertices for ambiguous weights
+  and retains each rigid surface and its joint. The foreground and rear
+  sight views use the original meshes. Always check pickups and another
+  player's hands in addition to the binding tests. Smaller geometry saves
+  model memory and transfer space. Material allocation is a separate limit.

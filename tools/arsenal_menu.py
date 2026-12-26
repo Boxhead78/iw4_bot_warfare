@@ -42,7 +42,7 @@ TITLES = {"mw1": "Modern Warfare", "bo1": "Black Ops", "bo2": "Black Ops II", "m
 # profiles missing from IW4x, inline, sorted with the native unlocks.
 CATEGORIES = {
     "assault_primary": ("m4 famas scar tavor fal m16 masada fn2000 ak47 ak47classic",
-                        "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3 mp44 g36c"),
+                        "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3 mp44 g36c g11 an94 m8a1 smr cm901 galil type95 fad swat556 type25 enfield m27"),
     "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast skorpion chicom pdw57 evo pp90m1 spectre kiparis mpl msmc pm63 mac11 pm9 mp7"),
     "lmg_primary": ("sa80 rpd mg4 aug m240", "m60e4 m249saw"),
     "shotgun_secondary": ("spas12 aa12 striker ranger m1014 model1887", "w1200 r870 stakeout"),
@@ -1098,9 +1098,21 @@ def variant_row(gun, index, labels, levels, inline):
 
 DESCRIPTIONS = {
     "service": "High damage at close range.",
+    "g11": "Fast cycling. Fixed magazine.",
+    "an94": "Controlled opening shots.",
+    "m8a1": "Rapid fire. Good control.",
+    "smr": "High damage at range.",
+    "cm901": "Heavy rounds. Moderate fire rate.",
+    "galil": "High damage. Large magazine.",
+    "type95": "High damage. Sharp recoil.",
+    "fad": "High rate of fire. Large magazine.",
+    "swat556": "Low recoil. Short delay.",
+    "type25": "Fast firing. Light bullpup.",
+    "enfield": "Fast handling. Short barrel.",
+    "m27": "Low recoil. Steady at range.",
     "fmg9": "High fire rate. Wide spread.",
     "kap40": "Fast fire. Small magazine.",
-    "b23r": "Compact. Short bursts.",
+    "b23r": "Fast draw. Good control.",
     "executioner": "Fires buckshot. Very short range.",
     "mp412": "Strong impact. Fast handling.",
     "python": "Heavy recoil. Good range.",

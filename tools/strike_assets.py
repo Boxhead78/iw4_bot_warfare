@@ -189,7 +189,11 @@ INVENTORY = {"bw_service": (1024, 2), "bw_g3": (1024, 4), "bw_g36c": (1024, 4),
              "bw_asp": (1024, 2), "bw_makarov": (1024, 2), "bw_cz75": (1024, 2),
              "bw_p99": (1024, 2), "bw_fiveseven": (1024, 2), "bw_tac45": (1024, 2),
              "bw_python": (1024, 2), "bw_mp412": (1024, 2), "bw_executioner": (1024, 2),
-             "bw_b23r": (1024, 2), "bw_kap40": (1024, 2), "bw_fmg9": (1024, 4)}
+             "bw_b23r": (1024, 2), "bw_kap40": (1024, 2), "bw_fmg9": (1024, 4),
+             "bw_enfield": (1024, 4), "bw_type25": (1024, 4), "bw_smr": (1024, 4),
+             "bw_fad": (1024, 4), "bw_type95": (1024, 4), "bw_g11": (1024, 4),
+             "bw_m27": (1024, 4), "bw_cm901": (1024, 4), "bw_swat556": (1024, 4),
+             "bw_m8a1": (1024, 4), "bw_galil": (1024, 4), "bw_an94": (1024, 4)}
 PORTRAITS = {**{"card_" + n: (512, 256) for n in INVENTORY},
              **{"hud_" + n: (256, 256 // ratio) for n, (_, ratio) in INVENTORY.items()}}
 ARM_MODELS = ("bw_rotary", "bw_cylinder", *INVENTORY)
@@ -199,9 +203,11 @@ FIELD_MODELS = {"bw_hound": 1024, "bw_guardian": 512, "bw_hunter": 256,
 
 
 ARM_FINISHES = {name + "_s": FIELD_MODELS[name] // 2 for name in ARM_MODELS}
+import arsenal_atlas
 import arsenal_finishes
 
-TEXTURES = {**FIELD_MODELS, **ARM_FINISHES, **arsenal_finishes.PAINT}
+PAGES = arsenal_atlas.layout(INVENTORY)
+TEXTURES = arsenal_atlas.texture_sizes({**FIELD_MODELS, **ARM_FINISHES, **arsenal_finishes.PAINT}, PAGES)
 
 
 def portrait(path, width, height):
@@ -259,6 +265,8 @@ def world(dest, zone, models=None):
                 save(raw / "images" / (image + ".iwi"), portrait(dest / (image + ".png"), *PORTRAITS[image]))
                 save(raw / "materials" / (image + ".json"), json.dumps(material(image), indent=2).encode("ascii"))
                 zone.append("material," + image)
+    if models is None:
+        arsenal_atlas.pack(raw, zone, PAGES, save)
     for clip in sorted((raw / "xanim").glob("bw_*")):
         zone.append("xanim," + clip.name)
 
@@ -324,6 +332,7 @@ def manifest(runtime):
         "sprites": {name: list(entries) for name, entries in ATLASES.items()},
         "menu_images": {name: list(settings) for name, settings in MENU_BINDINGS.items()},
         "models": FIELD_MODELS,
+        "pages": PAGES,
         "finishes": {name: list(arsenal_finishes.SLOTS) for name in arsenal_finishes.COAT},
         "specular": ARM_FINISHES,
         "portraits": {name: list(shape) for name, shape in PORTRAITS.items()},
@@ -370,11 +379,12 @@ def validate(runtime=RUNTIME):
         for key in expected:
             raw = archive.read(key)
             name = Path(key).stem
-            if name in ARM_MODELS or name in arsenal_finishes.PAINT:
+            if name in ARM_MODELS or name in PAGES or name in arsenal_finishes.PAINT:
                 check_compressed(raw, TEXTURES[name], key)
             elif name in TEXTURES:
                 check_albedo(raw, TEXTURES[name], key)
-                if name in ARM_FINISHES and (min(raw[35::4]) > 75 or max(raw[35::4]) < 164):
+                if (name in ARM_FINISHES or name.removesuffix("_s") in PAGES) and (
+                        min(raw[35::4]) > 75 or max(raw[35::4]) < 164):
                     raise ValueError("Missing surface roughness " + key)
             else:
                 w, h = PORTRAITS.get(name, (128, 128))
@@ -414,7 +424,8 @@ def build_geometry(dest, blender, source):
                     "arsenal_longarms.py", "arsenal_carbines.py", "arsenal_vintage.py",
                     "arsenal_compacts.py", "arsenal_belts.py", "arsenal_actions.py",
                        "arsenal_patrol.py", "arsenal_precision.py", "arsenal_machine.py", "arsenal_folded.py", "arsenal_bullpups.py", "arsenal_pistols.py",
-                 "arsenal_revolvers.py", "arsenal_machinepistols.py"):
+                 "arsenal_revolvers.py", "arsenal_machinepistols.py",
+                 "arsenal_bullpup_rifles.py", "arsenal_service_rifles.py"):
         # Parallel split-normal reductions can differ at packed-normal boundaries.
         threads = "5" if builder == "strike_devices.py" else "1"
         subprocess.run([str(blender), "--background", "--factory-startup", "--disable-autoexec", "--threads", threads,

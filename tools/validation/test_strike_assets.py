@@ -139,7 +139,7 @@ class FieldAssets(unittest.TestCase):
                 tag = (tag * 33 ^ ord(c)) & 0xFFFFFFFF
             return struct.pack("<IccBB", tag, key[:1].encode(), key[-1:].encode(), 0x14, kind)
         spec, color = sampler("specularMap", 8), sampler("colorMap", 2)
-        self.assertEqual(packed.count(spec), len(media.ARM_MODELS))
+        self.assertEqual(packed.count(spec), len(media.ARM_MODELS) - 3 * len(media.PAGES))
         for table in packed.split(spec)[1:]:
             self.assertEqual(table[4:12], color)
         for tag in ("tag_flash", "tag_brass", "tag_barrel_rotate", "j_gun", "j_grenade_round"):

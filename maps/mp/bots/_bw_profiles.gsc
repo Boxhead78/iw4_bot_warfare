@@ -75,6 +75,18 @@ base( id )
 		case "tavorcqb": return "tavor";
 		case "mp932": return "tmp";
 		case "service": return "usp";
+		case "g11": return "tavor";
+		case "an94": return "scar";
+		case "m8a1": return "m4";
+		case "smr": return "tavor";
+		case "cm901": return "scar";
+		case "galil": return "scar";
+		case "type95": return "famas";
+		case "fad": return "tavor";
+		case "swat556": return "m4";
+		case "type25": return "tavor";
+		case "enfield": return "tavor";
+		case "m27": return "m4";
 		case "fmg9": return "glock";
 		case "kap40": return "glock";
 		case "b23r": return "beretta393";
@@ -134,6 +146,18 @@ profileLevel( id )
 		case "tavorcqb": return 76;
 		case "mp932": return 88;
 		case "service": return 9;
+		case "g11": return 99;
+		case "an94": return 95;
+		case "m8a1": return 91;
+		case "smr": return 89;
+		case "cm901": return 83;
+		case "galil": return 77;
+		case "type95": return 75;
+		case "fad": return 71;
+		case "swat556": return 53;
+		case "type25": return 33;
+		case "enfield": return 29;
+		case "m27": return 7;
 		case "fmg9": return 81;
 		case "kap40": return 65;
 		case "b23r": return 53;
@@ -239,7 +263,7 @@ promotions()
 
 ids()
 {
-	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,fmg9,kap40,b23r,executioner,mp412,python,tac45,fiveseven,p99,cz75,makarov,asp,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,g11,an94,m8a1,smr,cm901,galil,type95,fad,swat556,type25,enfield,m27,fmg9,kap40,b23r,executioner,mp412,python,tac45,fiveseven,p99,cz75,makarov,asp,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
 }
 
 // Class weapons built with dedicated view and world art share their
@@ -249,6 +273,18 @@ authored( id )
 	switch ( id )
 	{
 		case "service":
+		case "g11":
+		case "an94":
+		case "m8a1":
+		case "smr":
+		case "cm901":
+		case "galil":
+		case "type95":
+		case "fad":
+		case "swat556":
+		case "type25":
+		case "enfield":
+		case "m27":
 		case "fmg9":
 		case "kap40":
 		case "b23r":
@@ -297,11 +333,14 @@ automatic( id )
 {
 	gun = base( id );
 	return gun != "usp" && gun != "beretta" && gun != "beretta393" && gun != "coltanaconda" &&
-		gun != "spas12" && gun != "cheytac" && id != "g3" && id != "m14ebr" && id != "chicom";
+		gun != "spas12" && gun != "cheytac" && id != "g3" && id != "m14ebr" && id != "chicom" &&
+		id != "smr" && id != "type95" && id != "m8a1" && id != "swat556" && id != "g11";
 }
 
 supports( id, item )
 {
+	if ( id == "g11" )
+		return item == "fmj" || item == "none" || item == "reflex";
 	if ( base( id ) == "coltanaconda" && id != "coltanaconda" )
 		return item == "fmj" || item == "none";
 	if ( base( id ) == id || item == "none" || item == "fmj" || item == "xmags" || item == "silencer" )

@@ -15,6 +15,18 @@ LABELS = ("None", "Woodland", "Desert", "Arctic", "Digital", "Urban", "Red Tiger
 EDGE = 512
 PAINT = {"bw_paint_" + s: EDGE for s in SLOTS}
 COAT = {
+    "bw_enfield": {"evergreen", "forest", "jasper", "brushed"},
+    "bw_type25": {"field", "clay", "jasper", "umber"},
+    "bw_smr": {"keel", "carbon", "brushed", "jasper"},
+    "bw_fad": {"field", "carbon", "jasper", "resin"},
+    "bw_type95": {"keel", "magwell", "brushed", "carbon"},
+    "bw_g11": {"forest", "jasper", "graphite", "resin"},
+    "bw_galil": {"graphite", "brushed", "umber", "carbon"},
+    "bw_an94": {"keel", "jasper", "brushed", "nylon"},
+    "bw_cm901": {"jasper", "field", "clay", "brushed"},
+    "bw_m27": {"brushed", "graphite", "carbon", "jasper"},
+    "bw_swat556": {"jasper", "carbon", "brushed", "magwell"},
+    "bw_m8a1": {"jasper", "field", "graphite", "resin"},
     "bw_pdw57": {"palm", "graphite", "clay", "carbon", "slab"},
     "bw_chicom": {"frame", "groove", "carbon", "resin", "slab"},
     "bw_mpl": {"parker", "blacked", "oil"},

@@ -4517,6 +4517,8 @@ botGetWeaponFamily( curweap )
 	// semi-automatic rifle, a sniper rifle or a light machine gun.
 	if ( issubstr( curweap, "_bw" ) && weapClass == "rifle" )
 	{
+		if ( weaponburstcount( curweap ) > 0 )
+			return "burst_rifle";
 		if ( !WeaponIsFullAuto( curweap ) )
 			return "semi_auto";
 		return "assault_rifle";

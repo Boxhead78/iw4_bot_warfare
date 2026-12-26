@@ -374,7 +374,7 @@ class AuditTests(unittest.TestCase):
 
     def test_dual_inventory_requires_independent_magazines_and_reserves(self):
         from arsenal_profiles import PROFILES
-        rows = [MATCH[0], f"pair_done|0|{2 * (len(PROFILES)-1) - 3}"]
+        rows = [MATCH[0], f"pair_done|0|{2 * (len(PROFILES)-1) - 4}"]
         sidearms = {"asp": (7, 10), "makarov": (8, 12), "p99": (12, 18), "cz75": (12, 18),
                     "tac45": (10, 14), "fiveseven": (20, 30), "python": (6,), "mp412": (6,),
                     "executioner": (5,), "fmg9": (36, 54), "kap40": (15, 20), "b23r": (15, 21)}
@@ -391,6 +391,10 @@ class AuditTests(unittest.TestCase):
                     inventory = f"47|{min(59, 3 * size)}|9|{min(11, size - 2)}"
                 if key in {"m60e4", "m249saw"}:
                     inventory = "107|59|9|11" if option == "none" else "157|59|9|11"
+                if key == "g11" and option == "xmags":
+                    continue
+                if key == "fad" and option == "xmags":
+                    inventory = "67|59|9|11"
                 if key == "pdw57" and option == "xmags":
                     inventory = "72|59|9|11"
                 if key == "mp7" and option == "xmags":
@@ -691,9 +695,10 @@ class AuditTests(unittest.TestCase):
 
     def test_burst_needs_a_full_trigger_cycle_and_the_real_runtime_count(self):
         from arsenal_profiles import PROFILES, variants, weapon_name
-        names = [weapon_name(key, a) for key in ("chicom", "b23r") for a in variants(PROFILES[key])]
-        self.assertEqual(len(names), 22)
-        reports = ["profile_burst|0|" + name + "|3" for name in names]
+        bursts = {"chicom": 3, "b23r": 3, "swat556": 3, "type95": 3, "g11": 3, "m8a1": 4}
+        reports = [f"profile_burst|0|{weapon_name(key, a)}|{count}"
+                   for key, count in bursts.items() for a in variants(PROFILES[key])]
+        self.assertEqual(len(reports), 59)
         cycle = "profile_cycle|0|mp5k_none_none_bwchicom_mp|1|1|1|1|3|1"
         result = run([MATCH[0], cycle] + reports, False)["failures"]
         self.assertNotIn("burst_size", result)

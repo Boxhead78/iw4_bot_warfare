@@ -652,3 +652,84 @@ ersten Messung nach 500 Millisekunden war jeweils die richtige Waffe
 aktiv. Zwischen zwei Bestätigungen vergingen höchstens 1.050 Millisekunden.
 Auf Resistance, Nightshift und Underground mit je vier Bots blieben
 mindestens 159 Materialplätze und 456 Waffenplätze frei.
+
+## Zusätzliche Sturmgewehre
+
+Die [Server- und Clientmessungen](validation/assault_rifles.json) erfassen
+beide IW4x-Versionen separat. Die beiden Server prüften jeweils 102
+Ranggrenzen, 1.795 Katalogeinträge samt Statistikzuordnung, 815 aktive
+Konfigurationen und 116 Waffenpaare mit 232 Nachladevorgängen. Die KI
+erkannte alle 37 Salvenvarianten der vier neuen Salvengewehre. Bei 850 ms
+gehaltenem Abzug verschossen SWAT-556, Type 95 und G11 jeweils drei Kugeln,
+die M8A1 vier.
+
+Bei erzwungener Profilwahl auf dem höchsten Rang kamen alle 61 Profile
+in der Zufallsauswahl vor. Die separate Prüfung der Ausgabe umfasste alle
+815 Konfigurationen. Hinzu kamen je Server 396 Primärwaffenansichten mit
+und ohne Tarnung, 17 ausgeschlossene Sekundärwaffen, 16 vollständige oder
+unterbrochene Nachladefolgen, 48 Prüfungen im Klasseneditor, 33 Prüfungen
+der Voreinstellungen und 108 Klassenübertragungen.
+
+Im isolierten Client haben alle zwölf Waffen den Test in 1280 × 720
+und 1024 × 768 bestanden. Die 408 Aktionen umfassten gesperrte und
+freigeschaltete Einträge, Auswahl, Abbrechen, Wiederherstellen,
+Klassenwechsel und das Ende der Liste mit der AK-47. Die Waffenkarten
+und das Listenende wurden in beiden Formaten gesichtet. Mit Standardvisier
+und Rotpunkt wurden Schüsse, Magazin, Reserve und Nachladen geprüft.
+Beim Aufstieg auf Stufe 53 folgten auf die Beförderung die Hinweise
+auf B23R, SWAT-556 und den gemeinsamen Punkt. Mit einem weiteren XP
+ab 1.282.099 XP waren beide Waffen verfügbar und der Saldo stieg von
+21 auf 22.
+
+Vier getrennte Versuche mit Neustart prüften die Kopftreffer. Jeder
+der zwölf gezielten Treffer erhöhte nur den Zähler der benutzten Waffe
+von vier auf fünf. Der ursprüngliche Expert-Zähler blieb auf null.
+Die gemeinsamen Abschüsse stiegen je Treffer um eins. Bei Galil und
+CM901 kam der SCAR-Zähler von 75 auf 77. Die erste verdiente Tarnung
+blieb nach einem Neustart erhalten. Der Wechsel zur Remington 870 MCS
+und zurück funktionierte in allen vier Gruppen. Die Schrotflinte erhielt
+keine Tarnung.
+
+Die Fassung mit eigenen Materialien pro Waffe scheiterte zweimal beim
+Laden von Paris am Limit von 4.096 Materialien. Beide Versuche blieben
+im Testverzeichnis. Die neue Fassung verteilt 48 Waffen auf zwölf
+gemeinsame Texturseiten. Die Farbblöcke bis 4 × 4 und alle Stufen der
+Glanztexturen sind bytegleich. Die kleinsten gemeinsamen Farbstufen
+können die letzten Einzelwerte der vier Waffen nicht getrennt erhalten.
+Im Lauf über Paris, Crosswalk, Underground, Plaza, Seatown, Bravo und
+Nightshift mit vier Bots belegte Paris nach dem Laden 3.937 von 4.096
+Materialien. Die höchste Zahl der Waffeneinträge war 2.069 von 2.400.
+Die Messung erfasst keine vorübergehenden Belegungen beim Laden.
+
+Zwei Durchläufe über die lokale Netzwerkverbindung bestätigten jeweils
+815 Waffennamen und Magazingrößen sowie alle neun Tarnzustände. Beim
+zweiten Durchlauf brauchten zwei Wechsel serverseitig mindestens
+3,1 Sekunden. Der längste Abstand zwischen zwei Rückmeldungen lag bei
+7,7 Sekunden einschließlich Lade- und Testzeit. Auch die Menüprüfung
+wurde mit dem überarbeiteten Paket wiederholt. Bei 36 ruhigen Ansichten
+in 1280 × 720 lag der Rotpunkt höchstens 1,71 Pixel waagerecht und
+1,61 Pixel senkrecht von der Bildmitte entfernt. Die 84 getragenen
+und abgelegten Waffenmodelle verwenden zusammen 430.212 statt 1.785.178
+Dreiecke. Dabei entfallen feine Details in der Außenansicht. Alle zwölf
+neuen Gewehre wurden auf dem Boden, in den Händen von Bots und in zehn
+normalen sowie zwei abschließenden Killcams gesichtet.
+
+Die AN-94 hat bei den ersten beiden Schüssen weniger Rückstoß und
+eine feste Feuerrate. Die G11 nutzt ein festes Visier ohne Vergrößerung
+oder einen Rotpunkt, ein oben liegendes Magazin mit 48 Schuss und die
+Handbewegung der P90. FMJ ist wählbar. Schalldämpfer und ein größeres
+Magazin sind bei dieser Waffe nicht vorgesehen. Die Tonverweise wurden
+auf beiden Installationen geprüft. Die isolierten Bildtests liefen
+stumm. Der Klang im Spiel und die abschließende optische Gleichwertigkeit
+bleiben offen.
+
+Beim Beitritt direkt aus der Startkonfiguration meldete der Testclient
+mit zwei künstlichen Profilen „Unable to read your stats“. Die längere
+Befehlsfolge beseitigte den Fehler nicht. IW4x begrenzt diese
+[Wartezeit beim Verbinden](https://github.com/iw4x/iw4x-client/blob/r5550/src/Components/Modules/Party.cpp)
+auf zehn Sekunden. Ein lokales Testmenü gab den Verbindungsbefehl erst
+beim Öffnen des Hauptmenüs. Die Spiel- und Menüarchive enthielten keine
+Diagnoseerweiterungen. Mit dem ursprünglichen Testprofil erreichte der
+Client die Teamauswahl auf Paris und wechselte mit dem Server und
+16 Bots regulär nach Underground. Automatisches Verbinden schon während
+des Clientstarts bleibt unzuverlässig.

@@ -856,3 +856,81 @@ the server counted 690 correct clips. Each server check found the weapon
 active at its first sample (500 ms). The longest interval between replies
 was 1,050 ms. With four bots each on Resistance, Nightshift and Underground,
 the smallest remaining reserves were 159 materials and 456 weapons.
+
+## Additional assault rifles
+
+The [assault rifle results](validation/assault_rifles.json) cover separate
+dedicated sessions on r5510 and r5550. Both checked 102 level boundaries,
+1,795 catalogue entries and their stat mappings, 815 active configurations,
+and 116 pairs with 232 reloads. Holding the trigger for 850 ms consistently
+fired three rounds on each SWAT-556, Type 95 and G11 and four on each M8A1.
+The controller classified all 37 of these configurations as burst rifles.
+
+All 61 profiles appeared in the random draw with the profile chance forced
+to 100 percent and the test bots at maximum level. Separately, the indexed
+pass issued all 815 configurations. Each build covered 396 primary model
+and finish combinations, 17 excluded secondaries, 16 interrupted and
+complete reloads, 48 editor cases, 33 preset checks and 108 transfers.
+
+The isolated client checked each rifle at 1280 by 720 and 1024 by 768.
+All 408 actions included lock checks and selection, cancelling, restoring,
+switching classes and reaching the bottom AK-47 row. The visible card and
+last-row samples were reviewed at both sizes. All twelve weapons fired in
+both their basic and reflex configurations. The checks included magazine
+and reserve changes, the in-game reload and the issued model. The level 53
+test advanced from 1,282,099 XP by one point. Rank, B23R, SWAT-556 and the
+reward token appeared in sequence. Both weapons became available and the
+shared balance increased from 21 to 22.
+
+Four pairs of private client and server starts tested individual Expert
+counts. One aimed headshot per rifle advanced its count from four to five.
+The other counters did not move. The native Expert counter remained at zero.
+Marksman advanced once per kill, including from 75 to 77 across the two
+SCAR-based kills with the Galil and CM901. The saved first finish survived
+relaunch. Each group switched its third primary to the Remington 870 MCS and
+back without lending the shotgun the primary's finish.
+
+The first build with separate body materials exhausted IW4x's material
+pool on Paris twice. Neither failing package was deployed. The revised
+build groups 48 weapons on 12 texture pages. The color blocks through
+4 by 4 and every original specular level matched byte for byte. The very
+small shared tail of each BC1 page cannot preserve four independent final
+samples. The final in-game survey covered Paris, Crosswalk, Underground,
+Plaza, Seatown, Bravo and Nightshift with four bots. Paris used 3,937 of
+4,096 materials after loading. The highest weapon count was 2,069 of 2,400.
+The post-load counts do not measure temporary allocations during loading.
+Each new package requires another test on the most demanding maps.
+
+Two private network passes each returned all 815 matching weapon names and
+magazine sizes, including all nine primary finish indices. In the second
+pass two server-side handovers took at least 3.1 seconds and the longest
+interval between client acknowledgements reached 7.7 seconds. These
+intervals include loading and test-side work. They do not measure ping.
+The delivered media reproduced the full menu test. First-person samples
+covered the basic and reflex configurations of all 12 rifles after the
+last sight and geometry changes. In 36 rested views, the measured red
+cluster stayed within 1.71 horizontal and 1.61 vertical pixels of screen
+center at 1280 by 720. The resulting world models kept 430,212 of
+1,785,178 triangles across the 84 carried and dropped meshes. The change
+affects distant detail. The twelve new rifles were inspected on the ground,
+in bot hands and in ten regular and two round-ending replays. The preceding
+and final replay runs are recorded separately.
+
+These are original builds for the installed MW2 animation sets. AN-94
+opening recoil is reduced for two shots at a fixed cyclic rate. The G11
+uses a fixed non-magnifying sight or reflex, a 48-round top magazine and
+the local P90 hand motion. It offers FMJ but no suppressor or larger
+magazine. These choices do not establish matching source-game mechanics.
+Mounted sound references were checked on both installations. The isolated
+captures were silent. Sound in play, every possible camera angle and final
+visual equivalence remain open.
+
+The isolated r5550 client failed early connection from its startup config
+with "Unable to read your stats." Both synthetic profiles showed that issue
+even with a longer command sequence. IW4x has a ten-second wait for this
+[read on connection](https://github.com/iw4x/iw4x-client/blob/r5550/src/Components/Modules/Party.cpp).
+A client-only test menu waited for the front end to open before issuing the
+same connection. The gameplay and menu packages were the release files.
+With the original test profile the client reached team selection on Paris
+and followed the r5510 server through a normal change to Underground with
+16 bots. Startup connections before the profile is ready remain unreliable.

@@ -256,9 +256,215 @@
     "bw_executioner": 1024,
     "bw_b23r": 1024,
     "bw_kap40": 1024,
-    "bw_fmg9": 1024
+    "bw_fmg9": 1024,
+    "bw_enfield": 1024,
+    "bw_type25": 1024,
+    "bw_smr": 1024,
+    "bw_fad": 1024,
+    "bw_type95": 1024,
+    "bw_g11": 1024,
+    "bw_m27": 1024,
+    "bw_cm901": 1024,
+    "bw_swat556": 1024,
+    "bw_m8a1": 1024,
+    "bw_galil": 1024,
+    "bw_an94": 1024
+  },
+  "pages": {
+    "bw_sheet_00": [
+      "bw_service",
+      "bw_g3",
+      "bw_g36c",
+      "bw_mp44"
+    ],
+    "bw_sheet_01": [
+      "bw_skorpion",
+      "bw_m60e4",
+      "bw_m249saw",
+      "bw_w1200"
+    ],
+    "bw_sheet_02": [
+      "bw_r700",
+      "bw_stakeout",
+      "bw_r870",
+      "bw_l118a"
+    ],
+    "bw_sheet_03": [
+      "bw_l96a1",
+      "bw_mp7",
+      "bw_pm9",
+      "bw_mac11"
+    ],
+    "bw_sheet_04": [
+      "bw_pm63",
+      "bw_msmc",
+      "bw_mpl",
+      "bw_kiparis"
+    ],
+    "bw_sheet_05": [
+      "bw_spectre",
+      "bw_evo",
+      "bw_pp90m1",
+      "bw_pdw57"
+    ],
+    "bw_sheet_06": [
+      "bw_chicom",
+      "bw_asp",
+      "bw_makarov",
+      "bw_cz75"
+    ],
+    "bw_sheet_07": [
+      "bw_p99",
+      "bw_fiveseven",
+      "bw_tac45",
+      "bw_python"
+    ],
+    "bw_sheet_08": [
+      "bw_mp412",
+      "bw_executioner",
+      "bw_b23r",
+      "bw_kap40"
+    ],
+    "bw_sheet_09": [
+      "bw_fmg9",
+      "bw_enfield",
+      "bw_type25",
+      "bw_smr"
+    ],
+    "bw_sheet_10": [
+      "bw_fad",
+      "bw_type95",
+      "bw_g11",
+      "bw_m27"
+    ],
+    "bw_sheet_11": [
+      "bw_cm901",
+      "bw_swat556",
+      "bw_m8a1",
+      "bw_galil"
+    ]
   },
   "finishes": {
+    "bw_enfield": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_type25": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_smr": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_fad": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_type95": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_g11": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_galil": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_an94": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_cm901": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_m27": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_swat556": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_m8a1": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
     "bw_pdw57": [
       "woodland",
       "desert",
@@ -509,7 +715,19 @@
     "bw_executioner_s": 512,
     "bw_b23r_s": 512,
     "bw_kap40_s": 512,
-    "bw_fmg9_s": 512
+    "bw_fmg9_s": 512,
+    "bw_enfield_s": 512,
+    "bw_type25_s": 512,
+    "bw_smr_s": 512,
+    "bw_fad_s": 512,
+    "bw_type95_s": 512,
+    "bw_g11_s": 512,
+    "bw_m27_s": 512,
+    "bw_cm901_s": 512,
+    "bw_swat556_s": 512,
+    "bw_m8a1_s": 512,
+    "bw_galil_s": 512,
+    "bw_an94_s": 512
   },
   "portraits": {
     "card_bw_service": [
@@ -660,6 +878,54 @@
       512,
       256
     ],
+    "card_bw_enfield": [
+      512,
+      256
+    ],
+    "card_bw_type25": [
+      512,
+      256
+    ],
+    "card_bw_smr": [
+      512,
+      256
+    ],
+    "card_bw_fad": [
+      512,
+      256
+    ],
+    "card_bw_type95": [
+      512,
+      256
+    ],
+    "card_bw_g11": [
+      512,
+      256
+    ],
+    "card_bw_m27": [
+      512,
+      256
+    ],
+    "card_bw_cm901": [
+      512,
+      256
+    ],
+    "card_bw_swat556": [
+      512,
+      256
+    ],
+    "card_bw_m8a1": [
+      512,
+      256
+    ],
+    "card_bw_galil": [
+      512,
+      256
+    ],
+    "card_bw_an94": [
+      512,
+      256
+    ],
     "hud_bw_service": [
       256,
       128
@@ -807,11 +1073,59 @@
     "hud_bw_fmg9": [
       256,
       64
+    ],
+    "hud_bw_enfield": [
+      256,
+      64
+    ],
+    "hud_bw_type25": [
+      256,
+      64
+    ],
+    "hud_bw_smr": [
+      256,
+      64
+    ],
+    "hud_bw_fad": [
+      256,
+      64
+    ],
+    "hud_bw_type95": [
+      256,
+      64
+    ],
+    "hud_bw_g11": [
+      256,
+      64
+    ],
+    "hud_bw_m27": [
+      256,
+      64
+    ],
+    "hud_bw_cm901": [
+      256,
+      64
+    ],
+    "hud_bw_swat556": [
+      256,
+      64
+    ],
+    "hud_bw_m8a1": [
+      256,
+      64
+    ],
+    "hud_bw_galil": [
+      256,
+      64
+    ],
+    "hud_bw_an94": [
+      256,
+      64
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "c33e7a848cfd344abdb5ffdad6942c723b1d8b062e01293a1caa772b18bf318d",
-    "bw_assets.iwd": "a57fbd94a68323f4e34f6b3415d8e8c23557268445954601095f381f6c0e3835"
+    "mod.ff": "126fa3db4d59803c2598fe398cfe6ab4afaae6c64c12364f95c641f4388ddbda",
+    "bw_assets.iwd": "dccebed2f5fc1032b00587af8c10001136309eba5a6274fe1ee9c739cf0c4c36"
   }
 }

@@ -23,7 +23,7 @@ beretta masada ak74u javelin augrifle m240 m1014 scar556 peacekeeper m21 tmp tav
 fn2000 m40a3 acr68 deserteagle dragunov mp932 rpg m14ebr model1887 deserteaglegold ak47classic ak47
 """.split()
 # Fill unoccupied steps without changing a previous player's earned levels.
-ADDITIONS = {"service": 9, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67, "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21, "g3": 45}
+ADDITIONS = {"service": 9, "g11": 99, "an94": 95, "m8a1": 91, "smr": 89, "cm901": 83, "galil": 77, "type95": 75, "fad": 71, "swat556": 53, "type25": 33, "enfield": 29, "m27": 7, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67, "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21, "g3": 45}
 LEVELS = {**dict.fromkeys(STARTERS, 1), **{key: 6 + 2 * i for i, key in enumerate(REWARDS)}, **ADDITIONS}
 NATIVE = {ref: level for ref, level in LEVELS.items() if ref not in PROFILES}
 UNLOCK = "mp/unlocktable.csv"

@@ -16,7 +16,7 @@ import menu_layout
 
 LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "g11": 99, "an94": 95, "m8a1": 91, "smr": 89, "cm901": 83, "galil": 77, "type95": 75, "fad": 71, "swat556": 53, "type25": 33, "enfield": 29, "m27": 7, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
           "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21}
 PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "uzi": 50, "p90": 26, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
            "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1, "m240": 64, "rpd": 1,
@@ -35,11 +35,28 @@ class ProfileTests(unittest.TestCase):
         tapped.update(key for key, gun in guns.PROFILES.items() if gun.platform in platforms)
         self.assertEqual(tapped, {key for key, gun in guns.PROFILES.items()
                                   if guns.definition(gun, ())["fireType"] != "Full Auto"})
-        reduced = {"chicom": "3-Round Burst", "b23r": "3-Round Burst"}
+        reduced = {key: "3-Round Burst" for key in ("chicom", "b23r", "type95", "swat556", "g11")}
+        reduced["m8a1"] = "4-Round Burst"
         for key, gun in guns.PROFILES.items():
             for variant in guns.variants(gun):
                 self.assertEqual(guns.definition(gun, variant)["fireType"],
                                  reduced.get(key, "Single Shot" if key in tapped else "Full Auto"))
+
+    def test_rifle_action_does_not_change_mastery(self):
+        for key in ("galil", "an94"):
+            info = guns.PROFILES[key]
+            self.assertEqual(info.platform, "scar")
+            for parts in guns.variants(info):
+                row = guns.definition(info, parts)
+                self.assertEqual(row["reloadAnim"], "viewmodel_ak47_tac_reload")
+                for stance in ("hip", "ads"):
+                    window = stance + "GunKickReducedKick"
+                    self.assertEqual(row.get(window + "Bullets", 0), 2 if key == "an94" else 0)
+                    self.assertEqual(row.get(window + "Percent", 0), 46 if key == "an94" else 0)
+        fixed = guns.PROFILES["g11"]
+        self.assertEqual(guns.definition(fixed, ())["reloadAnim"], "viewmodel_p90_reload")
+        self.assertEqual(set(guns.variants(fixed)), {(), ("fmj",), ("reflex",), ("fmj", "reflex")})
+        self.assertIn('if ( id == "g11" )\n\t\treturn item == "fmj" || item == "none" || item == "reflex";', PROFILE)
 
     def test_unlock_schedule(self):
         _, _, _, levels, _, _ = ui.catalog()
@@ -97,7 +114,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 690)
+        self.assertEqual(len(files), 815)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -143,12 +160,13 @@ class ProfileTests(unittest.TestCase):
             self.assertEqual(float(values["adsGunKickPitchMax"]) > round(info.kick * 67, 2), "rof" in chosen)
             self.assertGreater(float(values["reloadTime"]), float(values["reloadAddTime"]))
             extended = {"l96a1": 10, "r870": 11, "msmc": 40, "evo": 42, "pdw57": 65, "chicom": 48,
-                        "tac45": 14, "kap40": 20, "b23r": 21}.get(key.removeprefix("bw"), info.magazine * 3 // 2)
+                        "tac45": 14, "kap40": 20, "b23r": 21, "m27": 40, "type25": 40, "swat556": 39,
+                        "galil": 50, "smr": 26, "m8a1": 40, "an94": 40}.get(key.removeprefix("bw"), info.magazine * 3 // 2)
             self.assertEqual(int(values["clipSize"]), extended if "xmags" in chosen else info.magazine)
             self.assertEqual(int(values["silenced"]), int("silencer" in chosen))
             self.assertEqual(float(values["penetrateMultiplier"]) > 1, "fmj" in chosen)
             self.assertEqual("tag_silencer" in values["hideTags"],
-                             parent != "coltanaconda" and "silencer" not in chosen)
+                             parent != "coltanaconda" and key != "bwg11" and "silencer" not in chosen)
 
     def test_unlocks_and_extra_rewards_use_the_native_notice_queue(self):
         menu = (ROOT / "scripts/mp/bw_arsenal.gsc").read_text(encoding="ascii")
@@ -208,6 +226,8 @@ class ProfileTests(unittest.TestCase):
             custom = guns.PROFILES[key].authored
             if parent == "coltanaconda":
                 available = {"fmj"}
+            elif key == "g11":
+                available = {"fmj", "reflex"}
             elif custom:
                 if parent not in {"usp", "cheytac", "beretta"}:
                     available.add("reflex")
@@ -473,8 +493,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (90, 58))
-        self.assertEqual(sum(map(len, groups.values())), 118)
+        self.assertEqual((len(names), len(rewards)), (102, 58))
+        self.assertEqual(sum(map(len, groups.values())), 130)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():
