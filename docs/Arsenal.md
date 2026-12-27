@@ -1,7 +1,8 @@
 # Arsenal and strike packages
 
-Keep using the MW2 custom class slots. Each slot can have one set of
-Assault, Support or Specialist rewards. The original weapon setups, challenges,
+Choose one strike package for your player. It applies to every MW2 class,
+including the defaults. Weapons, attachments, finishes and ordinary perks
+still belong to the individual class. The original weapon setups, challenges,
 bindings and MW2 killstreak array remain in the IW4x profile. IW4x tracks
 progress for each mod separately. Select **mp_bots** under **Mods** to edit
 its profile in the lobby.
@@ -20,26 +21,29 @@ its profile in the lobby.
   wheel, Page Up, Page Down, Home and End. Pick a
   weapon and attachments. Selecting an original weapon replaces the override
   for that slot. Highlighting an entry or pressing Back leaves it unchanged.
-* Open **Callsign & Killstreaks**, then **Killstreak Rewards**. Select the
-  class and choose **Assault**, **Support** or **Specialist**. In a match,
-  open **Change Class** and select **Strike Packages** under the perk preview.
-  Both routes lead to the same selection and unlock balance.
-* The first time a class uses this system, it takes eligible choices from
-  the player's MW2 setup. Mixed sets are assigned to a compatible package
-  and gaps are filled with starter rewards. The game has one active counter.
+* In **Callsign & Killstreaks**, open **Killstreak Rewards** and choose
+  **Assault**, **Support** or **Specialist**. During a match press Esc and
+  select **Strike Packages**. Both routes use the same three selections
+  and unlock balance.
+* The first time you connect, the server checks previous class selections in
+  slot order. It imports the first complete, eligible package once. Existing
+  unlocks stay credited. If none qualifies, the game groups eligible MW2
+  selections into one package and fills gaps with starter rewards.
 * Click a reward to select it or remove a checkmark. Choosing another reward
   at the same cost replaces the previous one. Choose three different costs.
   Specialist uses the order of the three perks. Turn the mouse wheel, use
   the arrows beside the list or press Page Up, Page Down, Home or End. Swarm
   and Tactical Nuke follow Osprey Gunner. The last Support entry is M.O.A.B.
 * Press **F1** to clear the selection or choose **Suggested Rewards**.
-  Choose **Apply Package** and then **Save Class**. In a match, **Save &
-  Select** also asks the game to switch classes at the next legal opportunity.
-  Cancel discards pending selections. Confirmed purchases remain available.
-* A class can also be edited through **Primary Weapon** and **Secondary
-  Weapon**. **Restore Class Weapons** clears both weapon overrides. The
-  original MW2 loadout is retained. The class picker and One Man Army show
-  the effective loadout alongside the original platform preview.
+  **Apply Package** saves the three selections for every class. In a match,
+  they take effect on your next spawn. Back discards an unapplied draft.
+  Confirmed purchases remain available.
+* In the pause menu choose **Edit Class**, a slot, then **Primary Weapon**
+  or **Secondary Weapon**. **Restore Class Weapons** clears both overrides.
+  **Save Class** leaves the current class selected. **Save & Select** also
+  requests a switch when the mode allows it. Changing weapons does not
+  spend a point or change your strike package. The class picker and One
+  Man Army show the effective weapons in the normal loadout preview.
 * Bling permits a second compatible attachment. **Keep first attachment**
   allows a single attachment on a Bling class. Secondary Bling requires its
   normal unlock. One Man Army reserves the secondary slot. Removing Bling
@@ -92,12 +96,11 @@ independent headshot credit is unavailable. Menu data cannot supply it.
 
 ### Saving and rejoining
 
-A lobby save stays pending in the running client. **Pick a custom class on a
-compatible server before quitting.** After validating that slot, the server
-requests the other pending classes one at a time. This also works when the
-selected class still uses its MW2 defaults. Only the selected class equips.
-Wait for the pending labels to disappear. If a class stays pending, check its
-level, attachments and rewards and save it again in the match.
+A lobby save stays pending in the running client. **Join a compatible
+server before quitting.** The server receives pending purchases and the
+player's package even if the player spectates. It also checks pending
+classes one at a time. Only the selected class equips. If a class stays
+pending, check its level and attachments and save it again in the match.
 
 In-match saves go to the server directly. The server validates every selection
 independently. An incomplete frame or a reply for another class cannot replace
@@ -106,7 +109,10 @@ transfers at once to stay within IW4's script variable pool.
 
 The server remembers a changed class for an identified player under
 `mods/mp_bots/scriptdata/bw_classes/v1_<guid>_<slot>.txt`. The identifiers and
-preferences are private to the server. Keep that folder out of Git and public
+preferences are private to the server. The package uses a separate
+`v1_<guid>_package_<prestige>.txt` record. Class files from previous
+versions remain readable. Changing a class cannot overwrite the package
+or reimport the old selections. A new prestige has its own record. Keep that folder out of Git and public
 reports. Set `bw_save_classes 0` before map load to disable file storage.
 Temporary choices also survive map rotations in IW4x memory. A fresh client
 gets the saved choices back on connection. Every eligible slot also receives
@@ -120,8 +126,8 @@ unlock tokens or bindings.
 
 ### In-match shortcuts and earned rewards
 
-* **Change Class → Ready rewards** lists earned package rewards while playing
-  a custom class. **Select** moves an owned native reward to the front for the
+* Press Esc and open **Ready Rewards** with any active class to see earned
+  package rewards. **Select** moves an owned native reward to the front for the
   normal key. **Deploy** activates an additional reward directly. A blocked
   activation leaves it available. Standard MW2 rewards continue to use their
   original control. The normal reward key (`+actionslot 4`) uses the native
@@ -621,7 +627,7 @@ be targeted without abandoning a critical objective.
 | `bw_arsenal` | 1 | In-match menu and weapon overlays |
 | `bw_arsenal_hints` | 0 | Show the optional shortcut reminder after spawning |
 | `bw_weapon_profiles` | 1 | Register and issue the additional weapon profiles |
-| `bw_save_classes` | 1 | Store private class choices, reward purchases and primary headshot counts on the server |
+| `bw_save_classes` | 1 | Store private class choices, player packages, reward purchases and primary headshot counts on the server |
 | `bots_weapon_profile_chance` | 32 | Percentage chance for an eligible class using a compatible platform |
 | `bw_pointstreaks` | 1 | Enable package rules when the mode allows streaks |
 | `bots_pointstreak_chance` | 100 | Percentage of regular bots drawn from the three-package mix. The rest select Assault. |

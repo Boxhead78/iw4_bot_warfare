@@ -178,12 +178,17 @@ class InstallTest(unittest.TestCase):
             with zipfile.ZipFile(root / deploy.MENU_PACKAGE) as archive:
                 expected = deploy.build.arsenal_profiles.weapon_files()
                 expected.update(deploy.build.arsenal_menu.files())
+                # This fixture has no local IW4x macro archive. The built menu
+                # must invoke only the original row macros in that case.
+                front = deploy.build.arsenal_menu.FRONT
+                expected[front] = deploy.build.arsenal_preview.menu(expected[front], None)
+                self.assertNotIn(b'BW_HIT_CAC_PRIMARY_WEAPON(', archive.read(front))
                 expected.update(deploy.career.files(self.settings))
                 expected.update(deploy.field_maps.files())
                 expected.update(deploy.build.strike_weapons.files())
                 self.assertEqual(archive.namelist(), sorted([deploy.build.MENU, *expected]))
                 self.assertFalse((self.client / deploy.FRONTEND).exists())
-                self.assertTrue(all(archive.read(k) == v for k, v in expected.items()))
+                self.assertEqual([k for k, v in expected.items() if archive.read(k) != v], [])
             for key, sha in deploy.strike_assets.validate().items():
                 self.assertEqual(deploy.version(root / deploy.MOD / key), sha)
             with zipfile.ZipFile(root / deploy.PACKAGE) as archive:

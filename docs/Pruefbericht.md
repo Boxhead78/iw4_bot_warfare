@@ -815,3 +815,30 @@ auch Schießen, Nachladen, Ablegen, Aufheben und Respawn. Für die Gegenprobe
 lagen beide Waffen an getrennten Stellen. Die regulären Programmdateien
 blieben unverändert. Für Standard-IW4x folgt eine kleinere Auswahl an
 Aufsatzpaaren.
+
+## Klassenauswahl und gemeinsame Abschussserien
+
+Bei 3440 × 1440 lag ein Teil der sichtbaren Klassenzeilen außerhalb der
+anklickbaren Menüfläche. Die Hervorhebung funktionierte dort bereits.
+Der Klick erreichte die Klasse erst weiter rechts. Im isolierten Test
+auf Shipment Long mit GTNW genügte nach der Korrektur ein Klick auf
+die linke Seite der Zeile. Nach dem Beitritt kam die Type 25, nach dem
+Wechsel aus dem Pausenmenü beim nächsten Spawn die MP5K. Auch die
+automatische Teamwahl nahm den linken Klick an.
+
+Die Abschussserien gelten pro Spieler und Prestigestufe. Ein Wechsel der
+Klasse oder der Waffen lässt die Auswahl bestehen. Der Test übernahm aus
+fünf älteren Klassen die erste zulässige Kombination. Ein bewusst
+geänderter Specialist-Satz wirkte ab dem nächsten Spawn und blieb nach
+dem Neustart von Client und Server sowie in einer Standardklasse erhalten.
+Alle fünf alten Klassendateien und das Punktekonto blieben bytegleich.
+Auf dem Testserver behielten drei Spieler ihre Support-Auswahl beim
+Kartenwechsel von Rust nach Terminal.
+
+Die Eingaben kamen ausschließlich aus dem Menütest im isolierten Client.
+Der Test umfasste auch Mausrad, Klicks auf die Scrollpfeile, Seitenwechsel, die
+letzten Einträge und das Zurückgehen aus der Waffenauswahl. Für den
+Breitbildhintergrund liegen zusätzlich Bilder bei 1024 × 768 und
+1280 × 720 vor. Die [Testdaten](validation/player_packages.json) trennen
+die Prüfungen im Menü und auf dem Server. Der Test allein belegt keine
+Installation in den regulären Spielordnern.

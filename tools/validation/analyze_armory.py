@@ -340,7 +340,7 @@ def check_exercise(probe, bots, rows, failures):
         bling = ("scar30", "reflex", "silencer")
         side = ("deserteaglegold", "none", "none")
         support = ("radar", "counter", "emp")
-        starter = ("radar", "counter", "sam")
+        # A lower level cannot take a different trio from the class file.
         none = ("none",) * 3
         phases = {
             "bling": bling + side + support,
@@ -352,7 +352,7 @@ def check_exercise(probe, bots, rows, failures):
             "replaced": none + side + support,
             "invalid": none + side + support,
             "demoted": rifle + none + none,
-            "starter": none + none + starter,
+            "starter": none + none + none,
             "again": bling + side + support,
         }
         expect("recall", ((slot, phase, int(phase != "invalid"), 1, *contents)
@@ -450,7 +450,9 @@ def check_exercise(probe, bots, rows, failures):
         if Counter(r[4] for r in rows["stored"] if r[6:8] == ["1", "1"]) != Counter(map(str, range(players))):
             failures["store_result"] += 1
         fixed("recalled", players, "support", "ak47classic")
-        fixed("forget", players, 1, 0, 0)
+        # The class weapon was invalidated. Its package must stay available.
+        fixed("forget", players, 1, 0, 1)
+        fixed("rotated_package", players, "support", "radar/counter/emp")
     elif probe == 12:
         for event, points, extra in (("hardline", 1, 0), ("bombs", 2, 0), ("half", 2, 1),
                                      ("pair", 3, 0), ("previous", 3, 0), ("chain", 3, 0),
@@ -593,17 +595,25 @@ def accepted_calls(rows, failures):
 
 
 def summarize(run, audit, *, require_match=False):
-    """Keep all rounds of the requested map. Stop before the rotation sentinel."""
+    """Isolate one map. Only probe 7 reads its explicit next-map receipt."""
     name, mode = run["map"], run["mode"]
     if not re.fullmatch("mp_[a-z0-9_]+", name) or not KEY.fullmatch(mode):
         raise ValueError("Invalid trial identifiers")
     rows = defaultdict(list)
     failures = Counter()
+    rotated = False
     for line in audit:
         row = line.rstrip("\r\n").split("|")
         if not row[0]:
             continue
         if row[0] == run["sentinel"]:
+            if run.get("equipment") != 7:
+                break
+            rotated = True
+            if len(row) >= 4 and row[3] == "map_package" and row[2].isdigit():
+                rows["rotated_package"].append(row)
+            continue
+        if rotated:
             break
         if len(row) < 4 or row[:2] != [name, mode] or not row[2].isdigit():
             failures["bad_record"] += 1
@@ -777,7 +787,8 @@ def summarize(run, audit, *, require_match=False):
             failures["level_incomplete"] += 1
     if probe == 16 or rows["editor"]:
         standard = ["scar30", "deserteaglegold", "support"]
-        empty = ["none", "none", "classic"]
+        # Restoring the original class weapons preserves the player package.
+        empty = ["none", "none", "specialist"]
         values = {k: standard for k in ("chosen", "reject", "partial", "overflow", "order")}
         values.update(assault=["m4", "usp", "assault"], specialist=["famasauto", "none", "specialist"],
                       clear=empty, under=empty)

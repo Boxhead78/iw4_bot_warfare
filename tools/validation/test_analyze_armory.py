@@ -545,7 +545,7 @@ class AuditTests(unittest.TestCase):
         single = full.replace("silencer", "none")
         empty = "none|none|none"
         stages = dict(bling=full, again=full, ordinary=single, pair=single,
-                      starter=empty + "|" + empty + "|radar|counter|sam",
+                      starter="|".join([empty] * 3),
                       demoted="scar30|reflex|none|" + empty + "|" + empty)
         for key in ("switch", "reserved", "blocked"):
             stages[key] = single.replace("deserteaglegold", "none")
@@ -556,6 +556,9 @@ class AuditTests(unittest.TestCase):
             rows = [MATCH[0]] + [f"recall|0|{k}|{int(k != 'invalid')}|1|{v}" for k, v in stages.items()]
             return summarize(dict(RUN, equipment=21), ["mp_rust|war|100|" + r for r in rows])["failures"]
         self.assertEqual(evaluate(), {})
+        stages["starter"] = empty + "|" + empty + "|radar|counter|sam"
+        self.assertIn("recall_result", evaluate())
+        stages["starter"] = "|".join([empty] * 3)
         stages["reserved"] = single
         self.assertIn("recall_result", evaluate())
         del stages["reserved"]
@@ -616,6 +619,20 @@ class AuditTests(unittest.TestCase):
         self.assertIn("moab_done_result", exercise())
         rows[-4] = "bw_reward|2|moab"
         self.assertIn("truncated_record", exercise())
+
+    def test_storage_needs_a_full_package_on_the_next_map(self):
+        data = ["mp_rust|war|450|" + event for event in (
+            "stored|0|1|1|1", "recalled|0|support|ak47classic", "forget|0|1|0|1", MATCH[0])]
+        next_map = "mp_terminal|war|500|map_package|0|support|radar/counter/emp"
+
+        def missing(rows):
+            return "rotated_package_result" in summarize(dict(RUN, equipment=7), rows)["failures"]
+
+        self.assertFalse(missing(data + [next_map]))
+        self.assertTrue(missing(data))
+        self.assertTrue(missing(data + [next_map.replace("mp_terminal", "mp_rust")]))
+        self.assertTrue(missing(data + [next_map.replace("emp", "sam")]))
+        self.assertTrue(missing(data + [next_map, next_map]))
 
     def test_isolate_rotation_and_preserve_rounds(self):
         report = run(MATCH * 2 + ["chat|0|ignore_this_name"], extra=[
@@ -727,8 +744,10 @@ class AuditTests(unittest.TestCase):
         data += ["editor|0|" + label + "|scar30|deserteaglegold|support|1"
                  for label in ["chosen", "partial", "overflow", "order", *(["reject"] * 8)]]
         data += ["editor|0|assault|m4|usp|assault|1", "editor|0|specialist|famasauto|none|specialist|1",
-                 "editor|0|clear|none|none|classic|1", "editor|0|under|none|none|classic|1"]
+                 "editor|0|clear|none|none|specialist|1", "editor|0|under|none|none|specialist|1"]
         self.assertEqual(run(data, False)["failures"], {})
+        lost = [v.replace("none|none|specialist", "none|none|classic") for v in data]
+        self.assertEqual(run(lost, False)["failures"]["editor_transaction"], 2)
         self.assertIn("editor_coverage", run(data[:-1], False)["failures"])
         self.assertIn("missing_editor_spawn", run(data[:1] + data[2:], False)["failures"])
 

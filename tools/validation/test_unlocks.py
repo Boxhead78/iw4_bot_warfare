@@ -17,6 +17,52 @@ UI = ui.files()
 
 
 class UnlockTests(unittest.TestCase):
+    def test_one_package_per_player_survives_class_edits(self):
+        source = (ROOT / "maps/mp/bots/_bw_package.gsc").read_text(encoding="ascii")
+        load = source.split("\nload()\n", 1)[1].split("\npublish()", 1)[0]
+        apply = source.split("\napply( batch )", 1)[1]
+        begin = STRIKES.split("\nbeginKit()", 1)[1].split("\n}", 1)[0]
+        self.assertIn('book.key = "package_" + tier', load)
+        self.assertIn('!self migrated( tier, prefix )', load)
+        self.assertIn("decode( book.previous, tier )", load)
+        self.assertIn('getsubstr( book.file, 0, book.file.size - 6 ) + "_"', load)
+        self.assertIn("fileread( book.file ) != book.previous", source)
+        self.assertIn("if ( encode( ids, tier ) != data )", source)
+        self.assertIn("self select( batch.series )", apply)
+        self.assertIn("if ( !batch.package )", apply)
+        self.assertNotIn("spend(", source)
+        self.assertNotIn("setplayerdata", source.lower())
+        self.assertIn("_bw_package::load()", begin)
+        self.assertIn('self kit( self.pers["bw_set"] )', begin)
+        self.assertNotIn("activeClass", begin)
+        for data in (source, LINK, STRIKES):
+            self.assertNotIn('pers["bw_set_"', data)
+        for key in ("x", "y", "z"):
+            self.assertIn(f'"bwh_{key}"', source)
+        self.assertIn("if ( i >= 6 )", LINK.split("\nrestoreOne( index, data )", 1)[1])
+
+    def test_package_save_and_weapon_save_are_independent(self):
+        actions = ui.package_actions()
+        self.assertNotIn("bwSlot", actions)
+        self.assertNotIn("bw_class_", actions)
+        self.assertNotIn("bwa_dirty", actions)
+        self.assertIn(ui.package_draft(), actions)
+        for key in "xyz":
+            self.assertIn(f"setfromdvar bwg_{key} bwe_{key}", actions)
+            self.assertIn(f"setfromdvar bwe_{key} bwh_{key}", actions)
+            self.assertNotIn(f"bwe_{key}", ui.stage(True))
+            self.assertNotIn(f"bwe_{key}", ui.stage(False))
+            self.assertNotIn(f'("bwa_{key}"', UI[ui.PACKET].decode())
+        for data in (ui.stage(True), ui.stage(False), actions):
+            self.assertNotIn('scriptMenuResponse "buy_', data)
+        packet = UI[ui.PACKET].decode()
+        package = packet.index('scriptMenuResponse "package"')
+        self.assertLess(package, packet.index('scriptMenuResponse "x_uav"'))
+        self.assertLess(package, packet.index('scriptMenuResponse "empty"'))
+        self.assertLess(package, packet.index('scriptMenuResponse "apply"'))
+        self.assertIn(ui.package_draft(), packet)
+        self.assertIn('scriptMenuResponse "start_0";', UI[ui.SYNC].decode())
+
     def test_single_balance_includes_native_purchases(self):
         points, products, native = re.findall(r'return strtok\( "([^"]+)", "," \);', WALLET)
         self.assertEqual(list(map(int, points.split(","))), list(career.POINTS))
@@ -90,7 +136,12 @@ class UnlockTests(unittest.TestCase):
                 self.assertIn("ui_scrollbar_thumb", scene)
                 for key in (163, 164, 165, 166, 205, 206):
                     self.assertIn(f'execKeyInt {key} ', scene)
-                self.assertIn(f'setLocalVarInt bwTop {count-ui.VISIBLE_ROWS}; setFocus "bw_offer_{last}";', scene)
+                end = scene.split("execKeyInt 166 {", 1)[1].split("onOpen", 1)[0]
+                self.assertIn(f"setLocalVarInt bwTop {count-ui.VISIBLE_ROWS};", end)
+                self.assertIn('setLocalVarInt bwListTarget ( localvarint("bwListNext") );', end)
+                self.assertTrue(end.rstrip().endswith(f'setFocus "bw_offer_{last}"; }}'))
+                self.assertEqual(scene.count('name "bw_scroll_down"'), 1)
+                self.assertEqual(scene.count('name "bw_scroll_up"'), 1)
                 seen = set()
                 for top in range(count-ui.VISIBLE_ROWS+1):
                     visible = [i for i in range(count) if top <= i < top+ui.VISIBLE_ROWS]

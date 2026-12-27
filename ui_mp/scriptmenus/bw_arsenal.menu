@@ -27,7 +27,7 @@
 	menuDef
 	{
 		name "bw_arsenal"
-		rect 0 92 854 244 1 1
+		rect 0 92 640 244 4 1
 		popup
 		style 1 background "white" forecolor 1 1 1 0 backcolor 1 1 1 0
 		focuscolor 1 1 1 1
@@ -38,11 +38,15 @@
 				focusFirst;
 			} else {
 				if ( isitemunlocked("cac") ) {
-					if ( dvarInt("bwa_class") >= 0 ) {
-						setLocalVarInt bwSlot ( dvarInt("bwa_class") );
-						open "bw_editor";
-					} else {
+					if ( dvarInt("bwa_strikes") ) {
 						open "bw_loadouts";
+					} else {
+						if ( dvarInt("bwa_class") >= 0 ) {
+							setLocalVarInt bwSlot ( dvarInt("bwa_class") );
+							open "bw_editor";
+						} else {
+							open "bw_class_editor";
+						}
 					}
 				}
 				close self;

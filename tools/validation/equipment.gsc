@@ -564,8 +564,7 @@ fieldTrial()
 	{
 		while ( gettime() < 7100 )
 			wait 0.1;
-		for ( classNum = 0; classNum < 15; classNum++ )
-			self.pers["bw_set_" + classNum] = scripts\mp\bw_strikes::starterList( "assault" );
+		self.pers["bw_set"] = scripts\mp\bw_strikes::starterList( "assault" );
 		self scripts\mp\bw_strikes::beginKit();
 		if ( !isdefined( self.bw_live ) )
 			return;
@@ -887,13 +886,13 @@ drill()
 	self notify( "menuresponse", "bw_arsenal", "bw_pick0" );
 	wait 0.1;
 	self scripts\mp\bw_arsenal::closeArsenal();
-	if ( !isdefined( self.pers["bw_set_" + index] ) )
+	if ( !isdefined( self.pers["bw_set"] ) )
 		return;
 	if ( id == 1 && getdvarint( "bw_test_discount" ) )
 		self maps\mp\perks\_perks::givePerk( "specialty_hardline" );
 	// Exercise the selectable Support item. Other kits must never receive it.
 	if ( id == 1 )
-		self.pers["bw_set_" + index] = strtok( "radar,counter,moab", "," );
+		self.pers["bw_set"] = strtok( "radar,counter,moab", "," );
 	self scripts\mp\bw_strikes::beginKit();
 	if ( !isdefined( self.bw_live ) )
 		return;
@@ -1056,6 +1055,12 @@ storageTrial()
 	previous = self scripts\mp\bw_arsenal::recall( 14, "rotation" );
 	if ( isdefined( previous ) )
 	{
+		self.bw_package = undefined;
+		self.pers["bw_set"] = undefined;
+		self scripts\mp\bw_strikes::beginKit();
+		if ( isdefined( self.bw_live ) )
+			self audit( "map_package", self.bw_live.kind + "|" + self.bw_live.key );
+		self scripts\mp\bw_arsenal::keep( 0, "package_" + self getplayerdata( "prestige" ) );
 		self audit( "rotation", previous[0] + "|" + getdvar( "mapname" ) );
 		self scripts\mp\bw_arsenal::keep( 14, "rotation" );
 		return;
@@ -1070,11 +1075,12 @@ storageTrial()
 	self scripts\mp\bw_strikes::selectReward( "apply" );
 	self scripts\mp\bw_arsenal::closeArsenal();
 	ok = self scripts\mp\bw_arsenal::chooseWeapon( index, "ak47classic", "none", "none" );
-	self audit( "stored", index + "|" + ok + "|" + isdefined( self scripts\mp\bw_arsenal::recall( index, "package" ) ) );
+	account = "package_" + self getplayerdata( "prestige" );
+	self audit( "stored", index + "|" + ok + "|" + isdefined( self scripts\mp\bw_arsenal::recall( 0, account ) ) );
 	self.pers["bw_checked_" + index + "_0"] = undefined;
 	self.pers["bw_arm_" + index] = undefined;
-	self.pers["bw_recalled_" + index] = undefined;
-	self.pers["bw_set_" + index] = undefined;
+	self.bw_package = undefined;
+	self.pers["bw_set"] = undefined;
 	self scripts\mp\bw_strikes::beginKit();
 	if ( isdefined( self.bw_live ) )
 		self audit( "recalled", self.bw_live.kind + "|" + self scripts\mp\bw_arsenal::readWeapon( index, 0 ) );
@@ -1082,9 +1088,8 @@ storageTrial()
 	self.pers["bw_checked_" + index + "_0"] = undefined;
 	self.pers["bw_arm_" + index] = undefined;
 	original = self scripts\mp\bw_arsenal::readWeapon( index, 0 );
-	self scripts\mp\bw_arsenal::keep( index, "package" );
 	self audit( "forget", ( base == self scripts\mp\bw_arsenal::baseSlot( index, 0 ) ) + "|" +
-		isdefined( self scripts\mp\bw_arsenal::recall( index, "gun0" ) ) + "|" + isdefined( self scripts\mp\bw_arsenal::recall( index, "package" ) ) );
+		isdefined( self scripts\mp\bw_arsenal::recall( index, "gun0" ) ) + "|" + isdefined( self scripts\mp\bw_arsenal::recall( 0, account ) ) );
 }
 
 rewardMenu()
@@ -1148,7 +1153,7 @@ scoring()
 	self maps\mp\perks\_perks::givePerk( "specialty_hardline" );
 	self maps\mp\perks\_perks::givePerk( "specialty_rollover" );
 	self maps\mp\perks\_perks::givePerk( "specialty_fastreload" );
-	self.pers["bw_set_" + index] = scripts\mp\bw_strikes::defaultList( kind );
+	self.pers["bw_set"] = scripts\mp\bw_strikes::defaultList( kind );
 	self scripts\mp\bw_strikes::beginKit();
 	state = self.pers["bw_counter"];
 	if ( !isdefined( state ) )
@@ -1891,7 +1896,7 @@ auditKit( index, test, old )
 {
 	a = self scripts\mp\bw_arsenal::selection( index, 0 );
 	b = self scripts\mp\bw_arsenal::selection( index, 1 );
-	k = self.pers["bw_set_" + index];
+	k = self.pers["bw_set"];
 	first = "none";
 	second = "none";
 	kind = "classic";
@@ -1937,6 +1942,8 @@ packet( index, payload, event )
 	if ( event == "misdirected" )
 		address = ( index + 1 ) % 5;
 	self notify( "menuresponse", "bw_packet", "slot_" + address );
+	if ( event == "complete" || event == "next" )
+		self notify( "menuresponse", "bw_packet", "package" );
 	foreach ( response in strtok( payload, "," ) )
 		self notify( "menuresponse", "bw_packet", response );
 	wait 0.25;
@@ -1944,7 +1951,7 @@ packet( index, payload, event )
 	weapon = "none";
 	if ( isdefined( choice ) )
 		weapon = choice.gun;
-	picks = self.pers["bw_set_" + index];
+	picks = self.pers["bw_set"];
 	first = "none";
 	if ( isdefined( picks ) )
 		first = picks[0];
@@ -1986,11 +1993,11 @@ packageTrial()
 		x = scripts\mp\bw_strikes::packageLevel( d.id );
 		xp = maps\mp\gametypes\_rank::getrankinfominxp( x - 1 );
 		data = "none,none,none,none,none,none," + ids[0] + "," + ids[1] + "," + ids[2];
-		self.pers["bw_set_" + index] = undefined;
+		self.pers["bw_set"] = undefined;
 		self setplayerdata( "experience", xp - 1 );
 		wait 0.05;
 		self frame( index, data, 9 );
-		early = isdefined( self.pers["bw_set_" + index] ) || isdefined( self scripts\mp\bw_strikes::kit( ids ) );
+		early = isdefined( self.pers["bw_set"] ) || isdefined( self scripts\mp\bw_strikes::kit( ids ) );
 		self setplayerdata( "experience", xp );
 		wait 0.05;
 		self frame( index, data, 9 );
@@ -2034,8 +2041,7 @@ specialistTrial()
 	if ( self getentitynumber() % 2 )
 		self maps\mp\perks\_perks::givePerk( "specialty_hardline" );
 	picks = scripts\mp\bw_strikes::starterList( "specialist" );
-	for ( i = 0; i < 15; i++ )
-		self.pers["bw_set_" + i] = picks;
+	self.pers["bw_set"] = picks;
 	self scripts\mp\bw_strikes::beginKit();
 	if ( !isdefined( self.bw_live ) || self.bw_live.kind != "specialist" )
 		return;
@@ -2347,6 +2353,9 @@ recallTrial()
 	self setplayerdata( "challengeProgress", "ch_marksman_scar", 75 );
 	self setplayerdata( "challengeState", "ch_marksman_scar", 4 );
 	wait 0.1;
+	// Once migrated, class reads must leave the account choice untouched.
+	if ( !self maps\mp\bots\_bw_package::select( strtok( "radar,counter,emp", "," ) ) )
+		return;
 	self recallPhase( index, stamp, "bling", preset + stamp );
 	self setplayerdata( "customClasses", index, "perks", 1, "specialty_onemanarmy" );
 	wait 0.1;
@@ -2381,8 +2390,21 @@ recallPhase( index, stamp, stage, data )
 		ok = self maps\mp\bots\_bw_classlink::restoreOne( index, data );
 	raw = self maps\mp\bots\_bw_classlink::record( index );
 	tag = "";
-	for ( i = 0; i < 9; i++ )
+	for ( i = 0; i < 6; i++ )
 		tag += "|" + raw[i];
+	ids = self.pers["bw_set"];
+	if ( !isdefined( ids ) || ids.size != 3 || ids[0] != "radar" || ids[1] != "counter" || ids[2] != "emp" )
+		return;
+	usable = isdefined( self scripts\mp\bw_strikes::kit( ids ) );
+	for ( i = 0; i < 3; i++ )
+	{
+		if ( raw[i + 6] != "none" )
+			return;
+		if ( usable )
+			tag += "|" + ids[i];
+		else
+			tag += "|none";
+	}
 	same = stamp == ( "," + self scripts\mp\bw_arsenal::baseSlot( index, 0 ) + "," + self scripts\mp\bw_arsenal::baseSlot( index, 1 ) );
 	self audit( "recall", stage + "|" + ok + "|" + same + tag );
 }
@@ -2566,7 +2588,7 @@ specialtyTrial()
 	index = self scripts\mp\bw_arsenal::activeClass();
 	if ( index < 0 )
 		return;
-	self.pers["bw_set_" + index] = strtok( "paint,marksman,marathon", "," );
+	self.pers["bw_set"] = strtok( "paint,marksman,marathon", "," );
 	self scripts\mp\bw_strikes::beginKit();
 	if ( !isdefined( self.bw_live ) || self.bw_live.kind != "specialist" )
 		return;

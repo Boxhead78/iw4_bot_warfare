@@ -243,6 +243,13 @@ promotions( last, now )
 
 kit( ids )
 {
+	return self checkedKit( ids, false );
+}
+
+// Preserve the first eligible saved preference on a map without that
+// vehicle or equipment. Only a playable kit may grant in-match rewards.
+checkedKit( ids, preference )
+{
 	if ( !isdefined( ids ) || ids.size != 3 )
 		return undefined;
 	result = spawnstruct();
@@ -251,7 +258,8 @@ kit( ids )
 	for ( i = 0; i < 3; i++ )
 	{
 		id = ids[i];
-		if ( !available( id ) || !self unlocked( id ) )
+		if ( !isdefined( id ) || !isdefined( level.bw_defs[id] ) || !self unlocked( id ) ||
+			( !preference && !available( id ) ) )
 			return undefined;
 		d = level.bw_defs[id];
 		if ( !i )
@@ -278,7 +286,7 @@ draw()
 		self drawRewards();
 		return;
 	}
-	current = self.pers["bw_set_" + p.index];
+	current = self.pers["bw_set"];
 	p.heading = "STRIKE PACKAGES";
 	if ( p.page == "packages" )
 	{
@@ -403,7 +411,7 @@ selectReward( cmd )
 		p.kind = cmd;
 		p.page = "strike_options";
 		p.picks = self suggested( cmd );
-		current = self.pers["bw_set_" + p.index];
+		current = self.pers["bw_set"];
 		if ( isdefined( self kit( current ) ) && level.bw_defs[current[0]].kind == cmd )
 			p.picks = current;
 		p.offset = 0;
@@ -415,11 +423,8 @@ selectReward( cmd )
 		p.offset += 7;
 	else if ( cmd == "apply" )
 	{
-		if ( isdefined( self kit( p.picks ) ) )
+		if ( self maps\mp\bots\_bw_package::select( p.picks ) )
 		{
-			self.pers["bw_set_" + p.index] = p.picks;
-			self scripts\mp\bw_arsenal::keep( p.index, "package", p.picks[0] + "," + p.picks[1] + "," + p.picks[2] );
-			self maps\mp\bots\_bw_classlink::mirror( p.index );
 			p.page = "packages";
 			p.offset = 0;
 		}
@@ -594,17 +599,6 @@ pickRewards( kind )
 	return ids;
 }
 
-recallPackage( index )
-{
-	if ( index >= 0 && !isdefined( self.pers["bw_recalled_" + index] ) )
-	{
-		self.pers["bw_recalled_" + index] = 1;
-		data = self scripts\mp\bw_arsenal::recall( index, "package" );
-		if ( isdefined( data ) && isdefined( self kit( data ) ) )
-			self.pers["bw_set_" + index] = data;
-	}
-}
-
 // Fit a previously equipped MW2 trio to a single strike package. Give
 // precedence to a selected tactical nuke. Otherwise keep the majority
 // package and fill only incompatible or duplicate costs with free rewards.
@@ -672,11 +666,8 @@ beginKit()
 	self.pers["bw_team"] = self.team;
 	if ( !isdefined( self.pers["bw_ready"] ) )
 		self.pers["bw_ready"] = [];
-	index = self scripts\mp\bw_arsenal::activeClass();
-	set = undefined;
-	self recallPackage( index );
-	if ( index >= 0 && isdefined( self.pers["bw_set_" + index] ) )
-		set = self kit( self.pers["bw_set_" + index] );
+	self maps\mp\bots\_bw_package::load();
+	set = self kit( self.pers["bw_set"] );
 	if ( !isdefined( set ) )
 	{
 		if ( self istestclient() && self is_bot() )

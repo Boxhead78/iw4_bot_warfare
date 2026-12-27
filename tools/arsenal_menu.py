@@ -13,6 +13,7 @@ import re
 import arsenal_profiles
 import arsenal_finishes
 import arsenal_preview
+import arsenal_scroll
 import arsenal_style as mw
 import career
 import strike_assets
@@ -24,7 +25,8 @@ SYNC = "ui_mp/scriptmenus/bw_sync.menu"
 PACKET = "ui_mp/scriptmenus/bw_packet.menu"
 LIVE = "ui_mp/scriptmenus/bw_live.menu"
 HEADER = "// Bot Warfare | class editor v1\n"
-ORDER = "pabscdxyzv"
+CLASS_FIELDS = "pabscdv"
+ORDER = CLASS_FIELDS + "xyz"
 PAID = ("counter sentry precision harrier heli emergency pave bomber chopper ac130 emp nuke "
         "ims strafe overwatch reaper assaultdrone jugger osprey trap recon advanced remote escort reconarmor "
         "rcxd hunter napalm hellstorm valkyrie guardian mortar deathmachine "
@@ -176,16 +178,16 @@ def blocked(field, slot=SLOT):
 
 
 def stage(save):
-    """Stage only the ten fields of the explicitly selected custom class."""
+    """Stage only the weapon and camouflage fields of the explicitly selected custom class."""
     # Normalize only the editor's scratch values. Cancel keeps both the
     # pending lobby draft and the last accepted snapshot intact.
     normalize = "".join(branch(blocked(f), put(f, "none")) for f in "bscd")
     result = normalize if save else ""
     if not save:
-        result += "".join(put(f, "none") for f in ORDER)
+        result += "".join(put(f, "none") for f in CLASS_FIELDS)
     for n in range(len(CLASSES)):
         commands = ""
-        for f in ORDER:
+        for f in CLASS_FIELDS:
             name = f"bwa_{f}{n}"
             if save:
                 commands += copy_field(name, "bwe_" + f)
@@ -199,7 +201,7 @@ def stage(save):
         result += branch(condition, commands)
         if not save:
             stored = f'{SLOT} == {n} && !dvarint("bwa_dirty{n}") && dvarstring("bwh_p{n}") != ""'
-            result += branch(stored, "".join(copy_field("bwe_" + f, f"bwh_{f}{n}") for f in ORDER))
+            result += branch(stored, "".join(copy_field("bwe_" + f, f"bwh_{f}{n}") for f in CLASS_FIELDS))
     return result if save else result + normalize
 
 
@@ -285,13 +287,6 @@ def loadout_preview(labels, choices, editing):
         for check, image, caption, dynamic in card_rows(f, labels, editing):
             body += [mw.art(x+2, 33, 118, 59, image, anchor=3, expr=True, show=check),
                      mw.words(x, 93, 122, caption, anchor=3, align=5, scale=".33", show=check, expr=dynamic)]
-    for kind in ("assault", "support", "specialist"):
-        ids = [k for k, r in choices.items() if r.kind == kind]
-        check = selected("x", ids)
-        if not editing and kind != "specialist":
-            inherited_kind = ("" if kind == "support" else "!") + 'localvarbool("bwImportedSupport")'
-            check += f' || ( {selected("x", ["none"], True)} && {inherited_kind} )'
-        body.append(mw.words(-254, 121, 248, kind.upper(), anchor=3, align=5, font=9, show=check))
     return body
 
 
@@ -311,7 +306,7 @@ def class_picker(labels, choices):
     pending = f'dvarint("bwa_dirty" + string({SLOT}))'
     body += loadout_preview(labels, choices, False)
     body += [
-        mw.words(-254, 152, 248, "Choose a strike package for this class.", anchor=3, wrap=True,
+        mw.words(-254, 152, 248, "Choose a class to edit its weapons.", anchor=3, wrap=True,
                  h=44, color=mw.DIM, show="!" + pending),
         mw.words(-254, 152, 248, "Join the server to save this class.", anchor=3, wrap=True,
                  h=44, color=mw.GOLD, show=pending + f" && !( {MATCHED} )"),
@@ -319,8 +314,7 @@ def class_picker(labels, choices):
                  show=pending + f" && ( {MATCHED} )"),
         mw.back(324),
     ]
-    opening = 'setLocalVarBool bwImportedSupport ( ' + original_support() + ' ); open "bw_balance"; '
-    return mw.panel("bw_loadouts", body, 17, opening, top=36, focus='setFocus "bw_class_0";',
+    return mw.panel("bw_class_editor", body, 17, top=36, focus='setFocus "bw_class_0";',
                     hidden=above_weapons("bw_editor"))
 
 
@@ -368,6 +362,8 @@ def inherited(choices):
 
 def preview_badges(choices):
     actions = ""
+    for key, choice in choices.items():
+        actions += branch(f'{KEYS["x"]} == "{key}"', f'setLocalVarString bwCardKind "{choice.kind.title()}"; ')
     for i, f in enumerate("xyz"):
         for key, choice in choices.items():
             badge = f'setLocalVarString bwIcon_{f} ( {choice.art} ); '
@@ -376,40 +372,85 @@ def preview_badges(choices):
     return actions
 
 
-def editor(labels, choices):
-    body = mw.section("STRIKE PACKAGE", 0)
+def package_draft():
+    return f'dvarint("bwg_dirty") && dvarint("bwg_tier") == {PRESTIGE}'
+
+
+def package_actions():
+    """Never use the class staging area or its selected slot for a package."""
+    load = "".join(put(f, "none") for f in "xyz")
+    for group, test in (
+        ("bwh", f'dvarint("bwh_tier") == {PRESTIGE} && dvarstring("bwh_x") != ""'),
+        ("bwg", package_draft()),
+    ):
+        load += branch(test, "".join(copy_field("bwe_" + f, group + "_" + f) for f in "xyz"))
+    load += 'open "bw_inherit"; open "bw_badges"; open "bw_balance"; ' + card_icons()
+    save = "".join(copy_field("bwg_" + f, "bwe_" + f) for f in "xyz")
+    for tier in range(11):
+        save += branch(f'{PRESTIGE} == {tier}', f'setDvar "bwg_tier" {tier}; ')
+    save += 'setDvar "bwg_dirty" 1; open "bw_badges"; ' + card_icons()
+    save += branch(MATCHED, put("global", 1) + 'open "bw_sync";')
+    return child("bw_read_package", load) + child("bw_store_package", save)
+
+
+def package_picker(choices):
+    body = [
+        mw.art(0, 0, 640, 184, "white", anchor=4, tint=".15 .15 .15 .43"),
+        mw.words(0, -31, 365, "KILLSTREAK REWARDS", font=9, scale=".45", h=27),
+        mw.words(-308, -31, 305, 'string(' + POINTS + ') + " unlock points"', anchor=3,
+                 expr=True, color=mw.GOLD, align=6),
+        mw.art(-319, 0, 400, 184, "white", anchor=3, tint=".185 .185 .185 .97"),
+        mw.art(-319, 0, -140, 184, "gradient_fadein", anchor=3, tint=".18 .18 .18 .95"),
+        mw.words(-303, 9, 285, 'localvarstring("bwCardKind")', anchor=3, font=9,
+                 scale=".46", expr=True, color=mw.GOLD, align=5),
+    ]
+    body += mw.section("STRIKE PACKAGE", 0)
     for i, kind in enumerate(("assault", "support", "specialist")):
         selected = member(KEYS["x"], [k for k, v in choices.items() if v.kind == kind])
         y = 24 + i*20
         body.append(mw.row("bw_set_" + kind, y, kind.title(), f'open "bw_{kind}";', width=336, inset=-60))
         body.append(mw.art(4, y, 18, 18, "ks_button_check_fg", show=selected))
-    body += mw.section("WEAPONS", 90)
+    for i, f in enumerate("xyz"):
+        x = -282 + 84*i
+        body += [
+            mw.art(x, 41, 74, 74, "gradient_inset_rect", anchor=3, tint="0 0 0 .89"),
+            mw.art(x+13, 46, 48, 48, f'localvarstring("bwIcon_{f}")', anchor=3, expr=True),
+            mw.words(x, 93, 74, f'string(localvarint("bwPrice_{f}")) + " Pts"', anchor=3,
+                     align=5, expr=True, color=mw.DIM),
+        ]
+    pending = package_draft()
     body += [
-        mw.row("bw_primary", 114, "Primary Weapon", 'open "bw_primary";', width=336, inset=-60),
-        mw.row("bw_secondary", 134, "Secondary Weapon", 'open "bw_secondary";', width=336, inset=-60,
+        mw.words(-306, 130, 290, "All classes", anchor=3, align=5, color=mw.DIM, show=f"!( {pending} )"),
+        mw.words(-306, 130, 290, "Applies on next spawn", anchor=3, align=5, color=mw.DIM,
+                 show=f"{pending} && ( {MATCHED} )"),
+        mw.words(-306, 130, 290, "Join the server to save", anchor=3, align=5,
+                 color=mw.GOLD, show=f"{pending} && !( {MATCHED} )"),
+        mw.back(188),
+    ]
+    children = " && ".join(f'!menuisopen("bw_{page}")' for page in ("assault", "support", "specialist", "unlock"))
+    return mw.panel("bw_loadouts", body, 9, 'open "bw_read_package";', top=116,
+                    focus='setFocus "bw_set_assault";', hidden=children, bounds=False, wallpaper=True)
+
+
+def editor(labels, choices):
+    body = mw.section("WEAPONS", 0)
+    body += [
+        mw.row("bw_primary", 24, "Primary Weapon", 'open "bw_primary";', width=336, inset=-60),
+        mw.row("bw_secondary", 44, "Secondary Weapon", 'open "bw_secondary";', width=336, inset=-60,
                disabled=blocked("s")),
-        mw.row("bw_original", 154, "Restore Class Weapons", "".join(put(f, "none") for f in "pabscdv"),
+        mw.row("bw_original", 64, "Restore Class Weapons", "".join(put(f, "none") for f in "pabscdv"),
                width=336, inset=-60),
     ]
     body += loadout_preview(labels, choices, True)
-    for i, f in enumerate("xyz"):
-        x = -250 + 82*i
-        body += [
-            mw.art(x, 146, 78, 76, "gradient_inset_rect", anchor=3, tint="0 0 0 .66"),
-            mw.art(x+15, 152, 48, 48, f'localvarstring("bwIcon_{f}")', anchor=3, expr=True),
-            mw.words(x, 200, 78, f'string(localvarint("bwPrice_{f}")) + " Pts"', anchor=3,
-                     align=5, expr=True, color=mw.DIM),
-        ]
     body += [
-        mw.row("bw_save", 193, "Save Class", put("select", 0) + card_icons() + 'open "bw_write"; close "self";',
+        mw.row("bw_save", 102, "Save Class", put("select", 0) + 'open "bw_write"; close "self";',
                width=336, inset=-60),
-        mw.row("bw_equip", 213, "Save & Select", put("select", 1) + card_icons() + 'open "bw_write"; close "self";',
+        mw.row("bw_equip", 122, "Save & Select", put("select", 1) + 'open "bw_write"; close "self";',
                show=MATCHED, width=336, inset=-60),
-        mw.back(237, label="CANCEL"),
+        mw.back(144, label="CANCEL"),
     ]
-    return mw.panel("bw_editor", body, 13, 'open "bw_stage"; open "bw_inherit"; open "bw_badges";',
-                    top=64, focus='setFocus "bw_set_assault";',
-                    hidden=above_weapons())
+    return mw.panel("bw_editor", body, 8, 'open "bw_stage";',
+                    top=100, focus='setFocus "bw_primary";', hidden=above_weapons())
 
 
 def variants(field, labels, levels):
@@ -775,7 +816,7 @@ def confirm_purchase(choices):
     # Match the confirmation focus convention in Barracks. Cancel is
     # always the initial choice, including after navigating with a keyboard.
     body = [
-        mw.art(-64, 0, 854, 164, "white", tint=".20 .20 .20 .45"),
+        mw.art(0, 0, 640, 164, "white", anchor=4, tint=".20 .20 .20 .45"),
         mw.words(-145, 3, 290, "UNLOCK KILLSTREAK", anchor=2, font=9, align=5),
         mw.words(-145, 28, 290, 'localvarstring("bwPayName")', anchor=2, font=9, color=mw.GOLD, expr=True),
         mw.words(-145, 53, 290, "Use 1 killstreak unlock point?", anchor=2),
@@ -815,25 +856,48 @@ VISIBLE_ROWS = 15
 TOP = 'localvarint("bwTop")'
 
 
+def viewport(var, stop, delta):
+    """Move the track while preserving the arrow currently under the cursor."""
+    top = f'localvarint("{var}")'
+    amount = abs(delta)
+    if amount >= stop:
+        return f'setLocalVarInt {var} {stop if delta > 0 else 0};'
+    if delta > 0:
+        clamp, edge, op = f"{top} + {amount} >= {stop}", stop, "+"
+    else:
+        clamp, edge, op = f"{top} <= {amount}", 0, "-"
+    return branch(clamp, f'setLocalVarInt {var} {edge};', f'setLocalVarInt {var} ( {top} {op} {amount} );')
+
+
 def move_focus(targets, var, rows, delta):
-    """Keep the viewport and keyboard focus together, including the last item."""
+    """Wheel motion keeps the hovered row. Keyboard paging focuses the edge."""
     stop = len(targets) - rows
-    advance = abs(delta)
-    if stop <= 0 or not advance:
+    if stop <= 0 or not delta:
         return ""
     top = f'localvarint("{var}")'
     offset = rows-1 if delta > 0 else 0
-    if advance >= stop:
+    adjust = viewport(var, stop, delta)
+    within = 'localvarint("bwRowOffset")'
+    selected = 'localvarint("bwListNext")'
+    pointer = arsenal_scroll.HOVER
+    source = arsenal_scroll.ROW
+    # Remember the row under a stationary mouse independently of keyboard
+    # focus. Page keys can change both which button is visible and its ID.
+    take = branch(f'{pointer} >= 0', f'setLocalVarInt bwRowOffset ( {pointer} - {top} );',
+                  f'setLocalVarInt bwRowOffset ( {source} - {top} );')
+    action = take + adjust + f'setLocalVarInt bwListNext ( {within} + {top} ); '
+    action += branch(f'{pointer} >= 0', f'setLocalVarInt bwListTarget ( {selected} );')
+    aim = "".join(branch(f'{selected} == {n}', f'setFocus "{key}";') for n, key in enumerate(targets))
+    if abs(delta) == 1:
+        return branch(f'{source} < -1', adjust, action + aim)
+    if abs(delta) >= stop:
         index = stop if delta > 0 else 0
-        return f'setLocalVarInt {var} {index}; setFocus "{targets[index+offset]}";'
-    if delta > 0:
-        clamp, edge, op = f"{top} + {advance} >= {stop}", stop, "+"
+        edge = f' setFocus "{targets[index+offset]}";'
     else:
-        clamp, edge, op = f"{top} <= {advance}", 0, "-"
-    action = branch(clamp, f'setLocalVarInt {var} {edge};', f'setLocalVarInt {var} ( {top} {op} {advance} );')
-    for n in range(stop+1):
-        action += branch(f"{top} == {n}", f'setFocus "{targets[n+offset]}";')
-    return action
+        edge = "".join(branch(f"{top} == {n}", f'setFocus "{targets[n+offset]}";') for n in range(stop+1))
+    if abs(delta) == rows:
+        return action + branch(f'{pointer} >= 0', aim, edge)
+    return action + edge
 
 
 def list_controls(targets, body, var, rows, start):
@@ -841,7 +905,8 @@ def list_controls(targets, body, var, rows, start):
     stop = len(targets) - rows
     if stop <= 0:
         return ""
-    by = {v: move_focus(targets, var, rows, v) for v in (-1, 1, -rows, rows, -100, 100)}
+    arsenal_scroll.route(body, targets, var, rows)
+    by = {v: viewport(var, stop, v) for v in (-1, 1, -rows, rows)}
     top = f'localvarint("{var}")'
     track, height = start+16, rows*20-32
     end = track + height
@@ -852,15 +917,18 @@ def list_controls(targets, body, var, rows, start):
                show=f"{top} > 0", extra=f'exp rect h ( {y} - {track} )'),
         mw.row("bw_page_down", track+20, "", by[rows], x=203, width=16, height=1, bar="white",
                show=f"{top} < {stop}", extra=f'exp rect y ( {y} + 20 ) exp rect h ( {end-20} - ( {y} ) )'),
+        mw.row("bw_thumb", track, "", "", x=203, width=16, height=20, bar="white",
+               extra=f'exp rect y ( {y} )'),
         mw.art(203, track, 16, 20, "ui_scrollbar_thumb", extra=f'exp rect y ( {y} )'),
     ])
-    for key, pos, amount, icon, gate in (("up", start, -1, "up", f"{top} == 0"),
-                                          ("down", end, 1, "dwn", f"{top} == {stop}")):
+    # The arrow remains a wheel target at the end of the range.
+    for key, pos, amount, icon in (("up", start, -1, "up"), ("down", end, 1, "dwn")):
         body.append(mw.row("bw_scroll_" + key, pos, "", by[amount], x=203, width=16, height=16,
-                           bar="white", disabled=gate))
+                           bar="white"))
         body.append(mw.art(203, pos, 16, 16, f"ui_scrollbar_arrow_{icon}_a"))
+    arsenal_scroll.track(body)
     keys = [(205, 1), (206, -1), (163, rows), (164, -rows), (165, -100), (166, 100)]
-    return "".join(f' execKeyInt {key} {{ {by[amount]} }}' for key, amount in keys)
+    return "".join(f' execKeyInt {key} {{ {move_focus(targets, var, rows, amount)} }}' for key, amount in keys)
 
 
 def scrollbar(options, body):
@@ -877,7 +945,7 @@ def weapon_scroll(order, native, slot):
     active = KEYS[slot]
     pos = 1 if slot == "s" else 0
     stock = f'getplayerdata("customClasses", localvarint("classIndex"), "weaponSetups", {pos}, "weapon")'
-    opening = 'setLocalVarInt bwGunTop 0; '
+    opening = arsenal_scroll.RESET + 'setLocalVarInt bwGunTop 0; '
     targets = []
     for i, key in enumerate(order):
         if key in native:
@@ -907,7 +975,7 @@ def package(kind, choices, defaults):
             if key in PAID or reward.unlock > 4:
                 load += branch(f'{expr} == "{key}" && !{owned(key)}', starter)
     clear = "".join(put(f"r{i}", "none") for i in range(3)) + 'open "bw_refresh"; '
-    opening = 'setLocalVarInt bwTop 0; open "bw_balance"; ' + branch(current, load + 'open "bw_refresh"; ', clear)
+    opening = arsenal_scroll.RESET + 'setLocalVarInt bwTop 0; open "bw_balance"; ' + branch(current, load + 'open "bw_refresh"; ', clear)
     help_text = {
         "assault": "Death resets your pointstreak.",
         "support": "Your points carry over after death.",
@@ -915,7 +983,7 @@ def package(kind, choices, defaults):
     }
     specialist = kind == "specialist"
     body = [
-        mw.art(-64, 0, 854, 344, "white", tint=".15 .15 .15 .43"),
+        mw.art(0, 0, 640, 344, "white", anchor=4, tint=".15 .15 .15 .43"),
         mw.words(0, -31, 373, "KILLSTREAK REWARDS", font=9, scale=".45", h=27),
         mw.words(-302, -31, 300, kind.upper(), anchor=3, align=6, font=9, scale=".45", h=27),
         mw.row("bw_clear", 2, "^3F1 ^7- Clear " + ("Perks" if specialist else "Killstreaks"),
@@ -932,6 +1000,9 @@ def package(kind, choices, defaults):
     if not specialist:
         body.append(mw.words(-303, 106, 291, 'string(' + POINTS + ') + " unlock points"',
                              anchor=3, expr=True, color=mw.GOLD))
+    # The check wells stay in the same position while the list moves.
+    for i in range(min(VISIBLE_ROWS, len(options))):
+        body.append(mw.art(0, 30 + 20*i, 18, 18, "ks_button_check_bg", tint="0 0 0 .84"))
     for i, (k, r) in enumerate(options):
         allowed = owned(k)
         active = " || ".join(f'{v} == "{k}"' for v in SELECTED)
@@ -953,7 +1024,6 @@ def package(kind, choices, defaults):
         focus += branch(f"!( {allowed} )", tip)
         action = branch(eligible(k, r), choose_reward(k, choices), locked)
         body += [
-            mw.art(0, y, 18, 18, "ks_button_check_bg", tint="0 0 0 .84", show=view, extra=move),
             mw.row("bw_offer_" + k, y, r.name, action, focus, x=-64, width=270, inset=-18,
                    bar="ks_button_selection_bar", show=view, extra=(move +
                        f'exp forecolor r ( .62 + .38 * ( {allowed} ) ) '
@@ -976,7 +1046,7 @@ def package(kind, choices, defaults):
             mw.row(f"bw_slot_{i}", 168, "", remove_reward(i) + 'open "bw_refresh";',
                    x=x, width=74, height=74, anchor=3, bar="gradient_inset_rect", show=active),
         ]
-    save = "".join(copy_field("bwe_" + f, "bwe_r" + str(i)) for i, f in enumerate("xyz")) + 'open "bw_badges";'
+    save = "".join(copy_field("bwe_" + f, "bwe_r" + str(i)) for i, f in enumerate("xyz")) + 'open "bw_store_package";'
     body += [
         mw.words(-314, 244, 306, f'string({COUNT}) + "/3 SELECTED"', anchor=3,
                  font=9, align=5, scale=".49", h=30, color=".88 .88 .88", expr=True),
@@ -1004,18 +1074,18 @@ def sync(labels, attachments, choices):
         select = branch('dvarint("bwe_select")', f'scriptMenuResponse "select_{n}";',
                         f'scriptMenuResponse "start_{n}";')
         actions += branch(f"{SLOT} == {n}", select)
-    return child("bw_sync", actions + put("select", "0"))
+    # A package-only pull may use slot zero without navigating to that class.
+    start = branch('dvarint("bwe_global")', 'scriptMenuResponse "start_0";', actions)
+    return child("bw_sync", start + put("select", "0") + put("global", "0"))
 
 
 def packet(labels, attachments, choices):
     # An automatic transfer must never retarget an open class editor.
     slot = 'localvarint("bwPacketSlot")'
     actions = ""
-    for f in ORDER:
+    for f in CLASS_FIELDS:
         if f in "ps":
             options = [k for k in labels if (f == "s") == (k in SECONDARY)]
-        elif f in "xyz":
-            options = list(choices)
         elif f == "v":
             options = [str(n) for n in range(1, 9)]
         else:
@@ -1039,9 +1109,14 @@ def packet(labels, attachments, choices):
     # Only the confirmation dialog can queue a purchase. Class choices
     # never imply consent to use a point.
     buys = "".join(branch(f'dvarint("bwu_{key}")', f'scriptMenuResponse "buy_{key}";') for key in PAID)
+    series = 'scriptMenuResponse "package"; '
+    for f in "xyz":
+        series += "".join(branch(f'dvarstring("bwg_{f}") == "{key}"', f'scriptMenuResponse "{f}_{key}";')
+                          for key in choices)
+    pending_package = branch(package_draft(), series)
     pending_buy = branch(f'dvarint("bwu_prestige") == {PRESTIGE}', buys)
     return child("bw_packet", 'setLocalVarInt bwPacketSlot ( dvarint("bwa_pull") ); ' + address +
-                 branch('dvarint("bwa_scan")', pending) + pending_buy +
+                 branch('dvarint("bwa_scan")', pending) + pending_buy + pending_package +
                  branch(check, actions + 'scriptMenuResponse "apply";', 'scriptMenuResponse "empty";'))
 
 
@@ -1050,12 +1125,23 @@ def live():
                                     for k in ("weapons", "packages", "rewards", *("buy_" + key for key in PAID))))
 
 
-def hook_item(key, place, title, action, test):
-    return (f'itemDef {{ name "bw_{key}" {place} type 1 textfont 3 textalign 4 textalignx 9 '
-            f'textscale .375 style 1 background "menu_button_selection_bar" backcolor 1 1 1 0 '
-            f'forecolor 1 1 1 1 text "{title}" visible when ( {test} ) '
-            f'onFocus {{ {mw.FOCUS} }} leaveFocus {{ {mw.LEAVE} }} '
-            f'action {{ play "mouse_click"; {action} }} }}')
+def pause_visible():
+    return above_weapons("bw_class_editor", "bw_editor", "bw_loadouts", "bw_assault",
+                         "bw_support", "bw_specialist", "bw_unlock", "bw_arsenal")
+
+
+def pause_buttons():
+    """Add ordinary loadout commands after Leave Game in the match menu."""
+    live = 'dvarint("bwa_connected") && isitemunlocked("cac")'
+    body = [
+        mw.row("bw_edit", 178, "Edit Class", 'open "bw_class_editor";', width=336,
+               inset=-60, show=live),
+        mw.row("bw_choose", 198, "Strike Packages", 'open "bw_loadouts";', width=336,
+               inset=-60, show=live),
+        mw.row("bw_quick_rewards", 218, "Ready Rewards", put("live", "rewards") + 'open "bw_live";',
+               width=336, inset=-60, show='dvarint("bwa_connected") && dvarint("bwa_playing")'),
+    ]
+    return "\n".join(body)
 
 
 def category_fit(key):
@@ -1085,14 +1171,17 @@ def variant_row(gun, index, labels, levels, inline):
             put("inline", int(inline)))
     clear = f'setDvar "bwn_{gun}" "0"; '
     data += clear + f'open "{category_fit(gun)}";'
+    # Lock and New cannot be shown together. Select the corresponding
+    # column of the preview row so the full match list fits in one popup.
+    badge = f'tablelookup("mp/statstable.csv", 4, "{arsenal_preview.preview_key(gun)}", 7 + int( {ready} ))'
+    seen = f'dvarint("bwn_{gun}") == {PRESTIGE} + 1'
     return [
         mw.row("bw_pick_" + gun, y, labels[gun], branch(ready, data), focus,
                width=336, align=4, inset=68, bar="popup_button_selection_bar_short",
                leave="setLocalVarBool ui_popupAButton 0; " + clear, disabled=f"!( {ready} )",
                show=show, extra=f'{move} group "mw2_popup_button" execKeyInt 168 {{ {shortcut} }}'),
-        mw.art(162, y, 40, 20, "specialty_locked", show=f"{show} && !( {ready} )", extra=move),
-        mw.art(162, y, 40, 20, "specialty_new",
-               show=f'{show} && {ready} && dvarint("bwn_{gun}") == {PRESTIGE} + 1', extra=move),
+        mw.art(162, y, 40, 20, badge, expr=True,
+               show=f'{show} && ( !( {ready} ) || {seen} )', extra=move),
     ]
 
 
@@ -1274,11 +1363,13 @@ def categories(labels, levels):
     for macro in ("CAC_PRIMARY_WEAPON", "CAC_SECONDARY_WEAPON", "CAC_SECONDARY_WEAPON_W_GOLD",
                   "CLASS_FOCUS", "CLASS_FOCUS_SECONDARY"):
         result += f"#undef {macro}\n"
+        if macro.startswith("CAC_"):
+            result += f"#undef BW_HIT_{macro}\n#undef BW_KEY_{macro}\n"
     return result
 
 
 def card_icons():
-    actions = 'setLocalVarInt bwCardSlot ( ' + SLOT + ' ); '
+    actions = ""
     for f in "xyz":
         actions += (f'setLocalVarString bwCard_{f} ( localvarstring("bwIcon_{f}") ); '
                     f'setLocalVarInt bwCost_{f} ( localvarint("bwPrice_{f}") ); ')
@@ -1287,7 +1378,7 @@ def card_icons():
 
 def callsign():
     # Keep one Killstreak Rewards entry and the existing Title, Emblem and
-    # player card. Its three badges follow the last class saved on this page.
+    # player card. Its three badges follow the player across all classes.
     title = 'getplayerdataanybooltrue("titleNew") || getplayerdata("featureNew", "playercard_title")'
     icon = 'getplayerdataanybooltrue("iconNew") || getplayerdata("featureNew", "playercard_icon")'
     entries = [
@@ -1304,7 +1395,7 @@ def callsign():
     body += [
         mw.art(-276, 0, 340, 184, "white", anchor=3, tint=".16 .16 .16 .92"),
         mw.art(-276, 0, -104, 184, "gradient_fadein", anchor=3, tint=".16 .16 .16 .92"),
-        mw.words(-246, 115, 214, 'getplayerdata("customClasses", localvarint("bwCardSlot"), "name")',
+        mw.words(-246, 115, 214, 'localvarstring("bwCardKind")',
                  anchor=3, expr=True, align=5, color=mw.DIM, show='isitemunlocked("cac")'),
     ]
     for n, f in enumerate("xyz"):
@@ -1315,9 +1406,7 @@ def callsign():
             mw.art(x+3, 140, 34, 34, f'localvarstring("bwCard_{f}")', anchor=3, expr=True, show=present),
             mw.words(x+36, 147, 26, f'string(localvarint("bwCost_{f}"))', anchor=3, align=5, expr=True, show=present),
         ]
-    opening = ('setLocalVarInt ui_leftPopup 1; setLocalVarInt bwSlot 0; open "bw_stage"; '
-               'open "bw_inherit"; open "bw_badges"; open "bw_balance"; ' + card_icons() +
-               'open "callsign_popup_preview";')
+    opening = 'setLocalVarInt ui_leftPopup 1; open "bw_read_package"; open "callsign_popup_preview";'
     closing = 'close "callsign_popup_preview"; close "main_background";'
     return mw.panel("popup_callsign", body, 9, opening, top=0, closing=closing,
                     focus='setFocus "settings_change_title";')
@@ -1332,47 +1421,6 @@ def lobby_buttons(labels):
             'if ( localvarint("bwReadStep") == 0 ) { ' + match_preview(labels, lobby=True) + ' } } if\n'
             '#include "ui_mp/cac_popup.menu"\n#undef if\n#undef setLocalVarInt\n'
             '#undef CAC_CLASS\n#undef NUM_CUSTOM_CLASSES\n#undef CALCULATED_HEIGHT\n')
-
-
-def class_summary(labels, choices):
-    """Show the effective kit while the original Change Class list has focus.
-
-    The native menu has fifteen 20-unit custom rows ending at y=428. Use
-    its empty lower-left margin, anchored like those rows. Individual
-    conditions look up the focused slot, never the last slot edited.
-    """
-    slot = 'localvarint("classIndex")'
-    focus = 'dvarint("bwa_connected") && localvarbool("bwCustomSlot")'
-    items = []
-
-    def selected(f, keys, fallback=False):
-        return preview(f, keys, fallback).replace(SLOT, slot)
-
-    def column(x, width, value, test, *, expr=False, heading=False):
-        text = f"exp text ( {value} )" if expr else f'text "{value}"'
-        y, scale, color = (434, ".30", mw.DIM) if heading else (451, ".32", mw.WHITE)
-        items.append(f'itemDef {{ rect {x} {y} {width} 19 1 1 decoration textalign 4 '
-                     f'textfont 3 textscale {scale} forecolor {color} 1 '
-                     f'visible when ( {focus} && {test} ) {text} }}')
-
-    items.append(f'itemDef {{ rect 3 432 349 42 1 1 decoration style 1 background "gradient_inset_rect" backcolor 0 0 0 .76 '
-                 f'visible when ( {focus} ) }}')
-    for num, (field, x, width, title) in enumerate((("p", 11, 120, "PRIMARY"), ("s", 135, 117, "SECONDARY"))):
-        column(x, width, title, "1", heading=True)
-        if field == "s":
-            column(x, width, "One Man Army", blocked(field, slot))
-        base = f'getplayerdata("customClasses", {slot}, "weaponSetups", {num}, "weapon")'
-        column(x, width, f'"@" + tablelookup("mp/statstable.csv", 4, {base}, 3)',
-               selected(field, ["none"], True), expr=True)
-        for check, _, caption, dynamic in card_rows(field, labels, False, slot):
-            column(x, width, caption, check, expr=dynamic)
-    column(255, 92, "PACKAGE", "1", heading=True)
-    # Between join and the first authoritative server snapshot.
-    column(255, 92, "Support", selected("x", ["none"], True) + " && " + original_support())
-    column(255, 92, "Assault", selected("x", ["none"], True) + " && !" + original_support())
-    for kind in ("assault", "support", "specialist"):
-        column(255, 92, kind.title(), selected("x", [k for k, v in choices.items() if v.kind == kind]))
-    return items
 
 
 def match_preview(labels, *, lobby=False):
@@ -1424,7 +1472,7 @@ def extra_rows():
         def changed(prefix):
             return "( " + " || ".join(
                 f'( dvarstring("{prefix}_{f}{n}") != "" && dvarstring("{prefix}_{f}{n}") != "none" )'
-                for f in "psx") + " )"
+                for f in "ps") + " )"
 
         dirty = f'dvarint("bwa_dirty{n}")'
         active = (f'dvarint("bwa_connected") && isitemunlocked("cac") && getplayerdata("prestige") >= {prestige}'
@@ -1464,20 +1512,15 @@ def extra_preview():
 def match_buttons(labels, choices):
     # Leave all original class actions intact. The server requests the
     # preset before forwarding the class response to the original handler.
-    # Keep both buttons below the last stock perk preview at y=412.
-    edit = hook_item("choose", "rect -266 -55 248 21 3 3", "Strike Packages",
-                     'open "bw_loadouts";', 'dvarint("bwa_connected") && isitemunlocked("cac")')
-    quick = hook_item("quick_rewards", "rect -266 -31 248 21 3 3", "Ready Rewards",
-                      put("live", "rewards") + 'open "bw_live";', 'dvarint("bwa_playing")')
     # The stock default rows set the focus position. Only custom rows
     # then set classIndex. Track that distinction without changing any
     # playerdata, menu responses or button actions. Each native custom row
     # has two attachment checks. The counter resets on every new focus.
-    extras = class_summary(labels, choices) + extra_rows()
+    extras = extra_rows()
     parts = {f"BW_SUMMARY_{i}": item for i, item in enumerate(extras)}
     macros = "".join(f"#define {key} {item}\n" for key, item in parts.items())
     cleanup = "".join(f"#undef {key}\n" for key in parts)
-    return (macros + f'#define onEsc {edit} {quick} {" ".join(parts)} onESC\n'
+    return (macros + f'#define onEsc {" ".join(parts)} onESC\n'
             '#define setLocalVarFloat setLocalVarBool bwCustomSlot 0; setlocalvarint bwReadStep 0; setlocalvarfloat\n'
             '#define setLocalVarInt setLocalVarBool bwCustomSlot 1; setlocalvarint bwReadStep 2; setlocalvarint\n'
             '#define if if ( localvarint("bwReadStep") > 0 ) { '
@@ -1486,8 +1529,7 @@ def match_buttons(labels, choices):
             '#define focusfirst setFocus "class_choose_1"\n'
             '#include "ui_mp/scriptmenus/changeclass.menu"\n'
             '#undef onEsc\n#undef focusfirst\n'
-            # The One Man Army switcher has the same class rows, but no
-            # editing or reward controls. Preserve its native item actions.
+            # The One Man Army switcher shares the same class rows.
             f'#define onEsc {" ".join(parts)} onESC\n'
             '#include "ui_mp/scriptmenus/onemanarmy.menu"\n'
             '#undef onEsc\n#undef if\n#undef setLocalVarFloat\n#undef setLocalVarInt\n' + cleanup)
@@ -1497,6 +1539,7 @@ def files():
     _, names, att, levels, choices, defaults = catalog()
     front = transfers(names) + inherited(choices) + child("bw_badges", preview_badges(choices))
     front += child("menu_cas_popup", 'open "bw_loadouts";')
+    front += package_actions() + package_picker(choices)
     front += class_picker(names, choices) + editor(names, choices)
     front += variants("p", names, levels) + variants("s", names, levels)
     for name, keys, options in mount_groups():

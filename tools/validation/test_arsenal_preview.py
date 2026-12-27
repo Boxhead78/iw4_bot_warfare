@@ -24,22 +24,87 @@ class ClassPreview(unittest.TestCase):
         example = (b'rect -64 (4 + (itemNum*20)) 336 20 1 1 group "mw2_popup_button" visible 1\n'
                    b'rect 162 (4 + (itemNum*20)) 40 20 1 1 visible when ( ( getplayerdata( "weaponNew" , weaponArg ) ) )\n'
                    b'rect 162 (4 + (itemNum*20)) 40 20 1 1 visible when ( ( isitemunlocked( weaponArg ) == 0 ) )\n')
-        self.source = preview.Source(self.base, example * 3)
+        button, new, locked = example.splitlines()
+        sample = (b'itemDef { ' + button + b' onFocus { play "mouse_over"; } leaveFocus { } '
+                  b'action { if ( 1 ) { close self; } } } '
+                  b'itemDef { ' + new + b' } itemDef { ' + locked + b' }')
+        macros = b"".join(b"#define CAC_" + key + b"(itemNum,weaponArg) " + sample + b"\n"
+                          for key in (b"PRIMARY_WEAPON", b"PRIMARY_WEAPON_W_GOLD", b"SECONDARY_WEAPON"))
+        self.source = preview.Source(self.base, macros)
 
     def test_native_new_badge_waits_for_the_weapon_without_writing_player_data(self):
         front = menu.files()[menu.FRONT]
-        self.assertEqual(preview.menu(front, None), front)
+        plain = preview.menu(front, None)
+        self.assertIn(b'CAC_PRIMARY_WEAPON(0,"m4")', plain)
+        self.assertNotIn(b'BW_HIT_CAC_PRIMARY_WEAPON(', plain)
+        self.assertNotIn(b'BW_KEY_CAC_PRIMARY_WEAPON(', plain)
         with self.assertRaises(ValueError):
             preview.menu(front, self.source)
         with patch.object(preview, "POPUP_SHA", sha256(self.source.popup).hexdigest()):
             result = preview.menu(front, self.source)
-            self.assertEqual(result.count(b'isitemunlocked( weaponArg ) && ( getplayerdata( "weaponNew"'), 3)
-            for value in preview.row_window("itemNum"):
-                self.assertEqual(result.count(value.encode("ascii")), 9)
+            self.assertEqual(result.count(b'isitemunlocked( weaponArg ) && ( getplayerdata( "weaponNew"'), 6)
+            show, move = preview.row_window("itemNum")
+            self.assertEqual(result.count(show.encode("ascii")), 21)
+            self.assertEqual(result.count(move.encode("ascii")), 18)
+            for name in (b"PRIMARY_WEAPON", b"PRIMARY_WEAPON_W_GOLD", b"SECONDARY_WEAPON"):
+                self.assertIn(b"#define BW_HIT_CAC_" + name + b"(", result)
+                self.assertIn(b"#define BW_KEY_CAC_" + name + b"(", result)
             self.assertNotIn(b'#include "ui_mp/emz_macros.inc"', result)
             self.assertEqual(result.count(b"setPlayerData"), front.count(b"setPlayerData"))
             with self.assertRaises(ValueError):
                 preview.menu(result, self.source)
+
+    def test_match_bounds_preserve_native_responses_and_hide_the_parent_during_edits(self):
+        # The 4:3 parent rectangle can reject valid left-hand rows at 21:9.
+        outer = b"rect 0 0 640 480 0 0"
+        child = b"rect -64 128 336 20 1 1"
+        footer = b"\t\titemDef\n\t\t{\n\t\t\trect -64 -20 336 20 1 3"
+        sample = b" ".join((outer, child, b'action { scriptMenuResponse "custom3"; }'))
+        pause = b'name "class" ' + outer + (footer + b"\n\t\t}\n") * 2
+        team = outer + b' action { scriptMenuResponse "autoassign"; }'
+        source = self.source._replace(pause=pause, classes=sample, switcher=sample, team=team)
+        files = menu.files()
+        native = files[menu.MATCH]
+
+        def make(value):
+            return preview.match(native, value, menu.pause_buttons(), menu.pause_visible())
+
+        self.assertEqual(native, make(None))
+        with self.assertRaises(ValueError):
+            make(source)
+        with patch.multiple(preview, CLASS_SHA=sha256(sample).hexdigest(), ONE_SHA=sha256(sample).hexdigest(),
+                            PAUSE_SHA=sha256(pause).hexdigest(), TEAM_SHA=sha256(team).hexdigest()):
+            result = make(source)
+            self.assertNotIn(outer, result)
+            self.assertEqual(result.count(b"rect 0 0 640 480 4 4"), 4)
+            self.assertEqual(result.count(child), native.count(child) + 2)
+            for reply in (b'custom3', b'autoassign'):
+                action = b'scriptMenuResponse "' + reply + b'";'
+                self.assertEqual(result.count(action), native.count(action) + (2 if reply == b'custom3' else 1))
+            self.assertEqual(result.count(b'name "bw_choose"'), 1)
+            self.assertLess(result.index(b'name "bw_choose"'), result.index(footer))
+            for panel in ("class_editor", "editor", "loadouts", "primary", "secondary", "paint", "unlock",
+                          "specialist", "assault", "support", "arsenal"):
+                self.assertIn(f'!menuisopen("bw_{panel}")', menu.pause_visible())
+            for key in ("pause", "classes", "switcher", "team"):
+                with self.assertRaises(ValueError):
+                    make(source._replace(**{key: getattr(source, key) + b"!"}))
+            with self.assertRaises(ValueError):
+                preview.screen_bounds(child)
+
+    def test_wide_layers_keep_original_buttons_and_reject_modified_assets(self):
+        include = b'#include "ui_mp/popup_cac_background.inc"'
+        row = b"rect -64 0 336 20 1 1"
+        backdrop = b"rect -64 0 854 20 1 1\n" * 17 + row
+        source = self.source._replace(backdrop=backdrop)
+        self.assertEqual(preview.layers(include, None), include)
+        with self.assertRaises(ValueError):
+            preview.layers(include, source)
+        with patch.object(preview, "BACKGROUND_SHA", sha256(backdrop).hexdigest()):
+            result = preview.layers(include, source)
+            self.assertEqual(result.count(b"rect 0 0 640 20 4 1"), 17)
+            self.assertEqual(result.count(row), 1)
+            self.assertNotIn(b"854", result)
 
     def test_numeric_lookup_and_parent_art_are_unchanged(self):
         with patch.object(preview, "SUPPORTED", sha256(self.base).hexdigest()):
@@ -60,6 +125,7 @@ class ClassPreview(unittest.TestCase):
             self.assertIn(f'"{name}";', selected)
             row = rows[name]
             self.assertEqual(row[0], name)
+            self.assertEqual(row[7:9], ["specialty_locked", "specialty_new"])
             self.assertEqual(row[22:27], list(preview.ratings(info)))
             self.assertTrue(all(0 < int(v) <= 100 for v in row[22:27]))
             self.assertIn(f'REFERENCE "{row[3]}"\nLANG_ENGLISH "{info.label}"', strings)

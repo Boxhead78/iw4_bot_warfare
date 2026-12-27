@@ -1019,3 +1019,39 @@ to inventory with the right ammunition and allowed a normal respawn. The
 first pickup attempt placed both dropped guns together. Separate drop
 locations removed that ambiguity. No engine binary ships with this change.
 The standard-build configuration still requires a bounded pair list.
+
+## One strike package per player
+
+The menu and game now use a single choice for the current player and
+prestige. Changing weapons, editing a class, toggling Bling and switching
+to a default class leave this choice alone. Only an explicit package edit
+sends the three reward IDs. The server validates all three before saving.
+It keeps the active life separate from the next spawn. The first valid
+older choice in class order can seed a missing player record once. Changing
+prestige cannot import the previous choice again.
+
+The isolated r5562 client used a private test driver to deliver UI events
+inside the game. The r5510 server logged class responses and actual weapons.
+On a 3440 by 1440 surface the original class menu had a centered 4:3 parent
+and left-aligned items. The engine found the hovered row but discarded its
+click outside the parent. Expanding the parent to the viewport fixed the
+first click at 17 and 66 percent across a row on entry and at 31 and 66
+percent in the pause menu. The native actions selected a Type 25, then an
+MP5K on the next life. Auto-assign, One Man Army and the change-class dialog
+use the same parent correction. Auto-assign was also tested during a match on the isolated server.
+The pause menu hides behind the editor until the last child closes.
+
+The client exercised native button actions and list scrolling at 1280 by
+720 and 3440 by 1440. A separate 1024 by 768 capture checked the background.
+The test retained the full IW4x class and reward action paths. An isolated
+player with five pre-existing class records and an unlock ledger imported
+UAV, Predator Missile and Osprey Gunner. Editing the package retained the
+current life and applied three Specialist perks on the next spawn. After a
+full client and server restart, both a custom and a default class received
+the saved package. The six old files stayed byte-identical.
+
+See [the menu and server measurements](validation/player_packages.json).
+The interactive checks used the installed weapon roster with staged menu
+and script changes. The dedicated equipment checks used the expanded
+69-profile build. These tests do not establish inventory compatibility of
+the expanded client with a standard server.

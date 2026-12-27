@@ -29,9 +29,9 @@ def words(x, y, w, title, *, anchor=1, align=4, font=3, scale=".375", color=WHIT
             f'{auto} {text(title, expr)} {extra} }}')
 
 
-def art(x, y, w, h, material, *, anchor=1, show="", expr=False, tint="1 1 1 1", extra=""):
+def art(x, y, w, h, material, *, anchor=1, vertical=1, show="", expr=False, tint="1 1 1 1", extra=""):
     item = f"exp material ( {material} )" if expr else f'background "{material}"'
-    return (f'itemDef {{ rect {x} {y} {w} {h} {anchor} 1 style 3 decoration {visible(show)} '
+    return (f'itemDef {{ rect {x} {y} {w} {h} {anchor} {vertical} style 3 decoration {visible(show)} '
             f'forecolor {tint} {item} {extra} }}')
 
 
@@ -48,30 +48,33 @@ def row(key, y, label, action, focus="", *, x=-64, width=280, height=20, inset=0
 
 def panel(key, body, rows, opening="", *, top=80, escape='close "self";', closing="",
           focus="focusFirst;", extra="", position="", hidden="", background=True, bounds=True, wallpaper=False):
-    height = 4 + 20 * rows
+    # Non-dismissable package panels place Back four units below the list.
+    height = 4 + 20 * rows + (0 if bounds else 24)
     parts = ""
     if wallpaper:
         # Keep the animated background, but stay a popup. The fullscreen
         # UI context can stop refreshing this menu during a LAN match.
         parts = "\n".join([
-            art(-427, -82, 854, 480, "mw2_main_background", anchor=2),
-            art(-427, -82, 1708, 480, "mw2_main_cloud_overlay", anchor=2, tint="1 1 1 .6",
-                extra="exp rect x ( -427 - float(milliseconds() % 60000) * .014233 )"),
-            art(-427, -82, 854, 480, "mockup_bg_glow", anchor=2, tint="1 1 1 .7"),
+            art(0, -top, 640, 480, "mw2_main_background", anchor=4, vertical=4),
+            art(0, -top, 1280, 480, "mw2_main_cloud_overlay", anchor=4, vertical=4, tint="1 1 1 .6",
+                extra="exp rect x ( 0 - float(milliseconds() % 60000) * .01066667 )"),
+            art(0, -top, 640, 480, "mockup_bg_glow", anchor=4, vertical=4, tint="1 1 1 .7"),
         ]) + "\n"
     if background:
         # The same stencil, scrolling fog, tab stack, shadow and left gradient
         # that the client already renders for its own Create-a-Class popups.
         parts += (f'#undef ITEMNUM\n#define ITEMNUM {rows}\n'
                  '#include "ui_mp/popup_cac_background.inc"\n#undef ITEMNUM\n')
-    if len(body) > 203:
+    # The pinned MW2 popup include adds up to 30 controls, plus three
+    # backdrop layers. Keep all generated body lists within 246 items.
+    if len(body) + 30 * int(background) + 3 * int(wallpaper) > 246:
         raise ValueError(f"{key} exceeds the IW4 item budget")
     close = f"onClose {{ {closing} }}" if closing else ""
     move = f"exp rect y ( {position} )" if position else ""
     show = f"visible when ( {hidden} )" if hidden else ""
     click = "outOfBoundsClick" if bounds else ""
     content = "\n".join(body)
-    return (f'{{ menuDef {{ name "{key}" rect 0 {top} 854 {height} 1 1 popup {click} '
+    return (f'{{ menuDef {{ name "{key}" rect 0 {top} 640 {height} 4 1 popup {click} '
             f'style 1 background "white" forecolor 1 1 1 0 backcolor 1 1 1 0 focuscolor 1 1 1 1 '
             f'fadeCycle 1 fadeClamp 1 fadeAmount .1 {move} {show} {extra} '
             f'onOpen {{ {opening} {focus} }} {close} onEsc {{ {escape} }}\n'

@@ -1,0 +1,190 @@
+{
+  "format": 1,
+  "deployment": "isolated",
+  "clients": {
+    "menu": "IW4x r5562 source with private in-process menu inputs",
+    "server": "r5510",
+    "assets": "local MW2 overlays",
+    "profile": "synthetic"
+  },
+  "menu": {
+    "aspect_tests": [
+      "1024x768",
+      "1280x720",
+      "3440x1440"
+    ],
+    "match": "mp_shipment_long gtnw",
+    "first_click_ultrawide": {
+      "row_fraction_join": [
+        0.17,
+        0.66
+      ],
+      "row_fraction_playing": [
+        0.31,
+        0.66
+      ],
+      "class_responses_per_selection": 1,
+      "issued_weapons": [
+        "type25",
+        "mp5k"
+      ],
+      "support_unchanged": true
+    },
+    "pause": [
+      "edit_class",
+      "strike_packages",
+      "ready_rewards"
+    ],
+    "package": {
+      "imported": [
+        "uav",
+        "predator",
+        "osprey"
+      ],
+      "applied": [
+        "fastreload",
+        "coldblooded",
+        "bulletaccuracy"
+      ],
+      "same_life_preserved": true,
+      "fresh_server_and_client": true,
+      "weapons_across_saves": [
+        "scar556",
+        "famas_gl"
+      ],
+      "intact_old_records": {
+        "class": 5,
+        "wallet": 1
+      }
+    },
+    "button_review": [
+      "autoassign",
+      "change_class",
+      "custom_class",
+      "default_class",
+      "deploy_vest",
+      "back",
+      "scroll_up",
+      "scroll_down",
+      "page_up",
+      "page_down",
+      "home",
+      "end",
+      "confirm",
+      "cancel"
+    ],
+    "last_rewards": [
+      "nuke",
+      "moab",
+      "marksman"
+    ],
+    "front_end_only": {
+      "direct_dialog_low_xp": 2200,
+      "direct_dialog_high_xp": 5652499,
+      "marksman": [
+        "locked",
+        "selected"
+      ],
+      "nuke_unlock": [
+        "cancel",
+        "accept"
+      ],
+      "points": [
+        40,
+        40,
+        39
+      ]
+    }
+  },
+  "server_probes": [
+    {
+      "probe": 3,
+      "map": "mp_rust",
+      "bots": 6,
+      "kit": 6,
+      "failures": {}
+    },
+    {
+      "probe": 6,
+      "map": "mp_rust",
+      "bots": 4,
+      "queue": 3,
+      "failures": {}
+    },
+    {
+      "probe": 7,
+      "map": "mp_rust",
+      "bots": 4,
+      "recalled": 3,
+      "failures": {},
+      "after_rotation": 3
+    },
+    {
+      "probe": 12,
+      "map": "mp_rust",
+      "bots": 12,
+      "chain": 6,
+      "failures": {},
+      "scorers": 6
+    },
+    {
+      "probe": 16,
+      "map": "mp_rust",
+      "bots": 8,
+      "editor": 128,
+      "failures": {},
+      "spawns": 8
+    },
+    {
+      "probe": 17,
+      "map": "mp_rust",
+      "bots": 18,
+      "packet": 108,
+      "failures": {}
+    },
+    {
+      "probe": 18,
+      "map": "mp_rust",
+      "bots": 10,
+      "strike_level": 58,
+      "failures": {}
+    },
+    {
+      "probe": 19,
+      "map": "mp_rust",
+      "bots": 6,
+      "perk_step": 48,
+      "failures": {},
+      "return": 6
+    },
+    {
+      "probe": 21,
+      "map": "mp_rust",
+      "bots": 4,
+      "recall": 44,
+      "failures": {}
+    },
+    {
+      "probe": 25,
+      "map": "mp_rust",
+      "bots": 4,
+      "point_level": 100,
+      "failures": {},
+      "tiers": 11
+    },
+    {
+      "probe": 26,
+      "map": "mp_rust",
+      "bots": 6,
+      "specialty_gate": 1,
+      "failures": {}
+    },
+    {
+      "probe": 28,
+      "map": "mp_rust",
+      "bots": 4,
+      "paint_slot": 468,
+      "failures": {}
+    }
+  ]
+}

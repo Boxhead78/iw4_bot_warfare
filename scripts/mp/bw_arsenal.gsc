@@ -52,7 +52,7 @@ classStatus()
 	for ( ;; )
 	{
 		self waittill( "spawned_player" );
-		self setclientdvar( "bwa_playing", int( self activeClass() >= 0 ) );
+		self setclientdvar( "bwa_playing", int( self.sessionstate == "playing" ) );
 	}
 }
 
@@ -225,8 +225,8 @@ openArsenal( strikes, rewards )
 	index = self activeClass();
 	if ( !self istestclient() && ( !isdefined( rewards ) || !rewards || !isdefined( level.bw_strikes ) ) )
 	{
-		self setclientdvars( "bw_badge", 0, "bwa_class", index );
-		self openmenu( "bw_arsenal" );
+		self setclientdvars( "bw_badge", 0, "bwa_class", index, "bwa_strikes", int( isdefined( strikes ) && strikes ) );
+		self openpopupmenu( "bw_arsenal" );
 		return;
 	}
 	if ( index < 0 && ( !isdefined( rewards ) || !rewards ) )
@@ -495,7 +495,7 @@ render()
 		else
 			self setclientdvars( "bw_line" + i, "", "bw_art" + i, "" );
 	}
-	self openmenu( "bw_arsenal" );
+	self openpopupmenu( "bw_arsenal" );
 }
 
 titleName( title )

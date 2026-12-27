@@ -140,6 +140,14 @@ matchField( batch, slot, token )
 		batch.empty = true;
 	else if ( slot == -3 )
 		batch.addressed = true;
+	else if ( slot == -4 )
+		batch.package = true;
+	else if ( slot >= 6 && slot <= 8 )
+	{
+		if ( isdefined( batch.series[slot - 6] ) )
+			batch.invalid = true;
+		batch.series[slot - 6] = getsubstr( token, 2 );
+	}
 	else
 	{
 		if ( isdefined( batch.fields[slot] ) )
@@ -228,6 +236,8 @@ collect( index )
 	self.bw_fetched = gettime();
 	batch = spawnstruct();
 	batch.fields = [];
+	batch.series = [];
+	batch.package = false;
 	batch.cart = [];
 	foreach ( key in maps\mp\bots\_bw_unlocks::catalogue() )
 		self thread maps\mp\bots\_bw_unlocks::listen( batch, key );
@@ -238,6 +248,7 @@ collect( index )
 	self thread matchField( batch, -1, "apply" );
 	self thread matchField( batch, -2, "empty" );
 	self thread matchField( batch, -3, "slot_" + index );
+	self thread matchField( batch, -4, "package" );
 	for ( i = 0; i < level.bw_fields.size; i++ )
 	{
 		foreach ( token in level.bw_fields[i] )
@@ -262,11 +273,16 @@ collect( index )
 	if ( batch.empty && !batch.done && !batch.fields.size && batch.addressed && !batch.invalid )
 	{
 		self maps\mp\bots\_bw_unlocks::confirm( batch.cart );
+		self maps\mp\bots\_bw_package::apply( batch );
 		self.bw_requested[index] = 1;
 		self checkLobby( batch );
 		return false;
 	}
 	self.bw_requested[index] = undefined;
+	// Reserve the legacy positions in class files. Never transfer an
+	// unmarked per-class reward snapshot into the player's new package.
+	for ( i = 6; i <= 8; i++ )
+		batch.fields[i] = level.bw_fields[i]["none"];
 	// Clients without the optional final field have an unpainted weapon.
 	if ( !batch.addressed || !batch.done || batch.empty || batch.invalid ||
 		( batch.fields.size != 9 && batch.fields.size != 10 ) )
@@ -279,6 +295,7 @@ collect( index )
 	// A confirmed purchase is independent of the chosen class. Resolve it
 	// before checking ownership of a reward used by the same lobby edit.
 	self maps\mp\bots\_bw_unlocks::confirm( batch.cart );
+	self maps\mp\bots\_bw_package::apply( batch );
 	self receive( "start_" + index );
 	for ( i = 0; i < batch.fields.size; i++ )
 		self receive( batch.fields[i] );
@@ -420,12 +437,8 @@ accept( cmd )
 			self scripts\mp\bw_arsenal::keep( index, "gun" + slot, data );
 		}
 	}
-	self.pers["bw_set_" + index] = picks;
-	self.pers["bw_recalled_" + index] = 1;
 	if ( isdefined( picks ) )
-		self scripts\mp\bw_arsenal::keep( index, "package", picks[0] + "," + picks[1] + "," + picks[2] );
-	else
-		self scripts\mp\bw_arsenal::keep( index, "package" );
+		self maps\mp\bots\_bw_package::select( picks );
 	self notify( "bw_selected", index );
 	return true;
 }
@@ -497,18 +510,6 @@ record( index )
 		if ( choice.second != "none" && self scripts\mp\bw_arsenal::canBling( index, choice.gun ) )
 			raw[i + 2] = choice.second;
 	}
-	picks = self.pers["bw_set_" + index];
-	if ( !isdefined( picks ) && !self istestclient() && isdefined( level.bw_strikes ) )
-	{
-		fallback = self scripts\mp\bw_strikes::classicKit();
-		if ( isdefined( fallback ) )
-			picks = fallback.ids;
-	}
-	if ( isdefined( picks ) )
-	{
-		for ( i = 0; i < 3; i++ )
-			raw[6 + i] = picks[i];
-	}
 	return raw;
 }
 
@@ -517,14 +518,14 @@ publish( index, raw, snapshot )
 	// One reliable message per slot, including complete default slots.
 	self setclientdvars( "bwh_p" + index, raw[0], "bwh_a" + index, raw[1], "bwh_b" + index, raw[2],
 		"bwh_s" + index, raw[3], "bwh_c" + index, raw[4], "bwh_d" + index, raw[5],
-		"bwh_x" + index, raw[6], "bwh_y" + index, raw[7], "bwh_z" + index, raw[8], "bwh_v" + index, raw[9] );
+		"bwh_v" + index, raw[9] );
 	if ( snapshot )
 		return;
 	self setclientdvar( "bwa_dirty" + index, 0 );
 	file = self pathFor( index );
 	if ( !isdefined( file ) )
 		return;
-	if ( raw[0] == "none" && raw[3] == "none" && raw[6] == "none" && !fileexists( file ) )
+	if ( raw[0] == "none" && raw[3] == "none" && !fileexists( file ) )
 		return;
 	data = "bw1";
 	if ( raw[9] != "none" )
@@ -555,6 +556,7 @@ restore()
 		wait 0.05;
 	self maps\mp\bots\_bw_unlocks::sync();
 	self maps\mp\bots\_bw_paint::sync();
+	self maps\mp\bots\_bw_package::publish();
 	for ( i = 0; i < 15; i++ )
 	{
 		if ( !self classAvailable( i ) )
@@ -569,8 +571,6 @@ restore()
 		// The client may have visited another server. Refresh its preview
 		// from this session even if there is no preference file. Publishing
 		// a snapshot must never acknowledge or overwrite a pending draft.
-		if ( isdefined( level.bw_strikes ) )
-			self scripts\mp\bw_strikes::recallPackage( i );
 		self publish( i, self record( i ), true );
 	}
 	// A lobby purchase or class edit is saved on joining, including when
@@ -594,7 +594,7 @@ restoreOne( index, data )
 	for ( i = 0; i < 9; i++ )
 	{
 		value = split[i + 1];
-		if ( i >= 6 && !isdefined( level.bw_strikes ) )
+		if ( i >= 6 )
 			value = "none";
 		if ( !isdefined( level.bw_fields[i][value] ) )
 			return false;
@@ -622,20 +622,6 @@ restoreOne( index, data )
 	cmd.values[9] = "none";
 	if ( painted && self maps\mp\bots\_bw_paint::eligible( cmd.values[0], split[12] ) )
 		cmd.values[9] = split[12];
-	// A temporary map restriction or rank reset can disable the package.
-	// Keep valid weapons and leave the preference file untouched on a read.
-	for ( i = 6; i < 9; i++ )
-	{
-		id = cmd.values[i];
-		if ( id == "none" )
-			continue;
-		if ( !scripts\mp\bw_strikes::available( id ) || !self scripts\mp\bw_strikes::unlocked( id ) )
-		{
-			for ( j = 6; j < 9; j++ )
-				cmd.values[j] = "none";
-			break;
-		}
-	}
 	if ( !self accept( cmd ) )
 		return false;
 	self publish( index, cmd.values, true );

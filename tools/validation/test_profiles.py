@@ -288,7 +288,12 @@ class MenuTests(unittest.TestCase):
             self.assertIn("fullscreen 0", scene)
             self.assertNotIn("fullscreen 1", scene)
             self.assertIn('background "mw2_main_background"', scene)
-        for key in ("loadouts", "editor"):
+        picker = front.split('menuDef { name "bw_loadouts"', 1)[1].split("menuDef", 1)[0]
+        self.assertIn('rect 0 116 640 208 4 1 popup', picker)
+        self.assertIn('name "bw_back" rect -64 188', picker)
+        for key in ("assault", "support", "specialist", "unlock"):
+            self.assertIn(f'!menuisopen("bw_{key}")', picker)
+        for key in ("class_editor", "editor"):
             scene = front.split(f'menuDef {{ name "bw_{key}"', 1)[1].split("menuDef", 1)[0]
             for weapon in guns.PROFILES:
                 self.assertIn(f'!menuisopen("{ui.category_fit(weapon)}")', scene)
@@ -355,8 +360,11 @@ class MenuTests(unittest.TestCase):
             for i, key in enumerate(order):
                 if key not in native:
                     gate, position = ui.arsenal_preview.row_window(i)
-                    self.assertEqual(popup.count(position), 3)
-                    self.assertGreaterEqual(popup.count(gate), 3)
+                    self.assertEqual(popup.count(position), 2)
+                    self.assertGreaterEqual(popup.count(gate), 2)
+                    marker = f'tablelookup("mp/statstable.csv", 4, "bw_view_{key}", 7 + int('
+                    self.assertEqual(popup.count(marker), 1)
+                    self.assertIn(f'dvarint("bwn_{key}") == ', popup)
                 for offset in range(max(0, i-window+1), min(i, max(0, len(order)-window))+1):
                     self.assertTrue(4 <= 4+20*(i-offset) <= 4+20*(window-1))
             self.assertEqual('name "bw_scroll_down"' in popup, len(order) > window)
@@ -404,15 +412,28 @@ class MenuTests(unittest.TestCase):
             panel = front.split(f'menuDef {{ name "{screen}"', 1)[1].split("menuDef", 1)[0]
             self.assertIn('setLocalVarInt bwSlot ( localvarint("classIndex") ); open "bw_stage";', panel)
             order = sorted(stock.split() + names.split(), key=ui.career.LEVELS.get)
-            native = re.findall(r'CAC_(?:PRIMARY|SECONDARY)_WEAPON(?:_W_GOLD)?\((\d+),"(\w+)"\)', panel)
+            pattern = r'CAC_(?:PRIMARY|SECONDARY)_WEAPON(?:_W_GOLD)?\((\d+),"(\w+)"\)'
+            native = re.findall(r"^(?:BW_HIT_)?" + pattern, panel, re.M)
+            keys = re.findall(r"^BW_KEY_" + pattern, panel, re.M)
+            scrolled = len(order) > ui.arsenal_preview.WINDOW
+            self.assertEqual(keys, native if scrolled else [])
             self.assertEqual([(int(i), k) for i, k in native], [(order.index(k), k) for k in order if k in stock.split()])
             self.assertEqual(re.findall(r'name "bw_pick_(\w+)"', panel), [k for k in order if k in names.split()])
             for gun in names.split():
                 self.assertEqual(key.endswith("_secondary"), gun in ui.SECONDARY)
                 row = next(line for line in panel.splitlines() if f'name "bw_pick_{gun}"' in line)
                 self.assertIn(f'isitemunlocked("{ui.parent(gun)}")', row)
-                self.assertIn(f'rect -64 {4 + 20*order.index(gun)} 336 20 1 1', row)
+                index = order.index(gun)
+                self.assertIn(f'rect -64 {4 + 20*index} {266 if scrolled else 336} 20 1 1', row)
                 self.assertIn(ui.RANK, row)
+                if scrolled:
+                    self.assertIn(f'setFocus "bw_key_bw_pick_{gun}";', row)
+                    self.assertIn(f"setLocalVarInt bwListTarget {index};", row)
+                    row = next(line for line in panel.splitlines() if f'name "bw_key_bw_pick_{gun}"' in line)
+                    self.assertIn("execKeyInt 200", row)
+                    self.assertIn(f'localvarint("bwListTarget") == {index}', row)
+                    self.assertEqual(row.count(f'open "{ui.category_fit(gun)}";'), 2)
+                    self.assertIn(ui.RANK, row)
                 self.assertIn(f'open "{ui.category_fit(gun)}";', row)
                 self.assertIn('setDvar "bwe_inline" "1"', row)
                 offered[gun] += 1
@@ -421,9 +442,10 @@ class MenuTests(unittest.TestCase):
     def test_weapon_preview_changes_with_focus_on_every_row(self):
         front = UI[ui.FRONT].decode("ascii")
         _, labels, _, levels, _, _ = ui.catalog()
-        rows = [line for line in front.splitlines() if 'name "bw_pick_' in line]
+        rows = [line for line in front.splitlines()
+                if re.match(r'itemDef \{ name "(?:bw_key_)?bw_pick_', line) and "leaveFocus" in line]
         for gun in levels:
-            locations = [line for line in rows if f'name "bw_pick_{gun}"' in line]
+            locations = [line for line in rows if re.search(rf'name "(?:bw_key_)?bw_pick_{gun}"', line)]
             self.assertEqual(len(locations), 2)
             for row in locations:
                 focus = row.split("onFocus {", 1)[1].split("leaveFocus", 1)[0]
@@ -483,6 +505,12 @@ class MenuTests(unittest.TestCase):
             self.assertTrue(4 <= reward.unlock <= 100)
             line = next(s for s in UI[ui.FRONT].decode("ascii").splitlines()
                         if s.startswith(f'itemDef {{ name "bw_offer_{key}"'))
+            self.assertIn(reward.name, line)
+            if 'setFocus "bw_key_' in line:
+                line = next(s for s in UI[ui.FRONT].decode("ascii").splitlines()
+                            if s.startswith(f'itemDef {{ name "bw_key_bw_offer_{key}"'))
+                self.assertIn("execKeyInt 200", line)
+                self.assertEqual(line.count(f'if ( {ui.eligible(key, reward)} )'), 2)
             self.assertIn(f'if ( {ui.eligible(key, reward)} )', line)
             if key in ui.PAID:
                 self.assertIn('open "bw_unlock";', line)
@@ -541,7 +569,10 @@ class MenuTests(unittest.TestCase):
             self.assertIn(f'name "bw_class_{i}"', front)
             self.assertIn(f'scriptMenuResponse "start_{i}"'.encode("ascii"), UI[ui.SYNC])
             self.assertIn(f'scriptMenuResponse "slot_{i}"'.encode("ascii"), UI[ui.PACKET])
-            for f in ui.ORDER:
+            for f in "xyz":
+                self.assertNotIn(f"setfromdvar bwa_{f}{i} ", front)
+                self.assertNotIn(f"setfromdvar bwe_{f} bwh_{f}{i}", front)
+            for f in ui.CLASS_FIELDS:
                 self.assertIn(f"setfromdvar bwa_{f}{i} bwe_{f}", front)
                 self.assertIn(f"setfromdvar bwe_{f} bwh_{f}{i}", front)
         for k in names:
@@ -551,9 +582,10 @@ class MenuTests(unittest.TestCase):
             self.assertIn(f'name "bw_offer_{k}"', front)
         responses = re.findall(r'scriptMenuResponse "([^"]+)"', UI[ui.PACKET].decode())
         self.assertEqual(len(responses), len(set(responses)))
+        self.assertIn("package", responses)
         for f in ui.ORDER:
             allowed = (set("12345678") | {"none"} if f == "v" else
-                       set(rewards) | {"none"} if f in "xyz" else
+                       set(rewards) if f in "xyz" else
                        {k for k in names if (k in ui.SECONDARY) == (f == "s")} | {"none"}
                        if f in "ps" else set(att))
             self.assertEqual({r[2:] for r in responses if r.startswith(f + "_")}, allowed)
@@ -562,26 +594,25 @@ class MenuTests(unittest.TestCase):
 
     def test_native_class_preview_and_explicit_pick(self):
         _, labels, _, _, choices, _ = ui.catalog()
-        rows = "\n".join(ui.class_summary(labels, choices))
+        rows = ui.match_preview(labels)
         self.assertIn('localvarint("classIndex")', rows)
         self.assertNotIn(ui.SLOT, rows)
         self.assertNotIn("Classic MW2", rows)
         self.assertNotIn("bw_set_classic", UI[ui.FRONT].decode("ascii"))
-        for key, label in labels.items():
-            if key in guns.PROFILES:
+        for key in labels:
+            if key != ui.parent(key):
                 self.assertIn(f'== "{key}"', rows)
-                field = "s" if key in ui.SECONDARY else "p"
-                for source in ("bwh", "bwa"):
-                    self.assertIn(f'"bw_view_" + dvarstring("{source}_{field}" + string(localvarint("classIndex")))', rows)
-            else:
-                self.assertIn(f'text "{label}"', rows)
-        for label in ("Assault", "Support", "Specialist"):
-            self.assertIn(f'text "{label}"', rows)
-        self.assertIn('localvarbool("bwCustomSlot")', rows)
-        for f in ("p", "s", "x"):
-            self.assertIn(f'"bwh_{f}"', rows)
-            self.assertIn(f'"bwa_{f}"', rows)
+        for source in ("bwh", "bwa"):
+            self.assertIn(f'setLocalVarString bwReadSource "{source}_";', rows)
+        for field in ui.CLASS_FIELDS:
+            self.assertIn(f'localvarstring("bwReadSource") + "{field}" + string(localvarint("classIndex"))', rows)
         self.assertIn('dvarint("bwa_dirty"', rows)
+        # Native loadout locals provide the entire preview. Package rows
+        # on this menu used to obscure the perks and deathstreak.
+        self.assertNotIn("bw_choose", UI[ui.MATCH].decode("ascii"))
+        self.assertNotIn("bw_set_", rows)
+        for label in ("Assault", "Support", "Specialist"):
+            self.assertIn(f'text "{label}"', ui.package_picker(choices))
         self.assertIn(b'name "bw_equip"', UI[ui.FRONT])
         self.assertIn(ui.MATCHED.encode(), UI[ui.FRONT])
         for n in range(15):
@@ -603,7 +634,10 @@ class MenuTests(unittest.TestCase):
             self.assertIn(f'scriptMenuResponse "custom{n + 1}";', row)
             self.assertIn(f'setlocalvarint classIndex {n};', row)
             self.assertIn(f'dvarint("bwa_dirty{n}")', row)
-            for key in "psx":
+            for key in "xyz":
+                self.assertNotIn(f'"bwh_{key}{n}"', row)
+                self.assertNotIn(f'"bwa_{key}{n}"', row)
+            for key in "ps":
                 for namespace in ("bwh", "bwa"):
                     self.assertIn(f'dvarstring("{namespace}_{key}{n}") != "none"', row)
         read = ui.match_preview(labels)
@@ -623,8 +657,10 @@ class MenuTests(unittest.TestCase):
         packet = UI[ui.PACKET].decode("ascii")
         match = UI[ui.MATCH].decode("ascii")
         self.assertIn('#include "ui_mp/scriptmenus/onemanarmy.menu"', match)
-        self.assertEqual(match.count('name "bw_choose"'), 1)
-        self.assertIn('text "One Man Army"', match)
+        for button in ("bw_choose", "bw_quick_rewards", "bw_edit"):
+            self.assertEqual(ui.pause_buttons().count(f'name "{button}"'), 1)
+            self.assertNotIn(f'name "{button}"', match)
+        self.assertIn("specialty_onemanarmy", match)
         self.assertIn('text "One Man Army"', front)
         self.assertIn(f'disabled when ( {ui.blocked("s")} )', front)
         self.assertIn(ui.blocked("s", 'localvarint("classIndex")'), match)
@@ -665,12 +701,18 @@ class MenuTests(unittest.TestCase):
     def test_connection_refreshes_missing_slots_without_acknowledging_client_drafts(self):
         load = LINK.split("\nrestore()", 1)[1].split("\nrestoreOne(", 1)[0]
         self.assertIn("self restoreOne( i, data )", load)
-        self.assertIn("self scripts\\mp\\bw_strikes::recallPackage( i );", load)
+        self.assertEqual(load.count("self maps\\mp\\bots\\_bw_package::publish();"), 1)
+        self.assertLess(load.index("_bw_unlocks::sync()"), load.index("_bw_package::publish()"))
+        self.assertLess(load.index("_bw_package::publish()"), load.index("self restoreOne( i, data )"))
         self.assertIn("self publish( i, self record( i ), true );", load)
         publish = LINK.split("\npublish( index, raw, snapshot )", 1)[1].split("\nrestore()", 1)[0]
         snapshot, saved = publish.split("if ( snapshot )\n\t\treturn;")
         self.assertEqual(snapshot.count("self setclientdvars("), 1)
-        for i, field in enumerate(ui.ORDER):
+        for field in "xyz":
+            self.assertNotIn(f'"bwh_{field}" + index', snapshot)
+        for i, field in enumerate("pabscdxyzv"):
+            if field in "xyz":
+                continue
             self.assertIn(f'"bwh_{field}" + index, raw[{i}]', snapshot)
         self.assertNotIn("bwa_", snapshot)
         self.assertNotIn("filewrite", snapshot)

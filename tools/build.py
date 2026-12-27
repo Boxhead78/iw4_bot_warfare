@@ -24,7 +24,7 @@ SCRIPT = "maps/mp/bots/_bot_script.gsc"
 SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
     "_bot", "_bot_chat", "_bot_internal", "_bot_script", "_bot_utility",
     "_menu", "_wp_editor", "waypoints/_custom_map", "_bw_field", "_bw_intel", "_bw_air", "_bw_remote", "_bw_profiles", "_bw_classlink", "_bw_unlocks", "_bw_specialist",
-    "_bw_patrol", "_bw_guided", "_bw_operations", "_bw_hounds", "_bw_ordnance", "_bw_display", "_bw_paint",
+    "_bw_patrol", "_bw_guided", "_bw_operations", "_bw_hounds", "_bw_ordnance", "_bw_display", "_bw_paint", "_bw_package",
 )) + tuple("scripts/mp/" + name + ".gsc" for name in (
     "bots", "bots_adapter_iw4x", "bots_chat", "bots_menu", "bots_wp_editor",
     "bw_port_objectives", "bw_spawn_layout", "bw_spawn_safety", "final_killcam",
@@ -118,6 +118,14 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
         replace_once(data, "scripts/mp/bw_arsenal.gsc", marker,
                      b'if ( self istestclient() && getdvarint( "sv_lanonly" ) && getdvarint( "bw_arsenal_test" ) == 7 )\n'
                      b'\t\treturn "bw.test.slot." + self getentitynumber() + "." + index + "." + part;\n\t' + marker)
+        # Exercise the account cache on probe 7. pathFor() still forbids bot
+        # files. Older baselines have no separate account menu or record.
+        package = "maps/mp/bots/_bw_package.gsc"
+        if package in data:
+            marker = b"return !self istestclient();"
+            replace_once(data, package, marker,
+                         b'return !self istestclient() || ( getdvarint( "sv_lanonly" ) && '
+                         b'getdvarint( "bw_arsenal_test" ) == 7 );')
         marker = b"player thread watchKits();"
         replace_once(data, "scripts/mp/bw_strikes.gsc", marker,
                      marker + b'\n\t\tif ( player istestclient() && getdvarint( "sv_lanonly" ) && '
@@ -183,6 +191,9 @@ def build_menu(output: Path, unlock_table: bytes, *, base_maps: bytes | None = N
     data.update(arsenal_profiles.weapon_files())
     data.update(strike_weapons.files(compact=compact))
     data.update(career.files(unlock_table))
+    data[MENU] = arsenal_preview.layers(data[MENU], previews)
+    data[arsenal_menu.MATCH] = arsenal_preview.match(
+        data[arsenal_menu.MATCH], previews, arsenal_menu.pause_buttons(), arsenal_menu.pause_visible())
     data.update(arsenal_preview.files(previews))
     data.update(field_maps.files(base_maps, compact=compact))
     data.update(strike_notifications.files(splashes))

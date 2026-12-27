@@ -7,6 +7,8 @@ from typing import NamedTuple
 import re
 import zipfile
 
+import arsenal_scroll
+
 from arsenal_profiles import PROFILES, profile_options
 from career import MOUNTS
 
@@ -18,9 +20,77 @@ POPUP = "ui_mp/emz_macros.inc"
 POPUP_SHA = "5fab46de1bf52f1d1ee3cbcdb6575773447cf7ab9326271ddb0eb3e8b75e322d"
 
 
+BACKGROUND = "ui_mp/popup_cac_background.inc"
+BACKGROUND_SHA = "8f09b5c7ec77dc3c0c86e36f11d8d3a05fbf0fa35ef3b8accee1162f588d492a"
+
+
+def background(data):
+    """Anchor complete popup layers to the screen, keeping button geometry."""
+    if hashlib.sha256(data).hexdigest() != BACKGROUND_SHA:
+        raise ValueError("Unrecognized IW4x popup background. Check local changes before updating.")
+    # IW4 horizontal placement 4 uses a 640-unit screen regardless of aspect.
+    # Retain the source heights, tint, stencil, mirror and animation phase.
+    targets = {
+        (-918, 1708): (-640, 1280),
+        (-64, 854): (0, 640),
+        (-64, 1708): (0, 1280),
+        (-64, -1708): (0, -1280),
+        (-96, 32): (-32, 32),
+        (790, 32): (640, 32),
+    }
+
+    def resize(m):
+        src = int(m[1]), int(m[3])
+        if src not in targets:
+            return m[0]
+        x, width = targets[src]
+        return f"rect {x} {m[2]} {width} {m[4]} 4 1"
+
+    text = data.decode("ascii")
+    text = re.sub(r"rect (-?\d+) (-?\d+) (-?\d+) (-?\d+) 1 1", resize, text)
+    text = text.replace(" 854 )", " 640 )")
+    if text.count(" 4 1") != 17 or "854" in text:
+        raise ValueError("Unexpected popup layer geometry")
+    return text.rstrip().encode("ascii")
+
+
+TEAM_MENU = "ui_mp/scriptmenus/team_marinesopfor.menu"
+TEAM_SHA = "e34076f3345353c52dcf8e72a4f824b10665d40d59c3b1dcd4a751283a788713"
+CLASS_MENU = "ui_mp/scriptmenus/changeclass.menu"
+CLASS_SHA = "4c45226ba75ed4c07cfb345f5b8a614b77a4a520532290f8b5a407a076b8c80b"
+ONE_MENU = "ui_mp/scriptmenus/onemanarmy.menu"
+ONE_SHA = "ecce66c59504a730496377f6d3acc3215ffb8b9a58a35996806ca7536acbaf6b"
+
+
+def class_rows(data, raw, filename, digest):
+    if raw is None:
+        return data
+    include = f'#include "{filename}"'.encode("ascii")
+    if hashlib.sha256(raw).hexdigest() != digest or data.count(include) != 1:
+        raise ValueError(f"Unrecognized local class menu {filename}")
+    return data.replace(include, screen_bounds(raw))
+
+
+def screen_bounds(data):
+    """Align the top-level hit rectangle with the entire display."""
+    before = b"rect 0 0 640 480 0 0"
+    if before not in data:
+        raise ValueError("Missing full screen bounds")
+    return data.replace(before, b"rect 0 0 640 480 4 4", 1)
+
+
+PAUSE = "ui_mp/scriptmenus/class.menu"
+PAUSE_SHA = "cf82455f858891993649a2333ff48c032c18ef57a188bed3119c24b6f740815e"
+
+
 class Source(NamedTuple):
     table: bytes
     popup: bytes
+    backdrop: bytes | None = None
+    pause: bytes | None = None
+    classes: bytes | None = None
+    switcher: bytes | None = None
+    team: bytes | None = None
 
 
 WINDOW = 15
@@ -33,6 +103,13 @@ def row_window(index):
     return visible, position
 
 
+def layers(data, source):
+    if source is None or source.backdrop is None:
+        return data
+    layer = f'#include "{BACKGROUND}"'.encode("ascii")
+    return data.replace(layer, background(source.backdrop))
+
+
 def menu(front, source):
     """Keep local weapon macros, scroll their three layers as one row.
 
@@ -42,7 +119,9 @@ def menu(front, source):
     private include only. Other users of the macros are untouched.
     """
     if source is None:
-        return front
+        # Without the local IW4x macros only the stock names exist.
+        return re.sub(rb"BW_KEY_CAC_\w+\([^)]*\)", b"", front).replace(b"BW_HIT_CAC_", b"CAC_")
+    front = layers(front, source)
     include = f'#include "{POPUP}"'.encode("ascii")
     if front.count(include) != 1 or hashlib.sha256(source.popup).hexdigest() != POPUP_SHA:
         raise ValueError("Unrecognized IW4x weapon buttons. Check local changes before updating.")
@@ -56,7 +135,32 @@ def menu(front, source):
     data, badges = re.subn(pattern, rb'isitemunlocked( weaponArg ) && ', data)
     if (rects, marks, buttons, badges) != (9, 6, 3, 3):
         raise ValueError("Unexpected weapon button or badge count")
-    return front.replace(include, data.rstrip(b"\r\n"))
+    return front.replace(include, arsenal_scroll.macros(data, visible.decode("ascii")))
+
+
+def match(data, source, buttons, visible):
+    """Expand pinned local match menus, preserving all stock actions."""
+    if source is None or source.pause is None:
+        return data
+    data = class_rows(data, source.classes, CLASS_MENU, CLASS_SHA)
+    data = class_rows(data, source.switcher, ONE_MENU, ONE_SHA)
+    if source.team is not None:
+        if hashlib.sha256(source.team).hexdigest() != TEAM_SHA:
+            raise ValueError("Unrecognized IW4x team menu")
+        data += b"\n" + screen_bounds(source.team)
+    raw = source.pause
+    if hashlib.sha256(raw).hexdigest() != PAUSE_SHA:
+        raise ValueError("Unrecognized IW4x match menu. Check local changes before updating.")
+    # Insert after the last interactive native row, before the two Back
+    # variants. This preserves first focus, item order and escape handling.
+    marker = b"\t\titemDef\n\t\t{\n\t\t\trect -64 -20 336 20 1 3"
+    if raw.count(marker) != 2:
+        raise ValueError("Missing native pause menu footer")
+    head = b'name "class"'
+    if raw.count(head) != 1:
+        raise ValueError("Missing native pause menu name")
+    updated = screen_bounds(raw).replace(head, head + f" visible when ( {visible} )".encode("ascii"), 1)
+    return data + b"\n" + updated.replace(marker, buttons.encode("ascii") + b"\n" + marker, 1)
 
 
 def matching(sources):
@@ -77,7 +181,22 @@ def read(paths):
                 continue
             if any(names.count(ref) != 1 or archive.getinfo(ref).file_size > 250_000 for ref in (TABLE, POPUP)):
                 raise ValueError("Invalid IW4x preview table or class buttons")
-            sources.append(Source(archive.read(TABLE), archive.read(POPUP)))
+            canvas = None
+            if BACKGROUND in names:
+                if names.count(BACKGROUND) != 1 or archive.getinfo(BACKGROUND).file_size > 32_000:
+                    raise ValueError("Invalid IW4x background")
+                canvas = archive.read(BACKGROUND)
+            pause = None
+            if PAUSE in names:
+                if names.count(PAUSE) != 1 or archive.getinfo(PAUSE).file_size > 32_000:
+                    raise ValueError("Invalid IW4x pause menu")
+                pause = archive.read(PAUSE)
+            match_menus = []
+            for name in (CLASS_MENU, ONE_MENU, TEAM_MENU):
+                if names.count(name) > 1 or name in names and archive.getinfo(name).file_size > 120_000:
+                    raise ValueError("Invalid IW4x class menus")
+                match_menus.append(archive.read(name) if name in names else None)
+            sources.append(Source(archive.read(TABLE), archive.read(POPUP), canvas, pause, *match_menus))
     return matching(sources)
 
 
@@ -164,6 +283,9 @@ def files(source):
         added[0], added[2], added[3], added[4], added[6] = name, "preview", label, name, art
         options = profile_options(weapon)
         added[11:11+len(options)] = options
+        # Mutually exclusive row markers share a material expression. Only
+        # our preview rows use these columns. Leave stock item rows intact.
+        added[7:9] = ["specialty_locked", "specialty_new"]
         added[22:27] = ratings(weapon)
         additions.append(",".join(added))
         text.extend([f'REFERENCE "{label}"', f'LANG_ENGLISH "{weapon.label}"'])

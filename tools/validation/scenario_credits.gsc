@@ -4,8 +4,7 @@ armCaptureCheck()
 	picks = scripts\mp\bw_strikes::starterList( "support" );
 	foreach ( actor in level.players )
 	{
-		for ( i = 0; i < 15; i++ )
-			actor.pers["bw_set_" + i] = picks;
+		actor.pers["bw_set"] = picks;
 		actor scripts\mp\bw_strikes::beginKit();
 		if ( !isdefined( actor.bw_live ) || actor.bw_live.kind != "support" )
 			continue;

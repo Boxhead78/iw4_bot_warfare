@@ -194,7 +194,7 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 4 | Field deployment, collection and native action-slot activation |
 | 5 | Controlled remote inputs |
 | 6 | Ready reward selection and queue ordering |
-| 7 | Slot memory and original weapon changes |
+| 7 | Weapon invalidation, player package retention and a map rotation |
 | 8 | Catalogue, primary and secondary loadouts |
 | 9 | Base, single and double attachment variants |
 | 10 | Controlled counterfire |
@@ -208,7 +208,7 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 18 | All three starting sets and each package reward XP boundary |
 | 19 | Specialist perk state at each point, Hardline, death and restored class perks |
 | 20 | Map support, airspace, native helicopter paths and crate delivery |
-| 21 | Restore a saved class through perk, attachment, rank and slot changes |
+| 21 | Restore weapons and preserve the player package through perk, attachment, rank and slot changes |
 | 22 | Draw three eligible bot rewards for every package at nine ranks |
 | 23 | End a short Team Deathmatch with a native helicopter kill |
 | 24 | Reload each profile with its companion weapon and check both ammo reserves |
@@ -303,6 +303,14 @@ For 20 choose one of the following with `--exercise`.
   and ends with eight or more Use samples within normal reach. The analyzer
   also checks the largest single step and matches the actor and crate to
   the native reward receipt. This test isolates walking from combat.
+
+Probe 7 needs a rotation with a second map. Check `map_package` on the next
+map even if the first map reported all three local checks. The account
+preference must survive a stale weapon, a change of slot and the rotation.
+
+Use 12 bots for probe 12. The first six exercise the three packages. Each
+needs a hostile player outside the first six slots for the callbacks that
+check kill credit. Six bots alone cannot produce a complete result.
 
 Use probe 21 without `--exercise`. This checks eleven stages on each test
 client, including an equipped Bling class, a switch to One Man Army, a
