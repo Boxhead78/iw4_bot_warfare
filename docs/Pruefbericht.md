@@ -1237,3 +1237,14 @@ gezielten Tests auf Rust.
   Spielpartien in allen Modi. Der abschließende Test ohne Prüfskripte
   umfasste Paris, Underground und den Wechsel dazwischen.
   269 automatische Tests und der separate C++-Test bestanden.
+
+## Absturz beim Laden größerer Karten am 27. Dezember
+
+Mit dem bisherigen Client- und Serverpaar brach die Modellregistrierung auf Paris, Terminal und Highrise ab. Das ließ sich auch beim direkten Kartenstart in einer isolierten Installation auslösen. Die letzte Protokollzeile zur Skriptinitialisierung benannte die zeitlich letzte Meldung. Die Fehleraufzeichnung im Testserver zeigte anschließend einen ungültigen Zugriff bei der Suche nach einem freien Modellplatz. Die Konfiguration erlaubte 1.024 Plätze, die Suche konnte darüber hinauslaufen. Die Korrektur stimmt die Suche und die [Netzwerkbelegung](Inventory.md#model-registration-on-busy-maps) auf 2.304 Modellplätze ab. Das Waffenlimit bleibt bei 3.072.
+
+Der korrigierte Server mit Protokoll 17052 erreichte mit 16 Bots alle Karten beider Folgen.
+
+* Paris, Rust, Terminal, Underground und wieder Paris
+* Toujane in Suchen und Zerstören, Highrise in Herrschaft, Paris in Sprengkommando und wieder Toujane in Suchen und Zerstören
+
+Ein gesonderter englischer Testclient blieb beim Wechsel von Terminal auf Paris mit dem deutschen Server verbunden. Die erfolgreichen Übergänge bestätigen die Korrektur dieses Fehlers. Für die Abbrüche der regulären Sitzung lag kein vollständiges Speicherabbild vor. Weitere Ursachen bleiben möglich.

@@ -60,3 +60,19 @@ rewards, notifications, HUD, spectator views and replays.
   the owner's mix, distance, looping, interruptions and cleanup in play.
   Share listening previews with the user and distinguish prepared samples
   from recordings of the isolated game client.
+
+## Weapon sounds and motion
+
+* Apply the same review to every existing and future addition, including
+  all MW1, BO1 and BO2 weapons already installed. Check the actual runtime
+  configuration for inherited, silent and mismatched actions.
+* Prefer the corresponding game's original recording and animation from
+  supplied material for each action. Preserve high-quality original work
+  where it already fits. Check draw, stow, switching, movement, aiming,
+  hip and aimed fire, last round, dry fire, cycling, tactical and empty
+  reloads, each insert, interruption, melee and all other available actions.
+  Include attachment variants and the view and sound of a nearby player.
+* Match the mechanical action, visible magazine and ammunition transfer
+  to the sound and HUD. Test in the isolated game and record the coverage
+  and remaining differences per weapon. Keep supplied recordings, animation
+  data and private packages out of the public distribution.
