@@ -202,6 +202,44 @@ class PrivateTest(unittest.TestCase):
         self.assertFalse(report.complete_navigation([first], 441))
         self.assertTrue(report.complete_navigation([first], 440))
 
+    def test_round_restart_reads_complete_short_records_on_every_rotation_map(self):
+        import csv
+
+        root = Path(__file__).resolve().parents[2]
+        adapter = (root / "scripts/mp/bots_adapter_iw4x.gsc").read_text(encoding="ascii")
+        source = adapter.split("\ndo_waypointlines( file )", 1)[1].split("\ndo_fileexists", 1)[0]
+        self.assertIn('openfile( "scriptdata/" + file, "read" )', source)
+        self.assertNotIn("fileread(", source)
+        body, finish = source.split("status = closefile();")
+        self.assertIn("line = readstream();", body)
+        self.assertNotIn("wait ", body)
+        self.assertNotIn("return ", body[body.index("count = 0"):])
+        self.assertIn("result.lines.size != count + 1", finish)
+        utility = (root / "maps/mp/bots/_bot_utility.gsc").read_text(encoding="latin-1")
+        reader = utility.split("\ngetWaypointLinesFromFile( filename )", 1)[1].split("\nreadWpsFromFile(", 1)[0]
+        self.assertLess(reader.index('[[ level.bot_builtins[ "waypointlines" ] ]]'), reader.index("BotBuiltinFileRead("))
+        with (root / "docs/validation/bomb_routes.csv").open(newline="", encoding="ascii") as table:
+            rows = list(csv.DictReader(table))
+        keys = {(r["map"], r["mode"]) for r in rows}
+        self.assertEqual(len(keys), 85 * 3)
+        seen = set()
+        for row in rows:
+            name = row["map"]
+            self.assertIn(row["mode"], ("sd", "dd", "sab"))
+            self.assertEqual((row["unreachable"], row["no_return"]), ("0", "0"))
+            if name in seen:
+                continue
+            seen.add(name)
+            path = root / "scriptdata/waypoints" / (name + "_wp.csv")
+            self.assertEqual(run_matrix.waypoint_count(path), int(row["original"]))
+            lines = path.read_bytes().splitlines()
+            self.assertLess(max(map(len, lines)) + 1, 1023)
+            self.assertLess(len(lines), 8192)
+            records = [line for line in lines if line]
+            self.assertEqual(len(records), 1 + int(records[0]))
+            self.assertLessEqual(int(records[0]), 4096)
+        self.assertEqual(len(seen), 85)
+
     def test_fragmented_snapshot_requires_all_fields_in_one_row(self):
         head = b"BOTAI|v=1|t=1530|map=mp_test|mode=dd|id=1|name=test|team=axis|kind=snapshot|action=move|state=normal|detail="
         fields = [key.encode() + b"=0" for key in report.SNAPSHOT_FIELDS]

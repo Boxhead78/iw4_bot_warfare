@@ -3830,6 +3830,10 @@ getWaypointLinesFromFile( filename )
 {
 	result = spawnstruct();
 	result.lines = [];
+	if ( isdefined( level.bot_builtins ) && isdefined( level.bot_builtins[ "waypointlines" ] ) )
+		return [[ level.bot_builtins[ "waypointlines" ] ]]( filename );
+
+	// Compatibility with adapters without the IW4x stream API.
 	data = BotBuiltinFileRead( filename );
 	if ( !isdefined( data ) || !data.size )
 		return result;

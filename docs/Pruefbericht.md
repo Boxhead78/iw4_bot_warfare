@@ -1325,3 +1325,31 @@ Auf Brecourt meldete der Server einzelne Verzögerungen bis 21,52 Sekunden.
 Er setzte die Runde fort und beantwortete nach dem Wechsel auf Toujane
 erneut Anfragen mit 16 Bots. Die automatisierten Tests bestanden in
 281 von 281 Fällen.
+
+### Speicher beim Rundenwechsel auf Invasion
+
+Der Belastungstest mit aktivierter Diagnose zeigte eine zweite, unabhängige
+Fehlerstelle. Beim erneuten Laden von Invasion wollte IW4x die gesamte
+Wegpunktdatei in einem Stück einlesen. Obwohl insgesamt noch 26.294 Plätze
+frei waren, passten die dafür benötigten 4.096 Plätze in keinen freien
+Block. Der größte freie Block hatte noch 2.048 Plätze.
+
+Der IW4x-Adapter liest nun vollständige Zeilen über den Dateistream ein.
+Er prüft die angegebene Anzahl und schließt die Datei vor dem Aufbereiten
+der Punkte. Die längste Zeile der 85 untersuchten Karten hatte 95 Byte.
+Die Wegpunktdateien bleiben unverändert.
+
+Der Wiederholungstest in Sprengkommando mit 16 Bots und eingeschalteter
+Diagnose lud auf Invasion dreimal je 605 Wegpunkte und wechselte anschließend
+auf Rust. In 42.522 Protokollzeilen enthielten alle 6.665 Momentaufnahmen
+je 43 Felder. Die größte einzelne Schreiboperation umfasste 333 Byte.
+Auf Creek las der Server dreimal je 1.023 Punkte ein und erreichte ebenfalls
+Rust. Beide Durchläufe blieben ohne den Script-Speicherfehler.
+
+Ein zweiter Serverlauf mit den für den Einbau vorgesehenen Archiven,
+ohne Testskripte und mit ausgeschalteter Bot-Diagnose, erreichte Invasion
+(Sprengkommando), Toujane (S&D) und erneut Invasion (Sprengkommando).
+Die Wechsel wurden nach 50,7 und 91,8 Sekunden beobachtet. Auf jeder
+Karte antwortete der Server mit 16 Bots. Die automatisierten Prüfungen
+bestanden in 282 von 282 Fällen. Längere Spielsitzungen können weitere
+Fehler zeigen, die diese Durchläufe nicht erfasst haben.
