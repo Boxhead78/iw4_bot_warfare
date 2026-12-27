@@ -742,3 +742,28 @@ Disabling a server feature limits what it accepts. The client-side lobby
 is a static catalogue and cannot predict every server's restrictions.
 For private installation, backups, rollback and test switches see the
 [validation guide](../tools/validation/README.md).
+
+## Manual actions and the next trigger pull
+
+The bot records a pump, bolt or lever cycle when IW4 reports
+`weapon_fired`. It waits for the current gun to complete its movement,
+then leaves a short interval for grip recovery. That interval varies with
+skill. The bot must still aim and decide to fire again. Repeated requests
+during the stroke do not produce extra trigger edges, fresh peeks or longer
+breaks from the scope. A silencer still suppresses the audible cue.
+
+The original SPAS-12, Intervention, M40A3 and Model 1887 have their own
+measured intervals. The eleven new manual actions use their individual
+fire and rechamber timings even when they share the first token of the IW4
+weapon name. Paired 1887s fire and cycle together. A pistol drawn after a
+manually cycled gun gets its own raise time. Changing weapons discards the
+previous action and any queued voluntary reload.
+
+With rounds in reserve, the bot gives its next shot a chance to start
+before topping up. Releasing the target still allows reloading. Empty
+weapons keep the native reload path. These rules affect bot actions only.
+Damage, magazine capacity, player input and weapon definitions are unchanged.
+
+[Timing results](validation/bot_actions.json) include direct fire requests,
+both hands in dual wield, two skill settings for sidearm changes, three
+skill settings for repeated fire, and the separate release map check.

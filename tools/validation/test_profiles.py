@@ -28,6 +28,26 @@ UI = ui.files()
 
 
 class ProfileTests(unittest.TestCase):
+    def test_pump_and_bolt_trigger_windows_use_the_issued_weapon(self):
+        part = PROFILE.split("manualCycle( name )", 1)[1].split("\n}", 1)[0]
+        rows = re.findall(r'case "bw(\w+)": return (\d+);', part)
+        expected = {key: p.interval + p.cycle_ms for key, p in guns.PROFILES.items() if p.cycle_ms}
+        self.assertEqual(len(expected), len(rows))
+        self.assertEqual({name: int(ms) for name, ms in rows}, expected)
+        stock = re.findall(r'case "(?!bw)(\w+)": return (\d+);', part)
+        self.assertEqual(dict(stock), {
+            "spas12": "1100", "cheytac": "1000", "m40a3": "1000", "model1887": "1500",
+        })
+        self.assertIn('"_akimbo_"', part)
+        for key, p in guns.PROFILES.items():
+            for pair in guns.variants(p):
+                w = guns.definition(p, pair)
+                if key not in expected:
+                    self.assertFalse(w.get("boltAction"), key)
+                else:
+                    self.assertEqual(w["boltAction"], 1)
+                    self.assertEqual(round(1000 * (w["fireTime"] + w["rechamberTime"])), expected[key])
+
     def test_bot_triggers_match_every_weapon_definition(self):
         rules = PROFILE.split("automatic( id )", 1)[1].split("}", 1)[0]
         tapped = set(re.findall(r'id != "([^"]+)"', rules))

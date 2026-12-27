@@ -485,6 +485,48 @@ registered( id, a, b )
 	return tablelookup( "mp/bw_bling.csv", 0, id + "_" + a + "_" + b, 1 ) == "1";
 }
 
+// A manual action needs both the firing animation and the mechanical
+// cycle. Only time shots the game accepted, including silenced shots.
+manualCycle( name )
+{
+	if ( !isdefined( name ) || name == "" )
+		return 0;
+	parts = strtok( name, "_" );
+	// The paired 1887s fire on the same tick, and cycle together.
+	if ( issubstr( name, "_akimbo_" ) && parts[0] != "model1887" )
+		return 0;
+	if ( !issubstr( name, "_bw" ) )
+	{
+		// Use the measured interval for the stock actions. A custom build
+		// sharing their first token may have an entirely different trigger.
+		switch ( parts[0] )
+		{
+			case "spas12": return 1100;
+			case "cheytac": return 1000;
+			case "m40a3": return 1000;
+			case "model1887": return 1500;
+		}
+		return 0;
+	}
+	if ( parts.size != 5 )
+		return 0;
+	switch ( parts[3] )
+	{
+		case "bww1200": return 922;
+		case "bwr700": return 1063;
+		case "bwl118a": return 1166;
+		case "bwstakeout": return 748;
+		case "bwr870": return 941;
+		case "bwl96a1": return 1166;
+		case "bwballista": return 1139;
+		case "bwmsr": return 1145;
+		case "bwdsr50": return 1190;
+		case "bwksg12": return 805;
+		case "bwksg": return 829;
+	}
+	return 0;
+}
+
 // Token zero identifies the parent for stats and pickups. Reserve the next
 // two tokens for the native attachment query before adding the profile ID.
 weapon( id, normal )

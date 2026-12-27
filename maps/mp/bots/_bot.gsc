@@ -1768,6 +1768,16 @@ onWeaponFired()
 		// Record the muzzle event at fire time. A player can switch weapons or
 		// leave this position well before another bot hears the report.
 		weapon = self getcurrentweapon();
+		if ( isdefined( self.bot ) && isdefined( self.bot.manual_ms ) && self.bot.manual_ms > 0 &&
+			self.bot.cycle_weapon == weapon && self is_bot() )
+		{
+			// Leave room for the simulation tick and a short, skill-dependent
+			// reset. The next shot still requires a renewed aiming decision.
+			base = self.pers[ "bots" ][ "skill" ][ "base" ];
+			if ( !isdefined( base ) || base < 1 || base > 7 )
+				base = 4;
+			self.bot.cycle_until = gettime() + self.bot.manual_ms + 50 + randomint( 65 + ( 7 - base ) * 22 );
+		}
 		if ( weapon != "none" && !issubstr( weapon, "_silencer" ) && !issubstr( weapon, "_silenced" ) && isWeaponPrimary( weapon ) )
 		{
 			self.bot_shot_origin = self.origin;

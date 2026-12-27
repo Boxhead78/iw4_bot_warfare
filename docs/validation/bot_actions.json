@@ -1,0 +1,740 @@
+{
+  "setup": "Rust LAN. Two bots, movement and independent combat decisions disabled. The fixture called the ordinary trigger function every 50 ms, counted its button-down edges, and timed the weapon_fired events. The stock reference alternated 50 ms down and 50 ms up. The dual-wield fixture requested both weapons with the class helper and read both hands after cycling.",
+  "native_reference_100ms": {
+    "spas12_mp": {
+      "trigger_edges": 34,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1100,
+        1100,
+        1100
+      ]
+    },
+    "spas12_silencer_mp": {
+      "trigger_edges": 34,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1100,
+        1100,
+        1100
+      ]
+    },
+    "cheytac_mp": {
+      "trigger_edges": 31,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1000,
+        1000,
+        1000
+      ]
+    },
+    "cheytac_silencer_mp": {
+      "trigger_edges": 31,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1000,
+        1000,
+        1000
+      ]
+    },
+    "m40a3_mp": {
+      "trigger_edges": 31,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1000,
+        1000,
+        1000
+      ]
+    },
+    "model1887_mp": {
+      "trigger_edges": 46,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1500,
+        1500,
+        1500
+      ]
+    },
+    "model1887_fmj_mp": {
+      "trigger_edges": 46,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1500,
+        1500,
+        1500
+      ]
+    }
+  },
+  "before": {
+    "spas12_none_none_bwksg_mp": {
+      "trigger_edges": 14,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        900,
+        1050,
+        900
+      ]
+    },
+    "spas12_fmj_silencer_bwksg12_mp": {
+      "trigger_edges": 10,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1200,
+        1200,
+        1200
+      ]
+    },
+    "spas12_none_none_bwstakeout_mp": {
+      "trigger_edges": 10,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1200,
+        1200,
+        1200
+      ]
+    },
+    "spas12_none_none_bwr870_mp": {
+      "trigger_edges": 10,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1200,
+        1200,
+        1200
+      ]
+    },
+    "cheytac_none_none_bwballista_mp": {
+      "trigger_edges": 22,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1400,
+        1400,
+        1400
+      ]
+    },
+    "m1014_none_none_bwhs10_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        400,
+        400,
+        400
+      ]
+    }
+  },
+  "exercised": {
+    "spas12_none_none_bwksg_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        950,
+        1000,
+        950
+      ]
+    },
+    "spas12_fmj_silencer_bwksg12_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        950,
+        950,
+        950
+      ]
+    },
+    "spas12_none_none_bwstakeout_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        900,
+        900,
+        850
+      ]
+    },
+    "spas12_none_none_bwr870_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1100,
+        1100,
+        1100
+      ]
+    },
+    "cheytac_none_none_bwballista_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1300,
+        1300,
+        1250
+      ]
+    },
+    "m1014_none_none_bwhs10_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        400,
+        400,
+        400
+      ]
+    },
+    "spas12_reflex_xmags_bww1200_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1050,
+        1050,
+        1050
+      ]
+    },
+    "cheytac_fmj_none_bwl118a_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1350,
+        1300,
+        1300
+      ]
+    },
+    "cheytac_silencer_none_bwl96a1_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1300,
+        1300,
+        1300
+      ]
+    },
+    "cheytac_none_none_bwmsr_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1300,
+        1300,
+        1300
+      ]
+    },
+    "cheytac_xmags_none_bwdsr50_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1300,
+        1300,
+        1400
+      ]
+    },
+    "cheytac_none_none_bwr700_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1200,
+        1250,
+        1250
+      ]
+    },
+    "spas12_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1300,
+        1300,
+        1250
+      ]
+    },
+    "spas12_silencer_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1250,
+        1250,
+        1250
+      ]
+    },
+    "cheytac_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1150,
+        1150,
+        1150
+      ]
+    },
+    "cheytac_silencer_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1200,
+        1150,
+        1150
+      ]
+    },
+    "m40a3_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1150,
+        1200,
+        1150
+      ]
+    },
+    "model1887_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1650,
+        1650,
+        1650
+      ]
+    },
+    "model1887_fmj_mp": {
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "first_ms": 50,
+      "intervals_ms": [
+        1650,
+        1650,
+        1650
+      ]
+    }
+  },
+  "double": {
+    "model1887_akimbo_mp": {
+      "trigger_pairs": 4,
+      "fire_notifications": 4,
+      "initial": [
+        7,
+        7
+      ],
+      "remaining": [
+        3,
+        3
+      ],
+      "intervals": [
+        50,
+        1650,
+        1700,
+        1650
+      ]
+    },
+    "model1887_akimbo_fmj_mp": {
+      "trigger_pairs": 4,
+      "fire_notifications": 4,
+      "initial": [
+        7,
+        7
+      ],
+      "remaining": [
+        3,
+        3
+      ],
+      "intervals": [
+        50,
+        1650,
+        1750,
+        1650
+      ]
+    },
+    "usp_akimbo_mp": {
+      "trigger_pairs": 4,
+      "fire_notifications": 4,
+      "initial": [
+        12,
+        12
+      ],
+      "remaining": [
+        8,
+        8
+      ],
+      "intervals": [
+        50,
+        200,
+        200,
+        200
+      ]
+    }
+  },
+  "swap": [
+    {
+      "gun": "spas12_none_none_bwksg_mp",
+      "pistol": "usp_mp",
+      "skill": 7,
+      "last_primary_to_first_pistol_ms": 900,
+      "raise_to_fire_ms": 400,
+      "old_cycle_remaining_on_draw_ms": 390
+    },
+    {
+      "gun": "spas12_none_none_bwksg_mp",
+      "pistol": "usp_mp",
+      "skill": 1,
+      "last_primary_to_first_pistol_ms": 900,
+      "raise_to_fire_ms": 400,
+      "old_cycle_remaining_on_draw_ms": 540
+    },
+    {
+      "gun": "spas12_none_none_bwksg_mp",
+      "pistol": "deserteagle_mp",
+      "skill": 7,
+      "last_primary_to_first_pistol_ms": 900,
+      "raise_to_fire_ms": 400,
+      "old_cycle_remaining_on_draw_ms": 405
+    },
+    {
+      "gun": "spas12_none_none_bwksg_mp",
+      "pistol": "deserteagle_mp",
+      "skill": 1,
+      "last_primary_to_first_pistol_ms": 900,
+      "raise_to_fire_ms": 400,
+      "old_cycle_remaining_on_draw_ms": 398
+    },
+    {
+      "gun": "spas12_none_none_bwksg_mp",
+      "pistol": "coltanaconda_mp",
+      "skill": 7,
+      "last_primary_to_first_pistol_ms": 900,
+      "raise_to_fire_ms": 400,
+      "old_cycle_remaining_on_draw_ms": 386
+    },
+    {
+      "gun": "spas12_none_none_bwksg_mp",
+      "pistol": "coltanaconda_mp",
+      "skill": 1,
+      "last_primary_to_first_pistol_ms": 900,
+      "raise_to_fire_ms": 400,
+      "old_cycle_remaining_on_draw_ms": 516
+    },
+    {
+      "gun": "cheytac_xmags_none_bwdsr50_mp",
+      "pistol": "beretta_mp",
+      "skill": 7,
+      "last_primary_to_first_pistol_ms": 1500,
+      "raise_to_fire_ms": 400,
+      "old_cycle_remaining_on_draw_ms": 193
+    },
+    {
+      "gun": "cheytac_xmags_none_bwdsr50_mp",
+      "pistol": "beretta_mp",
+      "skill": 1,
+      "last_primary_to_first_pistol_ms": 1500,
+      "raise_to_fire_ms": 400,
+      "old_cycle_remaining_on_draw_ms": 221
+    },
+    {
+      "gun": "spas12_fmj_silencer_bwksg12_mp",
+      "pistol": "usp_silencer_mp",
+      "skill": 7,
+      "last_primary_to_first_pistol_ms": 900,
+      "raise_to_fire_ms": 400,
+      "old_cycle_remaining_on_draw_ms": 411
+    },
+    {
+      "gun": "spas12_fmj_silencer_bwksg12_mp",
+      "pistol": "usp_silencer_mp",
+      "skill": 1,
+      "last_primary_to_first_pistol_ms": 900,
+      "raise_to_fire_ms": 400,
+      "old_cycle_remaining_on_draw_ms": 541
+    },
+    {
+      "gun": "cheytac_xmags_none_bwdsr50_mp",
+      "pistol": "usp_none_none_bwservice_mp",
+      "skill": 7,
+      "last_primary_to_first_pistol_ms": 1600,
+      "raise_to_fire_ms": 500,
+      "old_cycle_remaining_on_draw_ms": 199
+    },
+    {
+      "gun": "cheytac_xmags_none_bwdsr50_mp",
+      "pistol": "usp_none_none_bwservice_mp",
+      "skill": 1,
+      "last_primary_to_first_pistol_ms": 1600,
+      "raise_to_fire_ms": 500,
+      "old_cycle_remaining_on_draw_ms": 198
+    },
+    {
+      "gun": "spas12_fmj_silencer_bwksg12_mp",
+      "pistol": "beretta_none_none_bwcz75_mp",
+      "skill": 7,
+      "last_primary_to_first_pistol_ms": 1000,
+      "raise_to_fire_ms": 500,
+      "old_cycle_remaining_on_draw_ms": 376
+    },
+    {
+      "gun": "spas12_fmj_silencer_bwksg12_mp",
+      "pistol": "beretta_none_none_bwcz75_mp",
+      "skill": 1,
+      "last_primary_to_first_pistol_ms": 1000,
+      "raise_to_fire_ms": 500,
+      "old_cycle_remaining_on_draw_ms": 417
+    },
+    {
+      "gun": "spas12_none_none_bwksg_mp",
+      "pistol": "coltanaconda_none_none_bwpython_mp",
+      "skill": 7,
+      "last_primary_to_first_pistol_ms": 1000,
+      "raise_to_fire_ms": 500,
+      "old_cycle_remaining_on_draw_ms": 419
+    },
+    {
+      "gun": "spas12_none_none_bwksg_mp",
+      "pistol": "coltanaconda_none_none_bwpython_mp",
+      "skill": 1,
+      "last_primary_to_first_pistol_ms": 1000,
+      "raise_to_fire_ms": 500,
+      "old_cycle_remaining_on_draw_ms": 395
+    }
+  ],
+  "setup_retries": [
+    [
+      "cheytac_xmags_none_bwdsr50_mp",
+      "usp_none_none_bwservice_mp"
+    ]
+  ],
+  "retry_context": "Reissued a switch during isolated test fixture setup when the prior test pistol was still selected. Only started the timed part once the requested primary was active.",
+  "interpretation": "Counts include attempted presses that the weapon could not accept. They measure input timing. They cannot establish accuracy, kill rates or match balance.",
+  "repeat": [
+    {
+      "id": "model1887_mp",
+      "skill": 1,
+      "first_draw": 50,
+      "between": [
+        1800,
+        1800,
+        1800
+      ]
+    },
+    {
+      "id": "model1887_fmj_mp",
+      "skill": 1,
+      "first_draw": 50,
+      "between": [
+        1800,
+        1650,
+        1650
+      ]
+    },
+    {
+      "id": "m40a3_mp",
+      "skill": 1,
+      "first_draw": 50,
+      "between": [
+        1250,
+        1200,
+        1250
+      ]
+    },
+    {
+      "id": "model1887_mp",
+      "skill": 4,
+      "first_draw": 50,
+      "between": [
+        1650,
+        1750,
+        1700
+      ]
+    },
+    {
+      "id": "model1887_fmj_mp",
+      "skill": 4,
+      "first_draw": 50,
+      "between": [
+        1700,
+        1700,
+        1650
+      ]
+    },
+    {
+      "id": "m40a3_mp",
+      "skill": 4,
+      "first_draw": 50,
+      "between": [
+        1150,
+        1150,
+        1250
+      ]
+    },
+    {
+      "id": "model1887_mp",
+      "skill": 7,
+      "first_draw": 50,
+      "between": [
+        1650,
+        1650,
+        1650
+      ]
+    },
+    {
+      "id": "model1887_fmj_mp",
+      "skill": 7,
+      "first_draw": 50,
+      "between": [
+        1650,
+        1650,
+        1650
+      ]
+    },
+    {
+      "id": "m40a3_mp",
+      "skill": 7,
+      "first_draw": 50,
+      "between": [
+        1150,
+        1200,
+        1150
+      ]
+    },
+    {
+      "id": "model1887_mp",
+      "skill": 1,
+      "first_draw": 50,
+      "between": [
+        1800,
+        1700,
+        1700
+      ]
+    },
+    {
+      "id": "model1887_fmj_mp",
+      "skill": 1,
+      "first_draw": 50,
+      "between": [
+        1750,
+        1800,
+        1650
+      ]
+    },
+    {
+      "id": "m40a3_mp",
+      "skill": 1,
+      "first_draw": 50,
+      "between": [
+        1250,
+        1150,
+        1250
+      ]
+    }
+  ],
+  "diagnosis": [
+    {
+      "weapon": "model1887_mp",
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "intervals_ms": [
+        1700,
+        1700,
+        1650
+      ]
+    },
+    {
+      "weapon": "model1887_fmj_mp",
+      "trigger_edges": 11,
+      "actual_shots": 4,
+      "intervals_ms": [
+        1650,
+        1600,
+        4500
+      ]
+    },
+    {
+      "weapon": "spas12_mp",
+      "trigger_edges": 4,
+      "actual_shots": 4,
+      "intervals_ms": [
+        1250,
+        1250,
+        1250
+      ]
+    },
+    {
+      "weapon": "model1887_mp",
+      "trigger_edges": 11,
+      "actual_shots": 4,
+      "intervals_ms": [
+        1650,
+        1700,
+        4500
+      ]
+    }
+  ],
+  "pause_and_switch": {
+    "start_from_last_trigger_ms": {
+      "top": 1750,
+      "empty": 500
+    },
+    "magazine_at_start": {
+      "top": 3,
+      "empty": 0
+    },
+    "final_magazine": {
+      "top": 7,
+      "empty": 7,
+      "switch": 3
+    },
+    "selected_after_switch": "usp_mp"
+  },
+  "maps": {
+    "mp_paris": {
+      "first": 41.6,
+      "last": 87.8,
+      "replies": 83,
+      "peak": 17
+    },
+    "mp_underground": {
+      "first": 111.3,
+      "last": 184.1,
+      "replies": 130,
+      "peak": 17
+    }
+  },
+  "maps_note": "Unmodified release packages. 16 bots and one isolated joining client. The server counts the unassigned client in the bot column.",
+  "match_kills": 38,
+  "weapons_in_kill_log": {
+    "aa12_mp": 1,
+    "ak74u_acog_mp": 1,
+    "at4_mp": 1,
+    "beretta393_akimbo_mp": 1,
+    "destructible_car": 1,
+    "famas_fmj_mp": 1,
+    "kriss_acog_mp": 2,
+    "kriss_xmags_mp": 3,
+    "m4_fmj_mp": 4,
+    "m4_mp": 2,
+    "m4_reflex_mp": 4,
+    "pp2000_mp": 4,
+    "riotshield_mp": 1,
+    "rpg_mp": 1,
+    "scar_mp": 1,
+    "semtex_mp": 1,
+    "tavor_mp": 5,
+    "ump45_eotech_mp": 1,
+    "ump45_xmags_mp": 3
+  }
+}

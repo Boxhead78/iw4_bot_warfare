@@ -594,6 +594,9 @@ resetBotVars()
 	self.bot.knifing_target = undefined;
 	
 	self.bot.semi_time = false;
+	self.bot.cycle_until = 0;
+	self.bot.manual_ms = 0;
+	self.bot.cycle_weapon = "none";
 	self.bot.jump_time = undefined;
 	self.bot.last_fire_time = -1;
 	self.bot.fire_controller_running = false;
@@ -721,6 +724,17 @@ onWeaponChange()
 			self waittill( "weapon_change", newWeapon );
 		}
 		
+		self.bot.cycle_until = 0;
+		if ( self.bot.manual_ms > 0 && newWeapon != "none" && weaponclass( newWeapon ) == "pistol" )
+		{
+			// The pistol becomes current before the raise animation permits
+			// the first shot. Discard the old long gun's remaining cycle.
+			self.bot.cycle_until = gettime() + 400;
+			if ( issubstr( newWeapon, "_bw" ) )
+				self.bot.cycle_until += 100;
+		}
+		self.bot.cycle_weapon = newWeapon;
+		self.bot.manual_ms = maps\mp\bots\_bw_profiles::manualCycle( newWeapon );
 		self.bot.is_cur_full_auto = WeaponIsFullAuto( newWeapon );
 		self.bot.cur_weap_dist_multi = SetWeaponDistMulti( newWeapon );
 		self.bot.is_cur_sniper = IsWeapSniper( newWeapon );
@@ -2706,7 +2720,15 @@ reload_thread()
 		reloadDelay = 1.25;
 	}
 
+	self endon( "weapon_change" );
 	wait reloadDelay;
+	// Do not queue a top-up just as a slow lever or bolt closes. Give the
+	// next aiming decision time to reach the trigger. A new shot
+	// cancels this job. An empty weapon can start loading immediately.
+	grace = self.bot.cycle_until + 125 - gettime();
+	if ( grace > 0 && self.bot.manual_ms > 0 && self.bot.cycle_weapon == self getcurrentweapon() &&
+		self getweaponammoclip( self.bot.cycle_weapon ) > 0 )
+		wait ( grace / 1000.0 );
 	
 	if ( self.bot.isfrozen || level.gameended || !gameflag( "prematch_done" ) )
 	{
@@ -6712,6 +6734,10 @@ botAutomaticFireController()
 botFire( curweap, fireMode, areaOnly )
 {
 	now = gettime();
+	// A request during the bolt stroke is neither a fresh trigger pull
+	// nor a reason to postpone aiming down the sights again.
+	if ( self.bot.cycle_until > now && self.bot.cycle_weapon == curweap )
+		return;
 	self.bot.last_fire_time = now;
 
 	if ( !isdefined( fireMode ) )

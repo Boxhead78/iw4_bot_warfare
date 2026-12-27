@@ -1165,3 +1165,40 @@ simulierten Eingaben vom Start der fertigen Spielversion.
   abschließende HS10-Wiederholung. 263 automatische Tests bestanden.
 
 [Messwerte zu Start, Musik, Menüs und Killcams](validation/frontend.json)
+
+### Bots bei Pump-, Repetier- und Unterhebelwaffen
+
+* Bots warten nach einem tatsächlich abgegebenen Schuss die Bewegung
+  ihrer Waffe ab. Bis dahin löst ein weiterer Feuerwunsch weder einen
+  neuen Abzug noch ein zusätzliches Herauslehnen aus. Nach der Bewegung
+  entscheiden die Bots erneut, ob sie noch schießen sollen.
+* Bei der KSG waren anfangs für vier Schüsse 14 Betätigungen des Abzugs
+  nötig. Bei der Ballista waren es 22. In der letzten Messung führten bei
+  19 Konfigurationen alle 76 Betätigungen zu einem Schuss. Der Test auf
+  Rust rief die Feuerentscheidung alle 50 Millisekunden auf. Er umfasste
+  elf neue Waffen mit manuellem Durchladen, sieben Konfigurationen von
+  vier vorhandenen Waffen und als Kontrolle die halbautomatische HS10.
+* Die Model 1887 begann vorher gelegentlich kurz vor dem nächsten Schuss
+  mit vier verbliebenen Patronen nachzuladen. Eine kurze Wartezeit
+  verhindert die Überschneidung. Bei zwölf Testfolgen auf drei
+  Schwierigkeitsstufen kam jeder der 48 Schüsse beim ersten Versuch.
+  In einer Feuerpause lud die 1887 nach 1,75 Sekunden nach, mit leerem
+  Magazin nach 0,5 Sekunden. Beim Wechsel zur USP blieb sie im Holster.
+  Bei der Akimbo-Prüfung mit und ohne Vollmantelgeschosse blieben links
+  und rechts jeweils drei von sieben Patronen. Die USP-Kontrolle verbrauchte
+  ebenfalls vier je Hand.
+* Acht Pistolen waren auf zwei Botstufen nach dem Ziehen beim ersten
+  Abdrücken schussbereit. Einmal musste der Test vor Beginn der Messung
+  die DSR-50 erneut auswählen, weil die vorige Pistole noch aktiv war.
+* Die Schussmessungen erfassen Eingaben und tatsächlich ausgelöste Schüsse.
+  Sie erlauben keine Aussage über die Trefferquote oder die Gewinnchancen.
+  Schaden, Kadenz der Waffen, Munitionsvorräte und Spielersteuerung
+  blieben unverändert. 264 automatische Tests bestanden.
+
+[Messwerte zu Abzug, Waffenwechsel und Nachladen](validation/bot_actions.json)
+
+Auf Paris und Underground blieben 16 Bots und der isolierte Client
+über den Kartenwechsel verbunden. Die abschließende Partie lief ohne
+Testskripte im Modarchiv. Ihre 38 Abschüsse enthielten keine der hier
+gemessenen Repetierwaffen. Der Nachweis der Abzugszeiten stammt aus den
+gezielten Tests auf Rust.
