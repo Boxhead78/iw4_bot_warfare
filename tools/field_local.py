@@ -19,9 +19,9 @@ import zlib
 
 import strike_assets
 
-PUBLIC_SHA = "aa98e87894ab89bc8122ee4771a0c6d60cb2de8bcd5802e4e1cba7bdf88f7146"
-LOCAL_SHA = "aeebb928075c887cd949a5531542e4bb1e2276b00f782442dd44d641e0d68361"
-LOCAL_AUDIO_SHA = "2c38ede8e1b8d96a6eb54992569485dbe09aefe371796b260fb42d6cfccb42b5"
+PUBLIC_SHA = "ebb2f02bf0c6347cc4340d56c1503ab8447f05b7209b0c1554080aabce14a246"
+LOCAL_SHA = "c3198accf25dd82a653dea80cf36452859f576f9b174cfc6e144648b0a1aecec"
+LOCAL_AUDIO_SHA = "a17314f4e6a233bf175a68e77d0fd22358cb05dc0b87843cd63ccc44945f8b00"
 LINKER = "f71224a2da2a54f13f9159a2d454e12c7a619fd881f43bdc8ac18262637aaf4c"
 SOURCES = (
     ("zone/iw4x/stage/dlc/mp_nuked.ff", "c6b73c194a100fbd719c31aa832cda8f727345e8bf04d6f03c3ce88a6511373d"),
@@ -441,6 +441,8 @@ def local_order():
     clips = ["xanim,bw_patrol_" + n for n in DOG_MOVES]
     clips.extend(["xanim,viewmodel_bw_rotary_fire", "xanim,viewmodel_bw_rotary_ads_fire"])
     clips.append("xanim,viewmodel_bw_bolt_reload_empty")
+    import field_feed
+    clips.extend("xanim," + field_feed.label(key) for key in field_feed.ACTIONS)
     pos = next(i for i, s in enumerate(entries) if s.startswith("xanim,"))
     entries[pos:pos] = models + clips
     return entries
@@ -482,6 +484,8 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
 
         tracks = [(2, rotor_fire(common, aim)) for aim in (False, True)]
         tracks.append((2, field_bolt.empty(common)))
+        import field_feed
+        tracks.extend((2, clip) for clip in field_feed.gun_tracks(common))
         actions.write_bytes(native_fixture(common, tracks))
         del common
         order = local_order()

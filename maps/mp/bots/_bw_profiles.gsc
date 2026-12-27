@@ -111,6 +111,13 @@ base( id )
 		case "tavorcqb": return "tavor";
 		case "mp932": return "tmp";
 		case "service": return "usp";
+		case "m1216": return "aa12";
+		case "ksg": return "spas12";
+		case "hs10": return "m1014";
+		case "olympia": return "ranger";
+		case "s12": return "aa12";
+		case "ksg12": return "spas12";
+		case "usas12": return "aa12";
 		case "hamr": return "sa80";
 		case "stoner63": return "sa80";
 		case "lsat": return "m240";
@@ -201,6 +208,13 @@ profileLevel( id )
 		case "tavorcqb": return 76;
 		case "mp932": return 88;
 		case "service": return 9;
+		case "m1216": return 98;
+		case "ksg": return 82;
+		case "hs10": return 72;
+		case "olympia": return 56;
+		case "s12": return 40;
+		case "ksg12": return 32;
+		case "usas12": return 26;
 		case "hamr": return 94;
 		case "stoner63": return 86;
 		case "lsat": return 76;
@@ -337,7 +351,7 @@ promotions()
 
 ids()
 {
-	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,hamr,stoner63,lsat,mk46,pkp,m60,mg36,qbb,mk48,rpk,hk21,xpr50,dsr50,rsass,msr,svuas,as50,ballista,psg1,g11,an94,m8a1,smr,cm901,galil,type95,fad,swat556,type25,enfield,m27,fmg9,kap40,b23r,executioner,mp412,python,tac45,fiveseven,p99,cz75,makarov,asp,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,m1216,ksg,hs10,olympia,s12,ksg12,usas12,hamr,stoner63,lsat,mk46,pkp,m60,mg36,qbb,mk48,rpk,hk21,xpr50,dsr50,rsass,msr,svuas,as50,ballista,psg1,g11,an94,m8a1,smr,cm901,galil,type95,fad,swat556,type25,enfield,m27,fmg9,kap40,b23r,executioner,mp412,python,tac45,fiveseven,p99,cz75,makarov,asp,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
 }
 
 // Class weapons built with dedicated view and world art share their
@@ -347,6 +361,13 @@ authored( id )
 	switch ( id )
 	{
 		case "service":
+		case "m1216":
+		case "ksg":
+		case "hs10":
+		case "olympia":
+		case "s12":
+		case "ksg12":
+		case "usas12":
 		case "hamr":
 		case "stoner63":
 		case "lsat":
@@ -427,6 +448,7 @@ automatic( id )
 	gun = base( id );
 	return gun != "usp" && gun != "beretta" && gun != "beretta393" && gun != "coltanaconda" &&
 		gun != "spas12" && gun != "cheytac" && gun != "barrett" && gun != "wa2000" &&
+		id != "hs10" && id != "olympia" && id != "s12" && id != "m1216" &&
 		id != "g3" && id != "m14ebr" && id != "chicom" &&
 		id != "smr" && id != "type95" && id != "m8a1" && id != "swat556" && id != "g11";
 }
@@ -435,7 +457,7 @@ supports( id, item )
 {
 	if ( id == "g11" )
 		return item == "fmj" || item == "none" || item == "reflex";
-	if ( base( id ) == "coltanaconda" && id != "coltanaconda" )
+	if ( id == "olympia" || ( base( id ) == "coltanaconda" && id != "coltanaconda" ) )
 		return item == "fmj" || item == "none";
 	if ( base( id ) == id || item == "none" || item == "fmj" || item == "xmags" || item == "silencer" )
 		return true;

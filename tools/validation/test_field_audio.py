@@ -133,4 +133,10 @@ class LocalRecordings(unittest.TestCase):
                         before[event + "Player"] = owner
                     if world:
                         before[event] = world
+                if key == "m1216":
+                    notes = before["notetrackSoundMap"]
+                    for phase, short in (("clipin", "in"), ("clipout", "out")):
+                        namekey = "weap_aa12_" + phase + "_plr"
+                        notes = notes.replace(" " + namekey, " bw_feed_" + short)
+                    before["notetrackSoundMap"] = notes + "\nweap_spas12_open_plr bw_feed_index"
                 self.assertEqual(before, after, name)

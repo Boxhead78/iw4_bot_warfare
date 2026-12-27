@@ -29,7 +29,8 @@ FRONTEND = "userraw/" + build.arsenal_menu.FRONT
 ASSET_PATHS = tuple(MOD + "/" + key for key in strike_assets.FILES)
 # Published release hashes only. A mod.ff from a different mod must survive.
 PREVIOUS_ASSETS = {
-    "mod.ff": {"75829069f4b692898c1a33a918aa62edccd1e055020c8ffca3c802d133827af1",
+    "mod.ff": {"2c38ede8e1b8d96a6eb54992569485dbe09aefe371796b260fb42d6cfccb42b5",
+               "75829069f4b692898c1a33a918aa62edccd1e055020c8ffca3c802d133827af1",
                "126fa3db4d59803c2598fe398cfe6ab4afaae6c64c12364f95c641f4388ddbda",
                "c33e7a848cfd344abdb5ffdad6942c723b1d8b062e01293a1caa772b18bf318d",
                "eae7442eae42f42dcb1f652fc6a87f3ffd50c46cb0306bee7302978f910ef8a7",
@@ -41,7 +42,8 @@ PREVIOUS_ASSETS = {
                "5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d",
                "bd8a92020e5053f4b4e65a74afee52f16c97aa4f24d0dfaad232a1db8fe32de1",
                "5443ff0c92ca664e03b68239e998791689e8cc41653850176a32c766dbddc0bf"},
-    "bw_assets.iwd": {"6c42e2e1895ffa9652c4fc7674f40e707509a127e9cde1e0af39e578ae896725",
+    "bw_assets.iwd": {"eddb1de421ff5a807441af35ae8baf9fd5383c35d6bd572953ac9c43712669ff",
+                      "6c42e2e1895ffa9652c4fc7674f40e707509a127e9cde1e0af39e578ae896725",
                       "dccebed2f5fc1032b00587af8c10001136309eba5a6274fe1ee9c739cf0c4c36",
                       "a57fbd94a68323f4e34f6b3415d8e8c23557268445954601095f381f6c0e3835",
                       "8b9a9a0e47267275c83537f9bc153c2c7be1c8f5031c02146655693cbfae7308",
@@ -56,6 +58,7 @@ PREVIOUS_ASSETS = {
 }
 # Accept known previous menu packages without replacing unrecognized local edits.
 PREVIOUS_UI = {
+    "6803ae81d20121e658823eec439c22756657684d093e9a82a472079d042cb58b",
     "0e43ed8e5439d109e9fcc7a4fd3f3425c4b5d8a917aa8594dc04374067550404",
     "c7677a5a4c2d2597c78fec9fc9807af16bf0bb7e0108c8c20c887cd7cc0e47b7",
     "5147bfb398387ca7ef033b0370f30c7aed560cf3e2f99caa4f1a202e95dc4968",

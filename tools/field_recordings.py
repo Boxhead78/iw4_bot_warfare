@@ -395,6 +395,8 @@ def recordings(source):
         duck=0.75,
         lfe=0.55,
     )
+    for part, idx in (("in", 1770), ("out", 1771), ("index", 1772)):
+        hand("bw_feed_" + part, clip(idx), 0.53)
     for key, slots in FIRE.items():
         for slot, index in enumerate(slots):
             if index is None:
@@ -404,6 +406,8 @@ def recordings(source):
             if slot == 2:
                 npc(name, track, 0.68)
                 continue
+            if key == "m1216" and not slot:
+                track = layer((0, track, 1), (0, clip(1773), 0.17))
             if key == "mk48" and not slot:
                 track = layer((0, track, 1), (0.021, clip(1640), 0.21))
             if key == "dsr50" and not slot:

@@ -219,6 +219,7 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 29 | Per-cartridge reload, reserve conservation, interrupted reload and shot with the standard and extended capacities |
 | 30 | Ammunition after a native-to-custom weapon exchange with and without Scavenger Pro |
 | 31 | Measure live magazine and reserve transfer on partial and empty reloads with and without Sleight of Hand |
+| 32 | Two test bots on Rust in Team Deathmatch. Verify aimed and hip damage, ammo and alignment for every BO2 KSG configuration. Allow at least 2 minutes of game time. |
 
 For probe 30 use 12 bots and allow two minutes at normal game speed.
 Each standard, single and double attachment configuration is issued twice

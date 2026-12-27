@@ -29,6 +29,13 @@ class ReloadContract(unittest.TestCase):
                     for name in ("startAmmo", "maxAmmo"):
                         self.assertEqual(w[name], first[name])
 
+    def test_box_and_cluster_insert_on_contact_in_both_reload_states(self):
+        for key in ("m1216", "s12", "usas12"):
+            info = guns.PROFILES[key]
+            add = acts.seating_ms(info)
+            for duration, frames in ((info.reload, 66), (info.empty, 86)):
+                self.assertAlmostEqual(add, 50 * duration / frames, delta=1.0, msg=key)
+
     def test_issue_matches_measured_mw2_families(self):
         # Expected values are (clip, initial spare, maximum spare).
         for key, normal, extended in (
@@ -41,6 +48,12 @@ class ReloadContract(unittest.TestCase):
             ("dsr50", (5, 15, 40), (7, 13, 40)),
             ("r870", (8, 24, 64), (11, 21, 64)),
             ("w1200", (7, 21, 56), (10, 18, 56)),
+            ("ksg", (14, 42, 112), (20, 36, 112)),
+            ("ksg12", (12, 36, 96), (16, 32, 96)),
+            ("usas12", (6, 6, 24), (9, 3, 24)),
+            ("hs10", (4, 16, 40), (6, 14, 40)),
+            ("s12", (10, 10, 40), (14, 6, 40)),
+            ("m1216", (16, 16, 64), (20, 12, 64)),
             ("m249saw", (100, 100, 300), (150, 50, 300)),
             ("m60e4", (100, 100, 300), (150, 50, 300)),
         ):
@@ -61,6 +74,14 @@ class ReloadContract(unittest.TestCase):
                     self.assertTrue(fields["reloadSound"].endswith("_npc"))
                     self.assertTrue(fields["reloadEmptySound"].endswith("_npc"))
                     if fields.get("segmentedReload") == "1":
+                        if key == "hs10":
+                            self.assertEqual(fields["notetrackSoundMap"], acts.player_notes(info))
+                            self.assertEqual(fields["reloadAmmoAdd"], "1")
+                            self.assertEqual(fields["reloadStartAdd"], "1")
+                            self.assertLess(float(fields["reloadStartAddTime"]), float(fields["reloadStartTime"]))
+                            for event in ("start", "loop", "end"):
+                                self.assertIn(f"weap_m4benelli_{event}_plr", fields["notetrackSoundMap"])
+                            continue
                         self.assertNotIn("notetrackSoundMap", fields)
                         for part in ("Start", "", "Empty", "End"):
                             self.assertTrue(fields["reload" + part + "SoundPlayer"].endswith("_plr"))

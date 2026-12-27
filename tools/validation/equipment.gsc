@@ -111,6 +111,11 @@ exercise()
 			self fieldTrial();
 		return;
 	}
+	if ( getdvarint( "bw_arsenal_test" ) == 32 )
+	{
+		self slugTrial();
+		return;
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 31 )
 	{
 		self magazineTrial();
@@ -1254,7 +1259,7 @@ magazineTrial()
 	foreach ( id in maps\mp\bots\_bw_profiles::ids() )
 	{
 		base = maps\mp\bots\_bw_profiles::base( id );
-		if ( base == "spas12" || id == "r700" )
+		if ( base == "spas12" || id == "hs10" || id == "r700" )
 			continue;
 		if ( position % total == idx )
 		{
@@ -1317,7 +1322,7 @@ segmentTrial()
 	foreach ( id in maps\mp\bots\_bw_profiles::ids() )
 	{
 		base = maps\mp\bots\_bw_profiles::base( id );
-		if ( base != "spas12" && id != "r700" )
+		if ( base != "spas12" && id != "hs10" && id != "r700" )
 			continue;
 		foreach ( option in strtok( "none,xmags", "," ) )
 		{
@@ -1352,7 +1357,10 @@ checkSegments( id, base, option )
 		count = 0;
 		shot = 0;
 		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+reload" );
-		while ( gettime() - start < 10000 )
+		budget = 10000;
+		if ( capacity > 16 )
+			budget += 600 * ( capacity - 16 );
+		while ( gettime() - start < budget )
 		{
 			wait 0.05;
 			if ( sent && gettime() - sent >= 200 )
@@ -1469,6 +1477,13 @@ reloadSlot( gun, other, id, option, slot )
 	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-reload" );
 	if ( weaponclass( gun ) == "mg" )
 		wait 6.7;
+	else if ( slot && maps\mp\bots\_bw_profiles::base( id ) == "spas12" )
+	{
+		// Pump guns transfer one shell at a time. The extended KSG
+		// needs nine in this drill. Check both pools after the last.
+		delay = max( 3.5, 1.25 + 0.6 * ( weaponclipsize( gun ) - held ) );
+		wait delay;
+	}
 	else
 		wait 3.5;
 	total = self getweaponammostock( gun ) + self getweaponammoclip( gun );
@@ -1477,6 +1492,92 @@ reloadSlot( gun, other, id, option, slot )
 
 	self audit( "pair_reload", id + "|" + option + "|" + slot + "|" + ( self getcurrentweapon() == gun ) +
 		"|" + full + "|" + ( total == before + held ) + "|" + stable );
+}
+
+// Compare HUD consumption against a real hit on a second test player.
+// A single pellet in the spread path can consume ammo without hitting.
+// Increasing the pellet count can apply multiple hits to one target.
+slugTrial()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	if ( !self istestclient() || getdvar( "mapname" ) != "mp_rust" || !getdvarint( "sv_lanonly" ) )
+		return;
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 11500 )
+		wait .1;
+	if ( self getentitynumber() != 0 || level.players.size != 2 )
+		return;
+	target = undefined;
+	foreach ( other in level.players )
+	{
+		if ( !other istestclient() )
+			return;
+		other maps\mp\bots\_bot_utility::BotFreezeControls( true );
+		if ( other.team != self.team && isalive( other ) )
+			target = other;
+	}
+	if ( !isdefined( target ) )
+		return;
+	target takeallweapons();
+	target.maxhealth = 4000;
+	target.health = target.maxhealth;
+	self maps\mp\_utility::_unsetPerk( "specialty_bulletdamage" );
+	options = strtok( "none,fmj,reflex,silencer,xmags", "," );
+	count = 0;
+	for ( i = 0; i < options.size; i++ )
+	{
+		for ( j = 0; j < options.size; j++ )
+		{
+			if ( j && ( !i || j <= i ) )
+				continue;
+			parent = maps\mp\gametypes\_class::buildWeaponName( "spas12", options[i], options[j] );
+			gun = maps\mp\bots\_bw_profiles::weapon( "ksg", parent );
+			if ( !isdefined( gun ) )
+				continue;
+			self takeallweapons();
+			self giveweapon( gun );
+			self switchtoweapon( gun );
+			wait 1.5;
+			self slugShot( target, gun, true );
+			self slugShot( target, gun, false );
+			count++;
+		}
+	}
+	self audit( "slug_done", count );
+}
+
+slugShot( target, gun, ads )
+{
+	if ( !isalive( target ) || !target istestclient() )
+		return;
+	self setorigin( (1504,1270,-211) );
+	if ( ads )
+	{
+		target setorigin( (1504,1020,-222) );
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+ads" );
+	}
+	else
+	{
+		target setorigin( (1504,1231,-211) );
+		self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-ads" );
+	}
+	wait .62;
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAngles( vectortoangles( target geteye() + (0,0,-20) - self geteye() ) );
+	wait .37;
+	eye = self geteye();
+	trace = bullettrace( eye, eye + anglestoforward( self getplayerangles() ) * 400, true, self );
+	aligned = isdefined( trace["entity"] ) && trace["entity"] == target;
+	ready = self getcurrentweapon() == gun && ( self playerads() > .95 ) == ads;
+	target.health = target.maxhealth;
+	clip = self getweaponammoclip( gun );
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+fire" );
+	wait .25;
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-fire" );
+	wait .15;
+	self audit( "slug", gun + "|" + ads + "|" + ready + "|" + aligned + "|" +
+		( clip - self getweaponammoclip( gun ) ) + "|" + ( target.maxhealth - target.health ) );
+	wait .83;
 }
 
 // Validate all nine native camouflage variants or the independent

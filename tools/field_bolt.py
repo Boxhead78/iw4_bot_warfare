@@ -24,10 +24,10 @@ class Clip:
     positions: dict
 
 
-def read(zone, action):
+def read(zone, action, prefix="viewmodel_cheytac_"):
     from field_local import Block, take_ref, width
 
-    at, pos = zone.find("viewmodel_cheytac_" + action, 132)
+    at, pos = zone.find(prefix + action, 132)
     raw = zone.b[at : at + 132]
     head = width(raw[:48] + b"".join(take_ref(raw, p) for p in range(52, 132, 8)), 88)
     b, s, i, rb, ri, frames = struct.unpack_from("<6H", head, 4)
@@ -43,7 +43,7 @@ def read(zone, action):
         or no_rot + full + fixed != bones
         or small + large + constant + zero != bones
     ):
-        raise ValueError("Unexpected bolt action layout")
+        raise ValueError("Unexpected hand action layout")
     src = Block(zone.b, pos)
     ids = struct.unpack(f"<{bones}H", src.take(2 * bones))
     if len(set(ids)) != bones or max(ids) >= len(zone.slots):
@@ -143,7 +143,11 @@ def compose(zone, mag, bolt):
     return Clip(mag.head, frames, notes, rotations, positions)
 
 
-def pack(clip):
+def pack(clip, label=LABEL, fps=30):
+    if not 0 < clip.frames < 256 or not 1 <= fps <= 120 or len(clip.rotations) > 255:
+        raise ValueError("Invalid hand action duration or joint count")
+    if set(clip.rotations) != set(clip.positions) or not label.startswith("viewmodel_") or "\0" in label:
+        raise ValueError("Invalid hand action name or rig")
     head = bytearray(clip.head)
     keys = bytearray()
     lengths = bytearray()
@@ -214,10 +218,10 @@ def pack(clip):
         "<6H", head, 4, len(keys), len(lengths) // 2, len(values) // 4, len(packed), 0, clip.frames
     )
     struct.pack_into("<I", head, 32, len(shorts) // 2)
-    struct.pack_into("<ff", head, 40, 30, 30 / clip.frames)
+    struct.pack_into("<ff", head, 40, fps, fps / clip.frames)
     bones = struct.pack(f"<{len(order)}H", *order)
     cues = b"".join(struct.pack("<Hxxf", i, t) for i, t in clip.notes)
-    return bytes(head) + LABEL.encode() + b"\0" + bones + cues + keys + lengths + values + shorts + packed
+    return bytes(head) + label.encode() + b"\0" + bones + cues + keys + lengths + values + shorts + packed
 
 
 def empty(zone):

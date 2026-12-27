@@ -304,13 +304,25 @@ and four Black Ops II banks by name and SHA-256. The builder reads the
 selected effects only. It downmixes spatial sources and stores the result
 in the private fastfile. The [event assignments](../tools/field_audio.py)
 include separate owner and world slots. A missing slot keeps its original
-IW4 effect. The 34 firing assignments cover 28 weapons. Fire and reload
+IW4 effect. The 37 firing assignments cover 31 weapons. Fire and reload
 use different events, so the Type 25 retains the TAR-21 hand sounds.
 
-The 114 local effects include the two heavy rewards, dog calls, equipment,
-aircraft and reward notifications. The presence of a prepared clip does
+The 120 local effects include the two heavy rewards, dog calls, equipment,
+aircraft, reward notifications and three M1216 mechanism sounds. The presence of a prepared clip does
 not verify its trigger in a match. See the [runtime report](Arsenal_validation.md)
 for the reviewed cases. Never publish the inputs or the local fastfile.
+
+### Shotgun actions
+
+The compact build uses eleven additional view clips from the supplied
+hand sets. Six move the SPAS-12 and M1014 shell handling behind the
+pistol grip. One repositions the Ranger shells vertically. The two
+M1216 fire clips drive the tube cluster in hip fire and when aimed. Two
+AA-12 reload clips place the support hand around that rotating assembly.
+The S12 and USAS 12 retain the box-magazine motion. The inventory update
+uses frame 50 in each AA-12 reload, at the end of the magazine's return
+to its seated position. The ammunition update and the audible latch are
+separate events.
 
 ### Private deployment
 

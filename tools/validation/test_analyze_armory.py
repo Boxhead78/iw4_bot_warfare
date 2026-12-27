@@ -192,6 +192,22 @@ class AuditTests(unittest.TestCase):
         for bad in (cases[1:], [cases[1], *cases[1:]], [*cases[:-1], cases[-1].rsplit("|", 1)[0] + "|0"]):
             self.assertEqual(check(bad), {"issue_ammo_result": 1})
 
+    def test_slug_check_requires_exactly_one_hit_with_each_kit(self):
+        from arsenal_profiles import PROFILES, variants, weapon_name
+        events = [f'slug|0|{weapon_name("ksg", opt)}|{ads}|1|1|1|147'
+                  for opt in variants(PROFILES["ksg"]) for ads in (1, 0)]
+
+        def check(sample):
+            rows = [MATCH[0], f"slug_done|0|{len(events) // 2}", *sample]
+            return summarize(dict(RUN, bots=2, equipment=32), ["mp_rust|war|1300|" + r
+                             for r in rows], require_match=False)["failures"]
+
+        self.assertFalse(check(events))
+        for value in (0, 294):
+            self.assertEqual(check([*events[:-1], events[-1].rsplit("|", 1)[0] + f"|{value}"]), {"slug_result": 1})
+        self.assertEqual(check(events[1:]), {"slug_result": 1})
+        self.assertEqual(check([events[1], *events[1:]]), {"slug_result": 1})
+
     def test_magazine_change_checks_timing_perk_and_reserve(self):
         from arsenal_profiles import PROFILES, definition, weapon_name
         cases = []
@@ -423,10 +439,12 @@ class AuditTests(unittest.TestCase):
 
     def test_dual_inventory_requires_independent_magazines_and_reserves(self):
         from arsenal_profiles import PROFILES
-        rows = [MATCH[0], f"pair_done|0|{2 * (len(PROFILES)-1) - 4}"]
+        rows = [MATCH[0], f"pair_done|0|{2 * (len(PROFILES)-1) - 5}"]
         sidearms = {"asp": (7, 10), "makarov": (8, 12), "p99": (12, 18), "cz75": (12, 18),
                     "tac45": (10, 14), "fiveseven": (20, 30), "python": (6,), "mp412": (6,),
-                    "executioner": (5,), "fmg9": (36, 54), "kap40": (15, 20), "b23r": (15, 21)}
+                    "executioner": (5,), "fmg9": (36, 54), "kap40": (15, 20), "b23r": (15, 21),
+                    "m1216": (16, 20), "ksg": (14, 20), "ksg12": (12, 16), "s12": (10, 14),
+                    "olympia": (2,), "usas12": (6, 9), "hs10": (4, 6)}
         for key in PROFILES:
             if key == "mp932":
                 continue
@@ -437,7 +455,8 @@ class AuditTests(unittest.TestCase):
                     if slot >= len(sidearms[key]):
                         continue
                     size = sidearms[key][slot]
-                    inventory = f"47|{min(59, 3 * size)}|9|{min(11, size - 2)}"
+                    side_limit = {"s12": 40, "usas12": 24}.get(key, 59)
+                    inventory = f"47|{min(side_limit, 3 * size)}|9|{min(11, size - 2)}"
                 if key in {"m60e4", "m249saw"}:
                     inventory = "107|59|9|11" if option == "none" else "157|59|9|11"
                 if key in {"rpk", "hk21", "stoner63", "qbb", "mg36", "hamr", "mk48", "lsat", "m60", "pkp", "mk46"}:
@@ -477,6 +496,12 @@ class AuditTests(unittest.TestCase):
         def check():
             return summarize(dict(RUN, equipment=24), ["mp_rust|war|50|" + r for r in rows])["failures"]
         self.assertEqual(check(), {})
+        for gun, limit, over in (("s12", 40, 42), ("usas12", 24, 27)):
+            pos = next(i for i, row in enumerate(rows) if f"|{gun}|xmags|1|47|" in row and row.startswith("pair_ready|"))
+            original = rows[pos]
+            rows[pos] = original.replace(f"|47|{limit}|", f"|47|{over}|")
+            self.assertIn("paired_loadout", check())
+            rows[pos] = original
         rows[-1] = rows[-1][:-1] + "0"
         self.assertIn("pair_reload_result", check())
         rows[-1] = rows[-2]
@@ -777,10 +802,10 @@ class AuditTests(unittest.TestCase):
 
     def test_burst_needs_a_full_trigger_cycle_and_the_real_runtime_count(self):
         from arsenal_profiles import PROFILES, variants, weapon_name
-        bursts = {"chicom": 3, "b23r": 3, "swat556": 3, "type95": 3, "g11": 3, "m8a1": 4}
+        bursts = {"chicom": 3, "b23r": 3, "swat556": 3, "type95": 3, "g11": 3, "m8a1": 4, "m1216": 4}
         reports = [f"profile_burst|0|{weapon_name(key, a)}|{count}"
                    for key, count in bursts.items() for a in variants(PROFILES[key])]
-        self.assertEqual(len(reports), 59)
+        self.assertEqual(len(reports), 70)
         cycle = "profile_cycle|0|mp5k_none_none_bwchicom_mp|1|1|1|1|3|1"
         result = run([MATCH[0], cycle] + reports, False)["failures"]
         self.assertNotIn("burst_size", result)

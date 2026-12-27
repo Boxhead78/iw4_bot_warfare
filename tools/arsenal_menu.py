@@ -47,14 +47,15 @@ CATEGORIES = {
                         "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3 mp44 g36c g11 an94 m8a1 smr cm901 galil type95 fad swat556 type25 enfield m27"),
     "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast skorpion chicom pdw57 evo pp90m1 spectre kiparis mpl msmc pm63 mac11 pm9 mp7"),
     "lmg_primary": ("sa80 rpd mg4 aug m240", "m60e4 m249saw hamr stoner63 lsat mk46 pkp m60 mg36 qbb mk48 rpk hk21"),
-    "shotgun_secondary": ("spas12 aa12 striker ranger m1014 model1887", "w1200 r870 stakeout"),
+    "shotgun_secondary": ("spas12 aa12 striker ranger m1014 model1887", "w1200 r870 stakeout m1216 ksg hs10 olympia s12 ksg12 usas12"),
     "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr r700 l96a1 l118a xpr50 dsr50 rsass msr svuas as50 ballista psg1"),
     "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932 fmg9 kap40 b23r"),
     "handgun_secondary": ("usp coltanaconda beretta deserteagle deserteaglegold", "service executioner mp412 python tac45 fiveseven p99 cz75 makarov asp"),
 }
 SECONDARY = set("asp makarov cz75 p99 fiveseven tac45 python mp412 executioner b23r kap40 fmg9 "
                 "glock tmp mp932 service beretta393 beretta usp deserteagle coltanaconda deserteaglegold rpg stinger javelin "
-                "model1887 striker aa12 m1014 spas12 w1200 stakeout r870".split())
+                "model1887 striker aa12 m1014 spas12 w1200 stakeout r870 ".split() +
+                "olympia hs10 s12 ksg12 usas12 ksg m1216".split())
 BADGES = {
     "uav": "uav radar", "carepackage": "airdrop", "predator_missile": "predator",
     "airdrop_sentry_minigun": "sentry", "precision_airstrike": "precision", "helicopter_support": "heli",
@@ -605,7 +606,7 @@ MARKSMAN = (
     ("mp5k uzi p90 kriss ump45", "rof reflex silencer acog fmj"),
     ("ak47 m16 m4 masada famas fal scar tavor", "gl reflex silencer acog fmj"),
     ("barrett wa2000 m21 cheytac", "silencer acog fmj"),
-    ("model1887", "akimbo fmj"),
+    ("model1887 ranger", "akimbo fmj"),
     ("striker aa12 m1014 spas12", "reflex silencer grip fmj eotech xmags"),
     ("rpd sa80 aug m240", "grip reflex silencer acog fmj"),
 )
@@ -1242,6 +1243,13 @@ def variant_row(gun, index, labels, levels, inline):
 
 DESCRIPTIONS = {
     "service": "High damage at close range.",
+    "m1216": "Rotating four-tube magazine.",
+    "ksg": "Fires a single slug.",
+    "hs10": "Compact. Fast follow-up shots.",
+    "olympia": "Two shots. High stopping power.",
+    "s12": "Detachable box magazine.",
+    "ksg12": "Twin tubes of buckshot.",
+    "usas12": "Large magazine.",
     "hamr": "Low initial recoil. Drum feed.",
     "stoner63": "Fast fire. Small magazine.",
     "lsat": "Stable. Moderate fire rate.",
@@ -1318,8 +1326,16 @@ def variant_note(key, labels):
         info.platform, "Semi-automatic" if info.single else "Fully automatic")
     if info.burst:
         action = f"{info.burst}-round burst"
+    if key == "olympia":
+        action = "Over-under"
     note = DESCRIPTIONS[key] if info.authored else labels[info.platform].partition(" (")[0] + " variant."
     return f"{action}. {note}"
+
+
+def card_caption(*args, **kw):
+    # The moving native fog passes behind the smaller label and lock copy.
+    # Keep the game's 3 (shadowed) text style on both stock and custom cards.
+    return mw.words(*args, **kw, extra="textstyle 3", color=".86 .86 .86")
 
 
 def variant_card():
@@ -1333,12 +1349,12 @@ def variant_card():
     ready = f'isitemunlocked({base}) && {RANK} + 1 >= {level}'
     goal = f'tablelookup("mp/challengeTable.csv", 6, {base}, 4)'
     items = [
-        mw.words(-52, 144, 190, "@PLATFORM_VIEW_CHALLENGES", anchor=2, color=mw.DIM,
-                 show=f'{active} && {ready} && {goal} != ""'),
-        mw.words(-52, 104, 190, 'localvarstring("bwViewNote")', anchor=2, wrap=True,
-                 h=55, color=mw.DIM, expr=True, show=f"{active} && {ready}"),
-        mw.words(-52, 104, 190, f'"@" + tablelookup("mp/rankTable.csv", 0, {level} - 1, 17)',
-                 anchor=2, wrap=True, h=65, color=mw.DIM, expr=True, show=f"{active} && !( {ready} )"),
+        card_caption(-52, 144, 190, "@PLATFORM_VIEW_CHALLENGES", anchor=2,
+                     show=f'{active} && {ready} && {goal} != ""'),
+        card_caption(-52, 104, 190, 'localvarstring("bwViewNote")', anchor=2, wrap=True,
+                     h=55, expr=True, show=f"{active} && {ready}"),
+        card_caption(-52, 104, 190, f'"@" + tablelookup("mp/rankTable.csv", 0, {level} - 1, 17)',
+                     anchor=2, wrap=True, h=65, expr=True, show=f"{active} && !( {ready} )"),
         mw.words(-52, 0, 194, '"@" + ' + stat + '3)', anchor=2, font=9, expr=True, show=active),
         mw.art(-56, 10, 200, 100, stat + '6)', anchor=2, expr=True, show=active),
     ]
@@ -1354,10 +1370,10 @@ def weapon_card(guns):
     items = [
         mw.words(-52, 0, 194, '"@" + ' + stat + '3)', anchor=2, font=9, expr=True, show=native),
         mw.art(-56, 10, 200, 100, stat + '6)', anchor=2, expr=True, show=native),
-        mw.words(-52, 104, 190, '"@" + ' + stat + '7)', anchor=2, wrap=True, h=55, color=mw.DIM, expr=True,
-                 show=f"{native} && {active}"),
-        mw.words(-52, 104, 190, f'"@" + tablelookup("mp/rankTable.csv", 0, {goal}, 17)',
-                 anchor=2, wrap=True, h=65, color=mw.DIM, expr=True, show=f"{native} && !{active}"),
+        card_caption(-52, 104, 190, '"@" + ' + stat + '7)', anchor=2, wrap=True, h=55, expr=True,
+                     show=f"{native} && {active}"),
+        card_caption(-52, 104, 190, f'"@" + tablelookup("mp/rankTable.csv", 0, {goal}, 17)',
+                     anchor=2, wrap=True, h=65, expr=True, show=f"{native} && !{active}"),
     ]
     return items + weapon_bars(native, stat)
 
@@ -1369,7 +1385,7 @@ def weapon_bars(active, stat):
         value = stat + str(22 + n) + ")"
         show = f"{active} && int({value}) > 0"
         items += [
-            mw.words(-128, y-20, 120, "@MPUI_" + title, anchor=3, align=6, color=mw.DIM, show=show),
+            card_caption(-128, y-20, 120, "@MPUI_" + title, anchor=3, align=6, show=show),
             mw.art(-128, y, 120, 4, "gradient_fadein", anchor=3, tint="0 0 0 1", show=show),
             mw.art(-128, y, 120, 2, "white", anchor=3, tint=".75 1 .7 .85", show=show,
                    extra=f"exp rect w ( 1.2 * {value} )"),

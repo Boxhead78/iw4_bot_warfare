@@ -72,8 +72,20 @@ class LocalFieldTests(unittest.TestCase):
         for key in ("l118a", "l96a1", "ballista", "msr"):
             for options in guns.variants(guns.PROFILES[key]):
                 expected.add("weapons/mp/" + guns.weapon_name(key, options))
-        self.assertEqual(changed, expected)
-        for key in changed:
+        retargeted = set()
+        for gun in ("olympia", "hs10", "ksg", "ksg12", "m1216"):
+            for options in guns.variants(guns.PROFILES[gun]):
+                path = "weapons/mp/" + guns.weapon_name(gun, options)
+                retargeted.add(path)
+                if gun == "m1216":
+                    self.assertIn(b"\\reloadAnim\\viewmodel_bw_cluster_reload", local_files[path])
+                    self.assertIn(b"\\reloadEmptyAnim\\viewmodel_bw_cluster_empty", local_files[path])
+                self.assertIn(b"viewmodel_bw_", local_files[path])
+                self.assertIn(b"\\reloadStartAnim\\viewmodel_bw_" if gun in {"hs10", "ksg", "ksg12"} else
+                              b"\\fireAnim\\viewmodel_bw_index_fire" if gun == "m1216" else
+                              b"\\reloadAnim\\viewmodel_bw_stack_reload", local_files[path])
+        self.assertEqual(changed, expected | retargeted)
+        for key in expected:
             normal = b"\\reloadEmptyAnim\\viewmodel_cheytac_reload_empty"
             local_clip = b"\\reloadEmptyAnim\\viewmodel_bw_bolt_reload_empty"
             self.assertEqual(stock[key], local_files[key].replace(local_clip, normal))

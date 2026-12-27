@@ -287,7 +287,14 @@
     "bw_pkp": 1024,
     "bw_mk46": 1024,
     "bw_mk48": 1024,
-    "bw_lsat": 1024
+    "bw_lsat": 1024,
+    "bw_hs10": 1024,
+    "bw_olympia": 1024,
+    "bw_ksg": 1024,
+    "bw_ksg12": 1024,
+    "bw_s12": 1024,
+    "bw_usas12": 1024,
+    "bw_m1216": 1024
   },
   "pages": {
     "bw_sheet_00": [
@@ -391,6 +398,12 @@
       "bw_mk46",
       "bw_mk48",
       "bw_lsat"
+    ],
+    "bw_sheet_17": [
+      "bw_hs10",
+      "bw_olympia",
+      "bw_ksg",
+      "bw_ksg12"
     ]
   },
   "finishes": {
@@ -985,7 +998,14 @@
     "bw_pkp_s": 512,
     "bw_mk46_s": 512,
     "bw_mk48_s": 512,
-    "bw_lsat_s": 512
+    "bw_lsat_s": 512,
+    "bw_hs10_s": 512,
+    "bw_olympia_s": 512,
+    "bw_ksg_s": 512,
+    "bw_ksg12_s": 512,
+    "bw_s12_s": 512,
+    "bw_usas12_s": 512,
+    "bw_m1216_s": 512
   },
   "portraits": {
     "card_bw_service": [
@@ -1260,6 +1280,34 @@
       512,
       256
     ],
+    "card_bw_hs10": [
+      512,
+      256
+    ],
+    "card_bw_olympia": [
+      512,
+      256
+    ],
+    "card_bw_ksg": [
+      512,
+      256
+    ],
+    "card_bw_ksg12": [
+      512,
+      256
+    ],
+    "card_bw_s12": [
+      512,
+      256
+    ],
+    "card_bw_usas12": [
+      512,
+      256
+    ],
+    "card_bw_m1216": [
+      512,
+      256
+    ],
     "hud_bw_service": [
       256,
       128
@@ -1531,11 +1579,39 @@
     "hud_bw_lsat": [
       256,
       64
+    ],
+    "hud_bw_hs10": [
+      256,
+      64
+    ],
+    "hud_bw_olympia": [
+      256,
+      64
+    ],
+    "hud_bw_ksg": [
+      256,
+      64
+    ],
+    "hud_bw_ksg12": [
+      256,
+      64
+    ],
+    "hud_bw_s12": [
+      256,
+      64
+    ],
+    "hud_bw_usas12": [
+      256,
+      64
+    ],
+    "hud_bw_m1216": [
+      256,
+      64
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "aa98e87894ab89bc8122ee4771a0c6d60cb2de8bcd5802e4e1cba7bdf88f7146",
-    "bw_assets.iwd": "eddb1de421ff5a807441af35ae8baf9fd5383c35d6bd572953ac9c43712669ff"
+    "mod.ff": "ebb2f02bf0c6347cc4340d56c1503ab8447f05b7209b0c1554080aabce14a246",
+    "bw_assets.iwd": "4d075e750142095a90c658195e3a083f1672eca26bb71eeb10caa66d6ba57c7b"
   }
 }

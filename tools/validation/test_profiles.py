@@ -16,12 +16,12 @@ import menu_layout
 
 LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "hamr": 94, "stoner63": 86, "lsat": 76, "mk46": 70, "pkp": 58, "m60": 52, "mg36": 44, "qbb": 38, "mk48": 28, "rpk": 20, "hk21": 8, "xpr50": 96, "dsr50": 84, "rsass": 74, "msr": 60, "svuas": 48, "as50": 34, "ballista": 24, "psg1": 12, "g11": 99, "an94": 95, "m8a1": 91, "smr": 89, "cm901": 83, "galil": 77, "type95": 75, "fad": 71, "swat556": 53, "type25": 33, "enfield": 29, "m27": 7, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "m1216": 98, "ksg": 82, "hs10": 72, "olympia": 56, "s12": 40, "ksg12": 32, "usas12": 26, "hamr": 94, "stoner63": 86, "lsat": 76, "mk46": 70, "pkp": 58, "m60": 52, "mg36": 44, "qbb": 38, "mk48": 28, "rpk": 20, "hk21": 8, "xpr50": 96, "dsr50": 84, "rsass": 74, "msr": 60, "svuas": 48, "as50": 34, "ballista": 24, "psg1": 12, "g11": 99, "an94": 95, "m8a1": 91, "smr": 89, "cm901": 83, "galil": 77, "type95": 75, "fad": 71, "swat556": 53, "type25": 33, "enfield": 29, "m27": 7, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
           "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21}
 PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "uzi": 50, "p90": 26, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
            "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1, "m240": 64, "rpd": 1,
            "spas12": 1, "cheytac": 1, "beretta": 54, "glock": 24, "coltanaconda": 30, "beretta393": 44,
-           "barrett": 1, "wa2000": 42, "sa80": 1}
+           "barrett": 1, "wa2000": 42, "sa80": 1, "ranger": 48, "m1014": 66, "aa12": 20}
 PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
 LINK = (ROOT / "maps/mp/bots/_bw_classlink.gsc").read_text(encoding="ascii")
 UI = ui.files()
@@ -37,7 +37,7 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(tapped, {key for key, gun in guns.PROFILES.items()
                                   if guns.definition(gun, ())["fireType"] != "Full Auto"})
         reduced = {key: "3-Round Burst" for key in ("chicom", "b23r", "type95", "swat556", "g11")}
-        reduced["m8a1"] = "4-Round Burst"
+        reduced["m8a1"] = reduced["m1216"] = "4-Round Burst"
         for key, gun in guns.PROFILES.items():
             for variant in guns.variants(gun):
                 self.assertEqual(guns.definition(gun, variant)["fireType"],
@@ -115,7 +115,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 992)
+        self.assertEqual(len(files), 1060)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -164,12 +164,13 @@ class ProfileTests(unittest.TestCase):
                         "tac45": 14, "kap40": 20, "b23r": 21, "m27": 40, "type25": 40, "swat556": 39,
                         "galil": 50, "smr": 26, "m8a1": 40, "an94": 40, "psg1": 10, "as50": 10,
                         "msr": 10, "hk21": 60, "rpk": 80, "mk48": 135, "qbb": 100,
-                        "m60": 200, "lsat": 135, "stoner63": 60, "hamr": 100}.get(key.removeprefix("bw"), info.magazine * 3 // 2)
+                        "m60": 200, "lsat": 135, "stoner63": 60, "hamr": 100,
+                        "ksg": 20, "ksg12": 16, "s12": 14, "m1216": 20}.get(key.removeprefix("bw"), info.magazine * 3 // 2)
             self.assertEqual(int(values["clipSize"]), extended if "xmags" in chosen else info.magazine)
             self.assertEqual(int(values["silenced"]), int("silencer" in chosen))
             self.assertEqual(float(values["penetrateMultiplier"]) > 1, "fmj" in chosen)
             self.assertEqual("tag_silencer" in values["hideTags"],
-                             parent != "coltanaconda" and key != "bwg11" and "silencer" not in chosen)
+                             parent not in {"coltanaconda", "ranger"} and key != "bwg11" and "silencer" not in chosen)
 
     def test_unlocks_and_extra_rewards_use_the_native_notice_queue(self):
         menu = (ROOT / "scripts/mp/bw_arsenal.gsc").read_text(encoding="ascii")
@@ -297,7 +298,7 @@ class ProfileTests(unittest.TestCase):
             parent = guns.PROFILES[key].platform
             available = {"silencer", "fmj", "xmags"}
             custom = guns.PROFILES[key].authored
-            if parent == "coltanaconda":
+            if parent in {"coltanaconda", "ranger"}:
                 available = {"fmj"}
             elif key == "g11":
                 available = {"fmj", "reflex"}
@@ -480,6 +481,25 @@ class MenuTests(unittest.TestCase):
                 offered[gun] += 1
         self.assertEqual(offered, Counter(guns.PROFILES.keys()))
 
+    def test_shotgun_cards_describe_the_action_once(self):
+        for key, action in {"m1216": "4-round burst", "usas12": "Fully automatic",
+                            "ksg": "Pump action", "ksg12": "Pump action", "s12": "Semi-automatic",
+                            "hs10": "Semi-automatic", "olympia": "Over-under"}.items():
+            note = ui.variant_note(key, {})
+            self.assertTrue(note.startswith(action + ". "), key)
+            self.assertEqual(note.count(action), 1)
+        self.assertIn("slug", ui.variant_note("ksg", {}))
+        self.assertIn("buckshot", ui.variant_note("ksg12", {}))
+        self.assertNotIn("Semi-automatic", ui.variant_note("olympia", {}))
+
+    def test_unlocked_and_locked_weapon_captions_keep_the_native_shadow(self):
+        for builder in (ui.variant_card(), ui.weapon_card(("m4",))):
+            captions = [row for row in builder if "rect -52 104 " in row]
+            self.assertEqual(len(captions), 2)
+            for item in captions:
+                self.assertIn("textstyle 3", item)
+                self.assertIn("forecolor .86 .86 .86 1", item)
+
     def test_weapon_preview_changes_with_focus_on_every_row(self):
         front = UI[ui.FRONT].decode("ascii")
         _, labels, _, levels, _, _ = ui.catalog()
@@ -625,8 +645,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (121, 58))
-        self.assertEqual(sum(map(len, groups.values())), 149)
+        self.assertEqual((len(names), len(rewards)), (128, 58))
+        self.assertEqual(sum(map(len, groups.values())), 156)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():

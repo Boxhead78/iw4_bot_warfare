@@ -1050,3 +1050,65 @@ bestätigte der Eingabetest am selben Testprofil auch die Prestige-Stufe.
 Auf Platz 12 blieb „Frost“ stehen, 13 und 14 blieben leer und auf 15
 stand „Custom Class 15“. Das Spiel trägt den lokalisierten Standardnamen
 nur beim Öffnen einer leeren Klasse zum Bearbeiten ein.
+
+## Sieben weitere Schrotflinten
+
+[Messdaten](validation/shotguns.json) und [Freischaltstufen](Arsenal.md#additional-shotguns)
+gehören zur Version mit 3.072 Waffenplätzen und Protokoll 17051. Über
+„Sekundärwaffen“ sind USAS 12, KSG 12, S12, Olympia, HS10, KSG und M1216
+erreichbar. Die MW3-KSG verschießt Schrot. Die BO2-KSG verschießt ein
+einzelnes Geschoss. Beide laden hinter dem Griff nach. Die Flinten
+verwenden wie die übrigen MW2-Sekundärwaffen feste Oberflächen.
+
+Beide Testserver haben je 1.060 Konfigurationen, 167 Waffenpaare,
+2.120 Munitionsausgaben und 348 Nachladeabläufe mit Zeitmessung bzw.
+Einzelschritten geprüft. Die Zufallsauswahl zog im englischen Lauf alle 87 Profile,
+im deutschen 86. Die Executioner war dort in der gezielten Prüfung
+enthalten. Auf allen 85 Karten passten die Daten in die
+vorgesehenen Speicherbereiche. Paris hatte noch 471 Materialplätze frei.
+
+Beim Test der KSG war die Wartezeit für neun einzelne Patronen zu kurz.
+Die Prüfung richtet sich jetzt nach der Zahl der fehlenden Patronen.
+Die Obergrenzen der Reserven von USAS 12 und S12 sind auch mit großem
+Magazin wirksam. Die Anzeige bei beiden Waffen und der M1216 folgt dem
+Einsetzen des Magazins. Im Spiel habe ich die Position der Hand an der
+M1216 und den Durchblick durch die Visierung der USAS 12 korrigiert.
+Die Bewegungen der Hände beruhen auf angepassten MW2-Animationen.
+Bei der M1216 bildet ein Viererstoß den Wechsel zwischen vier Röhren ab.
+Die Drehstellung bleibt beim Waffenwechsel nicht gespeichert.
+
+Die erste BO2-KSG verbrauchte Munition, ohne trotz freier Schussbahn
+Schaden zu verursachen. Zwei Projektile konnten dagegen aus der Hüfte
+doppelten Schaden anrichten. Jetzt nutzt die KSG die Einzelschussberechnung
+der Engine. Mit allen elf Aufsatzvarianten verbrauchten 44 Schüsse aus
+der Hüfte oder über die Visierung je eine Patrone. Der Testgegner verlor
+jedes Mal 147 Lebenspunkte. Stopping Power war dabei deaktiviert.
+
+Ein verbundener Client bestätigte alle 1.060 Konfigurationen und die
+Magazingrößen. 111 originale Waffenvarianten dienten zum Vergleich.
+Schießen, Nachladen, Aufheben und Wiedereinstieg wurden getrennt geprüft.
+Der Kartenwechsel von Paris zu Underground gelang mit 16 Bots und
+ohne Testskripte im Spielpaket.
+
+Im Klassenmenü liefen 224 Prüfschritte in zwei Seitenverhältnissen.
+Im endgültigen Textstand erreichten Mausrad und Pfeile den letzten
+Eintrag in 3440 × 1440 und 1024 × 768. Die M1216 öffnete die Aufsätze
+erst nach Freischaltung. Im GTNW-Test mit temporärem Profil blieb nach
+„Speichern und auswählen“ das aktuelle M4A1 bis zum Wiedereinstieg in
+der Hand. Danach erschienen Type 25 und M1216. Das Support-Paket
+blieb bei allen vier Kontrollen erhalten.
+
+Die optische Prüfung umfasste 14 Ansichten mit und ohne Aufsätze,
+die anderen Spieler, fallengelassene Waffen sowie reguläre und finale
+Killcams. Vier getrennte Tonaufnahmen stammen aus dem Testclient.
+Im Ton sind unter anderem die vier M1216-Schüsse und die drei
+unterschiedlichen Geräusche beim Weiterdrehen, Herausnehmen und
+Einsetzen nachweisbar.
+
+Bei einem Hänger von ungefähr fünf Sekunden ging im Test ein kurzer
+Schussbefehl verloren. Der Client zeigte Nachladen, während der Server
+noch eine Patrone im Magazin führte. Im Wiederholungslauf stimmten
+Schüsse, Munition und Nachladen überein. Zwei Kartenwechsel nach
+Rundenende benötigten ebenfalls mehr Zeit. Beide Wiederholungen mit
+längerem Zeitfenster zum Laden liefen durch. Die Zeitwerte für Schüsse
+und Nachladen blieben bei den Wiederholungen unverändert.

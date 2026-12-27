@@ -226,6 +226,9 @@ FIRE = {
     "tac45": (1712, None, None),
     "executioner": (1716, None, None),
     "r870": (1753, None, None),
+    "ksg": (1764, None, None),
+    "s12": (None, 1769, None),
+    "m1216": (1774, None, None),
     "evo": (1778, None, None),
     "kap40": (1780, None, None),
     "mp7": (1794, None, None),
@@ -247,6 +250,14 @@ def firearm(key, slot):
 def apply_shot(fields, key, attachments):
     if key not in FIRE:
         return
+    if key == "m1216":
+        # The magazine clips keep their original note keys. Only the local
+        # mix changes. The extra event can fire on the indexed clip alone.
+        notes = fields["notetrackSoundMap"]
+        for phase, alias in (("clipin", "in"), ("clipout", "out")):
+            keyframe = "weap_aa12_" + phase + "_plr"
+            notes = notes.replace(keyframe + " " + keyframe, keyframe + " bw_feed_" + alias)
+        fields["notetrackSoundMap"] = notes + "\nweap_spas12_open_plr bw_feed_index"
     silenced = "silencer" in attachments
     player = firearm(key, int(silenced))
     if player:

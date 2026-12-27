@@ -300,6 +300,35 @@ class ClassPreview(unittest.TestCase):
                     self.assertGreaterEqual(spec["playerDamage"]*spec["locHead"], 100)
                     self.assertEqual(spec["playerDamage"]*spec["locTorsoUpper"] >= 100,
                                      "silencer" not in mounts)
+                elif key in {"olympia", "hs10", "ksg", "ksg12", "s12", "usas12", "m1216"}:
+                    path = "rifle" if key == "ksg" else "spread"
+                    self.assertEqual((spec["weaponClass"], spec["ammoCounterClip"]), (path, "Shotgun"))
+                    if key == "ksg":
+                        self.assertEqual((spec["shotCount"], spec["rifleBullet"]), (1, 0))
+                        self.assertAlmostEqual(spec["adsSpread"], .052)
+                    trigger = {"usas12": "Full Auto", "m1216": "4-Round Burst"}.get(key, "Single Shot")
+                    self.assertEqual(spec["fireType"], trigger)
+                    self.assertEqual(bool(spec.get("boltAction")), key in {"ksg", "ksg12"})
+                    shells = key in {"ksg", "ksg12", "hs10"}
+                    self.assertEqual(bool(spec.get("segmentedReload")), shells)
+                    if shells:
+                        self.assertEqual(spec["reloadAmmoAdd"], 1)
+                        self.assertEqual(spec["reloadStartAdd"], int(key == "hs10"))
+                        self.assertIn("reloadEndAnim", spec)
+                    self.assertEqual(spec["shotCount"], {"ksg": 1, "usas12": 9}.get(key, 8))
+                    self.assertEqual(spec["playerDamage"] > 100, key == "ksg")
+                    if "silencer" in mounts:
+                        self.assertLess(float(spec["maxDamageRange"]), info.range_start)
+                    if key == "olympia":
+                        self.assertFalse({"silencer", "reflex", "xmags"} & set(mounts))
+                        self.assertEqual(spec["clipSize"], 2)
+                        self.assertNotIn("viewShellEjectEffect", spec)
+                    else:
+                        tags = set(spec["hideTags"].splitlines())
+                        self.assertEqual("tag_red_dot" in tags, "reflex" not in mounts)
+                        self.assertEqual("tag_sight_on" in tags, "reflex" in mounts)
+                        self.assertEqual("tag_xmags" in tags, "xmags" not in mounts)
+                        self.assertEqual("tag_silencer" in tags, "silencer" not in mounts)
                 elif key in {"w1200", "stakeout", "r870", "r700"}:
                     pump = key != "r700"
                     self.assertEqual((spec["weaponClass"], spec["ammoCounterClip"]),

@@ -44,7 +44,7 @@ class Profile:
     @property
     def cycle_ms(self):
         if self.platform == "spas12":
-            return {"bw_stakeout": 556, "bw_r870": 715}.get(self.view, 672)
+            return {"bw_stakeout": 556, "bw_r870": 715, "bw_ksg": 647, "bw_ksg12": 628}.get(self.view, 672)
         if self.platform == "cheytac":
             return 887 if self.animation == "m40a3" else 933
         return 0
@@ -286,6 +286,27 @@ PROFILES = {
     "hamr": Profile("sa80", "HAMR", "bw_hamr", "bw_hamr", "scar_h", "scar", "bw_hamr",
                     75, 89, 40, 28, 1249, 2710, 334, 2800, 3367, 1.104, 0.912,
                     loader="g36", suppressed="lmgsilenced", extended=100),
+    "usas12": Profile("aa12", "USAS 12", "bw_usas12", "bw_usas12", "aa12", "aa12", "bw_usas12",
+                      6, 168, 26, 6, 304, 707, 237, 2290, 2984, 1.335, 0.944,
+                      loader="m4benelli", suppressed="aa12silenced"),
+    "ksg12": Profile("spas12", "KSG 12", "bw_ksg12", "bw_ksg12", "spas12_hb", "winch1200", "bw_ksg12",
+                     12, 177, 28, 8, 343, 792, 255, 488, 488, 1.22, 0.959,
+                     single=True, loader="winch1200", suppressed="aa12silenced", extended=16),
+    "s12": Profile("aa12", "S12", "bw_s12", "bw_s12", "aa12", "shotgunattach", "bw_s12",
+                   10, 206, 27, 7, 320, 711, 224, 2206, 2875, 1.22, 0.976,
+                   single=True, loader="m4benelli", suppressed="aa12silenced", extended=14),
+    "olympia": Profile("ranger", "Olympia", "bw_olympia", "bw_olympia", "ranger", "ranger", "bw_olympia",
+                       2, 215, 34, 11, 330, 799, 228, 3060, 3060, 1.93, 0.978,
+                       single=True, loader="winch1200", extended=2),
+    "hs10": Profile("m1014", "HS10", "bw_hs10", "bw_hs10", "benellim4", "m1014", "bw_hs10",
+                    4, 191, 27, 6, 304, 693, 193, 453, 453, 1.19, 0.998,
+                    single=True, loader="m4benelli", suppressed="aa12silenced"),
+    "ksg": Profile("spas12", "KSG", "bw_ksg", "bw_ksg", "spas12_hb", "m1014", "bw_ksg",
+                   14, 182, 147, 56, 661, 1466, 255, 505, 505, 1.564, 0.965,
+                   single=True, loader="winch1200", suppressed="aa12silenced", extended=20),
+    "m1216": Profile("aa12", "M1216", "bw_m1216", "bw_m1216", "aa12", "aa12", "bw_m1216",
+                     16, 128, 24, 5, 277, 667, 231, 2494, 3250, 1.301, 0.944,
+                     loader="m4benelli", suppressed="aa12silenced", extended=20, burst=4),
 }
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
 EXTRAS = {
@@ -306,7 +327,7 @@ def profile_options(info: Profile) -> tuple[str, ...]:
     if info.authored:
         if info.view == "bw_g11":
             return ("reflex", "fmj")
-        if info.platform == "coltanaconda":
+        if info.platform in {"coltanaconda", "ranger"}:
             return ("fmj",)
         if info.platform in {"usp", "cheytac", "beretta", "barrett", "wa2000"}:
             return ("fmj", "silencer", "xmags")
@@ -421,6 +442,17 @@ def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) 
         names.update(quickRaise="pullout_quick", quickDrop="putaway_quick",
                      adsFire="fire_ads", adsLastShot="fire_ads",
                      rechamber="rechamber", adsRechamber="rechamber_ads")
+    elif weapon in {"aa12", "m1014"}:
+        if info.view in {"bw_s12", "bw_m1216"} and not optics:
+            aim = "viewmodel_benellim4_ads"
+        names.update(adsFire="fire_ads", adsLastShot="fire_ads", lastShot="fire_last",
+                     quickRaise="pullout_quick", quickDrop="putaway_quick")
+        if weapon == "m1014":
+            names.update(reloadStart="reload_intro", reload="reload_loop", reloadEmpty="reload_loop",
+                         reloadEnd="reload_out")
+    elif weapon == "ranger":
+        aim = "viewmodel_benellim4_ads"
+        names.update(adsFire="fire", adsLastShot="fire", reloadEmpty="reload")
     elif weapon in {"spas12", "cheytac"}:
         pump = weapon == "spas12"
         if pump:
@@ -468,7 +500,8 @@ def models(info: Profile) -> dict:
              "m21": "m14ebr"}.get(info.platform, info.world)
     art = {"handModel": "viewmodel_base_viewhands", "gunModel": "viewmodel_" + info.view,
            "worldModel": "weapon_" + info.world}
-    if info.platform in {"usp", "tmp", "spas12", "beretta", "coltanaconda", "beretta393", "glock"}:
+    if info.platform in {"usp", "tmp", "spas12", "beretta", "coltanaconda", "beretta393", "glock",
+                         "aa12", "m1014", "ranger"}:
         return art
     if info.authored:
         view, world = info.view, info.world
@@ -518,7 +551,7 @@ def long_gun(w, info, quiet):
                  reloadEndSoundPlayer=mount + "end_plr", reloadEndSound=mount + "end_npc",
                  rechamberSound=mount + action + "_npc", rechamberSoundPlayer=mount + action + "_plr",
                  quickDropTime=218, quickRaiseTime=341)
-    if pump:
+    if pump or info.platform in {"aa12", "m1014", "ranger"}:
         w.update(weaponClass="spread", shotCount=8, rifleBullet=0, ammoCounterClip="Shotgun",
                  impactType="shotgun", penetrateType="small", maxRange=info.range_end, maxDist=info.range_end, fightDist=info.range_start+51,
                  viewShellEjectEffect="shellejects/shotgun_view", worldShellEjectEffect="shellejects/shotgun",
@@ -526,6 +559,33 @@ def long_gun(w, info, quiet):
                  hipSpreadMax=8.85, hipSpreadFireAdd=1.36, adsSpread=3.29,
                  raiseTime=537, dropTime=392, adsZoomFov=57, adsMoveSpeedScale=.709,
                  aimAssistRange=info.range_end-123, aimAssistRangeAds=info.range_end, lowAmmoWarningThreshold=.19)
+        if info.view == "bw_ksg12":
+            w.update(adsSpread=3.12, hipSpreadStandMin=4.37)
+        elif info.view == "bw_ksg":
+            # IW4 spread with one pellet dealt zero damage in the aimed
+            # test. Two pellets sometimes dealt twice the intended damage
+            # from the hip. Use the single-bullet path, with the shotgun
+            # actions, counter, damage curve and SPAS-12 challenge parent.
+            w.update(weaponClass="rifle", shotCount=1, impactType="bullet_large",
+                     adsSpread=.052, hipSpreadStandMin=3.86,
+                     hipSpreadDuckedMin=3.42, hipSpreadProneMin=2.92, adsZoomFov=52,
+                     maxRange=2600, maxDist=2600, fightDist=770)
+        elif info.view == "bw_olympia":
+            w.update(adsSpread=3.95, hipSpreadStandMin=5.1, ammoCounterClip="Shotgun",
+                     dropAmmoMin=2, dropAmmoMax=4, dropTime=334, raiseTime=467)
+            w.pop("viewShellEjectEffect")
+            w.pop("worldShellEjectEffect")
+        elif info.view == "bw_hs10":
+            w.update(segmentedReload=1, reloadStartTime=805, reloadStartAdd=1,
+                     reloadStartAddTime=545, reloadAmmoAdd=1, reloadEndTime=347,
+                     reloadEndSound="weap_m4benelli_end_npc",
+                     adsSpread=4.13, hipSpreadStandMin=5.35, dropTime=312, raiseTime=477)
+        elif info.platform == "aa12":
+            w.update(adsSpread=3.78, hipSpreadStandMin=4.83, hipSpreadMax=8.27)
+            if info.view == "bw_m1216":
+                w.update(adsSpread=4.22, hipSpreadStandMin=5.22, hipSpreadFireAdd=.49)
+            if info.view == "bw_usas12":
+                w.update(shotCount=9, adsSpread=3.65, adsMoveSpeedScale=.67)
         if info.view == "bw_stakeout":
             w.update(adsSpread=3.68, hipSpreadStandMin=4.95, hipSpreadDuckedMin=4.52)
         if info.view == "bw_r870":
@@ -622,7 +682,7 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
         w.update(hudIcon=symbol, ammoCounterIcon=symbol, killIcon=symbol)
         for field in ("hudIconRatio", "pickupIconRatio", "ammoCounterIconRatio", "killIconRatio", "dpadIconRatio"):
             w[field] = f"{info.aspect}:1"
-    if gun in {"spas12", "cheytac", "barrett", "wa2000"}:
+    if gun in {"spas12", "aa12", "m1014", "ranger", "cheytac", "barrett", "wa2000"}:
         long_gun(w, info, quiet)
     if gun in {"rpd", "m240", "sa80"}:
         w.update(playerAnimType="mg", weaponClass="mg", ammoCounterClip="ShortMagazine" if gun == "sa80" else "Beltfed",
@@ -809,6 +869,10 @@ def weapon_files(*, compact=False, extended=True, recordings=False):
                 from field_audio import apply_shot
 
                 apply_shot(fields, key, attachments)
+            if compact and info.animation in {"ranger", "aa12", "spas12_hb", "benellim4"}:
+                from field_feed import install
+
+                install(fields, info)
             if compact and info.animation == "cheytac":
                 # Both local motions now seat their magazine at frame 47.
                 fields["reloadEmptyAnim"] = "viewmodel_bw_bolt_reload_empty"

@@ -1290,3 +1290,105 @@ report 10 there. The isolated UI test using the identical saved profile
 confirmed all four checks inside the class menu. The result was
 `* Frost` on 12, blank on 13 and 14, and `* Custom Class 15` on 15.
 Only opening an unnamed slot for editing supplies its localized title.
+
+## Seven additional shotguns on r5562 with protocol 17051
+
+[Shotgun evidence](validation/shotguns.json) covers the new secondary
+selections, the existing firearms and the two heavy rewards. Each language
+was tested on a private dedicated instance. A separate English client
+connected over loopback. The release does not install the probes, synthetic
+saves, input driver, recording utilities or the source game archives.
+
+### Allocation, loadouts and reloads
+
+* The German and English trials each checked 128 progression entries,
+  2,040 weapon records, all 1,060 configurations on bots and 2,120
+  ammunition issues. Both sides included the 167 paired loadout tests.
+  They exercised 334 individual reloads. Scripted draws forced every
+  configuration. The random choices at max rank covered all 87 profiles
+  on the English server and 86 on the German server. The Executioner
+  was only issued by the controlled check on the latter.
+* Each server measured 320 magazine timings across 80 profiles and 28
+  segmented sequences. Standard and fast reloads were checked separately.
+  Empty and partial reloads on the AA-12 hand set both seat the magazine
+  at frame 50. Tactical and empty lengths differ. The counter updates at
+  the seat event. A 20-shell KSG filled from one shell took 11.05 seconds.
+* A previous short wait checked the extended KSG in both pair tests before
+  the ninth shell was in. The new deadline scales with the shells missing.
+  It does not change reload speed. Full pair runs were repeated. The
+  extended USAS 12 and S12 also exposed an overestimate in the test oracle.
+  It now respects the reserve ceilings of 24 and 40 even if three extended
+  magazines would hold more. Oversized values still fail the test.
+* The pool survey completed on all 85 maps. Paris used 3,625 of 4,096
+  materials. Nightshift used 2,314 of 3,072 weapon definitions. Both
+  language variants also completed a devmap start on Yemen followed by
+  Rust with the regular map metadata. These checks cover loading and
+  allocation. The earlier mode and waypoint results are separate.
+
+### Single projectile and replay
+
+A one-pellet definition on the spread path consumed a shell but failed
+to hurt the target. Doubling the pellet count could deal double damage
+from the hip. The BO2 KSG now follows the engine's single-bullet path.
+It keeps the SPAS-12 parent, pump action, shotgun menu position and
+shotgun unlock rule. The MW3 KSG 12 still fires buckshot. The bot uses
+the precision tap style for the slug and can aim down sights.
+
+The damage check uses two test clients on Rust with Stopping Power removed.
+Bling stays enabled because the stock class builder otherwise strips the
+second attachment. Each language passed all 11 distinct configurations
+at a horizontal range of 39 units from the hip and 250 units when aimed.
+All 44 shots consumed one shell, hit the target directly and reduced
+health by exactly 147. Four replay runs confirmed ten normal kills and
+four final kills. The last kills used an M1216, S12, BO2 KSG and Olympia.
+
+### Network
+
+A connected client acknowledged all 1,060 selected configurations and
+the expected clip sizes. A separate control checked 111 stock selections.
+A live sequence covered firing, reloading, ground pickup and respawning.
+The uninstrumented server and client joined Paris and moved to Underground
+with 16 bots in the game. The older ground-item limitation with a scripted
+item relocation inside a container is documented in the inventory results.
+
+### Player input and presentation
+
+Two screen shapes covered 16 phases for each shotgun, including a denied
+selection just before the unlock threshold, a class edit, cancel, save,
+reopen and restore. The balance stayed at 40. The final caption pass
+removed repeated firing descriptions and corrected the Olympia text.
+The updated menu was then checked at 3440 by 1440 with access and at
+1024 by 768 while locked. Wheel down, wheel up and three single arrow
+clicks produced first rows 1, 0, 1, 0, 1 in both runs. Clicking the last
+entry opened the M1216 attachment page only for the eligible player.
+
+In Global Thermonuclear War on Shipment Long, the player spawned with an
+M4A1. Save & Select recorded a Type 25 and M1216 on class 3. The next
+spawn issued the rifle. The secondary came out with 16 rounds and 16 in
+reserve. The active Support package stayed Radar, Vests and SAM across
+four observations. This test used a temporary account with disk saving
+off. The profile migration and restart trials are documented separately.
+
+In 14 first-person configurations the operator aimed, fired and reloaded.
+Each shotgun was also inspected in the hands of another player and on
+the ground. The camera trials use a stationary target set to 16 health
+and scripted bot attacks. The score limit triggers the final replay.
+These trials check the presentation, event order and attribution. Match
+balance requires separate live games.
+
+One heavily delayed client/server run missed a short scripted trigger
+press. The game predicted the reload while the authoritative clip still
+held one round. The log shows a hitch of about five seconds. The retry
+on the same weapon settings registered all four rounds, the final
+single round and the full reload. Two earlier rotation checks also
+timed out after the round was over. The repeats used normal priority on
+the isolated server and a longer map-load timeout. They kept the firing
+and reload assertions. Heavy system load can still delay input.
+
+Four separate client-only audio recordings cover all seven guns. The
+signal check matched four M1216 shots and separate indexing, removal
+and seating sounds, a suppressed S12 and the BO2 KSG. Visual inspection
+included the USAS 12 sight clearance, the M1216 support hand, the
+Olympia's two vertically aligned shells and the rear ports of the HS10
+and KSGs. The hand sets are adapted from MW2. The M1216 uses a four-shot
+burst and does not remember the tube angle across weapon changes.

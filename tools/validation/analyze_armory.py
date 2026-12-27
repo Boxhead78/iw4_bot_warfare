@@ -227,6 +227,16 @@ def check_exercise(probe, bots, rows, failures, *, extended=True):
         original = Counter(r[4] for r in rows["restored"] if r[5] == "1" and r[6] == r[7])
         if len(rows["restored"]) != bots or original != Counter(map(str, range(bots))):
             failures["quick_restore"] += 1
+    elif probe == 32:
+        from arsenal_profiles import PROFILES, definition, variants, weapon_name
+        shots = []
+        info = PROFILES["ksg"]
+        for attachments in variants(info, extended=extended):
+            gun = weapon_name("ksg", attachments)
+            damage = definition(info, attachments)["playerDamage"]
+            shots.extend((0, gun, ads, 1, 1, 1, damage) for ads in (1, 0))
+        expect("slug", shots)
+        expect("slug_done", [(0, len(shots) // 2)])
     elif probe == 31:
         from arsenal_profiles import PROFILES, definition, weapon_name
         magazines = {}
@@ -278,7 +288,7 @@ def check_exercise(probe, bots, rows, failures, *, extended=True):
                 continue
             stop, size, count, shot, clip, reserve, valid, first, elapsed = map(int, row[7:])
             if (size != sizes.get(tuple(row[5:7])) or valid != 1 or shot != stop or
-                    not 0 < first < elapsed <= 10000 or clip != 1 + count - shot or
+                    not 0 < first < elapsed <= 10000 + max(0, size - 16) * 600 or clip != 1 + count - shot or
                     reserve != 2 * size - count or
                     (not stop and count != size - 1) or (stop and not 0 < count < size - 1)):
                 failures["insert_handling"] += 1
@@ -327,6 +337,7 @@ def check_exercise(probe, bots, rows, failures, *, extended=True):
     elif probe == 24:
         from arsenal_menu import SECONDARY
         from arsenal_profiles import PROFILES, profile_options
+        from arsenal_reload import ammunition
 
         def inventory(key, option):
             def magazine(gun):
@@ -334,7 +345,10 @@ def check_exercise(probe, bots, rows, failures, *, extended=True):
             main, side = ("famasauto", key) if key in SECONDARY else (key, "mp932")
             a, b = magazine(main), magazine(side)
             reserve = a + 7 if a > 56 else 47
-            return ["1", *map(str, (min(reserve, 3*a), min(59, 3*b), min(9, a-2), min(11, b-2)))]
+            # The engine caps loose stock independently of the extended clip.
+            main_stock = min(reserve, 3 * a, ammunition(PROFILES[main])[1])
+            side_stock = min(59, 3 * b, ammunition(PROFILES[side])[1])
+            return ["1", *map(str, (main_stock, side_stock, min(9, a - 2), min(11, b - 2)))]
         pairs = {(gun, option) for gun, spec in PROFILES.items() if gun != "mp932"
                  for option in ("none", "xmags") if option == "none" or option in profile_options(spec)}
         fixed("pair_done", bots, len(pairs))
@@ -921,6 +935,7 @@ def summarize(run, audit, *, require_match=False):
         "stat_variants": len(rows["stat_variant"]), "profile_kills": len(rows["bw_stat_weapon"]),
         "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
         "burst_modes": len(rows["profile_burst"]), "trigger_modes": len(rows["profile_trigger"]), "bot_choices": len(rows["bot_profile"]),
+        "slug_shots": len(rows["slug"]),
         "magazines": len(rows["magazine"]), "issue_ammo": len(rows["issue_ammo"]),
         "camo_models": len(rows["paint_slot"]),
         "reload_sequences": len(rows["insert"]),

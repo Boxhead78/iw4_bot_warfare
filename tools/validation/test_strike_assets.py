@@ -98,8 +98,9 @@ class FieldAssets(unittest.TestCase):
             if not profile.authored:
                 continue
             model = profile.view
-            hands = int(model in {"bw_w1200", "bw_stakeout", "bw_r870", "bw_r700"})
-            if profile.platform == "coltanaconda":
+            hands = int(model in {"bw_w1200", "bw_stakeout", "bw_r870", "bw_r700", "bw_ksg",
+                                  "bw_ksg12", "bw_hs10", "bw_usas12", "bw_s12"})
+            if profile.platform in {"coltanaconda", "ranger"}:
                 hands = 2
             dot = int("reflex" in arms.profile_options(profile))
             names = [model]

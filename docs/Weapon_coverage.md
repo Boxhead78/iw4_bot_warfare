@@ -9,10 +9,10 @@ empty-slot melee, campaign and Zombies weapons are outside the count.
 | Original game | Selections | Mounted | Authored | Profile | Related | Open |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [Call of Duty 4](https://www.supercheats.com/guides/call-of-duty-4/multiplayer.shtml) | 26 | 13 | 9 | 0 | 4 | 0 |
-| [Black Ops](https://www.videogamesblogger.com/2010/11/09/call-of-duty-black-ops-weapons-guide-xbox-360-ps3-pc-wii.htm) | 42 | 8 | 21 | 2 | 4 | 7 |
-| [Black Ops II](https://www.supercheats.com/guides/call-of-duty-black-ops-2/multiplayer-weapons-and-equipment) with [specials](https://gamesbeat.com/call-of-duty-black-ops-ii-multiplayer-unlock-guide/) and [Revolution](https://store.steampowered.com/app/219097/Call_of_Duty_Black_Ops_II__Revolution/) | 39 | 2 | 25 | 1 | 4 | 7 |
-| [Modern Warfare 3 (2011)](https://www.cheapassgamer.com/threads/call-of-duty-modern-warfare-3-july-elite-dlc-out-now-terminal-free-for-everyone.260737/page-13) | 50 | 20 | 20 | 2 | 3 | 5 |
-| **Total** | **157** | **43** | **75** | **5** | **15** | **19** |
+| [Black Ops](https://www.videogamesblogger.com/2010/11/09/call-of-duty-black-ops-weapons-guide-xbox-360-ps3-pc-wii.htm) | 42 | 8 | 23 | 2 | 4 | 5 |
+| [Black Ops II](https://www.supercheats.com/guides/call-of-duty-black-ops-2/multiplayer-weapons-and-equipment) with [specials](https://gamesbeat.com/call-of-duty-black-ops-ii-multiplayer-unlock-guide/) and [Revolution](https://store.steampowered.com/app/219097/Call_of_Duty_Black_Ops_II__Revolution/) | 39 | 2 | 28 | 1 | 4 | 4 |
+| [Modern Warfare 3 (2011)](https://www.cheapassgamer.com/threads/call-of-duty-modern-warfare-3-july-elite-dlc-out-now-terminal-free-for-everyone.260737/page-13) | 50 | 20 | 22 | 2 | 3 | 3 |
+| **Total** | **157** | **43** | **82** | **5** | **15** | **12** |
 
 **Mounted** means a corresponding weapon is already available through IW4x.
 **Authored** means a new set of local and world models with its own artwork
@@ -42,6 +42,8 @@ The [eight additional sniper rifles](Arsenal.md#additional-sniper-rifles)
 use four hand sets, independent magazines and a mounted scope overlay.
 The [eleven light machine guns](Arsenal.md#light-machine-guns) use five
 belt feeds and six detachable magazines.
+The [seven additional shotguns](Arsenal.md#additional-shotguns) include
+three shell-fed bullpups, an over/under and three removable magazines.
 **Profile** means an independent handling configuration represents the named
 weapon on an existing platform. **Related** means a different model or a
 related member of that family is playable. **Open** means the selection is
@@ -49,7 +51,7 @@ absent. Even a name match makes no claim of matching another game's original
 art, audio, tuning or animation.
 
 The table counts a weapon again when it appears in another game. The
-four reference groups cover 121 distinct options across 149 positions. The
+four reference groups cover 128 distinct options across 156 positions. The
 [editor](Arsenal.md) puts choices in their regular weapon categories and
 avoids repeating an existing weapon once per title. Multiple options can
 refer to the same entry in the table. The MW1 group also includes the RPG-7,
@@ -69,10 +71,9 @@ threshold where possible, at the threshold and after a rank reset.
 * **MW1** has an option for each selection. Four use related platforms.
   The CSV distinguishes them from the 13 mounted and nine newly authored
   weapons.
-* **Black Ops** lacks two shotguns,
-  three launchers and both special weapons.
-* **Black Ops II** lacks three shotguns, two launchers and two specials.
-* **MW3** lacks two shotguns and three launchers. The MP7 uses one selection for both BO2 and MW3.
+* **Black Ops** lacks three launchers and both special weapons.
+* **Black Ops II** lacks two launchers and two specials.
+* **MW3** lacks three launchers. The MP7 uses one selection for both BO2 and MW3.
 
 Related choices still need dedicated work. For instance the MW3 SCAR-L slot
 points to a 5.56 profile on the SCAR-H platform, and the Black Ops Uzi slot

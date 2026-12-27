@@ -9,6 +9,10 @@ and IW4x aliases. No samples, weapon files or animation streams are embedded.
 # insertion as complete at cover closure. The initial box latch leaves the
 # belt outside the feed tray. Full reload and rechamber times stay separate.
 SEAT = {
+    # AA-12 hands start the insertion sound several frames before seating.
+    # Both clips first return tag_clip to the latch at frame 50.
+    "aa12": (50, 66, 50, 86),
+    "ranger": (47, 76, 47, 76),
     "ak47_tac": (57, 83, 57, 106),
     "aug": (71, 101, 71, 120),
     "barrett": (67, 94, 64, 102),
@@ -36,7 +40,7 @@ SEAT = {
     "usp": (27, 39, 27, 46),
     "wa2000_hb_open": (63, 98, 63, 116),
 }
-INSERT = {"m40a3": 271, "spas12_hb": 338}
+INSERT = {"m40a3": 271, "spas12_hb": 338, "benellim4": 174}
 
 
 def seating_ms(info, empty_clip=""):
@@ -63,6 +67,12 @@ def ammunition(info):
     base = info.magazine
     if info.platform in {"rpd", "m240"} or (info.platform == "sa80" and base >= 100):
         return 2 * base, 3 * base
+    if info.platform == "ranger":
+        return 10 * base, 20 * base
+    if info.platform == "m1014":
+        return 5 * base, 10 * base
+    if info.platform == "aa12":
+        return 2 * base, 4 * base
     if info.animation == "m40a3":
         return 4 * base, 9 * base
     if info.platform == "spas12" or (info.platform in {"cheytac", "barrett", "wa2000"} and base < 10):
@@ -75,6 +85,9 @@ BELT = "lift chamber open clipout clipin close hit raise drop"
 # Animation family -> sound prefix and event suffixes. A slash names a
 # different prefix on that particular note (e.g. the shared charging handle).
 NOTES = {
+    "aa12": ("aa12", STANDARD),
+    "ranger": ("ranger", "lift open clipout clipin chamber"),
+    "benellim4": ("m4benelli", "start loop end"),
     "ak47_tac": ("ak47", STANDARD),
     "aug": ("styaug", STANDARD),
     "barrett": ("m82", "lift clipout clipin chamber_close"),
@@ -107,7 +120,7 @@ NOTES = {
 # alias name but produce no report in MP. Use the actual note from the
 # MP hand action on both sides. Firing sounds remain weapon-specific.
 def player_notes(info):
-    if info.animation in INSERT:
+    if info.animation in INSERT and info.animation != "benellim4":
         # Separate start, per-round, close and cycling sounds for tube feeds.
         return ""
     family, labels = NOTES[info.animation]
