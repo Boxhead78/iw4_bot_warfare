@@ -452,6 +452,20 @@ class Arm(Parts):
                 groups[ref] = plate
                 if painted:
                     painted[ref] = plate
+            if not world:
+                for joint, shader, (x,y,z), width, height in getattr(self,"windows",()):
+                    link = 1+list(self.slots).index(joint)
+                    skin = ((link,1),(0,0),(0,0),(0,0))
+                    pane = []
+                    for u,v in ((0,1),(1,1),(1,0),(0,1),(1,0),(0,0)):
+                        pos = local((x,y+(.5-u)*width,z+(.5-v)*height),link)
+                        pane.append((pos,(-1,0,0),(u,v),skin))
+                    ref = ("mc/" + shader,link)
+                    if ref in groups:
+                        raise ValueError(f"{name} has a duplicate reticle")
+                    groups[ref] = pane
+                    if painted:
+                        painted[ref] = pane
             rel = f"model/{handle}.glb"
             geometry(out / "raw" / rel, groups, nodes)
             header = dict(_type="xmodel", _version=2, _game="iw4", type="animated", flags=0,
@@ -468,74 +482,92 @@ class Arm(Parts):
 
 def rotary(out):
     p = Arm()
-    p.socket("tag_flash",(35.88,0,2.24))
+    p.socket("tag_flash",(36.16,0,3.49))
     p.socket("tag_brass",(8.47,-1.47,2.76))
     p.socket("tag_clip",(8.68,0,-0.34))
-    p.socket("tag_barrel_rotate",(21,0,1.58))
+    p.socket("tag_barrel_rotate",(18.41,0,2.01))
     p.socket("j_reload",(3.803,0,1.01))
-    # Recoil pad, tubular rails and padded comb.
-    p.box((-9.3,0,0.12),(1.23,1.84,4.7),"rubber",0.26)
-    p.box((-8.63,0,0.24),(0.37,1.64,4.29),"panel",0.1)
-    for side in (-1,1):
-        p.tube((-8.5,0.45*side,-1.23),(0,0.65*side,0.8),0.29,"black",12,bevel=0.07)
-        p.tube((-8.5,0.45*side,1.37),(0,0.51*side,1.37),0.38,"alloy",14,bevel=0.08)
-        p.screw(-8.63,0.845*side,1.42,0.167,side)
-    p.box((-5.7,0,1.8),(6.37,1.88,1.23),"rubber",0.28)
-    p.box((-2.13,0,1.32),(0.84,2.17,2.42),"panel",0.17)
+    # A short shoulder brace behind the motor. The support hand holds
+    # a fixed saddle under the forward bearing throughout the fire cycle.
+    p.box((-5.11,0,0.34),(.96,2.13,3.98),"rubber",.267)
+    p.box((-4.55,0,.39),(.41,2.07,3.87),"panel",.14)
+    for s in (-1,1):
+        p.tube((-4.75,.65*s,-.69),(-1.07,.59*s,.82),.238,"blued",12,bevel=.049)
+        p.tube((-4.75,.64*s,1.72),(-1.17,.77*s,1.72),.288,"alloy",12,bevel=.06)
+        p.screw(-4.52,1.047*s,1.65,.17,s)
+        p.box((-3.44,.58*s,1.9),(1.72,.6,.79),"rubber",.16)
     p.grip(0,0.17)
-    # A ribbed loader housing, split top cover and feed side.
-    p.box((4.74,0,1.58),(12.48,2.87,2.95),"panel",0.28)
-    p.box((5.06,0,3.09),(12.63,2.46,0.44),"black",0.13)
-    p.box((5.38,0,3.33),(11.3,2.19,0.24),"alloy",0.08)
-    p.ladder(7.5,6.42,3.49)
-    for side in (-1,1):
-        p.box((4.57,1.444*side,1.67),(10.38,0.21,1.8),"olive",0.08)
-        p.box((3.67,1.56*side,1.77),(5.67,0.12,0.38),"dark",0.05)
-        p.box((3.15,1.63*side,1.78),(3.97,0.06,0.19),"alloy",0.023)
-        p.box((0.31,1.58*side,1.12),(0.86,0.16,1.45),"black",0.06)
-        p.box((8.67,1.57*side,1.67),(2.32,0.14,1.46),"black",0.09)
-        p.warning(2.93,1.566*side,2.31)
-        for x in (-0.75,0.29,6.89,10.36):
-            for z in (0.65,2.4):
-                p.screw(x,1.59*side,z,0.122,side)
-    p.bind("j_reload")
-    p.tube((6.3,1.5,1.78),(6.3,2.64,1.78),0.21,"alloy",10,bevel=0.055)
-    p.tube((6.3,2.11,1.78),(6.3,2.8,1.78),0.31,"black",14,bevel=0.06)
-    p.bind()
-    # Power unit and ventilated shroud around the barrel bearings.
-    p.tube((10.42,0,1.58),(20.54,0,1.58),1.87,"black",24,bevel=0.17)
-    for x,w,r,key in ((10.8,0.68,2.03,"alloy"),(11.45,3.39,1.98,"panel"),
-                      (14.84,0.64,2.02,"black"),(15.48,2.92,1.94,"alloy"),
-                      (18.4,1.93,2.02,"panel"),(20.31,0.63,1.86,"alloy")):
-        p.tube((x,0,1.58),(x+w,0,1.58),r,key,24,bevel=0.103)
-    for i in range(16):
-        a = i*tau/16
-        y,z = cos(a)*1.965,1.58+sin(a)*1.965
-        p.tube((11.67,y,z),(14.6,y,z),0.123,"black",8,bevel=0.032)
-        p.tube((17.86,y,z),(18.51,y,z),0.126,"panel",8)
-        p.tube((19.97,y,z),(20.34,y,z),0.113,"alloy",6)
-    p.ladder(15.46,5.25,3.65,0.78)
-    p.box((15.38,0,-0.51),(6.16,2.03,0.92),"rubber",0.25)
-    for x in (13.47,13.96,14.45,14.94,15.43,15.92,16.41,16.9,17.39):
-        p.box((x,0,-0.61),(0.23,2.18,0.88),"black",0.075)
-    p.cable([(8.4,-1.43,0.95),(9.2,-2.16,1.06),(12.2,-2.32,1.69),(17.31,-2.17,1.69),
-             (17.63,-1.81,1.74)],0.168)
-    p.tube((13.26,-2.3,1.69),(14.14,-2.29,1.69),0.226,"amber",12)
-    # Recessed latch, six lines on a range dial, and a transverse hinge
-    # are visible past the shoulder even at the narrowest field of view.
-    p.box((0.27,0,3.53),(3.36,1.71,0.17),"black",0.054)
-    p.box((0.14,0,3.62),(2.21,1.33,0.14),"panel",0.052)
+    p.box((4.25,0,.67),(11.23,2.84,1.99),"black",.261)
+    p.tube((-2.39,0,1.84),(10.87,0,1.84),1.69,"panel",24,bevel=.184)
+    for x,w,r,key in ((-2.57,.54,1.54,"black"),(-2.01,.57,1.81,"alloy"),
+                      (-1.42,.28,1.75,"black"),(2.5,.4,1.82,"alloy"),
+                      (5.5,.4,1.83,"black"),(10.03,.82,1.88,"blued")):
+        p.tube((x,0,1.84),(x+w,0,1.84),r,key,24,bevel=.079)
+    p.tube((-2.71,0,1.84),(-2.53,0,1.84),1.04,"panel",24,bevel=.059)
+    p.tube((-2.79,0,1.84),(-2.66,0,1.84),.617,"black",8,bevel=.045)
+    p.tube((-2.82,0,1.84),(-2.73,0,1.84),.373,"alloy",12,bevel=.039)
+    for i in range(12):
+        a = i*tau/12
+        y,z = cos(a)*1.272,1.84+sin(a)*1.272
+        p.tube((-2.672,y,z),(-2.57,y,z),.108,"alloy",6)
+    p.box((3.75,1.31,1.33),(6.97,1.19,2.14),"olive",.198)
+    p.box((3.37,1.92,1.27),(4.34,.097,1.61),"black",.041)
+    p.warning(3.43,1.98,1.52)
+    for x in (1.47,5.27):
+        for z in (.706,1.84):
+            p.screw(x,1.991,z,.093)
     for i in range(6):
-        w = 0.53 if i % 2 == 0 else 0.26
-        p.box((-0.57+i*0.268,0.51-0.5*w,3.698),(0.042,w,0.024),"tape")
-    p.tube((-0.98,-0.87,3.51),(-0.98,0.87,3.51),0.149,"alloy",12,bevel=0.034)
+        x=.26+i*.367
+        p.box((x,1.17,2.825),(.168,.551,.32),"black",.07)
+    p.cable([(-2.12,.98,.63),(-2.54,1.8,.409),(-2.36,2.245,.02),
+             (-.54,2.365,.04),(.417,1.93,.638),(.69,1.786,.813)],.177)
+    p.tube((-.23,2.26,.237),(.07,2.121,.398),.225,"alloy",12)
+    p.box((8.72,.93,2.05),(3.029,1.992,1.84),"panel",.215)
+    p.box((8.72,1.43,2.905),(3.076,1.04,.245),"black",.089)
+    p.box((8.77,1.77,2.016),(3.15,.42,.239),"blued",.055)
+    for x in (7.53,9.85):
+        p.screw(x,2.024,2.019,.117)
+    p.bind("j_reload")
+    p.tube((6.3,1.49,1.78),(6.3,2.51,1.78),.18,"alloy",10,bevel=.041)
+    p.tube((6.3,2.03,1.78),(6.3,2.62,1.78),.29,"black",14,bevel=.062)
+    p.bind()
+    # Parallel drive housing with a loom and bronze retaining collar.
+    p.tube((.47,-1.62,1.67),(11.48,-1.62,1.67),.83,"panel",16,bevel=.138)
+    for x in (.47,1.074,1.424,5.67,6.097,6.472,10.692):
+        p.tube((x,-1.62,1.67),(x+.215,-1.62,1.67),.89,"black",16,bevel=.066)
+    p.tube((1.37,-1.62,1.67),(1.57,-1.62,1.67),.904,"brass",16)
+    p.cable([(-1.45,-1.09,2.65),(-1.6,-1.76,2.36),(-.86,-2.16,1.83),
+             (.21,-2.284,1.82),(.61,-1.87,1.75)],.153)
+    p.tube((10.42,0,2.01),(18.12,0,2.01),1.787,"panel",28,bevel=.142)
+    for x,w,r,key in ((10.8,.68,2.034,"black"),(11.57,3.9,1.913,"alloy"),
+                      (15.371,.536,1.983,"black"),(16.08,1.81,1.923,"blued"),
+                      (17.938,.48,2.039,"panel")):
+        p.tube((x,0,2.01),(x+w,0,2.01),r,key,28,bevel=.088)
+    for i in range(18):
+        a = i*tau/18
+        y,z = cos(a)*1.903,2.01+sin(a)*1.903
+        p.tube((11.73,y,z),(14.998,y,z),.123,"black",8,bevel=.031)
+        p.tube((16.39,y,z),(17.65,y,z),.092,"panel",8)
+        p.tube((18.21,y,z),(18.50,y,z),.114,"alloy",6)
+    p.box((15.38,0,-.466),(6.42,2.115,.984),"rubber",.234)
+    for x in (13.47,13.96,14.45,14.94,15.43,15.92,16.41,16.9,17.39):
+        p.box((x,0,-.614),(.23,2.18,.88),"black",.075)
+    # Guard bridge. Leave a channel between the feed and front post.
+    p.box((6.207,0,3.722),(6.91,1.134,.69),"panel",.14)
+    p.box((5.56,0,4.073),(5.424,.927,.156),"black",.049)
     for side in (-1,1):
-        p.box((-0.83,0.79*side,3.49),(0.49,0.27,0.37),"black",0.049)
-        p.screw(-0.98,0.93*side,3.53,0.098,side)
-        p.box((-1.4,0.79*side,2.38),(0.49,0.57,1.61),"black",0.083)
-        p.tube((-1.75,0.79*side,2.78),(-1.59,0.79*side,2.78),0.173,"alloy",12,bevel=0.044)
-        p.tube((-1.762,0.79*side,2.78),(-1.729,0.79*side,2.78),0.093,"dark",6)
-    p.sight(3.12,18.95,4.92,3.56)
+        p.box((5.953,.626*side,3.751),(4.36,.281,.432),"black",.062)
+        p.screw(4.09,.764*side,3.75,.111,side)
+        p.screw(7.87,.764*side,3.75,.111,side)
+    for x in (.06,2.102):
+        p.box((x,.056,3.464),(.417,1.37,.397),"blued",.048)
+    p.box((1.081,0,3.599),(1.749,1.135,.19),"olive",.043)
+    p.box((1.137,0,3.702),(1.524,.86,.04),"dark",.018)
+    for i in range(5):
+        p.box((.622+.159*i,.087,3.731),(.054,.552-.043*i,.019),"tape")
+    p.box((1.52,-.03,3.727),(.21,.573,.018),"amber")
+    p.box((17.069,0,3.998),(1.014,.992,.363),"black",.093)
+    p.sight(5.43,17.04,4.92,4.129)
     # A linked feed into a removable soft box. Cases and caps are
     # individual silhouettes in first person as well as in spectator view.
     p.bind("tag_clip")
@@ -549,22 +581,34 @@ def rotary(out):
         p.box((8.65,2.12*side,-0.36),(1.2,0.26,0.71),"alloy",0.076)
     p.bind()
     p.feed(True)
+    # The two collars are open webs. Cut light gaps between the six
+    # tubes so the changing silhouettes read in motion and in a replay.
     p.bind("tag_barrel_rotate")
-    p.tube((20.41,0,1.58),(35.2,0,1.58),0.477,"alloy",14)
-    for x,r,width in ((21.49,1.78,1.78),(28.26,1.64,0.67),(34.5,1.71,0.98)):
-        p.tube((x-width/2,0,1.58),(x+width/2,0,1.58),r,"black",24,bevel=0.105)
-        p.tube((x-0.18,0,1.58),(x+0.12,0,1.58),r+0.021,"alloy",24,bevel=0.035)
+    p.tube((18.11,0,2.01),(34.97,0,2.01),.371,"blued",16)
+    p.tube((18.41,0,2.01),(19.269,0,2.01),1.949,"black",30,bevel=.097)
+    p.tube((19.06,0,2.01),(19.39,0,2.01),1.874,"alloy",30,bevel=.063)
+    for x,w in ((24.71,.721),(33.795,.49)):
+        p.breech(x-w/2,x+w/2,0,2.01,2.031,1.71,"black",30)
+        p.breech(x-.155,x-.035,0,2.01,2.052,2.004,"alloy",30)
+        p.tube((x-w/2,0,2.01),(x+w/2,0,2.01),.662,"black",12,bevel=.064)
     for i in range(6):
-        a = i*tau/6 + tau/12
-        y,z = cos(a)*1.01,1.58+sin(a)*1.01
-        p.tube((21.1,y,z),(35.51,y,z),0.359,"alloy",14,bevel=0.054)
-        p.tube((22.31,y,z),(25.7,y,z),0.421,"panel",14,0.38,0.049)
-        p.tube((33.5,y,z),(35.54,y,z),0.413,"black",14,bevel=0.053)
-        p.breech(35.41,35.88,y,z,0.405,0.22,"alloy",14)
-        p.tube((35.54,y,z),(35.61,y,z),0.234,"dark",12)
-        a += tau/12
-        p.tube((34.96,1.41*cos(a),1.58+1.41*sin(a)),(35.06,1.41*cos(a),1.58+1.41*sin(a)),0.105,"silver",6)
-    p.emit(out,"bw_rotary",0.86,(-10.59,0,-1.62))
+        a = i*tau/6 + tau/4
+        y,z = cos(a)*1.48,2.01+sin(a)*1.48
+        p.tube((19.05,y,z),(35.824,y,z),.381,"alloy",16,bevel=.039)
+        p.tube((19.33,y,z),(21.873,y,z),.488,"blued",14,.411,.052)
+        for x in (20.325,20.795,21.265):
+            p.tube((x,y,z),(x+.143,y,z),.497,"panel",14,bevel=.036)
+        for x,w in ((24.71,.784),(33.795,.576)):
+            p.tube((x,0,2.01),(x,y,z),w*.376,"panel",8)
+            p.tube((x-w/2,y,z),(x+w/2,y,z),.549,"panel",14,bevel=.045)
+            cy,cz = cos(a+tau/12),sin(a+tau/12)
+            p.tube((x,cy*1.674,2.01+cz*1.674),(x-w*.1,cy*2.114,2.01+cz*2.114),.133,"silver",6)
+            p.tube((x,cy*2.11,2.01+cz*2.11),(x-w*.09,cy*2.168,2.01+cz*2.168),.074,"dark",6)
+        p.tube((33.782,y,z),(34.66,y,z),.423,"blued",16,bevel=.042)
+        p.tube((35.359,y,z),(35.634,y,z),.451,"black",16,bevel=.034)
+        p.breech(35.61,36.16,y,z,.439,.235,"panel",16)
+        p.tube((35.74,y,z),(35.79,y,z),.241,"dark",12)
+    p.emit(out,"bw_rotary",.897,(-10.59,0,-1.62))
 
 
 def cylinder(out):
@@ -574,7 +618,11 @@ def cylinder(out):
     p.socket("j_front_end_reload",(6.093,0,0.31))
     p.socket("j_grenade_round",(3.19338,-4.25318,1.533))
     p.socket("j_brass_round",(2.37125,-2.19128,1.533))
-    p.view_only = {"j_grenade_round", "j_brass_round"}
+    # A single closed six-round packet is seated inside the world
+    # cylinder at rest. Only the spent packet is a hand-only prop.
+    p.view_only = {"j_brass_round"}
+    p.optional = {"j_grenade_round"}
+    p.rest_pose = {"j_grenade_round": (3.39938, 0, 1.533)}
     # Telescoping stock with a padded comb and textured shoulder stop.
     p.box((-9.35,0,0.23),(1.04,1.69,4.42),"rubber",0.26)
     p.box((-8.81,0,0.48),(0.45,1.58,3.98),"olive",0.11)
@@ -655,14 +703,23 @@ def cylinder(out):
                 p.breech(face+1.469,face+1.625,y,z,.81,.736,"brass",16)
     p.bind()
 
-    # Fixed bridge, sight hardware and forend. Leave the chamber
-    # fluting exposed and the bore open even on the carried mesh.
-    p.box((6.41,0,2.77),(12.48,1.27,0.435),"black",0.102)
-    p.ladder(5.3,7.94,3.05)
+    # The recoil plate and cradle stay with the stock. Let the front
+    # assembly pivot clear instead of passing the drum through a fixed rail.
+    p.box((1.343,0,2.77),(2.357,1.27,0.435),"black",0.102)
+    for side in (-1,1):
+        p.box((4.115,side*2.997,0.31),(4.311,0.204,0.924),"olive",0.096)
+        p.box((4.204,side*3.108,0.318),(2.738,0.064,0.49),"panel",0.046)
+        p.tube((2.347,side*1.873,0.31),(2.347,side*3.097,0.31),0.452,"black",18,bevel=0.052)
+        p.tube((6.093,side*2.731,0.31),(6.093,side*3.169,0.31),0.612,"black",22,bevel=0.065)
+        p.tube((6.093,side*3.117,0.31),(6.093,side*3.213,0.31),0.431,"alloy",22,bevel=0.035)
+        p.screw(6.093,side*3.212,0.31,0.223,side)
     p.box((1.37,0,3.02),(1.72,1.12,0.32),"panel",0.065)
     p.tube((0.36,-0.47,2.99),(0.36,0.47,2.99),0.152,"alloy",12)
     for i in range(4):
         p.box((0.73+0.29*i,0,3.201),(0.12,0.95,0.17),"black",0.034)
+    p.bind("j_front_end_reload")
+    p.box((7.823,0,2.79),(9.498,1.27,0.435),"black",0.102)
+    p.ladder(7.85,9.248,3.05)
     p.range_sight(8.48,12.68,4.2,3.29)
     p.box((8.54,0,0.77),(0.96,2.68,3.82),"olive",0.19)
     p.tube((8.07,0,-0.32),(9.19,0,-0.32),1.49,"black",20,1.26,0.086)

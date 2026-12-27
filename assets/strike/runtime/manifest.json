@@ -294,7 +294,11 @@
     "bw_ksg12": 1024,
     "bw_s12": 1024,
     "bw_usas12": 1024,
-    "bw_m1216": 1024
+    "bw_m1216": 1024,
+    "bw_scar556": 1024,
+    "bw_scar30": 1024,
+    "bw_mp5compact": 1024,
+    "bw_mp932": 1024
   },
   "pages": {
     "bw_sheet_00": [
@@ -404,9 +408,45 @@
       "bw_olympia",
       "bw_ksg",
       "bw_ksg12"
+    ],
+    "bw_sheet_18": [
+      "bw_s12",
+      "bw_usas12",
+      "bw_m1216",
+      "bw_scar556"
     ]
   },
   "finishes": {
+    "bw_mp5compact": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_scar30": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_scar556": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
     "bw_rpk": [
       "woodland",
       "desert",
@@ -1005,7 +1045,11 @@
     "bw_ksg12_s": 512,
     "bw_s12_s": 512,
     "bw_usas12_s": 512,
-    "bw_m1216_s": 512
+    "bw_m1216_s": 512,
+    "bw_scar556_s": 512,
+    "bw_scar30_s": 512,
+    "bw_mp5compact_s": 512,
+    "bw_mp932_s": 512
   },
   "portraits": {
     "card_bw_service": [
@@ -1308,6 +1352,22 @@
       512,
       256
     ],
+    "card_bw_scar556": [
+      512,
+      256
+    ],
+    "card_bw_scar30": [
+      512,
+      256
+    ],
+    "card_bw_mp5compact": [
+      512,
+      256
+    ],
+    "card_bw_mp932": [
+      512,
+      256
+    ],
     "hud_bw_service": [
       256,
       128
@@ -1607,11 +1667,27 @@
     "hud_bw_m1216": [
       256,
       64
+    ],
+    "hud_bw_scar556": [
+      256,
+      64
+    ],
+    "hud_bw_scar30": [
+      256,
+      64
+    ],
+    "hud_bw_mp5compact": [
+      256,
+      64
+    ],
+    "hud_bw_mp932": [
+      256,
+      128
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "ebb2f02bf0c6347cc4340d56c1503ab8447f05b7209b0c1554080aabce14a246",
-    "bw_assets.iwd": "4d075e750142095a90c658195e3a083f1672eca26bb71eeb10caa66d6ba57c7b"
+    "mod.ff": "a0c4465d12c6ee4e59df4bf3850560b94ca7f5485f0dfa20c4e5841b9d3c0822",
+    "bw_assets.iwd": "31ad0cbe5766fc9a70230325bb57c5fec3614fa64892c1fba3d46b826e9f9bee"
   }
 }

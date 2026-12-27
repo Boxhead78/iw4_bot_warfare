@@ -1,0 +1,3171 @@
+{
+  "handling": [
+    {
+      "engine": "r5562-de",
+      "protocol": 17051,
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 128,
+      "arsenal_sha256": "db57fac92667588141932f1b284fcf0fef00f65cfd119c46c2e843f1b81853d8",
+      "mp5compact": {
+        "level": 10,
+        "shots": 6
+      },
+      "scar30": {
+        "level": 40,
+        "shots": 4
+      },
+      "scar556": {
+        "level": 68,
+        "shots": 6
+      },
+      "mp932": {
+        "level": 88,
+        "shots": 1
+      }
+    },
+    {
+      "engine": "r5562-de",
+      "protocol": 17051,
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "paired_loadouts": 167,
+      "paired_reloads": 334,
+      "arsenal_sha256": "db57fac92667588141932f1b284fcf0fef00f65cfd119c46c2e843f1b81853d8",
+      "mp5compact": {
+        "paired_reloads": 4
+      },
+      "scar30": {
+        "paired_reloads": 4
+      },
+      "scar556": {
+        "paired_reloads": 4
+      },
+      "mp932": {
+        "as_secondary_reloads": 125
+      }
+    },
+    {
+      "engine": "r5562-de",
+      "protocol": 17051,
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 2040,
+      "weapon_types": 128,
+      "stat_variants": 2040,
+      "arsenal_sha256": "db57fac92667588141932f1b284fcf0fef00f65cfd119c46c2e843f1b81853d8",
+      "mp5compact": {
+        "clips": {
+          "mp5k_none_none_bwmp5compact_mp": 30,
+          "mp5k_rof_none_bwmp5compact_mp": 30,
+          "mp5k_reflex_rof_bwmp5compact_mp": 30,
+          "mp5k_rof_silencer_bwmp5compact_mp": 30,
+          "mp5k_acog_rof_bwmp5compact_mp": 30,
+          "mp5k_fmj_rof_bwmp5compact_mp": 30,
+          "mp5k_eotech_rof_bwmp5compact_mp": 30,
+          "mp5k_rof_thermal_bwmp5compact_mp": 30,
+          "mp5k_rof_xmags_bwmp5compact_mp": 45,
+          "mp5k_reflex_none_bwmp5compact_mp": 30,
+          "mp5k_reflex_silencer_bwmp5compact_mp": 30,
+          "mp5k_fmj_reflex_bwmp5compact_mp": 30,
+          "mp5k_reflex_xmags_bwmp5compact_mp": 45,
+          "mp5k_silencer_none_bwmp5compact_mp": 30,
+          "mp5k_acog_silencer_bwmp5compact_mp": 30,
+          "mp5k_fmj_silencer_bwmp5compact_mp": 30,
+          "mp5k_eotech_silencer_bwmp5compact_mp": 30,
+          "mp5k_silencer_thermal_bwmp5compact_mp": 30,
+          "mp5k_silencer_xmags_bwmp5compact_mp": 45,
+          "mp5k_acog_none_bwmp5compact_mp": 30,
+          "mp5k_acog_fmj_bwmp5compact_mp": 30,
+          "mp5k_acog_xmags_bwmp5compact_mp": 45,
+          "mp5k_fmj_none_bwmp5compact_mp": 30,
+          "mp5k_eotech_fmj_bwmp5compact_mp": 30,
+          "mp5k_fmj_thermal_bwmp5compact_mp": 30,
+          "mp5k_fmj_xmags_bwmp5compact_mp": 45,
+          "mp5k_eotech_none_bwmp5compact_mp": 30,
+          "mp5k_eotech_xmags_bwmp5compact_mp": 45,
+          "mp5k_thermal_none_bwmp5compact_mp": 30,
+          "mp5k_thermal_xmags_bwmp5compact_mp": 45,
+          "mp5k_xmags_none_bwmp5compact_mp": 45
+        }
+      },
+      "scar30": {
+        "clips": {
+          "scar_none_none_bwscar30_mp": 30,
+          "scar_reflex_none_bwscar30_mp": 30,
+          "scar_reflex_silencer_bwscar30_mp": 30,
+          "scar_fmj_reflex_bwscar30_mp": 30,
+          "scar_heartbeat_reflex_bwscar30_mp": 30,
+          "scar_reflex_xmags_bwscar30_mp": 45,
+          "scar_silencer_none_bwscar30_mp": 30,
+          "scar_acog_silencer_bwscar30_mp": 30,
+          "scar_fmj_silencer_bwscar30_mp": 30,
+          "scar_eotech_silencer_bwscar30_mp": 30,
+          "scar_heartbeat_silencer_bwscar30_mp": 30,
+          "scar_silencer_thermal_bwscar30_mp": 30,
+          "scar_silencer_xmags_bwscar30_mp": 45,
+          "scar_acog_none_bwscar30_mp": 30,
+          "scar_acog_fmj_bwscar30_mp": 30,
+          "scar_acog_heartbeat_bwscar30_mp": 30,
+          "scar_acog_xmags_bwscar30_mp": 45,
+          "scar_fmj_none_bwscar30_mp": 30,
+          "scar_eotech_fmj_bwscar30_mp": 30,
+          "scar_fmj_heartbeat_bwscar30_mp": 30,
+          "scar_fmj_thermal_bwscar30_mp": 30,
+          "scar_fmj_xmags_bwscar30_mp": 45,
+          "scar_eotech_none_bwscar30_mp": 30,
+          "scar_eotech_heartbeat_bwscar30_mp": 30,
+          "scar_eotech_xmags_bwscar30_mp": 45,
+          "scar_heartbeat_none_bwscar30_mp": 30,
+          "scar_heartbeat_thermal_bwscar30_mp": 30,
+          "scar_heartbeat_xmags_bwscar30_mp": 45,
+          "scar_thermal_none_bwscar30_mp": 30,
+          "scar_thermal_xmags_bwscar30_mp": 45,
+          "scar_xmags_none_bwscar30_mp": 45
+        }
+      },
+      "scar556": {
+        "clips": {
+          "scar_none_none_bwscar556_mp": 30,
+          "scar_reflex_none_bwscar556_mp": 30,
+          "scar_reflex_silencer_bwscar556_mp": 30,
+          "scar_fmj_reflex_bwscar556_mp": 30,
+          "scar_heartbeat_reflex_bwscar556_mp": 30,
+          "scar_reflex_xmags_bwscar556_mp": 45,
+          "scar_silencer_none_bwscar556_mp": 30,
+          "scar_acog_silencer_bwscar556_mp": 30,
+          "scar_fmj_silencer_bwscar556_mp": 30,
+          "scar_eotech_silencer_bwscar556_mp": 30,
+          "scar_heartbeat_silencer_bwscar556_mp": 30,
+          "scar_silencer_thermal_bwscar556_mp": 30,
+          "scar_silencer_xmags_bwscar556_mp": 45,
+          "scar_acog_none_bwscar556_mp": 30,
+          "scar_acog_fmj_bwscar556_mp": 30,
+          "scar_acog_heartbeat_bwscar556_mp": 30,
+          "scar_acog_xmags_bwscar556_mp": 45,
+          "scar_fmj_none_bwscar556_mp": 30,
+          "scar_eotech_fmj_bwscar556_mp": 30,
+          "scar_fmj_heartbeat_bwscar556_mp": 30,
+          "scar_fmj_thermal_bwscar556_mp": 30,
+          "scar_fmj_xmags_bwscar556_mp": 45,
+          "scar_eotech_none_bwscar556_mp": 30,
+          "scar_eotech_heartbeat_bwscar556_mp": 30,
+          "scar_eotech_xmags_bwscar556_mp": 45,
+          "scar_heartbeat_none_bwscar556_mp": 30,
+          "scar_heartbeat_thermal_bwscar556_mp": 30,
+          "scar_heartbeat_xmags_bwscar556_mp": 45,
+          "scar_thermal_none_bwscar556_mp": 30,
+          "scar_thermal_xmags_bwscar556_mp": 45,
+          "scar_xmags_none_bwscar556_mp": 45
+        }
+      },
+      "mp932": {
+        "clips": {
+          "tmp_none_none_bwmp932_mp": 32,
+          "tmp_reflex_none_bwmp932_mp": 32,
+          "tmp_reflex_silencer_bwmp932_mp": 32,
+          "tmp_fmj_reflex_bwmp932_mp": 32,
+          "tmp_reflex_xmags_bwmp932_mp": 48,
+          "tmp_silencer_none_bwmp932_mp": 32,
+          "tmp_fmj_silencer_bwmp932_mp": 32,
+          "tmp_eotech_silencer_bwmp932_mp": 32,
+          "tmp_silencer_xmags_bwmp932_mp": 48,
+          "tmp_fmj_none_bwmp932_mp": 32,
+          "tmp_eotech_fmj_bwmp932_mp": 32,
+          "tmp_fmj_xmags_bwmp932_mp": 48,
+          "tmp_eotech_none_bwmp932_mp": 32,
+          "tmp_eotech_xmags_bwmp932_mp": 48,
+          "tmp_xmags_none_bwmp932_mp": 48
+        }
+      }
+    },
+    {
+      "engine": "r5562-de",
+      "protocol": 17051,
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 1060,
+      "trigger_modes": 1060,
+      "arsenal_sha256": "db57fac92667588141932f1b284fcf0fef00f65cfd119c46c2e843f1b81853d8",
+      "mp5compact": {
+        "cycles": 31
+      },
+      "trigger_families": {
+        "assault_rifle": 356,
+        "smg": 253,
+        "semi_auto": 49,
+        "pistol": 53,
+        "shotgun": 92,
+        "lmg": 143,
+        "sniper": 77,
+        "burst_rifle": 37
+      },
+      "scar30": {
+        "cycles": 31
+      },
+      "scar556": {
+        "cycles": 31
+      },
+      "mp932": {
+        "cycles": 15
+      }
+    },
+    {
+      "engine": "r5562-en",
+      "protocol": 17051,
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 128,
+      "arsenal_sha256": "db57fac92667588141932f1b284fcf0fef00f65cfd119c46c2e843f1b81853d8",
+      "mp5compact": {
+        "level": 10,
+        "shots": 6
+      },
+      "scar30": {
+        "level": 40,
+        "shots": 4
+      },
+      "scar556": {
+        "level": 68,
+        "shots": 6
+      },
+      "mp932": {
+        "level": 88,
+        "shots": 1
+      }
+    },
+    {
+      "engine": "r5562-en",
+      "protocol": 17051,
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "paired_loadouts": 167,
+      "paired_reloads": 334,
+      "arsenal_sha256": "db57fac92667588141932f1b284fcf0fef00f65cfd119c46c2e843f1b81853d8",
+      "mp5compact": {
+        "paired_reloads": 4
+      },
+      "scar30": {
+        "paired_reloads": 4
+      },
+      "scar556": {
+        "paired_reloads": 4
+      },
+      "mp932": {
+        "as_secondary_reloads": 125
+      }
+    },
+    {
+      "engine": "r5562-en",
+      "protocol": 17051,
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 2040,
+      "weapon_types": 128,
+      "stat_variants": 2040,
+      "arsenal_sha256": "db57fac92667588141932f1b284fcf0fef00f65cfd119c46c2e843f1b81853d8",
+      "mp5compact": {
+        "clips": {
+          "mp5k_none_none_bwmp5compact_mp": 30,
+          "mp5k_rof_none_bwmp5compact_mp": 30,
+          "mp5k_reflex_rof_bwmp5compact_mp": 30,
+          "mp5k_rof_silencer_bwmp5compact_mp": 30,
+          "mp5k_acog_rof_bwmp5compact_mp": 30,
+          "mp5k_fmj_rof_bwmp5compact_mp": 30,
+          "mp5k_eotech_rof_bwmp5compact_mp": 30,
+          "mp5k_rof_thermal_bwmp5compact_mp": 30,
+          "mp5k_rof_xmags_bwmp5compact_mp": 45,
+          "mp5k_reflex_none_bwmp5compact_mp": 30,
+          "mp5k_reflex_silencer_bwmp5compact_mp": 30,
+          "mp5k_fmj_reflex_bwmp5compact_mp": 30,
+          "mp5k_reflex_xmags_bwmp5compact_mp": 45,
+          "mp5k_silencer_none_bwmp5compact_mp": 30,
+          "mp5k_acog_silencer_bwmp5compact_mp": 30,
+          "mp5k_fmj_silencer_bwmp5compact_mp": 30,
+          "mp5k_eotech_silencer_bwmp5compact_mp": 30,
+          "mp5k_silencer_thermal_bwmp5compact_mp": 30,
+          "mp5k_silencer_xmags_bwmp5compact_mp": 45,
+          "mp5k_acog_none_bwmp5compact_mp": 30,
+          "mp5k_acog_fmj_bwmp5compact_mp": 30,
+          "mp5k_acog_xmags_bwmp5compact_mp": 45,
+          "mp5k_fmj_none_bwmp5compact_mp": 30,
+          "mp5k_eotech_fmj_bwmp5compact_mp": 30,
+          "mp5k_fmj_thermal_bwmp5compact_mp": 30,
+          "mp5k_fmj_xmags_bwmp5compact_mp": 45,
+          "mp5k_eotech_none_bwmp5compact_mp": 30,
+          "mp5k_eotech_xmags_bwmp5compact_mp": 45,
+          "mp5k_thermal_none_bwmp5compact_mp": 30,
+          "mp5k_thermal_xmags_bwmp5compact_mp": 45,
+          "mp5k_xmags_none_bwmp5compact_mp": 45
+        }
+      },
+      "scar30": {
+        "clips": {
+          "scar_none_none_bwscar30_mp": 30,
+          "scar_reflex_none_bwscar30_mp": 30,
+          "scar_reflex_silencer_bwscar30_mp": 30,
+          "scar_fmj_reflex_bwscar30_mp": 30,
+          "scar_heartbeat_reflex_bwscar30_mp": 30,
+          "scar_reflex_xmags_bwscar30_mp": 45,
+          "scar_silencer_none_bwscar30_mp": 30,
+          "scar_acog_silencer_bwscar30_mp": 30,
+          "scar_fmj_silencer_bwscar30_mp": 30,
+          "scar_eotech_silencer_bwscar30_mp": 30,
+          "scar_heartbeat_silencer_bwscar30_mp": 30,
+          "scar_silencer_thermal_bwscar30_mp": 30,
+          "scar_silencer_xmags_bwscar30_mp": 45,
+          "scar_acog_none_bwscar30_mp": 30,
+          "scar_acog_fmj_bwscar30_mp": 30,
+          "scar_acog_heartbeat_bwscar30_mp": 30,
+          "scar_acog_xmags_bwscar30_mp": 45,
+          "scar_fmj_none_bwscar30_mp": 30,
+          "scar_eotech_fmj_bwscar30_mp": 30,
+          "scar_fmj_heartbeat_bwscar30_mp": 30,
+          "scar_fmj_thermal_bwscar30_mp": 30,
+          "scar_fmj_xmags_bwscar30_mp": 45,
+          "scar_eotech_none_bwscar30_mp": 30,
+          "scar_eotech_heartbeat_bwscar30_mp": 30,
+          "scar_eotech_xmags_bwscar30_mp": 45,
+          "scar_heartbeat_none_bwscar30_mp": 30,
+          "scar_heartbeat_thermal_bwscar30_mp": 30,
+          "scar_heartbeat_xmags_bwscar30_mp": 45,
+          "scar_thermal_none_bwscar30_mp": 30,
+          "scar_thermal_xmags_bwscar30_mp": 45,
+          "scar_xmags_none_bwscar30_mp": 45
+        }
+      },
+      "scar556": {
+        "clips": {
+          "scar_none_none_bwscar556_mp": 30,
+          "scar_reflex_none_bwscar556_mp": 30,
+          "scar_reflex_silencer_bwscar556_mp": 30,
+          "scar_fmj_reflex_bwscar556_mp": 30,
+          "scar_heartbeat_reflex_bwscar556_mp": 30,
+          "scar_reflex_xmags_bwscar556_mp": 45,
+          "scar_silencer_none_bwscar556_mp": 30,
+          "scar_acog_silencer_bwscar556_mp": 30,
+          "scar_fmj_silencer_bwscar556_mp": 30,
+          "scar_eotech_silencer_bwscar556_mp": 30,
+          "scar_heartbeat_silencer_bwscar556_mp": 30,
+          "scar_silencer_thermal_bwscar556_mp": 30,
+          "scar_silencer_xmags_bwscar556_mp": 45,
+          "scar_acog_none_bwscar556_mp": 30,
+          "scar_acog_fmj_bwscar556_mp": 30,
+          "scar_acog_heartbeat_bwscar556_mp": 30,
+          "scar_acog_xmags_bwscar556_mp": 45,
+          "scar_fmj_none_bwscar556_mp": 30,
+          "scar_eotech_fmj_bwscar556_mp": 30,
+          "scar_fmj_heartbeat_bwscar556_mp": 30,
+          "scar_fmj_thermal_bwscar556_mp": 30,
+          "scar_fmj_xmags_bwscar556_mp": 45,
+          "scar_eotech_none_bwscar556_mp": 30,
+          "scar_eotech_heartbeat_bwscar556_mp": 30,
+          "scar_eotech_xmags_bwscar556_mp": 45,
+          "scar_heartbeat_none_bwscar556_mp": 30,
+          "scar_heartbeat_thermal_bwscar556_mp": 30,
+          "scar_heartbeat_xmags_bwscar556_mp": 45,
+          "scar_thermal_none_bwscar556_mp": 30,
+          "scar_thermal_xmags_bwscar556_mp": 45,
+          "scar_xmags_none_bwscar556_mp": 45
+        }
+      },
+      "mp932": {
+        "clips": {
+          "tmp_none_none_bwmp932_mp": 32,
+          "tmp_reflex_none_bwmp932_mp": 32,
+          "tmp_reflex_silencer_bwmp932_mp": 32,
+          "tmp_fmj_reflex_bwmp932_mp": 32,
+          "tmp_reflex_xmags_bwmp932_mp": 48,
+          "tmp_silencer_none_bwmp932_mp": 32,
+          "tmp_fmj_silencer_bwmp932_mp": 32,
+          "tmp_eotech_silencer_bwmp932_mp": 32,
+          "tmp_silencer_xmags_bwmp932_mp": 48,
+          "tmp_fmj_none_bwmp932_mp": 32,
+          "tmp_eotech_fmj_bwmp932_mp": 32,
+          "tmp_fmj_xmags_bwmp932_mp": 48,
+          "tmp_eotech_none_bwmp932_mp": 32,
+          "tmp_eotech_xmags_bwmp932_mp": 48,
+          "tmp_xmags_none_bwmp932_mp": 48
+        }
+      }
+    },
+    {
+      "engine": "r5562-en",
+      "protocol": 17051,
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 1060,
+      "trigger_modes": 1060,
+      "arsenal_sha256": "db57fac92667588141932f1b284fcf0fef00f65cfd119c46c2e843f1b81853d8",
+      "mp5compact": {
+        "cycles": 31
+      },
+      "trigger_families": {
+        "assault_rifle": 356,
+        "smg": 253,
+        "semi_auto": 49,
+        "pistol": 53,
+        "shotgun": 92,
+        "lmg": 143,
+        "sniper": 77,
+        "burst_rifle": 37
+      },
+      "scar30": {
+        "cycles": 31
+      },
+      "scar556": {
+        "cycles": 31
+      },
+      "mp932": {
+        "cycles": 15
+      }
+    }
+  ],
+  "bot_draws": {
+    "r5562-de": {
+      "engine": "r5562-de",
+      "conditions": "Forced 100 percent draw, max rank. One stable random choice per case, then controlled issue of the indexed compatible variant.",
+      "requests": 1060,
+      "random_draws": {
+        "acr68": 31,
+        "an94": 12,
+        "as50": 6,
+        "asp": 5,
+        "augrifle": 40,
+        "b23r": 11,
+        "ballista": 8,
+        "chicom": 11,
+        "cm901": 12,
+        "cz75": 7,
+        "dsr50": 5,
+        "enfield": 8,
+        "evo": 12,
+        "executioner": 1,
+        "fad": 8,
+        "falauto": 31,
+        "famasauto": 28,
+        "fiveseven": 12,
+        "fmg9": 12,
+        "g11": 2,
+        "g3": 11,
+        "g36c": 11,
+        "galil": 7,
+        "hamr": 12,
+        "hk21": 14,
+        "hs10": 11,
+        "kap40": 10,
+        "kiparis": 11,
+        "ksg": 9,
+        "ksg12": 12,
+        "l118a": 11,
+        "l96a1": 5,
+        "lsat": 13,
+        "m1216": 12,
+        "m14ebr": 16,
+        "m249saw": 9,
+        "m27": 9,
+        "m4commando": 35,
+        "m60": 12,
+        "m60e4": 13,
+        "m8a1": 7,
+        "mac11": 12,
+        "makarov": 5,
+        "mg36": 9,
+        "mk46": 11,
+        "mk48": 11,
+        "mp412": 4,
+        "mp44": 11,
+        "mp5compact": 28,
+        "mp7": 9,
+        "mp932": 15,
+        "mpl": 11,
+        "msmc": 13,
+        "msr": 8,
+        "olympia": 2,
+        "p99": 5,
+        "pdw57": 11,
+        "pkp": 8,
+        "pm63": 10,
+        "pm9": 11,
+        "pp90m1": 8,
+        "psg1": 7,
+        "python": 1,
+        "qbb": 12,
+        "r700": 5,
+        "r870": 9,
+        "rpk": 9,
+        "rsass": 5,
+        "s12": 10,
+        "scar30": 35,
+        "scar556": 29,
+        "service": 7,
+        "skorpion": 14,
+        "smr": 12,
+        "spectre": 13,
+        "stakeout": 12,
+        "stoner63": 10,
+        "svuas": 7,
+        "swat556": 13,
+        "tac45": 8,
+        "tavorcqb": 39,
+        "type25": 10,
+        "type95": 14,
+        "usas12": 11,
+        "vectorfast": 31,
+        "w1200": 13,
+        "xpr50": 10
+      },
+      "eligible_options": {
+        "1": 282,
+        "2": 84,
+        "3": 105,
+        "4": 72,
+        "5": 255,
+        "6": 174,
+        "8": 88
+      },
+      "verified_issues": 1060,
+      "launcher_rejections": 1060,
+      "missing_random_draws": []
+    },
+    "r5562-en": {
+      "engine": "r5562-en",
+      "conditions": "Forced 100 percent draw, max rank. One stable random choice per case, then controlled issue of the indexed compatible variant.",
+      "requests": 1060,
+      "random_draws": {
+        "acr68": 31,
+        "an94": 14,
+        "as50": 6,
+        "asp": 7,
+        "augrifle": 40,
+        "b23r": 11,
+        "ballista": 5,
+        "chicom": 15,
+        "cm901": 16,
+        "cz75": 7,
+        "dsr50": 5,
+        "enfield": 12,
+        "evo": 9,
+        "executioner": 2,
+        "fad": 10,
+        "falauto": 33,
+        "famasauto": 31,
+        "fiveseven": 7,
+        "fmg9": 16,
+        "g11": 8,
+        "g3": 8,
+        "g36c": 13,
+        "galil": 9,
+        "hamr": 11,
+        "hk21": 11,
+        "hs10": 11,
+        "kap40": 6,
+        "kiparis": 9,
+        "ksg": 19,
+        "ksg12": 14,
+        "l118a": 9,
+        "l96a1": 6,
+        "lsat": 15,
+        "m1216": 12,
+        "m14ebr": 16,
+        "m249saw": 12,
+        "m27": 13,
+        "m4commando": 28,
+        "m60": 9,
+        "m60e4": 9,
+        "m8a1": 15,
+        "mac11": 8,
+        "makarov": 3,
+        "mg36": 10,
+        "mk46": 6,
+        "mk48": 9,
+        "mp412": 2,
+        "mp44": 12,
+        "mp5compact": 32,
+        "mp7": 13,
+        "mp932": 15,
+        "mpl": 11,
+        "msmc": 14,
+        "msr": 6,
+        "olympia": 2,
+        "p99": 10,
+        "pdw57": 11,
+        "pkp": 17,
+        "pm63": 12,
+        "pm9": 8,
+        "pp90m1": 12,
+        "psg1": 10,
+        "python": 2,
+        "qbb": 5,
+        "r700": 11,
+        "r870": 6,
+        "rpk": 16,
+        "rsass": 8,
+        "s12": 9,
+        "scar30": 32,
+        "scar556": 24,
+        "service": 7,
+        "skorpion": 10,
+        "smr": 8,
+        "spectre": 10,
+        "stakeout": 10,
+        "stoner63": 13,
+        "svuas": 7,
+        "swat556": 6,
+        "tac45": 8,
+        "tavorcqb": 31,
+        "type25": 10,
+        "type95": 11,
+        "usas12": 12,
+        "vectorfast": 31,
+        "w1200": 6,
+        "xpr50": 4
+      },
+      "eligible_options": {
+        "1": 282,
+        "2": 84,
+        "3": 105,
+        "4": 72,
+        "5": 255,
+        "6": 174,
+        "8": 88
+      },
+      "verified_issues": 1060,
+      "launcher_rejections": 1060,
+      "missing_random_draws": []
+    }
+  },
+  "camouflage": {
+    "r5562-de": {
+      "probe": 28,
+      "models": 567,
+      "primaries": 63,
+      "secondaries": 24
+    },
+    "r5562-en": {
+      "probe": 28,
+      "models": 567,
+      "primaries": 63,
+      "secondaries": 24
+    }
+  },
+  "ammo": {
+    "r5562-de": {
+      "issues": 2120,
+      "sample": {
+        "mp5compact": {
+          "base": {
+            "clip": 30,
+            "reserve": 60
+          },
+          "base_scavenger": {
+            "clip": 30,
+            "reserve": 180
+          },
+          "extended": {
+            "clip": 45,
+            "reserve": 45
+          },
+          "extended_scavenger": {
+            "clip": 45,
+            "reserve": 180
+          }
+        },
+        "scar30": {
+          "base": {
+            "clip": 30,
+            "reserve": 60
+          },
+          "base_scavenger": {
+            "clip": 30,
+            "reserve": 180
+          },
+          "extended": {
+            "clip": 45,
+            "reserve": 45
+          },
+          "extended_scavenger": {
+            "clip": 45,
+            "reserve": 180
+          }
+        },
+        "scar556": {
+          "base": {
+            "clip": 30,
+            "reserve": 60
+          },
+          "base_scavenger": {
+            "clip": 30,
+            "reserve": 180
+          },
+          "extended": {
+            "clip": 45,
+            "reserve": 45
+          },
+          "extended_scavenger": {
+            "clip": 45,
+            "reserve": 180
+          }
+        },
+        "mp932": {
+          "base": {
+            "clip": 32,
+            "reserve": 64
+          },
+          "base_scavenger": {
+            "clip": 32,
+            "reserve": 192
+          },
+          "extended": {
+            "clip": 48,
+            "reserve": 48
+          },
+          "extended_scavenger": {
+            "clip": 48,
+            "reserve": 192
+          }
+        }
+      }
+    },
+    "r5562-en": {
+      "issues": 2120,
+      "sample": {
+        "mp5compact": {
+          "base": {
+            "clip": 30,
+            "reserve": 60
+          },
+          "base_scavenger": {
+            "clip": 30,
+            "reserve": 180
+          },
+          "extended": {
+            "clip": 45,
+            "reserve": 45
+          },
+          "extended_scavenger": {
+            "clip": 45,
+            "reserve": 180
+          }
+        },
+        "scar30": {
+          "base": {
+            "clip": 30,
+            "reserve": 60
+          },
+          "base_scavenger": {
+            "clip": 30,
+            "reserve": 180
+          },
+          "extended": {
+            "clip": 45,
+            "reserve": 45
+          },
+          "extended_scavenger": {
+            "clip": 45,
+            "reserve": 180
+          }
+        },
+        "scar556": {
+          "base": {
+            "clip": 30,
+            "reserve": 60
+          },
+          "base_scavenger": {
+            "clip": 30,
+            "reserve": 180
+          },
+          "extended": {
+            "clip": 45,
+            "reserve": 45
+          },
+          "extended_scavenger": {
+            "clip": 45,
+            "reserve": 180
+          }
+        },
+        "mp932": {
+          "base": {
+            "clip": 32,
+            "reserve": 64
+          },
+          "base_scavenger": {
+            "clip": 32,
+            "reserve": 192
+          },
+          "extended": {
+            "clip": 48,
+            "reserve": 48
+          },
+          "extended_scavenger": {
+            "clip": 48,
+            "reserve": 192
+          }
+        }
+      }
+    }
+  },
+  "reload": {
+    "r5562-de": {
+      "magazine_checks": 320,
+      "segmented_checks": 28,
+      "elapsed_ms_from_bot_command": {
+        "acr68": {
+          "partial": 1200,
+          "empty": 1200,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "an94": {
+          "partial": 1850,
+          "empty": 1850,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "as50": {
+          "partial": 2800,
+          "empty": 2800,
+          "fast_partial": 1450,
+          "fast_empty": 1450
+        },
+        "asp": {
+          "partial": 1100,
+          "empty": 1100,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "augrifle": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "b23r": {
+          "partial": 1050,
+          "empty": 1050,
+          "fast_partial": 550,
+          "fast_empty": 550
+        },
+        "ballista": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "chicom": {
+          "partial": 1600,
+          "empty": 1600,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "cm901": {
+          "partial": 1600,
+          "empty": 1600,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "cz75": {
+          "partial": 1100,
+          "empty": 1100,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "dsr50": {
+          "partial": 2150,
+          "empty": 2150,
+          "fast_partial": 1100,
+          "fast_empty": 1100
+        },
+        "enfield": {
+          "partial": 1550,
+          "empty": 1550,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "evo": {
+          "partial": 1600,
+          "empty": 1600,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "executioner": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "fad": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "falauto": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "famasauto": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "fiveseven": {
+          "partial": 1200,
+          "empty": 1200,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "fmg9": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "g11": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "g3": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "g36c": {
+          "partial": 1350,
+          "empty": 1350,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "galil": {
+          "partial": 1950,
+          "empty": 1950,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "hamr": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "hk21": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "kap40": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "kiparis": {
+          "partial": 1550,
+          "empty": 1550,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "l118a": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "l96a1": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "lsat": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "m1216": {
+          "partial": 1950,
+          "empty": 1950,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "m14ebr": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "m249saw": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "m27": {
+          "partial": 1300,
+          "empty": 1300,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "m4commando": {
+          "partial": 1350,
+          "empty": 1350,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "m60": {
+          "partial": 4450,
+          "empty": 4450,
+          "fast_partial": 2250,
+          "fast_empty": 2250
+        },
+        "m60e4": {
+          "partial": 4450,
+          "empty": 4450,
+          "fast_partial": 2250,
+          "fast_empty": 2250
+        },
+        "m8a1": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "mac11": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "makarov": {
+          "partial": 1150,
+          "empty": 1150,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "mg36": {
+          "partial": 1300,
+          "empty": 1300,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "mk46": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "mk48": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "mp412": {
+          "partial": 1450,
+          "empty": 1450,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "mp44": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "mp5compact": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "mp7": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "mp932": {
+          "partial": 950,
+          "empty": 950,
+          "fast_partial": 500,
+          "fast_empty": 500
+        },
+        "mpl": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "msmc": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "msr": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "olympia": {
+          "partial": 1950,
+          "empty": 1950,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "p99": {
+          "partial": 1100,
+          "empty": 1100,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "pdw57": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "pkp": {
+          "partial": 4450,
+          "empty": 4450,
+          "fast_partial": 2250,
+          "fast_empty": 2250
+        },
+        "pm63": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "pm9": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "pp90m1": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "psg1": {
+          "partial": 1900,
+          "empty": 1900,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "python": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "qbb": {
+          "partial": 2250,
+          "empty": 2250,
+          "fast_partial": 1150,
+          "fast_empty": 1150
+        },
+        "rpk": {
+          "partial": 1950,
+          "empty": 1950,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "rsass": {
+          "partial": 1900,
+          "empty": 1900,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "s12": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "scar30": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "scar556": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "service": {
+          "partial": 1200,
+          "empty": 1200,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "skorpion": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "smr": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "spectre": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "stoner63": {
+          "partial": 1300,
+          "empty": 1300,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "svuas": {
+          "partial": 2150,
+          "empty": 2150,
+          "fast_partial": 1100,
+          "fast_empty": 1100
+        },
+        "swat556": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "tac45": {
+          "partial": 1250,
+          "empty": 1250,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "tavorcqb": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "type25": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "type95": {
+          "partial": 2150,
+          "empty": 2150,
+          "fast_partial": 1100,
+          "fast_empty": 1100
+        },
+        "usas12": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "vectorfast": {
+          "partial": 1250,
+          "empty": 1250,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "xpr50": {
+          "partial": 2800,
+          "empty": 2800,
+          "fast_partial": 1450,
+          "fast_empty": 1450
+        }
+      }
+    },
+    "r5562-en": {
+      "magazine_checks": 320,
+      "segmented_checks": 28,
+      "elapsed_ms_from_bot_command": {
+        "acr68": {
+          "partial": 1200,
+          "empty": 1200,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "an94": {
+          "partial": 1850,
+          "empty": 1850,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "as50": {
+          "partial": 2800,
+          "empty": 2800,
+          "fast_partial": 1450,
+          "fast_empty": 1450
+        },
+        "asp": {
+          "partial": 1100,
+          "empty": 1100,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "augrifle": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "b23r": {
+          "partial": 1050,
+          "empty": 1050,
+          "fast_partial": 550,
+          "fast_empty": 550
+        },
+        "ballista": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "chicom": {
+          "partial": 1600,
+          "empty": 1600,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "cm901": {
+          "partial": 1600,
+          "empty": 1600,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "cz75": {
+          "partial": 1100,
+          "empty": 1100,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "dsr50": {
+          "partial": 2150,
+          "empty": 2150,
+          "fast_partial": 1100,
+          "fast_empty": 1100
+        },
+        "enfield": {
+          "partial": 1550,
+          "empty": 1550,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "evo": {
+          "partial": 1600,
+          "empty": 1600,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "executioner": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "fad": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "falauto": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "famasauto": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "fiveseven": {
+          "partial": 1200,
+          "empty": 1200,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "fmg9": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "g11": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "g3": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "g36c": {
+          "partial": 1350,
+          "empty": 1350,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "galil": {
+          "partial": 1950,
+          "empty": 1950,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "hamr": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "hk21": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "kap40": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "kiparis": {
+          "partial": 1550,
+          "empty": 1550,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "l118a": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "l96a1": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "lsat": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "m1216": {
+          "partial": 1950,
+          "empty": 1950,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "m14ebr": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "m249saw": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "m27": {
+          "partial": 1300,
+          "empty": 1300,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "m4commando": {
+          "partial": 1350,
+          "empty": 1350,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "m60": {
+          "partial": 4450,
+          "empty": 4450,
+          "fast_partial": 2250,
+          "fast_empty": 2250
+        },
+        "m60e4": {
+          "partial": 4450,
+          "empty": 4450,
+          "fast_partial": 2250,
+          "fast_empty": 2250
+        },
+        "m8a1": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "mac11": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "makarov": {
+          "partial": 1150,
+          "empty": 1150,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "mg36": {
+          "partial": 1300,
+          "empty": 1300,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "mk46": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "mk48": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "mp412": {
+          "partial": 1450,
+          "empty": 1450,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "mp44": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "mp5compact": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "mp7": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "mp932": {
+          "partial": 950,
+          "empty": 950,
+          "fast_partial": 500,
+          "fast_empty": 500
+        },
+        "mpl": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "msmc": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "msr": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "olympia": {
+          "partial": 1950,
+          "empty": 1950,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "p99": {
+          "partial": 1100,
+          "empty": 1100,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "pdw57": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "pkp": {
+          "partial": 4450,
+          "empty": 4450,
+          "fast_partial": 2250,
+          "fast_empty": 2250
+        },
+        "pm63": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "pm9": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "pp90m1": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "psg1": {
+          "partial": 1900,
+          "empty": 1900,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "python": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "qbb": {
+          "partial": 2250,
+          "empty": 2250,
+          "fast_partial": 1150,
+          "fast_empty": 1150
+        },
+        "rpk": {
+          "partial": 1950,
+          "empty": 1950,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "rsass": {
+          "partial": 1900,
+          "empty": 1900,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "s12": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "scar30": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "scar556": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "service": {
+          "partial": 1200,
+          "empty": 1200,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "skorpion": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "smr": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "spectre": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "stoner63": {
+          "partial": 1300,
+          "empty": 1300,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "svuas": {
+          "partial": 2150,
+          "empty": 2150,
+          "fast_partial": 1100,
+          "fast_empty": 1100
+        },
+        "swat556": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "tac45": {
+          "partial": 1250,
+          "empty": 1250,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "tavorcqb": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "type25": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "type95": {
+          "partial": 2150,
+          "empty": 2150,
+          "fast_partial": 1100,
+          "fast_empty": 1100
+        },
+        "usas12": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "vectorfast": {
+          "partial": 1250,
+          "empty": 1250,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "xpr50": {
+          "partial": 2800,
+          "empty": 2800,
+          "fast_partial": 1450,
+          "fast_empty": 1450
+        }
+      }
+    }
+  },
+  "motion": {
+    "m240_none_none_bwdeathmachine_mp": {
+      "model": "weapon_bw_rotary",
+      "start": 150,
+      "after_fire": 125,
+      "after_reload": 150,
+      "test_stock": 125,
+      "owner": [
+        150,
+        114,
+        87
+      ]
+    },
+    "m79_none_none_bwwarmachine_mp": {
+      "model": "weapon_bw_cylinder",
+      "start": 1,
+      "after_fire": 0,
+      "after_reload": 6,
+      "test_stock": 0,
+      "owner": [
+        6,
+        5,
+        4,
+        3,
+        2,
+        1,
+        0,
+        6
+      ]
+    },
+    "conditions": "The external drill grants spare ammunition for both reloads. The earned Death Machine carries one 150-round belt. The War Machine starts with six rounds and six spare."
+  },
+  "armor": {
+    "previous_equipment": [
+      "m4_mp",
+      "mp5k_mp",
+      "kriss_mp",
+      "scar_heartbeat_reflex_mp",
+      "scar_eotech_heartbeat_bwscar556_mp",
+      "m240_mp",
+      "riotshield_mp",
+      "usp_mp",
+      "tmp_mp",
+      "m1014_mp"
+    ],
+    "restored": 10,
+    "poses": {
+      "jugger": {
+        "weapon": "m240_mp",
+        "angles": [
+          270,
+          315,
+          0,
+          45,
+          90,
+          135,
+          180,
+          225
+        ],
+        "model": "bw_plate_carrier"
+      },
+      "reconarmor": {
+        "weapon": "riotshield_mp",
+        "angles": [
+          270,
+          315,
+          0,
+          45,
+          90,
+          135,
+          180,
+          225
+        ],
+        "model": "bw_recon_carrier"
+      },
+      "side": {
+        "weapon": "usp_mp",
+        "angles": [
+          270,
+          315,
+          0,
+          45,
+          90,
+          135,
+          180,
+          225
+        ],
+        "model": "bw_recon_carrier"
+      }
+    },
+    "damage": {
+      "normal": {
+        "model": "mp_body_opforce_arab_assault_a",
+        "gun": "m240_mp",
+        "locations": [
+          "head",
+          "neck",
+          "left_arm_upper",
+          "torso_lower",
+          "left_hand",
+          "left_arm_lower",
+          "right_leg_upper",
+          "left_leg_lower"
+        ],
+        "raw": [
+          56,
+          40,
+          40,
+          40,
+          40,
+          40,
+          40,
+          40
+        ],
+        "pool": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "health": [
+          22,
+          44,
+          44,
+          44,
+          44,
+          44,
+          44,
+          44
+        ]
+      },
+      "jugger": {
+        "model": "bw_plate_carrier",
+        "gun": "m240_mp",
+        "locations": [
+          "head",
+          "head",
+          "left_arm_upper",
+          "left_leg_upper",
+          "head",
+          "torso_lower",
+          "right_leg_upper",
+          "left_leg_lower"
+        ],
+        "raw": [
+          8,
+          8,
+          6,
+          6,
+          8,
+          6,
+          6,
+          30
+        ],
+        "pool": [
+          502,
+          454,
+          420,
+          386,
+          338,
+          304,
+          270,
+          0
+        ],
+        "health": [
+          89,
+          89,
+          92,
+          92,
+          89,
+          92,
+          92,
+          58
+        ]
+      },
+      "reconarmor": {
+        "model": "bw_recon_carrier",
+        "gun": "riotshield_mp",
+        "locations": [
+          "shield",
+          "shield",
+          "shield",
+          "left_arm_lower",
+          "torso_upper",
+          "left_arm_lower",
+          "right_leg_upper",
+          "left_leg_lower"
+        ],
+        "raw": [
+          40,
+          40,
+          40,
+          6,
+          6,
+          6,
+          6,
+          30
+        ],
+        "pool": [
+          425,
+          425,
+          425,
+          391,
+          357,
+          323,
+          289,
+          0
+        ],
+        "health": [
+          100,
+          100,
+          100,
+          92,
+          92,
+          92,
+          92,
+          58
+        ]
+      },
+      "restored": {
+        "model": "mp_body_opforce_arab_assault_a",
+        "gun": "m240_mp",
+        "locations": [
+          "head",
+          "neck",
+          "left_arm_lower",
+          "torso_lower",
+          "head",
+          "left_arm_lower",
+          "right_leg_upper",
+          "left_leg_lower"
+        ],
+        "raw": [
+          56,
+          40,
+          40,
+          40,
+          56,
+          40,
+          40,
+          40
+        ],
+        "pool": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "health": [
+          22,
+          44,
+          44,
+          44,
+          22,
+          44,
+          44,
+          44
+        ]
+      }
+    },
+    "conditions": "Pistol hits with health reset before each shot. Three live shield hits, five exposed after switching to the pistol. Set remaining armor to ten on each final suit hit to test depletion."
+  },
+  "cards": {
+    "mp5compact": [
+      {
+        "resolution": "1280x720",
+        "locked": false,
+        "click": "bw_profile_fit_4"
+      },
+      {
+        "resolution": "1024x768",
+        "locked": true,
+        "click": "popup_cac_smg_primary"
+      }
+    ],
+    "mp932": [
+      {
+        "resolution": "1280x720",
+        "locked": false,
+        "click": "bw_profile_fit_2"
+      },
+      {
+        "resolution": "1024x768",
+        "locked": true,
+        "click": "popup_cac_machinepistols_secondary"
+      }
+    ],
+    "scar556": [
+      {
+        "resolution": "3440x1440",
+        "locked": false,
+        "click": "bw_profile_fit_1"
+      },
+      {
+        "resolution": "1280x720",
+        "locked": false,
+        "click": "bw_profile_fit_1"
+      },
+      {
+        "resolution": "1024x768",
+        "locked": true,
+        "click": "popup_cac_assault_primary"
+      }
+    ],
+    "scar30": [
+      {
+        "resolution": "1280x720",
+        "locked": false,
+        "click": "bw_profile_fit_1"
+      },
+      {
+        "resolution": "1024x768",
+        "locked": true,
+        "click": "popup_cac_assault_primary"
+      }
+    ]
+  },
+  "maps": [
+    {
+      "map": "mp_abandon",
+      "waypoints": 387,
+      "replies": 7,
+      "seconds": 12.33
+    },
+    {
+      "map": "mp_ad_bo2frost",
+      "waypoints": 1007,
+      "replies": 17,
+      "seconds": 12.75
+    },
+    {
+      "map": "mp_afghan",
+      "waypoints": 292,
+      "replies": 17,
+      "seconds": 25.27
+    },
+    {
+      "map": "mp_aground_ss",
+      "waypoints": 452,
+      "replies": 17,
+      "seconds": 12.28
+    },
+    {
+      "map": "mp_alpha",
+      "waypoints": 292,
+      "replies": 16,
+      "seconds": 11.3
+    },
+    {
+      "map": "mp_backlot",
+      "waypoints": 382,
+      "replies": 17,
+      "seconds": 27.64
+    },
+    {
+      "map": "mp_backlot_snow",
+      "waypoints": 630,
+      "replies": 16,
+      "seconds": 14.19
+    },
+    {
+      "map": "mp_bakaara",
+      "waypoints": 702,
+      "replies": 17,
+      "seconds": 11.48
+    },
+    {
+      "map": "mp_bloc",
+      "waypoints": 464,
+      "replies": 16,
+      "seconds": 20.86
+    },
+    {
+      "map": "mp_bloc_sh",
+      "waypoints": 464,
+      "replies": 16,
+      "seconds": 14.45
+    },
+    {
+      "map": "mp_bo2carrier",
+      "waypoints": 668,
+      "replies": 16,
+      "seconds": 14.88
+    },
+    {
+      "map": "mp_bo2paintball",
+      "waypoints": 492,
+      "replies": 16,
+      "seconds": 13.56
+    },
+    {
+      "map": "mp_bo2plaza",
+      "waypoints": 520,
+      "replies": 16,
+      "seconds": 70.77
+    },
+    {
+      "map": "mp_bo2yemen",
+      "waypoints": 737,
+      "replies": 17,
+      "seconds": 11.34
+    },
+    {
+      "map": "mp_bog_sh",
+      "waypoints": 229,
+      "replies": 16,
+      "seconds": 11.86
+    },
+    {
+      "map": "mp_boneyard",
+      "waypoints": 238,
+      "replies": 16,
+      "seconds": 12.44
+    },
+    {
+      "map": "mp_box_hjacked",
+      "waypoints": 887,
+      "replies": 17,
+      "seconds": 12.66
+    },
+    {
+      "map": "mp_bravo",
+      "waypoints": 267,
+      "replies": 16,
+      "seconds": 11.3
+    },
+    {
+      "map": "mp_brecourt",
+      "waypoints": 323,
+      "replies": 16,
+      "seconds": 11.59
+    },
+    {
+      "map": "mp_broadcast",
+      "waypoints": 432,
+      "replies": 16,
+      "seconds": 11.92
+    },
+    {
+      "map": "mp_burn_ss",
+      "waypoints": 354,
+      "replies": 7,
+      "seconds": 8.61
+    },
+    {
+      "map": "mp_carentan",
+      "waypoints": 434,
+      "replies": 16,
+      "seconds": 12.11
+    },
+    {
+      "map": "mp_cargoship",
+      "waypoints": 323,
+      "replies": 16,
+      "seconds": 11.64
+    },
+    {
+      "map": "mp_cargoship_sh",
+      "waypoints": 234,
+      "replies": 16,
+      "seconds": 12.67
+    },
+    {
+      "map": "mp_checkpoint",
+      "waypoints": 561,
+      "replies": 16,
+      "seconds": 11.7
+    },
+    {
+      "map": "mp_citystreets",
+      "waypoints": 373,
+      "replies": 17,
+      "seconds": 12.62
+    },
+    {
+      "map": "mp_compact",
+      "waypoints": 333,
+      "replies": 16,
+      "seconds": 13.16
+    },
+    {
+      "map": "mp_complex",
+      "waypoints": 360,
+      "replies": 16,
+      "seconds": 14.72
+    },
+    {
+      "map": "mp_convoy",
+      "waypoints": 486,
+      "replies": 16,
+      "seconds": 11.88
+    },
+    {
+      "map": "mp_countdown",
+      "waypoints": 273,
+      "replies": 16,
+      "seconds": 20.2
+    },
+    {
+      "map": "mp_courtyard_ss",
+      "waypoints": 415,
+      "replies": 16,
+      "seconds": 11.89
+    },
+    {
+      "map": "mp_crash",
+      "waypoints": 316,
+      "replies": 16,
+      "seconds": 11.17
+    },
+    {
+      "map": "mp_crash_snow",
+      "waypoints": 316,
+      "replies": 16,
+      "seconds": 11.77
+    },
+    {
+      "map": "mp_crash_tropical",
+      "waypoints": 316,
+      "replies": 17,
+      "seconds": 13.16
+    },
+    {
+      "map": "mp_creek",
+      "waypoints": 1023,
+      "replies": 17,
+      "seconds": 12.33
+    },
+    {
+      "map": "mp_cross_fire",
+      "waypoints": 444,
+      "replies": 16,
+      "seconds": 23.86
+    },
+    {
+      "map": "mp_crosswalk_ss",
+      "waypoints": 434,
+      "replies": 16,
+      "seconds": 12.44
+    },
+    {
+      "map": "mp_derail",
+      "waypoints": 511,
+      "replies": 16,
+      "seconds": 12.0
+    },
+    {
+      "map": "mp_dome",
+      "waypoints": 248,
+      "replies": 16,
+      "seconds": 12.42
+    },
+    {
+      "map": "mp_estate",
+      "waypoints": 447,
+      "replies": 16,
+      "seconds": 11.83
+    },
+    {
+      "map": "mp_estate_tropical",
+      "waypoints": 447,
+      "replies": 7,
+      "seconds": 8.97
+    },
+    {
+      "map": "mp_farm",
+      "waypoints": 480,
+      "replies": 16,
+      "seconds": 11.7
+    },
+    {
+      "map": "mp_fav_tropical",
+      "waypoints": 302,
+      "replies": 16,
+      "seconds": 11.64
+    },
+    {
+      "map": "mp_favela",
+      "waypoints": 302,
+      "replies": 16,
+      "seconds": 12.88
+    },
+    {
+      "map": "mp_firingrange",
+      "waypoints": 249,
+      "replies": 16,
+      "seconds": 11.86
+    },
+    {
+      "map": "mp_fuel2",
+      "waypoints": 622,
+      "replies": 17,
+      "seconds": 11.52
+    },
+    {
+      "map": "mp_hardhat",
+      "waypoints": 256,
+      "replies": 16,
+      "seconds": 12.45
+    },
+    {
+      "map": "mp_highrise",
+      "waypoints": 422,
+      "replies": 16,
+      "seconds": 21.27
+    },
+    {
+      "map": "mp_hillside_ss",
+      "waypoints": 343,
+      "replies": 16,
+      "seconds": 13.7
+    },
+    {
+      "map": "mp_invasion",
+      "waypoints": 605,
+      "replies": 16,
+      "seconds": 12.78
+    },
+    {
+      "map": "mp_killhouse",
+      "waypoints": 181,
+      "replies": 16,
+      "seconds": 13.55
+    },
+    {
+      "map": "mp_matmata_new",
+      "waypoints": 530,
+      "replies": 16,
+      "seconds": 12.92
+    },
+    {
+      "map": "mp_nightshift",
+      "waypoints": 283,
+      "replies": 16,
+      "seconds": 12.5
+    },
+    {
+      "map": "mp_nuked",
+      "waypoints": 235,
+      "replies": 16,
+      "seconds": 12.5
+    },
+    {
+      "map": "mp_overgrown",
+      "waypoints": 558,
+      "replies": 16,
+      "seconds": 12.45
+    },
+    {
+      "map": "mp_paris",
+      "waypoints": 366,
+      "replies": 16,
+      "seconds": 12.41
+    },
+    {
+      "map": "mp_pipeline",
+      "waypoints": 532,
+      "replies": 16,
+      "seconds": 12.47
+    },
+    {
+      "map": "mp_plaza2",
+      "waypoints": 266,
+      "replies": 16,
+      "seconds": 12.75
+    },
+    {
+      "map": "mp_quarry",
+      "waypoints": 580,
+      "replies": 17,
+      "seconds": 23.62
+    },
+    {
+      "map": "mp_restrepo_ss",
+      "waypoints": 348,
+      "replies": 16,
+      "seconds": 12.5
+    },
+    {
+      "map": "mp_rundown",
+      "waypoints": 440,
+      "replies": 6,
+      "seconds": 9.11
+    },
+    {
+      "map": "mp_rust",
+      "waypoints": 192,
+      "replies": 16,
+      "seconds": 12.5
+    },
+    {
+      "map": "mp_rust_long",
+      "waypoints": 180,
+      "replies": 16,
+      "seconds": 11.94
+    },
+    {
+      "map": "mp_seatown",
+      "waypoints": 432,
+      "replies": 16,
+      "seconds": 17.91
+    },
+    {
+      "map": "mp_seatown_snow",
+      "waypoints": 597,
+      "replies": 16,
+      "seconds": 11.75
+    },
+    {
+      "map": "mp_shipment",
+      "waypoints": 78,
+      "replies": 16,
+      "seconds": 12.42
+    },
+    {
+      "map": "mp_shipment_long",
+      "waypoints": 122,
+      "replies": 16,
+      "seconds": 14.02
+    },
+    {
+      "map": "mp_shipment_snow",
+      "waypoints": 227,
+      "replies": 15,
+      "seconds": 9.83
+    },
+    {
+      "map": "mp_showdown",
+      "waypoints": 189,
+      "replies": 16,
+      "seconds": 17.38
+    },
+    {
+      "map": "mp_six_ss",
+      "waypoints": 479,
+      "replies": 16,
+      "seconds": 11.03
+    },
+    {
+      "map": "mp_storm",
+      "waypoints": 391,
+      "replies": 16,
+      "seconds": 10.48
+    },
+    {
+      "map": "mp_storm_spring",
+      "waypoints": 392,
+      "replies": 16,
+      "seconds": 11.7
+    },
+    {
+      "map": "mp_strike",
+      "waypoints": 525,
+      "replies": 16,
+      "seconds": 11.3
+    },
+    {
+      "map": "mp_subbase",
+      "waypoints": 348,
+      "replies": 17,
+      "seconds": 11.94
+    },
+    {
+      "map": "mp_summit",
+      "waypoints": 477,
+      "replies": 17,
+      "seconds": 10.12
+    },
+    {
+      "map": "mp_terminal",
+      "waypoints": 289,
+      "replies": 16,
+      "seconds": 11.78
+    },
+    {
+      "map": "mp_toujane_v2",
+      "waypoints": 509,
+      "replies": 16,
+      "seconds": 11.25
+    },
+    {
+      "map": "mp_trailerpark",
+      "waypoints": 300,
+      "replies": 16,
+      "seconds": 11.95
+    },
+    {
+      "map": "mp_underground",
+      "waypoints": 306,
+      "replies": 16,
+      "seconds": 10.88
+    },
+    {
+      "map": "mp_underpass",
+      "waypoints": 415,
+      "replies": 16,
+      "seconds": 10.49
+    },
+    {
+      "map": "mp_vac_2_snow",
+      "waypoints": 710,
+      "replies": 6,
+      "seconds": 8.02
+    },
+    {
+      "map": "mp_vacant",
+      "waypoints": 258,
+      "replies": 16,
+      "seconds": 10.94
+    },
+    {
+      "map": "mp_village",
+      "waypoints": 237,
+      "replies": 16,
+      "seconds": 11.98
+    },
+    {
+      "map": "mp_waw_castle",
+      "waypoints": 608,
+      "replies": 17,
+      "seconds": 16.34
+    },
+    {
+      "map": "mp_winter_bakaara",
+      "waypoints": 714,
+      "replies": 17,
+      "seconds": 11.14
+    }
+  ],
+  "client": "r5562",
+  "server": "r5562",
+  "protocol": 17051,
+  "client_menu": {
+    "scar30_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "scar556_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mp5compact_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mp932_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "scar30_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "scar556_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mp5compact_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mp932_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    }
+  },
+  "replay": {
+    "motionReplayA": {
+      "weapon_order": [
+        "mp5k_none_none_bwmp5compact_mp",
+        "scar_none_none_bwscar556_mp",
+        "scar_none_none_bwscar30_mp",
+        "tmp_none_none_bwmp932_mp"
+      ],
+      "regular_cameras": [
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        },
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        },
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        }
+      ],
+      "last_kill": {
+        "weapon": "tmp_none_none_bwmp932_mp",
+        "archived_seconds": 9.9
+      },
+      "diagnostic": "Fixed target, 16 health, synthetic bot attacks. The observer checked the shooter during playback and respawn between kills."
+    },
+    "motionReplayB": {
+      "weapon_order": [
+        "mp5k_reflex_silencer_bwmp5compact_mp",
+        "tmp_eotech_xmags_bwmp932_mp",
+        "scar_eotech_heartbeat_bwscar556_mp",
+        "scar_none_none_bwscar30_mp"
+      ],
+      "regular_cameras": [
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        },
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        },
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        }
+      ],
+      "last_kill": {
+        "weapon": "scar_none_none_bwscar30_mp",
+        "archived_seconds": 9.9
+      },
+      "diagnostic": "Fixed target, 16 health, synthetic bot attacks. The observer checked the shooter during playback and respawn between kills."
+    }
+  },
+  "suit_killcams": [
+    {
+      "suit": "jugger",
+      "model": "bw_plate_carrier",
+      "primary": "m240_mp",
+      "armor": 550,
+      "sighted": "m240_mp",
+      "clip": 100,
+      "removed_by": "MOD_MELEE",
+      "lethal_melee_damage": 139,
+      "hit_zone": "torso_upper",
+      "after_respawn": [
+        "mp_body_desert_tf141_shotgun",
+        "famas_gl_mp",
+        "head_tf141_desert_d",
+        "weapon_stow_mid_up",
+        "weapon_spas12"
+      ]
+    },
+    {
+      "suit": "reconarmor",
+      "model": "bw_recon_carrier",
+      "primary": "riotshield_mp",
+      "armor": 425,
+      "sighted": "usp_mp",
+      "clip": 12,
+      "removed_by": "MOD_MELEE",
+      "lethal_melee_damage": 137,
+      "hit_zone": "torso_lower",
+      "after_respawn": [
+        "mp_body_desert_tf141_shotgun",
+        "famas_gl_mp",
+        "head_tf141_desert_a",
+        "weapon_stow_mid_up",
+        "weapon_spas12"
+      ]
+    }
+  ],
+  "winning_reward_shots": {
+    "deathmachine": {
+      "assault": 8,
+      "kill_feed": "m240_none_none_bwdeathmachine_mp",
+      "credit": "m240_mp",
+      "archive_ms": 9900,
+      "observer_frames": 10,
+      "ordnance_frames": 0
+    },
+    "warmachine": {
+      "assault": 9,
+      "kill_feed": "m79_none_none_bwwarmachine_mp",
+      "credit": "m79_mp",
+      "archive_ms": 9900,
+      "observer_frames": 10,
+      "ordnance_frames": 3,
+      "direct_hit": 284,
+      "rounds_remaining": 5
+    }
+  },
+  "carried_stocks": [
+    {
+      "review": "motionArms",
+      "carried": [
+        {
+          "weapon": "mp5k_none_none_bwmp5compact_mp",
+          "model": "weapon_bw_mp5compact",
+          "issued": 30,
+          "after_fire": 27,
+          "reloaded": 30
+        },
+        {
+          "weapon": "scar_none_none_bwscar556_mp",
+          "model": "weapon_bw_scar556",
+          "issued": 30,
+          "after_fire": 27,
+          "reloaded": 30
+        },
+        {
+          "weapon": "scar_none_none_bwscar30_mp",
+          "model": "weapon_bw_scar30",
+          "issued": 30,
+          "after_fire": 28,
+          "reloaded": 30
+        },
+        {
+          "weapon": "tmp_none_none_bwmp932_mp",
+          "model": "weapon_bw_mp932",
+          "issued": 32,
+          "after_fire": 29,
+          "reloaded": 32
+        }
+      ]
+    },
+    {
+      "review": "handlingSupportC",
+      "carried": [
+        {
+          "weapon": "tmp_none_none_bwmp932_mp",
+          "model": "weapon_bw_mp932",
+          "issued": 32,
+          "after_fire": 29,
+          "reloaded": 32
+        },
+        {
+          "weapon": "mp5k_none_none_bwmp5compact_mp",
+          "model": "weapon_bw_mp5compact",
+          "issued": 30,
+          "after_fire": 27,
+          "reloaded": 30
+        },
+        {
+          "weapon": "tmp_eotech_xmags_bwmp932_mp",
+          "model": "weapon_bw_mp932",
+          "issued": 48,
+          "after_fire": 45,
+          "reloaded": 48
+        },
+        {
+          "weapon": "mp5k_reflex_silencer_bwmp5compact_mp",
+          "model": "weapon_bw_mp5compact",
+          "issued": 30,
+          "after_fire": 27,
+          "reloaded": 30
+        }
+      ]
+    }
+  ],
+  "blast_comparison": {
+    "setup": "Fixed 600 HP reset between shots. Compare similar impact offsets from the player's feet. The muzzle moved back in the second test to allow the stock M79 controls to arm. Do not equate time of flight or weapon curves.",
+    "missing_angle": {
+      "launcher": [
+        {
+          "shot": 1,
+          "range_from_origin": 32.1,
+          "damage": 0,
+          "clip": 5
+        },
+        {
+          "shot": 2,
+          "range_from_origin": 32.3,
+          "damage": 0,
+          "clip": 4
+        },
+        {
+          "shot": 3,
+          "range_from_origin": 18.1,
+          "damage": 0,
+          "clip": 3
+        },
+        {
+          "shot": 4,
+          "range_from_origin": 32.2,
+          "damage": 0,
+          "clip": 2
+        },
+        {
+          "shot": 5,
+          "range_from_origin": 86.1,
+          "damage": 0,
+          "clip": 1
+        },
+        {
+          "shot": 6,
+          "range_from_origin": 158.8,
+          "damage": 0,
+          "clip": 0
+        },
+        {
+          "shot": 7,
+          "range_from_origin": 49.2,
+          "damage": 284,
+          "clip": 5
+        }
+      ],
+      "native_m79": []
+    },
+    "full_cone": {
+      "launcher": [
+        {
+          "shot": 1,
+          "range_from_origin": 32.1,
+          "damage": 149,
+          "clip": 5
+        },
+        {
+          "shot": 2,
+          "range_from_origin": 32.5,
+          "damage": 150,
+          "clip": 4
+        },
+        {
+          "shot": 3,
+          "range_from_origin": 19.0,
+          "damage": 162,
+          "clip": 3
+        },
+        {
+          "shot": 4,
+          "range_from_origin": 32.5,
+          "damage": 149,
+          "clip": 2
+        },
+        {
+          "shot": 5,
+          "range_from_origin": 86.4,
+          "damage": 103,
+          "clip": 1
+        },
+        {
+          "shot": 6,
+          "range_from_origin": 205.9,
+          "damage": 0,
+          "clip": 0
+        },
+        {
+          "shot": 7,
+          "range_from_origin": 46.4,
+          "damage": 284,
+          "clip": 5
+        }
+      ],
+      "native_m79": [
+        122,
+        115,
+        131
+      ]
+    },
+    "winning_splash": {
+      "damage": 149,
+      "owner_frames": 7,
+      "projectile_frames": 3
+    }
+  },
+  "stages": [
+    {
+      "before": "SMG world hand fit",
+      "area": "Team menu, weapon variants in both languages, 85 maps, initial world and replay cases",
+      "public": "b4a0f2d5d62549222d402bf4a30ebe6922b1f535ce2a1bc19e3b9e758009244e",
+      "private_audio": "0323138fcc2923b9be6e0f5e3a7abe2c4b8734e9bc4273111e632dce4eb27a5f",
+      "menu": "db57fac92667588141932f1b284fcf0fef00f65cfd119c46c2e843f1b81853d8"
+    },
+    {
+      "before": "War Machine splash fix",
+      "area": "Carried SMGs, same first-person meshes and IWD, including optic tests",
+      "menu": "db57fac92667588141932f1b284fcf0fef00f65cfd119c46c2e843f1b81853d8"
+    },
+    {
+      "area": "Fixed launcher, controlled direct and radius damage, final splash replay, clean LAN join and rotation",
+      "menu": "f130c94406cf4ee886bb195192dc1cc3e9eb7e4931d1e92e117a3e9b8add3f4b"
+    }
+  ],
+  "source": {
+    "menu_sha256": "f130c94406cf4ee886bb195192dc1cc3e9eb7e4931d1e92e117a3e9b8add3f4b",
+    "assets": "a0c4465d12c6ee4e59df4bf3850560b94ca7f5485f0dfa20c4e5841b9d3c0822",
+    "mp_bots_audio": "759cbbebc9d053991d9ed3f191aa155664ab06a276bf690a7a16638dbaab3fda",
+    "mp_bots_silent": "ba8bebbc587ac1a76293212b2741c08602ce892d1a9d0ec181fc19d75b9d7ee3",
+    "release_module": "8af21f89a4cff58d1abcc1061b3dcec70b4420efdcb9d55bc62dcf98fdc4e817",
+    "sampled_poses": "Wrist and reload probes used diagnostic variants and the final world run used both release modules. Separate local art review.",
+    "unit_tests": 269,
+    "native_motion": "MSVC x64 C++20 standalone, warnings as errors, passed",
+    "test_boundaries": "Server-drawn thresholds and scripted LAN actions do not measure free play or prove visual quality."
+  },
+  "release_join": {
+    "mp_paris": {
+      "first": 35.0,
+      "last": 243.0,
+      "replies": 156,
+      "peak": 17
+    },
+    "mp_underground": {
+      "first": 113.5,
+      "last": 184.0,
+      "replies": 126,
+      "peak": 17
+    }
+  }
+}

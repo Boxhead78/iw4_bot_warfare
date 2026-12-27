@@ -20,6 +20,30 @@ py -3 -B tools\validation\intervals.py docs\validation\balance_matches.csv "$wor
 
 The latter reproduces 10,000 paired resamples, with replacement within each map and mode. It preserves the number of matches per group. The observations are match pairs. The shot and kill counts inside one game are correlated.
 
+### Equipment motion
+
+With an x64 Visual Studio developer shell, point `$work` to an empty
+private build directory. This standalone test compiles the same source
+as the release with small fixture models. Keep assertions enabled.
+
+```powershell
+$motion = (Resolve-Path -LiteralPath 'tools\validation\test_equipment_motion.cpp').Path
+Push-Location -LiteralPath $work
+try {
+    cl.exe /nologo /std:c++20 /EHsc /permissive- /W4 /WX /Od /MT $motion
+    if ($LASTEXITCODE) { throw 'Motion check did not build' }
+    & .\test_equipment_motion.exe
+    if ($LASTEXITCODE) { throw 'Motion check failed' }
+} finally {
+    Pop-Location
+}
+```
+
+Check independent players, the event counter wrap, rebuilt player objects,
+the six-barrel firing interval, the loader path, an interrupted reload,
+replay rewind and an unrelated model. Review the real first-person,
+external and replay views separately.
+
 ## Installing a verified release
 
 For a fresh deployment, set `$client` and `$server` to distinct IW4x installations. Each needs its existing clean `mods/mp_bots/z_svr_bots.iwd` and stock navigation. The server needs its local `Unlinker.exe`, `DedicatedServerBots.bat`, `userraw/serverbots.cfg` and `mods/mp_bots/bots_names_raw.txt`. Use a private `$work` on the same volume as both games, outside both installations and the repository. Close both games before applying or restoring a release.

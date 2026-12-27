@@ -30,7 +30,8 @@ FRONTEND = "userraw/" + build.arsenal_menu.FRONT
 ASSET_PATHS = tuple(MOD + "/" + key for key in strike_assets.FILES)
 # Published release hashes only. A mod.ff from a different mod must survive.
 PREVIOUS_ASSETS = {
-    "mod.ff": {"2c38ede8e1b8d96a6eb54992569485dbe09aefe371796b260fb42d6cfccb42b5",
+    "mod.ff": {"a17314f4e6a233bf175a68e77d0fd22358cb05dc0b87843cd63ccc44945f8b00",
+               "2c38ede8e1b8d96a6eb54992569485dbe09aefe371796b260fb42d6cfccb42b5",
                "75829069f4b692898c1a33a918aa62edccd1e055020c8ffca3c802d133827af1",
                "126fa3db4d59803c2598fe398cfe6ab4afaae6c64c12364f95c641f4388ddbda",
                "c33e7a848cfd344abdb5ffdad6942c723b1d8b062e01293a1caa772b18bf318d",
@@ -43,7 +44,8 @@ PREVIOUS_ASSETS = {
                "5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d",
                "bd8a92020e5053f4b4e65a74afee52f16c97aa4f24d0dfaad232a1db8fe32de1",
                "5443ff0c92ca664e03b68239e998791689e8cc41653850176a32c766dbddc0bf"},
-    "bw_assets.iwd": {"eddb1de421ff5a807441af35ae8baf9fd5383c35d6bd572953ac9c43712669ff",
+    "bw_assets.iwd": {"4d075e750142095a90c658195e3a083f1672eca26bb71eeb10caa66d6ba57c7b",
+                      "eddb1de421ff5a807441af35ae8baf9fd5383c35d6bd572953ac9c43712669ff",
                       "6c42e2e1895ffa9652c4fc7674f40e707509a127e9cde1e0af39e578ae896725",
                       "dccebed2f5fc1032b00587af8c10001136309eba5a6274fe1ee9c739cf0c4c36",
                       "a57fbd94a68323f4e34f6b3415d8e8c23557268445954601095f381f6c0e3835",
@@ -59,6 +61,7 @@ PREVIOUS_ASSETS = {
 }
 # Accept known previous menu packages without replacing unrecognized local edits.
 PREVIOUS_UI = {
+    "a42caf88e77d0fa975c61293c95c4822d94f0f4f6a30881b1e68ac985fb8db0b",
     "6803ae81d20121e658823eec439c22756657684d093e9a82a472079d042cb58b",
     "0e43ed8e5439d109e9fcc7a4fd3f3425c4b5d8a917aa8594dc04374067550404",
     "c7677a5a4c2d2597c78fec9fc9807af16bf0bb7e0108c8c20c887cd7cc0e47b7",
@@ -149,7 +152,7 @@ def verify_port(src: Path, row):
 def inventory_plan(roots, source):
     """Expand only with one qualified module on both sides of the connection."""
     current = {role: version(protected(root, inventory.MODULE)) for role, root in roots.items()}
-    active = [value in (inventory.RELEASE, inventory.PREVIOUS) for value in current.values()]
+    active = [value in (inventory.RELEASE, inventory.FRONTEND, inventory.PREVIOUS) for value in current.values()]
     if source is None and not any(active):
         return {}
     if source is None and (not all(active) or len(set(current.values())) != 1):
@@ -162,8 +165,8 @@ def inventory_plan(roots, source):
 
 
 def check_inventory_version(root, before, after):
-    if (after not in (inventory.RELEASE, inventory.PREVIOUS)
-            or before not in inventory.ORIGINALS | {inventory.RELEASE, inventory.PREVIOUS}
+    if (after not in (inventory.RELEASE, inventory.FRONTEND, inventory.PREVIOUS)
+            or before not in inventory.ORIGINALS | {inventory.RELEASE, inventory.FRONTEND, inventory.PREVIOUS}
             or version(protected(root, "iw4x.exe")) != inventory.EXECUTABLE):
         raise ValueError("Unexpected IW4x executable or inventory module")
 
@@ -207,7 +210,8 @@ def check_menu_set(records):
     if (len(media) != len(frontend_local.FILES) or {r["file"] for r in media} != set(frontend_local.FILES)
             or any(r["role"] != "client" or r["after"] != frontend_local.FILES[r["file"]]
                    or r["before"] not in (None, r["after"]) for r in media)
-            or sum(r["file"] == inventory.MODULE and r["after"] == inventory.RELEASE for r in records) != 2):
+            or sum(r["file"] == inventory.MODULE and r["after"] in (inventory.RELEASE, inventory.FRONTEND)
+                   for r in records) != 2):
         raise ValueError("Unexpected local menu transaction")
 
 

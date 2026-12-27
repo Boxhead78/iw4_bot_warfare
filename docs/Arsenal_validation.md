@@ -1392,3 +1392,55 @@ included the USAS 12 sight clearance, the M1216 support hand, the
 Olympia's two vertically aligned shells and the rear ports of the HS10
 and KSGs. The hand sets are adapted from MW2. The M1216 uses a four-shot
 burst and does not remember the tube angle across weapon changes.
+
+## Weapon fit, heavy suits and launchers
+
+[Field test records](validation/field_motion.json) separate early coverage,
+the carried-weapon adjustment and the final blast test. The releases share
+the same x64 module. The local zone includes the supplied Spec Ops suit,
+shepherd and hand clips, plus 120 short and looping sound effects.
+No mounted game assets or recordings are part of the checkout.
+
+* The same 1,060 weapon definitions loaded on German and English servers.
+  The team, challenge and rank checks include all four converted selections.
+  The test player exercised MP5, MP9, SCAR-L and SCAR-H 30 in both 16:9
+  and 4:3. The 134 menu responses include purchases rejected below the
+  threshold, fits, cancellation, save, restore and the final entry.
+  A separate ultrawide run selected the SCAR-L. A page change moved the
+  other SCAR offscreen and the pointer selected the SMR under it. A repeat
+  at the top of the list selected both intended rifles.
+* The carried MP9 now places the front hand behind the muzzle. Both
+  compact weapons keep the stock SMG motion and separate view and world
+  scales. The sight lines, first-person geometry and interface images
+  were identical before and after the hand adjustment. Both rifles and
+  SMGs fired and reloaded in third person. The two replay sets include
+  six ordinary kills and two match winners. Counts and screenshots are
+  separate observations. The repeated SMG tests used a maximum reserve.
+* The Juggernaut wears the local Spec Ops suit over a multiplayer rig.
+  The Recon variant uses the same primary shell with radio equipment
+  and a shield. Both use the class's normal first-person hands. A previous
+  stowed weapon could mask the body. Ten incoming loadouts, 24 external
+  views, 32 damage probes and two fatal melee attacks covered the fix.
+  Both ordinary killcams showed the suit. Each respawn restored the class,
+  head and equipment without the old rig. Recon contacts still use a
+  separate HUD panel in this build. Their compass presentation is open.
+* An actual six-round reload showed the new packet moving with the hand,
+  and the ammo change at seating. Different hand animations drive the
+  first-person and carried launcher. The carried motion is a fit to
+  the MW2 pose. The Death Machine has six rotating barrels. The final
+  replays used the correct source weapon and scoring platform.
+* Without a damage cone, six nearby impacts had no effect and the direct
+  hit applied 284 damage. A full cone restored splash damage. At 19,
+  32 and 86 game units the recorded values were 162, 149-150 and 103.
+  The 206-unit impact remained outside the 170-unit radius. The control
+  reset the target to 600 health before each shot. A normal 100-health
+  victim then died to a nearby burst. The last three sampled frames of
+  the replay used the projectile camera. The scoreboard returned after it.
+
+The 85-map survey preceded the carried scale and cone changes. It checked
+35,388 waypoint records and the existing hit rig on each map. It was not
+a fresh game-mode matrix. A clean client and server pair then loaded Paris
+and Underground using the final build. One earlier menu run ended before
+the last reopen, and another missed a response under load. The isolated
+test driver now waits for each receipt. All 269 unit tests and the separate
+native motion test passed.

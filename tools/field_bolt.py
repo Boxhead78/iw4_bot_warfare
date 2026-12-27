@@ -209,8 +209,10 @@ def pack(clip, label=LABEL, fps=30):
                 packed.extend(col)
             else:
                 shorts.extend(struct.pack("<3H", *col))
-    if not all((keys, lengths, values, shorts, packed)):
+    if not all((keys, lengths, values, shorts)):
         raise ValueError("Missing compressed animation tracks")
+    # Some idle and aiming clips have no byte-compressed translations.
+    head[68:72] = b"\xff" * 4 if packed else bytes(4)
     head[17:26] = bytes(types)
     head[26] = len(order)
     head[27] = len(clip.notes)

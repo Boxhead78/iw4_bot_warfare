@@ -1749,12 +1749,30 @@ cycleProfile( gun, id, first, second )
 	{
 		models = getweaponmodel( name ) == "weapon_bw_" + id && getweaponmodel( name ) != getweaponmodel( reference );
 		baseHidden = [];
+		complete = maps\mp\bots\_bw_profiles::retainsMounts( id );
+		sight = maps\mp\bots\_bw_profiles::optic( first ) || maps\mp\bots\_bw_profiles::optic( second );
 		if ( maps\mp\bots\_bw_profiles::supports( id, "reflex" ) )
 		{
-			if ( first == "reflex" || second == "reflex" )
+			if ( sight )
 				baseHidden[baseHidden.size] = "tag_sight_on";
-			else
+			if ( first != "reflex" && second != "reflex" )
 				baseHidden[baseHidden.size] = "tag_red_dot";
+		}
+		if ( complete )
+		{
+			if ( first != "eotech" && second != "eotech" && maps\mp\bots\_bw_profiles::supports( id, "eotech" ) )
+				baseHidden[baseHidden.size] = "tag_eotech";
+			if ( first != "acog" && second != "acog" && maps\mp\bots\_bw_profiles::supports( id, "acog" ) )
+				baseHidden[baseHidden.size] = "tag_acog_2";
+			if ( first != "thermal" && second != "thermal" && maps\mp\bots\_bw_profiles::supports( id, "thermal" ) )
+				baseHidden[baseHidden.size] = "tag_thermal_scope";
+			if ( first != "heartbeat" && second != "heartbeat" && maps\mp\bots\_bw_profiles::supports( id, "heartbeat" ) )
+			{
+				baseHidden[baseHidden.size] = "tag_heartbeat";
+				baseHidden[baseHidden.size] = "tag_motion_tracker";
+			}
+			if ( first != "grip" && second != "grip" && maps\mp\bots\_bw_profiles::supports( id, "grip" ) )
+				baseHidden[baseHidden.size] = "tag_foregrip";
 		}
 		foreach ( tag in strtok( "silencer,xmags", "," ) )
 		{

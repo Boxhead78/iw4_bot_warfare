@@ -21,7 +21,8 @@ ORIGINALS = frozenset({
 # The module is local. A rebuild with a different compiler needs its own
 # qualification. Never admit a test build with input simulation.
 PREVIOUS = "1f53b53e54ed4ce35569d4d45c9e8111aa23c6457626477b237b03fa2e9ae1a0"
-RELEASE = "f2658233e936617c5ffabb6a55ea870c766311be884686d22c43ea6dbd3314c7"
+FRONTEND = "f2658233e936617c5ffabb6a55ea870c766311be884686d22c43ea6dbd3314c7"
+RELEASE = "8af21f89a4cff58d1abcc1061b3dcec70b4420efdcb9d55bc62dcf98fdc4e817"
 PROTOCOL = 0x429B
 CAPACITY = 3072
 MODULE = "iw4x.dll"
@@ -32,7 +33,7 @@ SOURCES = {
     ),
     "Components/Modules/Debug.cpp": (
         "61b51606685c088f2918ace3659623ac48b6ad916ade40cd0ec6ab1bdc56ff22",
-        "640677d6bbbfbf9fd9ad871d25a2b44b97514b44c761b5656b0982c45c4c01a3",
+        "e158ba77c7a43071d72944a0f3626bdbd20b5bc0f7c3ca3e22233be04e745f46",
     ),
     "Components/Modules/FileSystem.cpp": (
         "9c7cb9222e383a0ac2bea873090204d85756fe7979c762634d6e8f373ad05a9f",
@@ -69,6 +70,11 @@ def render(name: str, original: bytes) -> bytes:
         data = iw4x_frontend.connect(data)
     elif name.endswith("Debug.cpp"):
         data = iw4x_frontend.scoreboard(data)
+        extra = Path(__file__).with_name("equipment.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
+        marker = b"  // And then CG_AddLagometerFrameInfo()"
+        draw = b"    Game::CG_AddLagometerFrameInfo(&Game::cgArray[localClientNum]);"
+        data = data.replace(marker, extra + b"\n\n" + marker)
+        data = data.replace(draw, draw + b"\n    Presentation::update(localClientNum);")
     elif name.endswith("Menus.cpp"):
         data = iw4x_frontend.menu(data)
     elif name.endswith("Weapon.cpp"):

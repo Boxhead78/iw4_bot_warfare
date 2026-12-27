@@ -32,6 +32,22 @@ remain as supplied by IW4x. Dedicated hosts do not load the optional media.
 A pair of the previous expanded inventory modules can continue using the
 expanded list. To add the local menu, upgrade the pair in the same transaction.
 
+## External equipment motion
+
+The source builder adds [equipment.inc](../tools/equipment.inc) to
+`Debug.cpp` beside the existing frame callback. The callback applies
+only to the two matching held models in `mods/mp_bots`. Each player has
+separate joint transforms. Meshes, materials and shared asset poses stay
+unchanged. The Death Machine turns one sixth of a revolution in 52 ms
+during sustained fire and stops at an indexed position. The War Machine
+opens and closes over the 2.4 second reload. A sequence of measured hand
+positions moves the six-round carrier to the breech.
+
+The client reads weapon events and the game's own time, including replay
+time. A weapon change, a lost entity or a backwards time step clears the
+action. The server still determines ammunition and damage. An older
+module can load the weapons, but cannot show these external movements.
+
 ## Local installation and rollback
 
 Use the existing installation procedure in a new private transaction

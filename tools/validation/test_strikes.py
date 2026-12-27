@@ -76,6 +76,29 @@ class StrikeTests(unittest.TestCase):
                           'setdvar( "bots_streak_chance"', "tryusenuke(", "endgame("):
             self.assertNotIn(forbidden, ALL.lower())
 
+    def test_suit_preserves_unrelated_attachments_and_refreshes_weapon_masks(self):
+        path = "_bw_armor.gsc"
+        self.assertIn("maps/mp/bots/" + path, build.SOURCES)
+        field = MODULES["_bw_field.gsc"]
+        self.assertIn("_bw_armor::setup();", field)
+        self.assertIn("_bw_armor::removeSuit();", field)
+        self.assertIn("_bw_armor::removeSuit();", STRIKES)
+        issue = field.split("\narmor( id )\n", 1)[1].split("\nheavy( id )\n", 1)[0]
+        self.assertLess(issue.index('id == "vest"'), issue.index("_bw_armor::wear( id );"))
+        self.assertLess(issue.index("_bw_armor::wear( id );"), issue.index("self giveweapon( primary );"))
+        code = MODULES[path]
+        self.assertIn('if ( !level.bw_hasSuit', code)
+        self.assertIn('getsubstr( name, 0, 5 ) != "head_"', code)
+        self.assertIn("self.model != saved.rig", code)
+        self.assertNotIn("detachall(", code.lower())
+        for name in ("bw_plate_carrier", "bw_recon_carrier", "body_complete_sp_juggernaut"):
+            self.assertIn(f'precachemodel( "{name}" );', code)
+        wear, remove = code.split("\nremoveSuit()\n")
+        for stage in (wear, remove):
+            self.assertLess(stage.index("::detach_all_weapons();"), stage.index("self setmodel("))
+        self.assertIn("self attach( item.name, item.tag, item.decorative );", remove)
+        self.assertIn("::stowedWeaponsRefresh();", remove)
+
     def test_tests_are_only_injected_into_requested_builds(self):
         clean = {name: (ROOT / name).read_bytes() for name in build.SOURCES}
         original = clean.copy()

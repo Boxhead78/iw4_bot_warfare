@@ -203,6 +203,40 @@ class InstallTest(unittest.TestCase):
             deploy.change(self.recovery, "apply")
         self.assertEqual(self.originals, self.contents())
 
+    def test_motion_upgrade_roundtrips_an_installed_theme_and_older_inventory_pair(self):
+        module = self.fake_inventory()
+        media = self.local_assets()
+        inv = deploy.inventory
+        roots = dict(client=self.client, server=self.server)
+        for root in self.roots:
+            (root / inv.MODULE).write_bytes(b"previous menu build")
+        before = deploy.digest(self.client / inv.MODULE)
+        for rel in media:
+            target = self.client / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes((self.staging / rel).read_bytes())
+        snapshot = self.contents()
+        with patch.object(inv, "FRONTEND", before):
+            self.assertEqual(deploy.inventory_plan(roots, None), dict.fromkeys(roots, before))
+            old = [dict(role="client", file=k, before=None, after=v) for k, v in media.items()]
+            old += [dict(role=k, file=inv.MODULE, before=inv.PREVIOUS, after=before) for k in roots]
+            deploy.check_inventory_pair(roots, old)
+            deploy.check_menu_set(old)
+            old[-1]["after"] = inv.RELEASE
+            with self.assertRaisesRegex(ValueError, "module pair"):
+                deploy.check_inventory_pair(roots, old)
+            deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True, inventory_module=module)
+            self.assertEqual(self.contents(), snapshot)
+            for op in ("apply", "check", "apply"):
+                deploy.change(self.recovery, op)
+            for rel, expected in media.items():
+                self.assertEqual(deploy.digest(self.client / rel), expected)
+                self.assertFalse((self.server / rel).exists())
+            for root in self.roots:
+                self.assertEqual(deploy.digest(root / inv.MODULE), inv.RELEASE)
+            deploy.change(self.recovery, "restore")
+        self.assertEqual(self.contents(), snapshot)
+
     def test_inventory_build_is_bounded_and_excludes_menu_instrumentation(self):
         inv = deploy.inventory
         self.assertEqual(inv.PROTOCOL, 17051)
@@ -213,6 +247,12 @@ class InstallTest(unittest.TestCase):
         self.assertIn("Weapon::WEAPON_LIMIT - 1", source)
         self.assertIn("bits = 12", source)
         self.assertNotIn("bwTestUI", source)
+        equipment = Path(inv.__file__).with_name("equipment.inc").read_text(encoding="ascii")
+        for token in ("bwTestUI", "BWPOSE", "Logger::", "ready.txt"):
+            self.assertNotIn(token, equipment)
+        self.assertIn("Game::EF_FIRING", equipment)
+        self.assertIn("Game::EV_RELOAD_FROM_EMPTY", equipment)
+        self.assertNotEqual(inv.FRONTEND, inv.RELEASE)
         for target in inv.SOURCES:
             with self.assertRaisesRegex(ValueError, "revision"):
                 inv.render(target, b"wrong revision")

@@ -317,7 +317,7 @@ class ProfileTests(unittest.TestCase):
         for key in keys:
             parent = guns.PROFILES[key].platform
             available = {"silencer", "fmj", "xmags"}
-            custom = guns.PROFILES[key].authored
+            custom = guns.PROFILES[key].authored and guns.PROFILES[key].view not in guns.FULL_KITS
             if parent in {"coltanaconda", "ranger"}:
                 available = {"fmj"}
             elif key == "g11":

@@ -660,6 +660,7 @@ beginKit()
 	self notify( "bw_kit_monitor" );
 	self maps\mp\bots\_bw_specialist::clear();
 	self hideProgress();
+	self maps\mp\bots\_bw_armor::removeSuit();
 	self.bw_armor = undefined;
 	self.bw_live = undefined;
 	if ( !enabled() || !isdefined( self.team ) || self.team == "spectator" )

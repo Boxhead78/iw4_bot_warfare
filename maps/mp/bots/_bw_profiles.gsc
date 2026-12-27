@@ -356,10 +356,21 @@ ids()
 
 // Class weapons built with dedicated view and world art share their
 // parent's mastery record, but never silently display its model.
+// These independent models still accept the entire previous attachment
+// catalogue. Preserve the existing profile keys for classes and challenges.
+retainsMounts( id )
+{
+	return id == "scar556" || id == "scar30" || id == "mp5compact" || id == "mp932";
+}
+
 authored( id )
 {
 	switch ( id )
 	{
+		case "scar556":
+		case "scar30":
+		case "mp5compact":
+		case "mp932":
 		case "service":
 		case "m1216":
 		case "ksg":
@@ -461,7 +472,7 @@ supports( id, item )
 		return item == "fmj" || item == "none";
 	if ( base( id ) == id || item == "none" || item == "fmj" || item == "xmags" || item == "silencer" )
 		return true;
-	if ( authored( id ) )
+	if ( authored( id ) && !retainsMounts( id ) )
 		return base( id ) != "usp" && base( id ) != "beretta" && base( id ) != "cheytac" &&
 			base( id ) != "barrett" && base( id ) != "wa2000" && item == "reflex";
 	if ( item == "thermal" )

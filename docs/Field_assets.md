@@ -103,13 +103,27 @@ filter. The test only covers these controls at this size.
 * The [two equipment weapons](../tools/strike_loadout.py) have custom first-
   person and world models. Each uses a 2048-pixel DXT1 color texture and a
   separate 1024-pixel specular map. Texture parameters are stored in engine
-  hash order. The stock M240 and M79 provide the hand animations and weapon
-  sounds. Fourteen separate belt pivots follow the M240 animation on the
-  Death Machine. Its barrel assembly stays fixed during fire. The War
-  Machine uses two six-round carriers on the M79 extraction and loading
-  joints. The hand still follows the M79 motion. The animation shows
-  empty cases leaving together and a fresh set entering the drum. Neither
-  carrier appears on a dropped launcher or on a player in third person.
+  hash order. The Death Machine has six open barrels and fourteen belt
+  pivots. The [local actions](../tools/field_rotary.py) adjust its carry
+  and sight transitions together with both hands. The two firing clips
+  drive the hub. On the War Machine, the M79 hand tracks pull the spent
+  cases out together and seat six new rounds in the open drum. The
+  [inventory module](Inventory.md) animates the external rotor and a
+  separate ammunition carrier along the third-person hand track. Without
+  the local media, first-person motion uses the mounted M240 and M79
+  actions. Without the module, external moving parts stay in their rest pose.
+* The [two carrier rigs](../tools/strike_carrier.py) fit the Spec Ops
+  Juggernaut from the local package to the multiplayer arms. The assault
+  loadout holds the M240. Recon carries a radio, shield and pistol.
+  [Suit changes](../maps/mp/bots/_bw_armor.gsc) release stowed weapon
+  masks before each skeleton change. Only the player's original head is
+  removed and later restored with the saved body. The shield keeps its
+  normal damage blocking. A vest cannot replace either suit.
+* Four [stocked weapons](Arsenal.md#mp5-mp9-and-scar-variants) share a
+  [mount library](../tools/arsenal_mounts.py). Its first-person display
+  surfaces reference the game's Red Dot, ACOG and Heartbeat materials.
+  The external model shows the hardware without a second reticle or
+  tracker overlay.
 * The [M1911](../tools/arsenal_sidearms.py) has its own first-person and
   world geometry, 1024-pixel color and 512-pixel specular map. Its optional
   pieces occupy separate model surfaces. The extended magazine follows the
@@ -283,8 +297,10 @@ Choose a fresh directory outside the checkout and game folders. The builder
 first relinks just the public zone and rejects a difference after timestamp
 normalization. A second pass adds the shepherd body with its five animation
 clips, the supplied suit model, a sequenced empty reload for the four
-bolt-action rifles with detachable magazines and two augmented fire clips. The
-script preserves the hand and belt tracks, adds one rotation at the tube
+bolt-action rifles with detachable magazines and ten rotary weapon clips.
+The latter cover idle, raising, lowering, three sprint actions, both
+aim transitions and both firing modes. The script preserves the hand
+and belt tracks, adds one rotation to each firing mode at the tube
 hub, and adjusts translation indices after the insertion point. The rig
 already sets the pivot position. A translation on this new animation track
 would apply that position twice.

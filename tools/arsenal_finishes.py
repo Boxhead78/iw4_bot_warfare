@@ -15,6 +15,9 @@ LABELS = ("None", "Woodland", "Desert", "Arctic", "Digital", "Urban", "Red Tiger
 EDGE = 512
 PAINT = {"bw_paint_" + s: EDGE for s in SLOTS}
 COAT = {
+    "bw_mp5compact": {"blueblack", "ebonite", "phosphor", "slab"},
+    "bw_scar30": {"tanned", "loam", "marl"},
+    "bw_scar556": {"river", "clasp", "graphite"},
     "bw_rpk": {"graphite", "enamel", "lacquer", "walnut"},
     "bw_hk21": {"parker", "enamel", "graphite", "ash"},
     "bw_hamr": {"field", "sandcoat", "graphite", "jasper"},

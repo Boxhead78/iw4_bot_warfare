@@ -19,9 +19,9 @@ import zlib
 
 import strike_assets
 
-PUBLIC_SHA = "ebb2f02bf0c6347cc4340d56c1503ab8447f05b7209b0c1554080aabce14a246"
-LOCAL_SHA = "c3198accf25dd82a653dea80cf36452859f576f9b174cfc6e144648b0a1aecec"
-LOCAL_AUDIO_SHA = "a17314f4e6a233bf175a68e77d0fd22358cb05dc0b87843cd63ccc44945f8b00"
+PUBLIC_SHA = "a0c4465d12c6ee4e59df4bf3850560b94ca7f5485f0dfa20c4e5841b9d3c0822"
+LOCAL_SHA = "ba8bebbc587ac1a76293212b2741c08602ce892d1a9d0ec181fc19d75b9d7ee3"
+LOCAL_AUDIO_SHA = "759cbbebc9d053991d9ed3f191aa155664ab06a276bf690a7a16638dbaab3fda"
 LINKER = "f71224a2da2a54f13f9159a2d454e12c7a619fd881f43bdc8ac18262637aaf4c"
 SOURCES = (
     ("zone/iw4x/stage/dlc/mp_nuked.ff", "c6b73c194a100fbd719c31aa832cda8f727345e8bf04d6f03c3ce88a6511373d"),
@@ -300,7 +300,7 @@ def dog_pack(zone):
     return native_fixture(zone, entries + [(4, outside)])
 
 
-def rotor_fire(zone, aim):
+def rotor_fire(zone, aim, offset=None):
     suffix = "ads_fire" if aim else "fire"
     label = "viewmodel_bw_rotary_" + suffix
     at, pos = zone.find("viewmodel_m240_hb_" + suffix, 132)
@@ -331,18 +331,33 @@ def rotor_fire(zone, aim):
         raise ValueError("Unexpected hand or belt track")
     # The translation indices refer to slots in the rotation table.
     k = position
+    if offset is not None:
+        torso = zone.slots.index("tag_torso")
+    moved = False
     visited = set()
     for j in range(count):
         ref = indices[k]
         if ref in visited or ref >= count:
             raise ValueError("Duplicate translation index")
         visited.add(ref)
+        if offset is not None and struct.unpack_from("<H", bones, ref * 2)[0] == torso:
+            from field_rotary import shift_torso
+
+            if moved or not small <= j < small + locked:
+                raise ValueError("Unexpected torso motion during fire")
+            at = 12 * (2 * small + (j - small))
+            point = struct.unpack_from("<3f", offsets, at)
+            shifted = struct.pack("<3f", *shift_torso(point, offset))
+            offsets = offsets[:at] + shifted + offsets[at + 12 :]
+            moved = True
         if ref >= slot:
             indices[k] += 1
         k += 1
         if j < small:
             n = struct.unpack_from("<H", sizes, 2 * (s - small + j))[0]
             k += n + 1
+    if offset is not None and not moved:
+        raise ValueError("Missing torso in firing pose")
     if k != b or len(visited) != count:
         raise ValueError("Translation count mismatch")
     bones = bones[: slot * 2] + extra + bones[slot * 2 :]
@@ -379,7 +394,9 @@ def base_order():
 
     entries = [">game,IW4", "techset,,2d"]
     entries.extend("material," + n for n in sa.ICONS.values())
-    entries.extend(("material,,mc/mtl_weapon_red_dot2", "techset,,mc_l_sm_r0c0", "techset,,mc_l_sm_r0c0s0"))
+    entries.extend(("material,,mc/mtl_weapon_red_dot2", "material,,mc/mtl_weapon_red_dot3",
+                    "material,,mc/mtl_weapon_acog_2_reticle", "material,,mc/mtl_motion_tracker_screen",
+                    "techset,,mc_l_sm_r0c0", "techset,,mc_l_sm_r0c0s0"))
     entries.extend("material,mc/" + n for n in sa.arsenal_finishes.PAINT)
     pages = {key: page for page, items in sa.PAGES.items() for key in items}
     for n in sa.FIELD_MODELS:
@@ -395,6 +412,8 @@ def base_order():
             if n in sa.arsenal_finishes.COAT:
                 entries.extend(f"{model}_{slot}" for model in models for slot in sa.arsenal_finishes.SLOTS)
             entries.extend(("material,card_" + n, "material,hud_" + n))
+    import strike_carrier
+    entries.extend("xmodel," + n for n in strike_carrier.RIGS)
     entries.extend(
         "xanim,bw_" + clip
         for clip in (
@@ -439,7 +458,8 @@ def local_order():
     entries = base_order()
     models = ["xmodel,bw_patrol_shepherd", "xmodel,body_complete_sp_juggernaut"]
     clips = ["xanim,bw_patrol_" + n for n in DOG_MOVES]
-    clips.extend(["xanim,viewmodel_bw_rotary_fire", "xanim,viewmodel_bw_rotary_ads_fire"])
+    import field_rotary
+    clips.extend("xanim," + field_rotary.label(key) for key in field_rotary.ACTIONS)
     clips.append("xanim,viewmodel_bw_bolt_reload_empty")
     import field_feed
     clips.extend("xanim," + field_feed.label(key) for key in field_feed.ACTIONS)
@@ -482,7 +502,8 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
         common = Zone(weapon)
         import field_bolt
 
-        tracks = [(2, rotor_fire(common, aim)) for aim in (False, True)]
+        import field_rotary
+        tracks = [(2, clip) for clip in field_rotary.actions(common)]
         tracks.append((2, field_bolt.empty(common)))
         import field_feed
         tracks.extend((2, clip) for clip in field_feed.gun_tracks(common))

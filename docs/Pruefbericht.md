@@ -1202,3 +1202,38 @@ Auf Paris und Underground blieben 16 Bots und der isolierte Client
 Testskripte im Modarchiv. Ihre 38 Abschüsse enthielten keine der hier
 gemessenen Repetierwaffen. Der Nachweis der Abzugszeiten stammt aus den
 gezielten Tests auf Rust.
+
+## MP5, MP9, SCAR und schwere Abschussserien
+
+[Messwerte zu Ausrüstung und Abschüssen](validation/field_motion.json)
+
+* MP5, MP9, SCAR-L und SCAR-H 30 haben eigene Modelle. Die Hände an den
+  getragenen Maschinenpistolen sitzen jetzt am Griff. Bei der MP9 blieb
+  die Mündung beim Anlegen frei. Die 134 Rückmeldungen aus der Klassenwahl
+  in 4:3 und 16:9 decken auch gesperrte Waffen, Aufsätze, Abbruch, Speichern
+  und erneutes Öffnen ab. MP5 und beide SCAR haben je eigene Tarnungen.
+  Für die MP9 als Sekundärwaffe gibt es diese Auswahl nicht.
+* Zwei Testserver prüften auf Deutsch und Englisch je 1.060 Varianten.
+  Bei der zufälligen Auswahl kamen auf beiden alle 87 Zusatzwaffen vor.
+  Sechs normale Killcams und zwei Schlusskameras zeigten die richtige
+  Waffe, darunter Varianten mit Aufsätzen.
+* Der MW2-Anzug aus Spec Ops war beim normalen und beim aufklärenden
+  Juggernaut sichtbar, auch in der Wiederholung. Der Aufklärer hat
+  Funkgerät und Schild. Die Ego-Ansicht verwendet weiter die Klassenhände.
+  Nach dem Tod kehrte jeweils die gewählte Klasse zurück. Die Prüfung
+  umfasste außerdem zehn vorherige Ausrüstungen, 24 Außenansichten und
+  32 gezielte Treffer. Der separate Radarbereich des Aufklärers bleibt
+  für die nächste Überarbeitung offen.
+* Die Death Machine dreht die Läufe beim Feuern. Bei der War Machine
+  bewegt sich die Munition beim Nachladen mit der Hand. Durch einen
+  fehlenden Winkel verletzte zuvor nur ein direkter Treffer den Gegner.
+  Mit dem korrigierten Winkel ergaben die Tests in rund 32 Einheiten
+  Abstand 149 bis 150 Schaden und in 86 Einheiten Abstand 103. Außerhalb
+  der Reichweite blieb es bei null. Die Schlusskamera folgte der Granate
+  auch nach einem tödlichen Treffer durch die Druckwelle.
+* Vor der Korrektur von Griff und Explosionswinkel luden alle 85 Karten
+  mit insgesamt 35.388 Wegpunkten. Die Prüfung erfasste die Trefferzone
+  des Hundes und den Kartenstart. Sie wiederholt keine kompletten
+  Spielpartien in allen Modi. Der abschließende Test ohne Prüfskripte
+  umfasste Paris, Underground und den Wechsel dazwischen.
+  269 automatische Tests und der separate C++-Test bestanden.

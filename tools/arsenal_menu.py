@@ -1243,6 +1243,10 @@ def variant_row(gun, index, labels, levels, inline):
 
 
 DESCRIPTIONS = {
+    "mp5compact": "Full-length submachine gun. High mobility.",
+    "mp932": "Machine pistol with a folding stock.",
+    "scar556": "Light, fully automatic rifle.",
+    "scar30": "Heavy rifle. 30-round magazine.",
     "service": "High damage at close range.",
     "m1216": "Rotating four-tube magazine.",
     "ksg": "Fires a single slug.",

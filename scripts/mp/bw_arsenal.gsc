@@ -584,11 +584,11 @@ gunName( gun )
 		case "tmp": return "TMP";
 		case "tavor": return "TAR-21";
 		case "beretta393": return "M93 Raffica";
-		case "mp5compact": return "MP5 Compact";
+		case "mp5compact": return "MP5";
 		case "m4commando": return "M4 Commando";
-		case "scar556": return "SCAR 5.56";
+		case "scar556": return "SCAR-L";
 		case "tavorcqb": return "Tavor CQB";
-		case "mp932": return "MP9 32";
+		case "mp932": return "MP9";
 		case "service": return "M1911 .45";
 		case "m1216": return "M1216";
 		case "ksg": return "KSG";

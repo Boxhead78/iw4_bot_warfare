@@ -113,9 +113,18 @@ FINISH = r'''#if defined(FEATURE_IW4)
 # IW4 scales the translation channel separately from joint rotation. The
 # generic loader leaves the factor at zero on x86. Use the authored units
 # on first-person rigs, including the woodland source of each finish.
-MOTION = r'''                if (std::string_view(xmodel.name).starts_with("viewmodel_bw_"))
+WEAPON_MOTION = r'''                if (std::string_view(xmodel.name).starts_with("viewmodel_bw_"))
                     xmodel.scale = 1.0f;
 '''
+
+# The MP carrier drives the locally mounted suit and the actual weapon.
+# Zero scale collapses its translation tracks into the bind pose.
+MOTION = WEAPON_MOTION.replace(
+    'starts_with("viewmodel_bw_"))',
+    'starts_with("viewmodel_bw_") ||\n'
+    '                    std::string_view(xmodel.name) == "bw_plate_carrier" ||\n'
+    '                    std::string_view(xmodel.name) == "bw_recon_carrier")',
+)
 
 
 def prepare(root):
@@ -151,9 +160,10 @@ def prepare(root):
     collision = '                if (jRoot.contains("fieldCollision"))'
     if final.count(collision) != 1:
         raise ValueError("Unexpected IW4 loader extension")
+    weapon_motion = final.replace(collision, WEAPON_MOTION + collision)
     final = final.replace(collision, MOTION + collision)
     text = current.replace(b"\r\n", b"\n").decode("utf-8")
-    if text not in (original, old, previous, unpainted, without_motion, final):
+    if text not in (original, old, previous, unpainted, without_motion, weapon_motion, final):
         raise ValueError("Loader has local changes")
     if b"\r\n" in current:
         final = final.replace("\n", "\r\n")

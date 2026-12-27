@@ -13,7 +13,10 @@ LAUNCHER = "m79_none_none_bwwarmachine_mp"
 def definition(belt: bool) -> dict:
     # Reuse common view sway and stance data. The ready, fire and reload
     # clips must agree with the view rig, including when aiming.
-    base = profiles.PROFILES["augrifle"]
+    # Keep the loader defaults independent from class balance, custom
+    # parts and future changes to the AUG's unlocks and animation set.
+    base = profiles.Profile("aug", "", "steyr_lmg", "steyr_lmg", "aug", "aug", "steyr",
+                            30, 76, 35, 23, 860, 1780, 248, 2390, 2940, 1.08, 0.95)
     if belt:
         info = replace(base, label="Death Machine", animation="m240_hb", icon="m240", sound="m240",
                        magazine=150, interval=52, near=54, far=38, range_start=1050, range_end=2640,
@@ -54,6 +57,9 @@ def definition(belt: bool) -> dict:
                  reloadEmptySound="weap_m203_reload_npc", hipSpreadStandMin=1.7)
         for key in ("tracerType", "viewShellEjectEffect", "worldShellEjectEffect"):
             del w[key]
+        # An omitted cone defaults to zero. A nearby burst would light
+        # up and play its sound but only direct projectile hits would hurt.
+        w["damageConeAngle"] = 180
     return w
 
 
@@ -68,8 +74,9 @@ def files(*, compact=False, recordings=False) -> dict[str, bytes]:
 
             apply_reward(fields, key == BELT)
         if key == BELT and compact:
-            fields.update(fireAnim="viewmodel_bw_rotary_fire", lastShotAnim="viewmodel_bw_rotary_fire",
-                          adsFireAnim="viewmodel_bw_rotary_ads_fire", adsLastShotAnim="viewmodel_bw_rotary_ads_fire")
+            import field_rotary
+
+            field_rotary.install(fields)
         if any("\\" in str(value) or "\0" in str(value) for value in fields.values()):
             raise ValueError(f"Bad reward field for {key}")
         body = "WEAPONFILE" + "".join(f"\\{k}\\{v}" for k, v in fields.items())

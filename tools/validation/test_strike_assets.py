@@ -31,6 +31,19 @@ class FieldAssets(unittest.TestCase):
                 self.assertEqual(spec[key], media.ICONS[badge])
                 self.assertEqual(spec[key + "Ratio"], "1:1")
 
+    def test_launcher_blast_is_independent_of_class_models(self):
+        from unittest.mock import patch
+        launcher = strike_weapons.definition(False)
+        belt = strike_weapons.definition(True)
+        self.assertNotIn("damageConeAngle", belt)
+        self.assertEqual(launcher["damageConeAngle"], 180)
+        self.assertGreater(launcher["explosionRadius"], launcher["explosionRadiusMin"])
+        self.assertGreater(launcher["explosionInnerDamage"], launcher["explosionOuterDamage"])
+        self.assertGreater(launcher["explosionOuterDamage"], 0)
+        with patch.dict(strike_weapons.profiles.PROFILES, clear=True):
+            self.assertEqual(launcher, strike_weapons.definition(False))
+            self.assertEqual(belt, strike_weapons.definition(True))
+
     def test_match_controls_reference_local_ui_images_and_package_no_pixels(self):
         import zipfile
         payload = zlib.decompress((media.RUNTIME / "mod.ff").read_bytes()[21:])
@@ -52,10 +65,11 @@ class FieldAssets(unittest.TestCase):
         import re
         payload = zlib.decompress((media.RUNTIME / "mod.ff").read_bytes()[21:])
         expected = {"viewmodel_" + arm for arm in media.ARM_MODELS}
+        expected.update(("bw_plate_carrier", "bw_recon_carrier"))
         expected.update(f"viewmodel_{arm}_{finish}" for arm in media.arsenal_finishes.COAT
                         for finish in media.arsenal_finishes.SLOTS)
         found = set()
-        for match in re.finditer(rb"(viewmodel_bw_\w+)\0", payload):
+        for match in re.finditer(rb"(viewmodel_bw_\w+|bw_(?:plate|recon)_carrier)\0", payload):
             name = match[1].decode("ascii")
             if name not in expected:
                 continue
@@ -87,11 +101,14 @@ class FieldAssets(unittest.TestCase):
                 counts[name] = surfaces
                 skeletons[name] = joints
         # A flexible belt adds fourteen pivots but stays attached in both
-        # views. Only the local launcher needs the two moving carriers.
+        # views. The carried loader rests fully inside the chambers.
+        # The second carrier of extracted cases is first-person only.
         for prefix in ("viewmodel_", "weapon_"):
             self.assertEqual(skeletons[prefix + "bw_rotary"], 20)
         self.assertEqual(counts["viewmodel_bw_rotary"], counts["weapon_bw_rotary"])
-        self.assertEqual(counts["viewmodel_bw_cylinder"], counts["weapon_bw_cylinder"] + 2)
+        for prefix, surfaces in (("viewmodel_", 3), ("weapon_", 2)):
+            self.assertEqual(skeletons[prefix + "bw_cylinder"], 6)
+            self.assertEqual(counts[prefix + "bw_cylinder"], surfaces)
         self.assertIn(b",mc/mtl_weapon_red_dot2\0", payload)
         self.assertNotIn(b"weapon_red_dot_reflexsight\0", payload)
         for profile in arms.PROFILES.values():
@@ -102,12 +119,23 @@ class FieldAssets(unittest.TestCase):
                                   "bw_ksg12", "bw_hs10", "bw_usas12", "bw_s12"})
             if profile.platform in {"coltanaconda", "ranger"}:
                 hands = 2
-            dot = int("reflex" in arms.profile_options(profile))
+            options = set(arms.profile_options(profile))
+            # The reticles and tracker glass belong to the local player.
+            # The thermal overlay is drawn by the game after aiming.
+            glass = len(options & {"reflex", "eotech", "acog", "heartbeat"})
+            if model in arms.FULL_KITS:
+                for feature, material in (
+                    ("eotech", "mtl_weapon_red_dot3"),
+                    ("acog", "mtl_weapon_acog_2_reticle"),
+                    ("heartbeat", "mtl_motion_tracker_screen"),
+                ):
+                    if feature in options:
+                        self.assertIn(b",mc/" + material.encode("ascii") + b"\0", payload)
             names = [model]
             if model in media.arsenal_finishes.COAT:
                 names += [model + "_" + finish for finish in media.arsenal_finishes.SLOTS]
             for name in names:
-                self.assertEqual(counts["viewmodel_" + name], counts["weapon_" + name] + hands + dot, name)
+                self.assertEqual(counts["viewmodel_" + name], counts["weapon_" + name] + hands + glass, name)
 
     def test_weapon_detail_checks_both_rgb565_endpoints(self):
         edge = 512

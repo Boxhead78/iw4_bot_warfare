@@ -68,7 +68,7 @@ PROFILES = {
                         30, 76, 35, 23, 860, 1780, 248, 2390, 2940, 1.08, 0.95),
     "falauto": Profile("fal", "FAL Auto", "fn_fal", "fn_fal", "fal", "fnfal", "fnfal",
                        20, 107, 42, 29, 1000, 2050, 270, 2340, 3020, 1.42, 0.94),
-    "scar30": Profile("scar", "SCAR-H 30", "scar_h", "scar_h", "scar_h", "scar", "scar_h",
+    "scar30": Profile("scar", "SCAR-H 30", "bw_scar30", "bw_scar30", "scar_h", "scar", "bw_scar30",
                       30, 102, 39, 26, 1070, 2100, 264, 2280, 2860, 1.2, 0.94),
     "vectorfast": Profile("kriss", "Vector 36", "kriss_super_v", "kriss", "kriss", "kriss", "kriss",
                           36, 64, 27, 16, 510, 1320, 183, 1990, 2430, 0.88, 1.0),
@@ -76,16 +76,16 @@ PROFILES = {
                      "masadahb_open", "magpul", "masada", 30, 88, 36, 23, 970, 2020, 249, 2030, 2570, 0.86, 0.95),
     "m14ebr": Profile("m21", "M14 EBR", "m14_ebr", "m14ebr_tan", "m14ebr", "m14sniper", "m14ebr",
                       20, 132, 53, 38, 1180, 2550, 310, 2490, 3120, 1.72, 0.92, single=True),
-    "mp5compact": Profile("mp5k", "MP5 Compact", "mp5k", "mp5k", "mp5_grip", "mp5", "mp5k",
+    "mp5compact": Profile("mp5k", "MP5", "bw_mp5compact", "bw_mp5compact", "mp5_grip", "mp5", "bw_mp5compact",
                           30, 75, 35, 18, 535, 1170, 187, 2170, 2780, 0.96, 1.0),
     "m4commando": Profile("m4", "M4 Commando", "m4", "m4", "m4", "m4carbine", "m4carbine",
                           30, 80, 35, 22, 820, 1750, 224, 2060, 2470, 1.14, 0.96),
-    "scar556": Profile("scar", "SCAR 5.56", "scar_h", "scar_h", "scar_h", "scar", "scar_h",
+    "scar556": Profile("scar", "SCAR-L", "bw_scar556", "bw_scar556", "scar_h", "scar", "bw_scar556",
                        30, 82, 34, 24, 990, 2100, 239, 2270, 2810, 0.98, 0.95),
     "tavorcqb": Profile("tavor", "Tavor CQB", "tavor", "tavor", "tavor_hb_open", "tavor", "tavor",
                         30, 79, 35, 22, 790, 1640, 219, 2360, 3030, 1.07, 0.97),
-    "mp932": Profile("tmp", "MP9 32", "mp9", "mp9", "tmp", "pp2000", "mp9",
-                     32, 68, 27, 16, 395, 965, 169, 1820, 2210, 1.24, 1.0),
+    "mp932": Profile("tmp", "MP9", "bw_mp932", "bw_mp932", "tmp", "pp2000", "bw_mp932",
+                     32, 68, 27, 16, 395, 965, 169, 1820, 2210, 1.24, 1.0, aspect=2),
     "service": Profile("usp", "M1911 .45", "bw_service", "bw_service", "usp", "m1911colt45", "bw_service",
                        7, 126, 48, 24, 490, 1140, 155, 1580, 1950, 1.24, 1.0, single=True, loader="m1911colt", aspect=2),
     "g3": Profile("fal", "G3", "bw_g3", "bw_g3", "fal", "g3", "bw_g3",
@@ -322,9 +322,14 @@ EXTRAS = {
 }
 
 
+# Preserve every previously selectable attachment and both orders of each
+# pair when a mounted weapon receives an independently articulated model.
+FULL_KITS = {"bw_scar556", "bw_scar30", "bw_mp5compact", "bw_mp932"}
+
+
 def profile_options(info: Profile) -> tuple[str, ...]:
     """Selectable mounts in menu order. Challenge checks stay with IW4."""
-    if info.authored:
+    if info.authored and info.view not in FULL_KITS:
         if info.view == "bw_g11":
             return ("reflex", "fmj")
         if info.platform in {"coltanaconda", "ranger"}:
@@ -357,6 +362,17 @@ def hide_tags(info: Profile, optics: str | None, attachments: tuple[str, ...]) -
             hidden.append("tag_box_feed")
         if "reflex" in profile_options(info):
             hidden.append("tag_sight_on" if optics else "tag_red_dot")
+        if info.view in FULL_KITS:
+            hidden.extend("tag_" + tag for item, tag in OPTICS.items()
+                          if item != "reflex" and item in profile_options(info) and item != optics)
+            if "reflex" in profile_options(info) and optics and optics != "reflex":
+                hidden.append("tag_red_dot")
+            if "grip" in profile_options(info) and "grip" not in attachments:
+                hidden.append("tag_foregrip")
+            if "heartbeat" in profile_options(info) and "heartbeat" not in attachments:
+                hidden.extend(("tag_heartbeat", "tag_motion_tracker"))
+            if info.platform == "m21" and optics != "acog":
+                hidden.append("tag_acog_2")
         return "\n".join(hidden)
     hidden = set(EXTRAS[gun].split()) | {"thermal_scope", "acog_2"}
     if gun == "tmp":

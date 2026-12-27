@@ -11,6 +11,7 @@ setup()
 	scripts\mp\bw_strikes::register( "trap", "support", 5, "Airdrop Trap", "Booby-trapped supply crate", "", ::place );
 	scripts\mp\bw_strikes::register( "sam", "support", 8, "SAM Turret", "Engage hostile aircraft", "", ::place );
 	scripts\mp\bw_strikes::register( "reconarmor", "support", 18, "Recon Juggernaut", "Armor, shield and radar", "", ::place );
+	maps\mp\bots\_bw_armor::setup();
 	precachemodel( "projectile_m67fraggrenade" );
 	precachemodel( "projectile_stinger_missile" );
 	precachemodel( "sentry_minigun_folded" );
@@ -625,6 +626,7 @@ armor( id )
 	}
 	foreach ( gun in self getweaponslistprimaries() )
 		self takeweapon( gun );
+	self maps\mp\bots\_bw_armor::wear( id );
 	self giveweapon( primary );
 	self giveweapon( "usp_mp" );
 	self givemaxammo( primary );
@@ -677,6 +679,7 @@ absorb( attacker, damage, flags, cause, weapon, location )
 	if ( self.bw_absorb <= 0 )
 	{
 		self.bw_armor = undefined;
+		self maps\mp\bots\_bw_armor::removeSuit();
 		if ( !self istestclient() )
 			self iprintln( "Armor depleted" );
 	}

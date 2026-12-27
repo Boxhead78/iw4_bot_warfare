@@ -10,6 +10,7 @@ import zlib
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import field_local as local
 import field_maps
+import field_rotary
 import strike_weapons
 
 
@@ -23,8 +24,12 @@ class LocalFieldTests(unittest.TestCase):
             if key.endswith(strike_weapons.LAUNCHER):
                 self.assertEqual(ordinary[key], data)
                 continue
-            self.assertEqual(ordinary[key], data.replace(b"viewmodel_bw_rotary_fire", b"viewmodel_m240_hb_fire")
-                             .replace(b"viewmodel_bw_rotary_ads_fire", b"viewmodel_m240_hb_ads_fire"))
+            decoded = data
+            for action in field_rotary.ACTIONS:
+                name = field_rotary.label(action).encode()
+                self.assertIn(name, data)
+                decoded = decoded.replace(name, field_rotary.source(action).encode())
+            self.assertEqual(ordinary[key], decoded)
             self.assertEqual(data.count(b"viewmodel_bw_rotary_fire"), 2)
             self.assertEqual(data.count(b"viewmodel_bw_rotary_ads_fire"), 2)
 
@@ -48,7 +53,7 @@ class LocalFieldTests(unittest.TestCase):
         self.assertIn("xmodel,body_complete_sp_juggernaut", extra)
         for clip in local.DOG_MOVES:
             self.assertIn("xanim,bw_patrol_" + clip, extra)
-        for key in ("fire", "ads_fire"):
+        for key in field_rotary.ACTIONS:
             self.assertIn("xanim,viewmodel_bw_rotary_" + key, extra)
         self.assertFalse(any("german_shepherd_" in s for s in expanded))
 
@@ -118,6 +123,38 @@ class LocalFieldTests(unittest.TestCase):
         bolt.frames += 1
         with self.assertRaises(ValueError):
             motion.compose(zone, mag, bolt)
+
+    def test_rotary_carry_and_sight_cancel_at_full_aim(self):
+        correction = field_rotary.OFFSET
+        body = (-4.6318, 0., -1.377)
+        shoulder = field_rotary.shift_torso(body, correction)
+        expected = (-3.6609, 3.9111, .603)
+        lift = [(0, (0., 0., 0.)), (6, tuple(x * .5 for x in expected)), (13, expected)]
+        rise = field_rotary.aim(lift, correction, True)
+        fall = field_rotary.aim(list(reversed(lift)), correction, False)
+        self.assertEqual(rise, list(reversed(fall)))
+        self.assertEqual(rise[0], lift[0])
+        for x, y, a, b in zip(body, expected, shoulder, rise[-1][1]):
+            self.assertAlmostEqual(x + y, a + b)
+        with self.assertRaises(ValueError):
+            field_rotary.shift_torso((0., 0., 0.), correction)
+        with self.assertRaises(ValueError):
+            field_rotary.aim(lift, correction, False)
+        with self.assertRaises(ValueError):
+            field_rotary.install({"idleAnim": "wrong"})
+
+    def test_rotary_aim_can_be_stored_without_short_range_position_keys(self):
+        import field_bolt as motion
+
+        meta = bytearray(88)
+        meta[68:72] = b"\xff" * 4
+        clip = motion.Clip(meta, 13, [], {1: [(0, (0, 0, 0, 32767)), (13, (0, 0, 0, 32767))]},
+                           {1: [(0, (0., 0., 0.)), (13, (-2.96, 6.27, 2.8))]})
+        encoded = motion.pack(clip, field_rotary.label("ads_up"))
+        self.assertEqual(encoded[68:72], bytes(4))
+        self.assertEqual(encoded[22:26], bytes((0, 1, 0, 0)))
+        self.assertEqual(struct.unpack_from("<H", encoded, 10), (0,))
+        self.assertEqual(struct.unpack_from("<I", encoded, 32), (14,))
 
     def test_motion_keeps_old_tracks_and_their_translation_indices(self):
         # One animated orientation, one static translation, 141 stationary tracks.

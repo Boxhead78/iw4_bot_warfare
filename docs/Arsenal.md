@@ -159,10 +159,10 @@ titles are outside this release.
 
 | Reference group | IW4x choices by title, including shared entries |
 | --- | --- |
-| Modern Warfare (28) | AK-47 Classic, M16A4, M4A1, G3, G36C, MP44, M14 EBR, MP5 Compact, Skorpion, AK-74u, P90, Mini-Uzi, RPD, M60E4, M249 SAW, M40A3, Dragunov, Barrett .50cal, R700, M21 EBR, W1200, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
+| Modern Warfare (28) | AK-47 Classic, M16A4, M4A1, G3, G36C, MP44, M14 EBR, MP5, Skorpion, AK-74u, P90, Mini-Uzi, RPD, M60E4, M249 SAW, M40A3, Dragunov, Barrett .50cal, R700, M21 EBR, W1200, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
 | Black Ops (39) | HS10, Olympia, HK21, RPK, M60, Stoner63, PSG1, Enfield, Galil, G11, ASP, Makarov, Python, CZ75, MPL, Kiparis, Spectre, PM63, MAC11, AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Skorpion, Mini-Uzi, AK-74u, Dragunov, WA2000, L96A1, SPAS-12, Stakeout, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
 | Black Ops II (40) | M1216, KSG, S12, Mk 48, QBB LSW, LSAT, HAMR, Ballista, SVU-AS, DSR-50, XPR-50, M27, Type 25, SWAT-556, SMR, M8A1, AN-94, TAC-45, Five-seven, B23R, KAP-40, Executioner, PDW-57, Skorpion EVO, Chicom CQB, MSMC, MP7, Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Remington 870 MCS, Riot Shield, M93 Raffica, RPG-7 |
-| Modern Warfare 3 (49) | KSG 12, USAS 12, MG36, PKP Pecheneg, MK46, AS50, MSR, RSASS, FAD, Type 95, CM901, P99, Five-seven, MP412, FMG9, PP90M1, PM-9, MP7, M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR 5.56, AK-47, ACR, MP5 Compact, UMP45, P90, L86 LSW, M60E4, Barrett .50cal, Dragunov, L118A, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9 32, Skorpion, Javelin, Stinger, RPG-7 |
+| Modern Warfare 3 (49) | KSG 12, USAS 12, MG36, PKP Pecheneg, MK46, AS50, MSR, RSASS, FAD, Type 95, CM901, P99, Five-seven, MP412, FMG9, PP90M1, PM-9, MP7, M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR-L, AK-47, ACR, MP5, UMP45, P90, L86 LSW, M60E4, Barrett .50cal, Dragunov, L118A, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9, Skorpion, Javelin, Stinger, RPG-7 |
 
 The [multiplayer coverage table](Weapon_coverage.md) identifies the missing
 weapons and maps every available option to its measured level.
@@ -207,7 +207,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 7 | M27 | New view and world models, M4A1 hand animations |
 | 8 | HK21 | New view and world models, FAL hand animations |
 | 9 | M1911 .45 | New view and world models, USP animation set |
-| 10 | MP5 Compact | MP5K, lighter handling |
+| 10 | MP5 | New view and world models, MP5K hand animations |
 | 11 | MPL | New view and world models, MP5K hand animations |
 | 12 | PSG1 | New view and world models, M21 EBR hand animations |
 | 13 | Makarov | New view and world models, USP .45 hand animations |
@@ -233,7 +233,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 37 | Python | New view and world models, .44 Magnum hand animations |
 | 38 | QBB LSW | New view and world models, L86 LSW hand animations |
 | 39 | Skorpion | New view and world models, MP5K hand animations |
-| 40 | SCAR-H 30 | SCAR-H, 30 rounds |
+| 40 | SCAR-H 30 | New view and world models, 30 rounds |
 | 40 | S12 | New view and world models, AA-12 hand animations |
 | 41 | Skorpion EVO | New view and world models, MP5K hand animations |
 | 43 | Chicom CQB | New view and world models, TAR-21 hand animations |
@@ -259,7 +259,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 63 | CZ75 | New view and world models, M9 hand animations |
 | 65 | KAP-40 | New view and world models, G18 hand animations |
 | 67 | W1200 | New view and world models, SPAS-12 hand animations |
-| 68 | SCAR 5.56 | SCAR-H, lighter round |
+| 68 | SCAR-L | New view and world models, SCAR-H hand animations |
 | 69 | MSMC | New view and world models, Mini-Uzi hand animations |
 | 70 | Peacekeeper | IW4x |
 | 70 | MK46 | New view and world models, M240 hand animations |
@@ -282,7 +282,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 86 | Dragunov | IW4x |
 | 86 | Stoner63 | New view and world models, M4 hand animations |
 | 87 | R700 | New view and world models, M40A3 hand animations |
-| 88 | MP9 32 | TMP, secondary weapon, 32 rounds |
+| 88 | MP9 | New view and world models, TMP hands, 32 rounds |
 | 89 | SMR | New view and world models, TAR-21 hand animations |
 | 91 | M8A1 | New view and world models, M4A1 hand animations |
 | 92 | M14 EBR | M21 EBR, semi-auto, standard ACOG |
@@ -332,11 +332,11 @@ after the appropriate weapon challenges.
 * Red Dot and Holographic sights fit the handling variants except the M14 EBR. The
   M14 starts with an ACOG and can switch to Thermal. The other handling
   variants on mounted primary models have both ACOG and Thermal as options.
-  The secondary MP9 32 has neither.
+  The secondary MP9 has neither.
 * Heartbeat Sensor is available on the existing rifle platforms, including the M14 and AUG.
   It uses the engine's motion tracker. Thermal uses the mounted scope,
   aim animations and EMP variant. Its stronger zoom takes longer to aim.
-* MP5 Compact and Vector 36 offer Rapid Fire with increased recoil and
+* MP5 and Vector 36 offer Rapid Fire with increased recoil and
   hip spread. The AUG 30 offers a Foregrip for reduced sway and recoil.
 
 On the standard IW4x network the game preloads 722 additional configurations.
@@ -362,7 +362,25 @@ and the weapon description after unlock. Bot trigger timing follows the
 weapon in hand, including automatic rifles with a burst or semi-automatic
 challenge parent.
 
-### Additional SMGs
+### MP5, MP9 and SCAR variants
+
+The [MP5](https://www.heckler-koch.com/en/Products/Military%20and%20Law%20Enforcement/Submachine%20guns/MP5)
+has a longer barrel and handguard than the MP5K, a fixed stock and
+a rotary rear sight. The [MP9](https://bt-ag.ch/en/product/bt-weapons/bt-mp-tp/bt-mp9-tp9/mp9-n/)
+has a foregrip, a side-folding stock and a magazine extending below the
+pistol grip. Both use the existing attachment and challenge tracks.
+
+The [SCAR-L](https://fnherstal.com/app/uploads/technical-data-fn-scar-l-mk2.pdf)
+uses a curved magazine. The [SCAR-H](https://fnherstal.com/app/uploads/Technical-Data_fnscar-H.pdf)
+variant has a larger magazine well, a straighter magazine and an extended
+rail. The standard MW2 SCAR-H remains in its original slot. Each additional
+rifle has its own sights, attachments, first-person model and external model.
+These are original builds for the existing animation sets. All four weapons
+retain their class keys, level requirements, attachment choices and Bling
+pairs. The MP5 and both rifles keep their individual headshot records.
+The MP9 remains a secondary without camouflage.
+
+## Additional SMGs
 
 All twelve have their own view model, world model, class portrait,
 killfeed silhouette, level and headshot record. Pick Red Dot to replace
