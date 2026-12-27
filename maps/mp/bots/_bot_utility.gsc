@@ -159,7 +159,7 @@ BotAiAppendDetail( detail, value )
 	return detail + "," + value;
 }
 
-BotAiWrite( kind, action, state, detail )
+BotAiWrite( kind, action, state, detail, continuations )
 {
 	if ( !getdvarint( "bots_test_mode" ) )
 	{
@@ -193,8 +193,27 @@ BotAiWrite( kind, action, state, detail )
 
 	line = "BOTAI|v=1|t=" + gettime() + "|map=" + getdvar( "mapname" ) + "|mode=" + getdvar( "g_gametype" ) +
 		"|id=" + botId + "|name=" + name + "|team=" + team + "|kind=" + kind + "|action=" + action +
-		"|state=" + state + "|detail=" + detail + "|pos=" + position + "\n";
-	BotBuiltinFileWrite( BotAiPrepareLogFile(), line, "append" );
+		"|state=" + state + "|detail=";
+	file = BotAiPrepareLogFile();
+
+	// IW4 allocates script strings in power-of-two blocks of 12-byte
+	// slots. A single snapshot can exceed the 64-slot boundary, even
+	// when thousands of smaller slots are free. Keep each fragment small.
+	// These synchronous appends must never yield in the middle of a row.
+	if ( !isdefined( continuations ) && line.size + detail.size + position.size < 360 )
+	{
+		BotBuiltinFileWrite( file, line + detail + "|pos=" + position + "\n", "append" );
+		return;
+	}
+
+	BotBuiltinFileWrite( file, line, "append" );
+	BotBuiltinFileWrite( file, detail, "append" );
+	if ( isdefined( continuations ) )
+	{
+		for ( i = 0; i < continuations.size; i++ )
+			BotBuiltinFileWrite( file, continuations[i], "append" );
+	}
+	BotBuiltinFileWrite( file, "|pos=" + position + "\n", "append" );
 }
 
 /*
@@ -750,107 +769,108 @@ BotAiSnapshotLoop()
 			continue;
 		}
 
-		weapon = "-";
-		stance = "-";
-		ads = 0;
-		clip = -1;
-		stock = -1;
-
-		if ( alive )
-		{
-			weapon = self getcurrentweapon();
-			stance = self getstance();
-			ads = self playerads();
-
-			if ( weapon != "" && weapon != "none" )
-			{
-				clip = self getweaponammoclip( weapon );
-				stock = self getweaponammostock( weapon );
-			}
-		}
-
-		intent = "none";
-		role = "none";
-		targetId = -1;
-		traceTime = 0;
-		noTraceTime = 0;
-		visibleBone = "-";
-		targetBone = "-";
-		actualAimBone = "-";
-		acquisitionLeft = 0;
-		goal = "-";
-
-		if ( isdefined( self.bot.intent_name ) )
-		{
-			intent = self.bot.intent_name;
-		}
-
-		if ( isdefined( self.bot.mode_role_name ) )
-		{
-			role = self.bot.mode_role_name;
-		}
-
-		if ( isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) )
-		{
-			targetId = self.bot.target.entity getentitynumber();
-			traceTime = self.bot.target.trace_time;
-			noTraceTime = self.bot.target.no_trace_time;
-
-			if ( isdefined( self.bot.target.visible_bone ) )
-			{
-				visibleBone = self.bot.target.visible_bone;
-			}
-
-			if ( isdefined( self.bot.target.bone ) )
-			{
-				targetBone = self.bot.target.bone;
-			}
-
-			if ( isdefined( self.bot.target.actual_aim_bone ) )
-			{
-				actualAimBone = self.bot.target.actual_aim_bone;
-			}
-
-			if ( isdefined( self.bot.target.acquisition_error_until ) && self.bot.target.acquisition_error_until > traceTime )
-			{
-				acquisitionLeft = self.bot.target.acquisition_error_until - traceTime;
-			}
-		}
-
-		if ( isdefined( self.bot.script_goal ) )
-		{
-			goal = self.bot.script_goal[ 0 ] + "," + self.bot.script_goal[ 1 ] + "," + self.bot.script_goal[ 2 ];
-		}
-
-		tactic = self BotGetTeamTactic();
-		tacticPhase = self BotGetTeamTacticPhase();
-		lifeActiveAge = -1;
-
-		if ( self.bot.life_active_time )
-		{
-			lifeActiveAge = gettime() - self.bot.life_active_time;
-		}
-
-		mountedTurret = isdefined( self.turret ) && isdefined( self.bot.stationary_turret ) && self.turret == self.bot.stationary_turret;
-		detail = "alive=" + alive + ",weapon=" + weapon + ",clip=" + clip + ",stock=" + stock + ",stance=" + stance +
-			",ads=" + ads + ",target=" + targetId + ",trace=" + traceTime + ",lost=" + noTraceTime + ",goal=" + goal +
-			",next_wp=" + self.bot.next_wp + ",second_wp=" + self.bot.second_next_wp + ",route_seed=" + self.bot.route_seed +
-			",route_style=" + self.bot.route_style + ",team_tactic=" + tactic + ",tactic_phase=" + tacticPhase +
-			",reload=" + self.bot.isreloading + ",sprint=" + self.bot.issprinting + ",priority_obj=" + self.bot.prio_objective +
-			",fire_profile=" + self.pers[ "bots" ][ "behavior" ][ "fire_profile" ] + ",fire_mode=" + self.bot.fire_mode_active +
-			",fire_down=" + self.bot.fire_input_down + ",weapon_personality=" + self.bot.weapon_personality +
-			",archetype=" + self BotGetArchetype() + ",combat_class=" + self BotGetCombatClass() + ",situation=" + self.bot.personality_state +
-			",skill=" + self.pers[ "bots" ][ "skill" ][ "base" ] +
-			",skill9_roll=" + self BotGetSkill9Roll() + ",skill9_profile=" + self BotGetSkill9Profile() +
-			",aim_time=" + self.pers[ "bots" ][ "skill" ][ "aim_time" ] +
-			",reaction_time=" + self.pers[ "bots" ][ "skill" ][ "reaction_time" ] + ",aim_profile=" + self.pers[ "bots" ][ "human_aim" ].name +
-			",visible_bone=" + visibleBone + ",target_bone=" + targetBone + ",actual_aim_bone=" + actualAimBone + ",acquisition_left=" + acquisitionLeft +
-			",mantle_active=" + ( self.bot.mantle_active_until > gettime() ) + ",mantle_move=" + self.bot.mantle_move_scale +
-			",life_active_ms=" + lifeActiveAge + ",fast_travel=" + ( self.bot.fast_travel_until > gettime() ) +
-			",turret=" + mountedTurret + ",turret_fire=" + self.bot.turret_fire_down +
-			",nav_failed=" + ( self.bot.nav_failed_until > gettime() );
-		self BotAiWrite( "snapshot", intent, role, detail );
+		self BotAiSnapshot();
 	}
+}
+
+// Release all temporary fields before the next interval. In particular,
+// no per-bot detail string should survive a wait in the long-lived loop.
+BotAiSnapshot()
+{
+	clip = -1;
+	stock = -1;
+	weapon = self getcurrentweapon();
+	stance = self getstance();
+	ads = self playerads();
+
+	if ( weapon != "" && weapon != "none" )
+	{
+		clip = self getweaponammoclip( weapon );
+		stock = self getweaponammostock( weapon );
+	}
+
+	intent = "none";
+	role = "none";
+	targetId = -1;
+	traceTime = 0;
+	noTraceTime = 0;
+	visibleBone = "-";
+	targetBone = "-";
+	actualAimBone = "-";
+	acquisitionLeft = 0;
+	goal = "-";
+
+	if ( isdefined( self.bot.intent_name ) )
+	{
+		intent = self.bot.intent_name;
+	}
+
+	if ( isdefined( self.bot.mode_role_name ) )
+	{
+		role = self.bot.mode_role_name;
+	}
+
+	if ( isdefined( self.bot.target ) && isdefined( self.bot.target.entity ) )
+	{
+		targetId = self.bot.target.entity getentitynumber();
+		traceTime = self.bot.target.trace_time;
+		noTraceTime = self.bot.target.no_trace_time;
+
+		if ( isdefined( self.bot.target.visible_bone ) )
+		{
+			visibleBone = self.bot.target.visible_bone;
+		}
+
+		if ( isdefined( self.bot.target.bone ) )
+		{
+			targetBone = self.bot.target.bone;
+		}
+
+		if ( isdefined( self.bot.target.actual_aim_bone ) )
+		{
+			actualAimBone = self.bot.target.actual_aim_bone;
+		}
+
+		if ( isdefined( self.bot.target.acquisition_error_until ) && self.bot.target.acquisition_error_until > traceTime )
+		{
+			acquisitionLeft = self.bot.target.acquisition_error_until - traceTime;
+		}
+	}
+
+	if ( isdefined( self.bot.script_goal ) )
+	{
+		goal = self.bot.script_goal[ 0 ] + "," + self.bot.script_goal[ 1 ] + "," + self.bot.script_goal[ 2 ];
+	}
+
+	tactic = self BotGetTeamTactic();
+	tacticPhase = self BotGetTeamTacticPhase();
+	lifeActiveAge = -1;
+
+	if ( self.bot.life_active_time )
+	{
+		lifeActiveAge = gettime() - self.bot.life_active_time;
+	}
+
+	mountedTurret = isdefined( self.turret ) && isdefined( self.bot.stationary_turret ) && self.turret == self.bot.stationary_turret;
+	tail = [];
+	detail = "alive=1,weapon=" + weapon + ",clip=" + clip + ",stock=" + stock + ",stance=" + stance +
+		",ads=" + ads + ",target=" + targetId + ",trace=" + traceTime + ",lost=" + noTraceTime + ",goal=" + goal;
+	tail[0] = ",next_wp=" + self.bot.next_wp + ",second_wp=" + self.bot.second_next_wp + ",route_seed=" + self.bot.route_seed +
+		",route_style=" + self.bot.route_style + ",team_tactic=" + tactic + ",tactic_phase=" + tacticPhase +
+		",reload=" + self.bot.isreloading + ",sprint=" + self.bot.issprinting + ",priority_obj=" + self.bot.prio_objective;
+	tail[1] = ",fire_profile=" + self.pers[ "bots" ][ "behavior" ][ "fire_profile" ] + ",fire_mode=" + self.bot.fire_mode_active +
+		",fire_down=" + self.bot.fire_input_down + ",weapon_personality=" + self.bot.weapon_personality +
+		",archetype=" + self BotGetArchetype() + ",combat_class=" + self BotGetCombatClass() + ",situation=" + self.bot.personality_state;
+	tail[2] = ",skill=" + self.pers[ "bots" ][ "skill" ][ "base" ] +
+		",skill9_roll=" + self BotGetSkill9Roll() + ",skill9_profile=" + self BotGetSkill9Profile() +
+		",aim_time=" + self.pers[ "bots" ][ "skill" ][ "aim_time" ] +
+		",reaction_time=" + self.pers[ "bots" ][ "skill" ][ "reaction_time" ] + ",aim_profile=" + self.pers[ "bots" ][ "human_aim" ].name +
+		",visible_bone=" + visibleBone + ",target_bone=" + targetBone + ",actual_aim_bone=" + actualAimBone + ",acquisition_left=" + acquisitionLeft;
+	tail[3] = ",mantle_active=" + ( self.bot.mantle_active_until > gettime() ) + ",mantle_move=" + self.bot.mantle_move_scale +
+		",life_active_ms=" + lifeActiveAge + ",fast_travel=" + ( self.bot.fast_travel_until > gettime() ) +
+		",turret=" + mountedTurret + ",turret_fire=" + self.bot.turret_fire_down +
+		",nav_failed=" + ( self.bot.nav_failed_until > gettime() );
+	self BotAiWrite( "snapshot", intent, role, detail, tail );
 }
 
 /*
@@ -4086,7 +4106,12 @@ load_waypoints()
 		level.waypoints[ i ].childcount = undefined;
 	}
 
-	// Index immutable routes once. The waypoint editor always uses a full
+	indexWaypointCells();
+}
+
+indexWaypointCells()
+{
+	// Refresh the spatial index after a live route change. The waypoint editor always uses a full
 	// search so newly moved or deleted points are immediately reflected.
 	level.bw_cells = undefined;
 	if ( level.waypoints.size >= 160 && !getdvarint( "bots_main_debug" ) )
@@ -6091,6 +6116,7 @@ bombPlantedFix( destroyedObj, player )
 	defuseObject.onuse = maps\mp\gametypes\sd::onusedefuseobject;
 	defuseObject.useweapon = "briefcase_bomb_defuse_mp";
 	
+	defuseObject.bw_defuse_case = true;
 	level.defuseobject = defuseObject;
 	
 	maps\mp\gametypes\sd::bombtimerwait();

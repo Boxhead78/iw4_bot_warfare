@@ -64,7 +64,7 @@ rewards, notifications, HUD, spectator views and replays.
 ## Weapon sounds and motion
 
 * Apply the same review to every existing and future addition, including
-  all MW1, BO1 and BO2 weapons already installed. Check the actual runtime
+  all MW1, MW3, BO1 and BO2 weapons already installed. Check the actual runtime
   configuration for inherited, silent and mismatched actions.
 * Prefer the corresponding game's original recording and animation from
   supplied material for each action. Preserve high-quality original work

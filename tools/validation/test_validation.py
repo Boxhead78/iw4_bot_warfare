@@ -202,6 +202,38 @@ class PrivateTest(unittest.TestCase):
         self.assertFalse(report.complete_navigation([first], 441))
         self.assertTrue(report.complete_navigation([first], 440))
 
+    def test_fragmented_snapshot_requires_all_fields_in_one_row(self):
+        head = b"BOTAI|v=1|t=1530|map=mp_test|mode=dd|id=1|name=test|team=axis|kind=snapshot|action=move|state=normal|detail="
+        fields = [key.encode() + b"=0" for key in report.SNAPSHOT_FIELDS]
+        fields[1] = b"weapon=sample_rifle_mp"
+        fields[report.SNAPSHOT_FIELDS.index("goal")] = b"goal=451,-961,24.5"
+        tail = b"|pos=1,2,3\n"
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as temp:
+            path = Path(temp) / "sample.log"
+            row = head + b",".join(fields) + tail
+            path.write_bytes(row * 2)
+            self.assertEqual(len(fields), 43)
+            self.assertEqual(report.check_snapshots(path)["snapshots"], 2)
+            for broken in (row[:-1], head + tail, head + b",".join(fields[:-1]) + tail,
+                           row[:100] + row + row[100:], row.replace(b"ads=0", b"ads=")):
+                path.write_bytes(row + broken)
+                with self.assertRaises(ValueError):
+                    report.check_snapshots(path)
+
+    def test_detours_require_complete_consistent_route_counts(self):
+        for mode in ("sd", "dd", "sab"):
+            header = ["mp_map", mode, "31050", "tick", "12", "10", "6", "6"]
+            row = header + ["527"] + ["0"] * 9 + ["509", "18"]
+            end = row[:3] + ["end"] + row[4:]
+            self.assertTrue(report.complete_navigation([row, end], 509))
+            self.assertFalse(report.complete_navigation([row], 527))
+            for broken in (row[:8], row[:18], row[:-1], row + [""],
+                           row[:18] + ["510", "17"], row[:18] + ["509", "17"],
+                           row[:18] + ["", "18"], row[:18] + ["528", "-1"],
+                           row[:18] + ["0", "527"], header + ["526"] + row[9:19] + ["17"]):
+                self.assertFalse(report.complete_navigation([row, broken], 509))
+            self.assertFalse(report.complete_navigation([row[:1] + ["ctf"] + row[2:]], 509))
+
     def test_sabotage_bases_keep_paired_defuse_sites(self):
         source = b"".join(
             ('{\n"classname" "trigger_use_touch"\n"targetname" "sab_bomb_%s%s"\n"origin" "%d 0 0"\n}\n'

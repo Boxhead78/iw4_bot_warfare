@@ -63,6 +63,25 @@ class UnlockTests(unittest.TestCase):
         self.assertIn(ui.package_draft(), packet)
         self.assertIn('scriptMenuResponse "start_0";', UI[ui.SYNC].decode())
 
+    def test_completed_package_survives_escape_and_back_without_implicit_purchases(self):
+        choices, defaults = ui.catalog()[4:]
+        for kind in ("assault", "support", "specialist"):
+            scene = ui.package(kind, choices, defaults[kind])
+            self.assertNotIn("onClose", scene)
+            self.assertEqual(scene.count('open "bw_store_package";'), 3)
+            escape = scene.split("onEsc { ", 1)[1].split('close "self";', 1)[0]
+            back = scene.split('name "bw_back"', 1)[1].split('play "mouse_click"; ', 1)[1]
+            self.assertEqual(escape, back.split('close "self";', 1)[0])
+            self.assertIn(f"{ui.COUNT} == 3 &&", escape)
+            for i, key in enumerate("xyz"):
+                self.assertIn(f'{ui.SELECTED[i]} != {ui.KEYS[key]}', escape)
+                self.assertIn(f'setfromdvar bwe_{key} bwe_r{i}', escape)
+            self.assertNotIn("buy_", escape)
+            self.assertNotIn("bw_unlock", escape)
+            self.assertEqual(escape.count('open "bw_store_package";'), 1)
+        for key, price in (("hellstorm", 6), ("dragonfire", 8), ("reaper", 9)):
+            self.assertEqual((choices[key].kind, choices[key].cost), ("assault", price))
+
     def test_single_balance_includes_native_purchases(self):
         points, products, native = re.findall(r'return strtok\( "([^"]+)", "," \);', WALLET)
         self.assertEqual(list(map(int, points.split(","))), list(career.POINTS))

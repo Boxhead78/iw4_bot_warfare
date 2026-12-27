@@ -1248,3 +1248,80 @@ Der korrigierte Server mit Protokoll 17052 erreichte mit 16 Bots alle Karten bei
 * Toujane in Suchen und Zerstören, Highrise in Herrschaft, Paris in Sprengkommando und wieder Toujane in Suchen und Zerstören
 
 Ein gesonderter englischer Testclient blieb beim Wechsel von Terminal auf Paris mit dem deutschen Server verbunden. Die erfolgreichen Übergänge bestätigen die Korrektur dieses Fehlers. Für die Abbrüche der regulären Sitzung lag kein vollständiges Speicherabbild vor. Weitere Ursachen bleiben möglich.
+
+## Serienauswahl, Bombenziele und Serverdiagnose am 27. Dezember
+
+### Auswahl und Vergabe
+
+Im englischen Spielclient ließ sich der Verlust der Auswahl reproduzieren.
+Nach dem dritten Haken zeigte Assault die neuen Symbole. Escape verwarf
+die drei Einträge. Beim erneuten Öffnen und beim nächsten Spawnen erschien
+die vorherige Auswahl. Der Fehler lag vor der Vergabe der Belohnung.
+
+* Escape und „Back“ speichern jetzt eine geänderte Auswahl mit drei Einträgen.
+  „Apply Package“ bleibt verfügbar. Ein bloßer Besuch, eine abgebrochene
+  Freischaltung oder weniger als drei Einträge ersetzen den Satz nicht.
+  Die Auswahl gilt für alle Klassen beim nächsten Spawn.
+* Der Test mit 1.280 × 720 und Escape sowie der mit 1.024 × 768 und
+  Mausklick übermittelten jeweils genau eine Speicheranforderung.
+  Beim ersten Leben blieb die bisherige Auswahl aktiv. Nach dem Respawn
+  erschienen Hellstorm, Dragonfire und Reaper bei 6, 8 und 9 Punkten
+  jeweils in der Anzeige und im Vorrat. Der Test schrieb Punkte über
+  die reguläre Zählfunktion gut. Die Serien wurden dabei nicht abgefeuert.
+* Nach dem Neustart beider Testprozesse trug eine andere Klasse sofort
+  denselben Satz. Eine anschließend mit zwei statt drei Einträgen
+  geschlossene Änderung löste keine Speicherung aus. Alle drei Belohnungen
+  wurden erneut vergeben. Die sechs Klassendateien und die Kaufhistorie
+  blieben in allen vier Durchläufen bytegleich.
+
+### Wege an Bombenkisten
+
+Der [Kartenbericht](validation/bomb_routes.csv) enthält die jeweils
+85 im privaten Server geladenen Karten für Suchen und Zerstören,
+Sprengkommando und Sabotage. Die Prüfung umfasst 510 Standorte.
+Die Zahlen beziehen sich auf gerichtete Verbindungen. Hin- und Rückweg
+zählen einzeln.
+
+| Modus | Angepasste Standorte | Umgeleitete Verbindungen | Versetzte Punkte | Neue Punkte | Geprüfte Verbindungen an den Änderungen |
+|---|---:|---:|---:|---:|---:|
+| Suchen und Zerstören | 78 | 451 | 74 | 787 | 4.373 |
+| Sprengkommando | 90 | 532 | 65 | 947 | 5.430 |
+| Sabotage | 89 | 496 | 80 | 958 | 5.214 |
+
+Jeder Modus startete mit 35.388 Wegpunkten. Die Anpassungen liegen im
+Arbeitsspeicher der Runde. Die von Hand bearbeiteten Wegpunktdateien
+bleiben unverändert. Die Laufwege an den neuen und versetzten Punkten
+bestanden die Kollisionsprüfung mit dem Spielerkörper. Von allen Punkten
+führte weiter ein Weg zurück. Die Prüfung der Erreichbarkeit erfasst
+keine vorübergehenden Hindernisse durch andere Spieler.
+
+Auf Toujane lagen die Punkte 5 und 6 in den beiden Bombenkisten.
+Mit der Umleitung konnten Testbots an beiden Zielen die Bombe legen und
+entschärfen. Zuvor konnten Bots nach einer Entschärfung dem ausgeblendeten
+Auslöser unter die Karte folgen. Die neue Zielprüfung verwirft diesen
+Auftrag. Bei der Sabotage auf Brecourt ist der Einstieg zur Leiter über
+eine seitliche Verbindung erreichbar. Der Aufstieg selbst blieb erhalten.
+
+### Diagnose im Testbetrieb
+
+Ein zweiter Serverfehler trat beim Schreiben einer Bot-Momentaufnahme
+auf. Der Skriptspeicher hatte Platz für 13.838 weitere Einheiten, der
+größte zusammenhängende Block umfasste 64. Für die Zeichenkette mit
+844 Byte verlangte das Spiel 128. Die ausführliche Diagnose bleibt im
+normalen Spiel ausgeschaltet. Im Testbetrieb schreibt das Skript kurze
+Abschnitte ohne Unterbrechung und gibt die temporären Daten vor dem
+nächsten Messzeitpunkt frei. Das Protokollformat bleibt gleich.
+
+Auf Frost enthielten 20.743 Zeilen aus einem Test mit 16 Bots insgesamt
+3.878 vollständige Momentaufnahmen mit je 43 Feldern. Die längste Zeile
+umfasste 900 Byte, die größte einzelne Schreiboperation 336 Byte.
+Der Versuch erreichte sein Zeitlimit. Er belegt die Aufteilung und
+Lesbarkeit des Protokolls, keine abgeschlossene Partie.
+
+Ohne Prüfskripte und mit ausgeschalteter Bot-Diagnose erreichte der
+Testserver mit 16 Bots nacheinander Toujane (S&D), Invasion
+(Sprengkommando), Brecourt (Sabotage) und wieder Toujane (S&D).
+Auf Brecourt meldete der Server einzelne Verzögerungen bis 21,52 Sekunden.
+Er setzte die Runde fort und beantwortete nach dem Wechsel auf Toujane
+erneut Anfragen mit 16 Bots. Die automatisierten Tests bestanden in
+281 von 281 Fällen.

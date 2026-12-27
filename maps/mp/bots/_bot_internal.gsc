@@ -8001,6 +8001,11 @@ movetowards( goal )
 		precision = true;
 		precisionDist = 10 * 10;
 	}
+	if ( self.bot.next_wp >= 0 && isdefined( level.waypoints[ self.bot.next_wp ].bw_corner ) )
+	{
+		precision = true;
+		precisionDist = 10 * 10;
+	}
 	if ( precision )
 		tempGoalDist = precisionDist;
 	progress = gettime();

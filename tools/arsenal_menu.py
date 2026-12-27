@@ -1099,6 +1099,11 @@ def package(kind, choices, defaults):
                    x=x, width=74, height=74, anchor=3, bar="gradient_inset_rect", show=active),
         ]
     save = "".join(copy_field("bwe_" + f, "bwe_r" + str(i)) for i, f in enumerate("xyz")) + 'open "bw_store_package";'
+    # Back and Escape accept a completed choice, just like Apply. Do
+    # not submit on entry, an incomplete choice, a canceled purchase
+    # or an unrelated close (round end, disconnect, map change).
+    changed = " || ".join(f'{SELECTED[i]} != {KEYS[f]}' for i, f in enumerate("xyz"))
+    leave = branch(f'{COUNT} == 3 && ( {changed} )', save) + 'close "self";'
     body += [
         mw.words(-314, 244, 306, f'string({COUNT}) + "/3 SELECTED"', anchor=3,
                  font=9, align=5, scale=".49", h=30, color=".88 .88 .88", expr=True),
@@ -1106,10 +1111,10 @@ def package(kind, choices, defaults):
                align=5, bar="popup_button_selection_bar", disabled=f'{COUNT} != 3'),
         mw.row("bw_defaults", 305, "Suggested Rewards", initial + 'open "bw_refresh";',
                x=-286, width=250, anchor=3, align=5, bar="popup_button_selection_bar", color=mw.DIM),
-        mw.back(348),
+        mw.back(348, action=leave),
     ]
     return mw.panel("bw_" + kind, body, 17, opening, focus=f'setFocus "bw_offer_{options[0][0]}";',
-                    top=46, extra=f'fullscreen 0 execKeyInt 167 {{ {clear} }}' + scrolling,
+                    top=46, escape=leave, extra=f'fullscreen 0 execKeyInt 167 {{ {clear} }}' + scrolling,
                     bounds=False, wallpaper=True)
 
 

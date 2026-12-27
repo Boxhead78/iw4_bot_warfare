@@ -2874,6 +2874,21 @@ bot_defend_site( site )
 	self notify( "bad_path" );
 }
 
+// The S&D plant flag stays set after a defuse. The use trigger is moved
+// out of play before the round finishes. Never chase the hidden trigger.
+bot_sd_finished()
+{
+	return level.gametype == "sd" && ( ( isdefined( level.bombdefused ) && level.bombdefused ) ||
+		( isdefined( level.bombexploded ) && level.bombexploded ) );
+}
+
+bot_bomb_in_play( site )
+{
+	if ( !isdefined( site ) || !isdefined( site.trigger ) || bot_sd_finished() )
+		return false;
+	return !isdefined( site.curorigin ) || abs( site.curorigin[2] - site.trigger.origin[2] ) < 256;
+}
+
 /*
 	Bots will go plant the bomb
 */
@@ -2894,18 +2909,18 @@ bot_go_plant( plant )
 		else
 			wait 0.45;
 
-		if ( level.bombplanted )
+		if ( level.bombplanted || !bot_bomb_in_play( plant ) )
 		{
 			break;
 		}
-		
+
 		if ( self istouching( plant.trigger ) )
 		{
 			break;
 		}
 	}
 	
-	if ( level.bombplanted )
+	if ( level.bombplanted || !bot_bomb_in_play( plant ) )
 	{
 		self notify( "bad_path" );
 	}
@@ -2935,18 +2950,18 @@ bot_go_defuse( plant )
 		else
 			wait 0.45;
 
-		if ( !level.bombplanted )
+		if ( !level.bombplanted || !bot_bomb_in_play( plant ) )
 		{
 			break;
 		}
-		
+
 		if ( self istouching( plant.trigger ) )
 		{
 			break;
 		}
 	}
 	
-	if ( !level.bombplanted )
+	if ( !level.bombplanted || !bot_bomb_in_play( plant ) )
 	{
 		self notify( "bad_path" );
 	}
@@ -3692,6 +3707,10 @@ bot_bomb_approach( site )
 		if ( map == "mp_bloc" || map == "mp_bloc_sh" )
 			return ( 1366, -6780, 144 );
 	}
+	entry = self maps\mp\bots\_bw_sites::approach( site );
+	if ( isdefined( entry ) )
+		return entry;
+
 	offset = self.origin - center;
 	dir = vectornormalize( ( offset[ 0 ], offset[ 1 ], 0 ) );
 	anchor = center + dir * 36;
@@ -3704,6 +3723,8 @@ bot_bomb_approach( site )
 
 bot_try_plant_bomb( mode, site, requireVisible, includeTarget )
 {
+	if ( !bot_bomb_in_play( site ) )
+		return false;
 	self bot_mode_event( mode, "go", "plant", site, includeTarget );
 	self.bot_lock_goal = true;
 	self SetScriptGoal( self bot_bomb_approach( site ), 15, "deliver" );
@@ -3711,7 +3732,7 @@ bot_try_plant_bomb( mode, site, requireVisible, includeTarget )
 	event = self bot_wait_for_script_goal();
 	timeLeft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
 
-	if ( event != "goal" || level.bombplanted || ( requireVisible && site.visibleteam == "none" ) ||
+	if ( event != "goal" || level.bombplanted || !bot_bomb_in_play( site ) || ( requireVisible && site.visibleteam == "none" ) ||
 		!self istouching( site.trigger ) || site isInUse() || self inLastStand() || self bot_bomb_plant_blocked_by_threat( timeLeft ) )
 	{
 		self.bot_lock_goal = false;
@@ -3724,6 +3745,8 @@ bot_try_plant_bomb( mode, site, requireVisible, includeTarget )
 
 bot_try_defuse_bomb( mode, site, includeTarget )
 {
+	if ( !bot_bomb_in_play( site ) )
+		return false;
 	self bot_mode_event( mode, "go", "defuse", site, includeTarget );
 	self SetPriorityObjective();
 	self.bot_lock_goal = true;
@@ -3733,7 +3756,7 @@ bot_try_defuse_bomb( mode, site, includeTarget )
 	event = self bot_wait_for_script_goal();
 	timeLeft = maps\mp\gametypes\_gamelogic::gettimeremaining() / 1000;
 
-	if ( event != "goal" || !level.bombplanted || site isInUse() || !self istouching( site.trigger ) ||
+	if ( event != "goal" || !level.bombplanted || !bot_bomb_in_play( site ) || site isInUse() || !self istouching( site.trigger ) ||
 		self inLastStand() || ( self hasThreat() && timeLeft > 28 && !self bot_is_competitive() ) )
 	{
 		self ClearPriorityObjective();
@@ -3788,7 +3811,7 @@ bot_cover_user( site, action )
 // Keep a backup in range, and free it as soon as the device is unattended.
 bot_answer_plant( mode, site )
 {
-	if ( !isdefined( site ) || !isdefined( site.trigger ) )
+	if ( !bot_bomb_in_play( site ) )
 		return;
 	rank = self bot_response_rank( site.trigger.origin );
 	if ( site isInUse() )
@@ -3820,7 +3843,7 @@ bot_answer_plant( mode, site )
 // state the actor can release the key and help defend the result.
 bot_hold_bomb_key( site, action )
 {
-	if ( !isdefined( site ) || !isdefined( site.trigger ) || !self istouching( site.trigger ) )
+	if ( !bot_bomb_in_play( site ) || !self istouching( site.trigger ) )
 		return;
 	start = gettime();
 	limit = int( site.usetime ) + 2500;
@@ -3830,7 +3853,7 @@ bot_hold_bomb_key( site, action )
 	while ( isdefined( site ) && gettime() - start < limit )
 	{
 		wait 0.1;
-		if ( !isdefined( site ) || !isdefined( site.trigger ) )
+		if ( !bot_bomb_in_play( site ) )
 			break;
 		if ( level.gametype == "dd" )
 			armed = self bot_dem_site_is_planted( site );
@@ -3870,6 +3893,8 @@ bot_support_phase()
 	}
 	if ( level.gametype == "sab" || level.gametype == "sd" )
 	{
+		if ( bot_sd_finished() )
+			return "off";
 		if ( isdefined( level.bombplanted ) && level.bombplanted )
 			return "planted";
 		if ( level.gametype == "sab" )
@@ -11709,6 +11734,8 @@ bot_sab()
 */
 bot_sd_defenders_loop( data )
 {
+	if ( bot_sd_finished() )
+		return;
 	myTeam = self.pers[ "team" ];
 	otherTeam = getotherteam( myTeam );
 	rank = self bot_get_team_rank();
@@ -11888,7 +11915,7 @@ bot_sd_attackers_loop( data )
 		}
 	}
 	
-	if ( self isusingremote() || self.bot_lock_goal )
+	if ( self isusingremote() || self.bot_lock_goal || bot_sd_finished() )
 	{
 		return;
 	}

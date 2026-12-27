@@ -28,6 +28,43 @@ def audit(path: Path) -> list[list[str]]:
     return rows
 
 
+SNAPSHOT_FIELDS = (
+    "alive weapon clip stock stance ads target trace lost goal next_wp second_wp route_seed "
+    "route_style team_tactic tactic_phase reload sprint priority_obj fire_profile fire_mode "
+    "fire_down weapon_personality archetype combat_class situation skill skill9_roll "
+    "skill9_profile aim_time reaction_time aim_profile visible_bone target_bone "
+    "actual_aim_bone acquisition_left mantle_active mantle_move life_active_ms fast_travel "
+    "turret turret_fire nav_failed"
+).split()
+
+
+def check_snapshots(path: Path) -> Counter:
+    """Audit completed diagnostic runs without retaining names or the whole file.
+
+    This is stricter than the regular reader, which accepts partial evidence
+    from older builds. Missing or interleaved writes must fail this check.
+    """
+    totals = Counter()
+    with path.open("rb") as stream:
+        for i, line in enumerate(stream, start=1):
+            if line.startswith(b"#") or not line.strip():
+                continue
+            fields = line.rstrip(b"\r\n").split(b"|")
+            if (not line.endswith(b"\n") or len(fields) != 13 or fields[:2] != [b"BOTAI", b"v=1"]
+                    or not fields[11].startswith(b"detail=") or not fields[12].startswith(b"pos=")):
+                raise ValueError(f"Incomplete diagnostic row {i}")
+            totals["rows"] += 1
+            if fields[8] != b"kind=snapshot":
+                continue
+            keys = [field.partition(b"=") for field in re.split(rb",(?=[a-z0-9_]+=)", fields[11][7:])]
+            if ([k.decode("ascii") for k, _, _ in keys] != SNAPSHOT_FIELDS
+                    or any(not sep or not value for _, sep, value in keys)):
+                raise ValueError(f"Incomplete snapshot at row {i}")
+            totals["snapshots"] += 1
+            totals["longest"] = max(totals["longest"], len(line.rstrip(b"\r\n")))
+    return totals
+
+
 def events(path: Path, name: str, mode: str, *, with_team=False):
     """Bot names are never decoded. Ignore the next map even when it has the same mode."""
     if not path.exists():
@@ -198,10 +235,26 @@ def spawn_exposure(rows):
 
 
 def complete_navigation(rows, expected=None):
-    counts = {int(r[8]) for r in rows if r[3] in ("tick", "end") and len(r) > 8}
-    if len(counts) != 1 or 0 in counts:
+    counts = set()
+    for r in rows:
+        if len(r) < 4 or r[3] not in ("tick", "end"):
+            continue
+        if len(r) <= 8 or not r[8].isdigit():
+            return False
+        total = base = int(r[8])
+        if len(r) > 18:
+            if (r[1] not in ("sd", "dd", "sab") or len(r) != 20
+                    or not r[18].isdigit() or not r[19].isdigit()):
+                return False
+            base, turns = int(r[18]), int(r[19])
+            if base + turns != total:
+                return False
+        if base <= 0:
+            return False
+        counts.add((base, total, len(r) == 20))
+    if len(counts) != 1:
         return False
-    return expected is None or expected in counts
+    return expected is None or next(iter(counts))[0] == expected
 
 
 def check_run(folder: Path) -> tuple[dict, list, Counter]:

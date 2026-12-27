@@ -389,6 +389,7 @@ init()
 	level.bots_fullautoguns[ "peacekeeper" ] = true;
 	
 	level thread fixGamemodes();
+	level thread maps\mp\bots\_bw_sites::init();
 	level thread fixPredMissile();
 	
 	level thread onPlayerConnect();
