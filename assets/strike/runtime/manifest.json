@@ -268,7 +268,15 @@
     "bw_swat556": 1024,
     "bw_m8a1": 1024,
     "bw_galil": 1024,
-    "bw_an94": 1024
+    "bw_an94": 1024,
+    "bw_msr": 1024,
+    "bw_ballista": 1024,
+    "bw_psg1": 1024,
+    "bw_rsass": 1024,
+    "bw_as50": 1024,
+    "bw_xpr50": 1024,
+    "bw_svuas": 1024,
+    "bw_dsr50": 1024
   },
   "pages": {
     "bw_sheet_00": [
@@ -342,9 +350,101 @@
       "bw_swat556",
       "bw_m8a1",
       "bw_galil"
+    ],
+    "bw_sheet_12": [
+      "bw_an94",
+      "bw_msr",
+      "bw_ballista",
+      "bw_psg1"
+    ],
+    "bw_sheet_13": [
+      "bw_rsass",
+      "bw_as50",
+      "bw_xpr50",
+      "bw_svuas"
     ]
   },
   "finishes": {
+    "bw_ballista": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_msr": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_psg1": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_rsass": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_as50": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_xpr50": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_dsr50": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_svuas": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
     "bw_enfield": [
       "woodland",
       "desert",
@@ -727,7 +827,15 @@
     "bw_swat556_s": 512,
     "bw_m8a1_s": 512,
     "bw_galil_s": 512,
-    "bw_an94_s": 512
+    "bw_an94_s": 512,
+    "bw_msr_s": 512,
+    "bw_ballista_s": 512,
+    "bw_psg1_s": 512,
+    "bw_rsass_s": 512,
+    "bw_as50_s": 512,
+    "bw_xpr50_s": 512,
+    "bw_svuas_s": 512,
+    "bw_dsr50_s": 512
   },
   "portraits": {
     "card_bw_service": [
@@ -926,6 +1034,38 @@
       512,
       256
     ],
+    "card_bw_msr": [
+      512,
+      256
+    ],
+    "card_bw_ballista": [
+      512,
+      256
+    ],
+    "card_bw_psg1": [
+      512,
+      256
+    ],
+    "card_bw_rsass": [
+      512,
+      256
+    ],
+    "card_bw_as50": [
+      512,
+      256
+    ],
+    "card_bw_xpr50": [
+      512,
+      256
+    ],
+    "card_bw_svuas": [
+      512,
+      256
+    ],
+    "card_bw_dsr50": [
+      512,
+      256
+    ],
     "hud_bw_service": [
       256,
       128
@@ -1121,11 +1261,43 @@
     "hud_bw_an94": [
       256,
       64
+    ],
+    "hud_bw_msr": [
+      256,
+      64
+    ],
+    "hud_bw_ballista": [
+      256,
+      64
+    ],
+    "hud_bw_psg1": [
+      256,
+      64
+    ],
+    "hud_bw_rsass": [
+      256,
+      64
+    ],
+    "hud_bw_as50": [
+      256,
+      64
+    ],
+    "hud_bw_xpr50": [
+      256,
+      64
+    ],
+    "hud_bw_svuas": [
+      256,
+      64
+    ],
+    "hud_bw_dsr50": [
+      256,
+      64
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "126fa3db4d59803c2598fe398cfe6ab4afaae6c64c12364f95c641f4388ddbda",
-    "bw_assets.iwd": "dccebed2f5fc1032b00587af8c10001136309eba5a6274fe1ee9c739cf0c4c36"
+    "mod.ff": "2937d31112545da5abad75996adc204aab43bae001e6b46f07b39b06491b6d33",
+    "bw_assets.iwd": "6c42e2e1895ffa9652c4fc7674f40e707509a127e9cde1e0af39e578ae896725"
   }
 }

@@ -14,7 +14,7 @@
 
 **Wichtig für die Einordnung** ist der zeitliche Ablauf. Die erste Serie lief während der Entwicklung. Die Tabelle enthält pro Kombination einen abgeschlossenen Lauf nach eventuellen Reparaturen. Der zweite Durchgang umfasst wie vereinbart 100 Partien mit 98 verschiedenen Kombinationen. Zwei Kombinationen wurden nach Überarbeitungen erneut gespielt. Die letzten vier Wegpunktkorrekturen erhielten eigene Laufprüfungen. Die 935 Kombinationen wurden somit über mehrere Entwicklungsstände geprüft. Ein vollständiger zweiter Durchgang mit dem endgültigen Paket fand nicht statt.
 
-Die visuelle Prüfung der neuen Final Killcam bleibt offen. Serverseitig sind die Kamerazustände und das Entfernen verzögerter Ergebnisanzeigen geprüft. Die Gleichwertigkeit mit handgesetzten Routen lässt sich durch Laufversuche und Taktikdaten nur teilweise beurteilen.
+Die ersten Serverläufe erfassten den Kamerazustand und das Entfernen verzögerter Ergebnisanzeigen. Spätere Bildprüfungen im isolierten Client umfassen normale und finale Killcams, verschiedene Waffen sowie den Angriff eines Schäferhunds. Der [Nachtrag zur Waffenanzeige](#acht-weitere-scharfschützengewehre-und-die-waffenanzeige) beschreibt einen dabei behobenen Fehler. Diese Stichproben decken nicht jede Kombination aus Spielmodus und Kamera ab. Die Gleichwertigkeit mit handgesetzten Routen lässt sich durch Laufversuche und Taktikdaten nur teilweise beurteilen.
 
 ## Nachtrag zum Wechsel von Underground auf U-Turn
 
@@ -733,3 +733,85 @@ Diagnoseerweiterungen. Mit dem ursprünglichen Testprofil erreichte der
 Client die Teamauswahl auf Paris und wechselte mit dem Server und
 16 Bots regulär nach Underground. Automatisches Verbinden schon während
 des Clientstarts bleibt unzuverlässig.
+
+## Acht weitere Scharfschützengewehre und die Waffenanzeige
+
+Die [Messdaten](validation/sniper_rifles.json) erfassen PSG1, Ballista,
+AS50, SVU-AS, MSR, RSASS, DSR-50 und XPR-50. Jedes Gewehr hat sieben
+Aufsatzkombinationen und neun Ansichten einschließlich der Grundausführung.
+Beide IW4x-Versionen bestanden vor und nach der Umstellung auf das
+kompakte Paket jeweils 110 Freischaltgrenzen, 1.851 Katalogeinträge,
+871 Schussprüfungen und 132 Waffenkombinationen mit zweimaligem
+Nachladen. Im früheren Lauf wurden auch die 69 eigenen Botprofile
+mit allen Aufsatzkombinationen geprüft.
+
+Im isolierten Client auf dem Testserver gelangen alle 272 Menüschritte bei
+1280 × 720 und 1024 × 768. Dazu gehörten gesperrte Waffen, der letzte
+Eintrag, Speichern und Zurückkehren. Drei Gruppen mit je drei Klassen
+umfassten die acht Gewehre und eine Wiederholung der RSASS. Bei jeder Waffe
+stieg der eigene Kopftrefferzähler von vier auf fünf. Der Expertenzähler
+der zugrunde liegenden MW2-Waffe blieb unverändert. Nach dem Neustart
+waren auch der Wechsel von der XPR-50 in Waldtarnung zur ungetarnten
+870 MCS und der Rückwechsel im Testprofil sichtbar.
+
+Beim Wechsel der Handschuhe konnte die Waffe verschwinden. Das betraf auch
+die originale Barrett in der Killcam. Eine Gegenprobe ohne schwere Rüstung
+und Minigun zeigte denselben Fehler. Ein späterer Start der Waffenliste
+verhinderte die vollständige Registrierung. Jetzt werden die Modelle beider
+Teams und die zur Umgebung passenden Tarnanzüge zuerst geladen. Die
+Waffen folgen in derselben Startphase. Danach blieben die FAMAS, die AS50
+in Waldtarnung und die 870 MCS bei fünf Handschuhsätzen in allen 15
+Kombinationen sichtbar.
+
+Geprüft wurden das Zielen und Nachladen mit und ohne Schalldämpfer, alle
+acht getragenen und abgelegten Waffen sowie sechs normale und zwei finale
+Killcams. Die Augenmuschel der PSG1 und die Montage der RSASS wurden
+nachgebessert. Die DSR-50 verbindet die Magazinbewegung der WA2000 mit
+dem Repetieren der Intervention. Für die Vergrößerung nutzen die acht
+Gewehre das M40A3-Fadenkreuz. Der direkte Vergleich mit den Vorbildern
+und der Klang im Spiel bleiben gesonderte Prüfungen.
+
+Das kompakte lokale Paket enthält den Schäferhund und die Laufanimation
+der Death Machine. Alle 85 Karten luden in der normalen Rotation mit vier
+Bots und ihren ursprünglichen Karteneinträgen. Paris belegte 3.583 von
+4.096 Materialplätzen, Nightshift 2.125 von 2.400 Waffenplätzen. Gemessen
+wurde nach dem Laden. Kurzfristige Spitzen beim Laden bleiben unbekannt.
+
+In zwei vollständigen Netzwerkdurchläufen bestätigte der Client alle
+871 Varianten mit dem erwarteten Waffennamen und der korrekten
+Magazingröße. Im zweiten Lauf dauerte die Ausgabe auf dem Server maximal
+500 Millisekunden. Zwischen zwei Bestätigungen vergingen höchstens
+1,05 Sekunden, im ersten Lauf 5,75 Sekunden. Die Messung schließt die
+Arbeit von Testskript und Client ein. Die Bildprüfungen liefen stumm.
+
+Die regulären Spiel- und Menüdateien bestanden im isolierten Client den
+Beitritt auf Paris und den Wechsel nach Underground mit 16 Bots. Mit den
+ursprünglichen Karteneinträgen gelang auf beiden Versionen auch der
+früher problematische Wechsel mit `devmap` von Yemen nach Rust bei
+vierfacher Geschwindigkeit und vier Bots. Das gilt für das kompakte
+Paket. Wer weiter eine ganze Karte als Abhängigkeit lädt, behält die
+Vorsichtsmaßnahme im Testwerkzeug.
+
+### Waffenauswahl am Ende der Liste
+
+Der Test mit 871 zusätzlichen Konfigurationen deckte die ursprünglichen
+Waffen am Ende der Liste nicht ab. Der verbundene Client konnte einen
+Seriengegenstand besitzen und ihn trotzdem nicht auswählen. Deshalb lädt
+der Server die ursprünglichen Serien und Steuerwaffen vor den Aufsatzpaaren.
+Der Test mit dem Osprey erreichte danach den Bordschützen, gab Schüsse ab
+und gab den Sitz wieder frei.
+
+Dieser Entwicklungsstand ist keine Installationsfreigabe für die volle
+Kombinationsliste. IW4x hält 2.400 Waffendefinitionen im Speicher. Die
+normale Übertragung enthält für einige Waffenfelder nur elf Bit und kann
+daher die Nummern 0 bis 2.047 darstellen. Das betraf auch die Dragunov
+und Kombinationen der AK-47 Classic. Eine Kontrollmessung ohne zusätzliche
+Aufsatzpaare funktionierte. Spätes Nachladen trennte den Testclient.
+
+In einer separaten Testversion mit zwölf Bit und eigener Protokollnummer
+bestätigte der Client alle 111 abgefragten Originalwaffen. Die Dragunov
+und die AK-47 Classic mit Schalldämpfer und erweitertem Magazin bestanden
+auch Schießen, Nachladen, Ablegen, Aufheben und Respawn. Für die Gegenprobe
+lagen beide Waffen an getrennten Stellen. Die regulären Programmdateien
+blieben unverändert. Für Standard-IW4x folgt eine kleinere Auswahl an
+Aufsatzpaaren.

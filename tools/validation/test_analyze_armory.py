@@ -401,6 +401,11 @@ class AuditTests(unittest.TestCase):
                     inventory = "67|59|9|11"
                 if key == "l118a":
                     inventory = "15|59|3|11" if option == "none" else "21|59|5|11"
+                if key in {"psg1", "as50", "msr", "dsr50", "ballista", "rsass", "svuas", "xpr50"}:
+                    size = {"psg1": (5, 10), "as50": (5, 10), "msr": (5, 10), "dsr50": (5, 7),
+                            "ballista": (7, 10), "rsass": (20, 30), "svuas": (12, 18),
+                            "xpr50": (8, 12)}[key][option == "xmags"]
+                    inventory = f"{min(47, 3 * size)}|59|{min(9, size - 2)}|11"
                 if key == "l96a1":
                     inventory = "15|59|3|11" if option == "none" else "30|59|8|11"
                 if key == "stakeout":

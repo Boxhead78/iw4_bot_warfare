@@ -173,7 +173,7 @@ def build(output: Path, base: Path | None = None, adapters: Path | None = None,
 
 def build_menu(output: Path, unlock_table: bytes, *, base_maps: bytes | None = None,
                splashes: bytes | None = None, damage: bytes | None = None,
-               previews: arsenal_preview.Source | None = None) -> str:
+               previews: arsenal_preview.Source | None = None, compact=False) -> str:
     """Shared UI, originally authored weapons and local career settings."""
     if output.name != MENU_IWD or output.exists() or output.resolve().is_relative_to(ROOT):
         raise ValueError(f"Use a new {MENU_IWD} outside the repository")
@@ -181,10 +181,10 @@ def build_menu(output: Path, unlock_table: bytes, *, base_maps: bytes | None = N
     data.update(arsenal_menu.files())
     data[arsenal_menu.FRONT] = arsenal_preview.menu(data[arsenal_menu.FRONT], previews)
     data.update(arsenal_profiles.weapon_files())
-    data.update(strike_weapons.files())
+    data.update(strike_weapons.files(compact=compact))
     data.update(career.files(unlock_table))
     data.update(arsenal_preview.files(previews))
-    data.update(field_maps.files(base_maps))
+    data.update(field_maps.files(base_maps, compact=compact))
     data.update(strike_notifications.files(splashes))
     data.update(strike_feed.files(damage))
     output.parent.mkdir(exist_ok=True, parents=True)

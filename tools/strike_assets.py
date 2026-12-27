@@ -193,7 +193,10 @@ INVENTORY = {"bw_service": (1024, 2), "bw_g3": (1024, 4), "bw_g36c": (1024, 4),
              "bw_enfield": (1024, 4), "bw_type25": (1024, 4), "bw_smr": (1024, 4),
              "bw_fad": (1024, 4), "bw_type95": (1024, 4), "bw_g11": (1024, 4),
              "bw_m27": (1024, 4), "bw_cm901": (1024, 4), "bw_swat556": (1024, 4),
-             "bw_m8a1": (1024, 4), "bw_galil": (1024, 4), "bw_an94": (1024, 4)}
+             "bw_m8a1": (1024, 4), "bw_galil": (1024, 4), "bw_an94": (1024, 4),
+             "bw_msr": (1024, 4), "bw_ballista": (1024, 4), "bw_psg1": (1024, 4),
+             "bw_rsass": (1024, 4), "bw_as50": (1024, 4), "bw_xpr50": (1024, 4),
+             "bw_svuas": (1024, 4), "bw_dsr50": (1024, 4)}
 PORTRAITS = {**{"card_" + n: (512, 256) for n in INVENTORY},
              **{"hud_" + n: (256, 256 // ratio) for n, (_, ratio) in INVENTORY.items()}}
 ARM_MODELS = ("bw_rotary", "bw_cylinder", *INVENTORY)
@@ -425,7 +428,8 @@ def build_geometry(dest, blender, source):
                     "arsenal_compacts.py", "arsenal_belts.py", "arsenal_actions.py",
                        "arsenal_patrol.py", "arsenal_precision.py", "arsenal_machine.py", "arsenal_folded.py", "arsenal_bullpups.py", "arsenal_pistols.py",
                  "arsenal_revolvers.py", "arsenal_machinepistols.py",
-                 "arsenal_bullpup_rifles.py", "arsenal_service_rifles.py"):
+                 "arsenal_bullpup_rifles.py", "arsenal_service_rifles.py",
+                 "arsenal_marksmanship.py", "arsenal_heavy_rifles.py"):
         # Parallel split-normal reductions can differ at packed-normal boundaries.
         threads = "5" if builder == "strike_devices.py" else "1"
         subprocess.run([str(blender), "--background", "--factory-startup", "--disable-autoexec", "--threads", threads,

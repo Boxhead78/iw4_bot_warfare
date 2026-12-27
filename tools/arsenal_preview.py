@@ -116,6 +116,11 @@ def ratings(info):
         stability = 107 - 9 * info.kick
         power = info.near * 1.4
         cadence = 22000 / (info.interval + info.cycle_ms)
+    elif info.platform in {"barrett", "wa2000"}:
+        stability = 108 - 12 * info.kick
+        power = info.near * 1.35
+        reach = (info.range_start + info.range_end) / 75
+        cadence = 8900 / info.interval
     elif info.view == "bw_executioner":
         power = info.near * 3.65
         reach = (info.range_start + info.range_end) / 39

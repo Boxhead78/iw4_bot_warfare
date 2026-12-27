@@ -9,12 +9,14 @@ setup()
 	precachemodel( "bw_hound" );
 	level.bw_dogRoutes = [];
 	level.bw_hounds = [];
+	level.bw_dogModel = "german_sheperd_dog";
+	level.bw_dogMotion = "german_shepherd_";
 	level.bw_nativeDogs = nativeRig();
 	if ( level.bw_nativeDogs )
 	{
-		precachemodel( "german_sheperd_dog" );
+		precachemodel( level.bw_dogModel );
 		foreach ( clip in strtok( "idle,run,run_attack,attackidle_bark,death_front", "," ) )
-			precachempanim( "german_shepherd_" + clip );
+			precachempanim( level.bw_dogMotion + clip );
 	}
 	else
 	{
@@ -26,6 +28,12 @@ setup()
 nativeRig()
 {
 	map = getdvar( "mapname" );
+	if ( tablelookup( "mp/bw_hounds.csv", 0, map, 1 ) == "bw_patrol" )
+	{
+		level.bw_dogModel = "bw_patrol_shepherd";
+		level.bw_dogMotion = "bw_patrol_";
+		return true;
+	}
 	if ( map == "mp_nuked" || map == "mp_firingrange" )
 		return true;
 	return tablelookup( "mp/bw_hounds.csv", 0, map, 1 ) == "mp_nuked";
@@ -126,7 +134,7 @@ spawnDog( spot, yaw, life, slot, duration )
 		// The stock animation rig has no bullet hull in multiplayer.
 		// The server keeps our solid hit body at the torso center.
 		dog hide();
-		dog.bw_rig = dog maps\mp\bots\_bw_field::part( "german_sheperd_dog", (14,0,0), (0,0,0) );
+		dog.bw_rig = dog maps\mp\bots\_bw_field::part( level.bw_dogModel, (14,0,0), (0,0,0) );
 	}
 	if ( isdefined( dog.bw_rig ) )
 		dog scripts\mp\final_killcam::watch( dog.bw_rig );
@@ -218,7 +226,7 @@ motion( mode )
 			mode = "attackidle_bark";
 		if ( mode == "trot" )
 			mode = "run";
-		self.bw_rig scriptmodelplayanim( "german_shepherd_" + mode );
+		self.bw_rig scriptmodelplayanim( level.bw_dogMotion + mode );
 		return;
 	}
 	if ( mode == "run_attack" )
@@ -245,7 +253,7 @@ down()
 	actor = self.bw_rig;
 	actor unlink();
 	self.bw_parts = [];
-	actor scriptmodelplayanim( "german_shepherd_death_front" );
+	actor scriptmodelplayanim( level.bw_dogMotion + "death_front" );
 	actor thread removeBody();
 }
 

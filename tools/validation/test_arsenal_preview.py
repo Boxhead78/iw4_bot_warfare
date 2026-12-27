@@ -158,14 +158,33 @@ class ClassPreview(unittest.TestCase):
                     else:
                         self.assertEqual("tag_xmags" not in spec["hideTags"], "xmags" in mounts)
 
-                elif key in {"l118a", "l96a1"}:
+                elif info.platform in {"barrett", "wa2000"}:
+                    self.assertEqual((spec["weaponClass"], spec["ammoCounterClip"]), ("sniper", "ShortMagazine"))
+                    self.assertEqual(spec["fireType"], "Single Shot")
+                    self.assertFalse(spec.get("boltAction"))
+                    self.assertFalse(spec.get("segmentedReload"))
+                    self.assertFalse(info.cycle_ms)
+                    self.assertNotIn("rechamberAnim", spec)
+                    self.assertNotIn("reloadStartAnim", spec)
+                    self.assertEqual(spec["adsOverlayReticle"], "crosshair")
+                    self.assertGreaterEqual(spec["minPlayerDamage"] * spec["locHead"], 100)
+                    self.assertEqual(spec["playerDamage"] * spec["locTorsoUpper"] >= 100,
+                                     "silencer" not in mounts and key not in {"svuas", "rsass"})
+                    self.assertEqual(spec["reloadAnim"], f"viewmodel_{info.animation}_reload")
+                    self.assertEqual(spec["reloadEmptyAnim"], f"viewmodel_{info.animation}_reload_empty")
+                    aim = {"wa2000_hb_open": "wa2000", "barrett": "barrett", "m14ebr": "m14ebr_scope"}
+                    self.assertEqual(spec["adsUpAnim"], f"viewmodel_{aim[info.animation]}_ads_up")
+                    self.assertEqual("tag_silencer" in spec["hideTags"], "silencer" not in mounts)
+                    self.assertEqual("tag_xmags" in spec["hideTags"], "xmags" not in mounts)
+                elif key in {"l118a", "l96a1", "msr", "ballista", "dsr50"}:
                     self.assertEqual((spec["weaponClass"], spec["ammoCounterClip"]), ("sniper", "ShortMagazine"))
                     self.assertEqual(spec["fireType"], "Single Shot")
                     self.assertTrue(spec["boltAction"])
                     self.assertFalse(spec.get("segmentedReload"))
                     self.assertNotIn("reloadStartAnim", spec)
-                    self.assertTrue(spec["reloadAnim"].endswith("cheytac_reload"))
-                    self.assertTrue(spec["reloadEmptyAnim"].endswith("cheytac_reload_empty"))
+                    carrier = "wa2000_hb_open" if key == "dsr50" else "cheytac"
+                    self.assertEqual(spec["reloadAnim"], "viewmodel_" + carrier + "_reload")
+                    self.assertEqual(spec["reloadEmptyAnim"], "viewmodel_" + carrier + "_reload_empty")
                     self.assertTrue(spec["adsRechamberAnim"].endswith("cheytac_rechamber_ads"))
                     self.assertLess(spec["rechamberBoltTime"], spec["rechamberTime"])
                     self.assertLess(spec["reloadTime"], spec["reloadEmptyTime"])

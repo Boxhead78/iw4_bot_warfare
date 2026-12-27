@@ -10,7 +10,42 @@ setup()
 	if ( getdvar( "bots_weapon_profile_chance" ) == "" )
 		setdvar( "bots_weapon_profile_chance", 32 );
 	if ( getdvarint( "bw_weapon_profiles" ) )
+		replacefunc( maps\mp\gametypes\_teams::setPlayerModels, ::rosterAndWeapons );
+}
+
+// Keep the stock team and environment calls together in the loading frame.
+// The hands must resolve before weapon and finish models fill the cache.
+// Waiting until the next frame loses the engine's precache window.
+rosterAndWeapons()
+{
+	foreach ( side in strtok( "allies,axis", "," ) )
+		maps\mp\gametypes\_teams::setTeamModels( side, game[side] );
+	maps\mp\gametypes\_teams::setGhillieModels( getmapcustom( "environment" ) );
+	if ( !isdefined( level.bw_weaponCacheReady ) )
+	{
+		reserveControllers();
 		preload();
+		level.bw_weaponCacheReady = true;
+	}
+}
+
+// Reserve the native action-slot items before the large attachment list.
+// A late controller can appear in inventory while switching to it fails
+// on a connected client. Keep the table as the authority for stock rewards.
+reserveControllers()
+{
+	for ( row = 1; row < 128; row++ )
+	{
+		name = tablelookup( "mp/killstreakTable.csv", 0, row, 12 );
+		if ( !isdefined( name ) || name == "" )
+			break;
+		precacheitem( name );
+	}
+	precacheitem( "heli_remote_mp" );
+	precacheitem( "cobra_player_minigun_mp" );
+	precacheitem( "ac130_105mm_mp" );
+	precacheitem( "ac130_40mm_mp" );
+	precacheitem( "ac130_25mm_mp" );
 }
 
 // Remote IW4x clients need the weapon registered in the initial game state.
@@ -75,6 +110,14 @@ base( id )
 		case "tavorcqb": return "tavor";
 		case "mp932": return "tmp";
 		case "service": return "usp";
+		case "xpr50": return "barrett";
+		case "dsr50": return "cheytac";
+		case "rsass": return "barrett";
+		case "msr": return "cheytac";
+		case "svuas": return "wa2000";
+		case "as50": return "barrett";
+		case "ballista": return "cheytac";
+		case "psg1": return "barrett";
 		case "g11": return "tavor";
 		case "an94": return "scar";
 		case "m8a1": return "m4";
@@ -146,6 +189,14 @@ profileLevel( id )
 		case "tavorcqb": return 76;
 		case "mp932": return 88;
 		case "service": return 9;
+		case "xpr50": return 96;
+		case "dsr50": return 84;
+		case "rsass": return 74;
+		case "msr": return 60;
+		case "svuas": return 48;
+		case "as50": return 34;
+		case "ballista": return 24;
+		case "psg1": return 12;
 		case "g11": return 99;
 		case "an94": return 95;
 		case "m8a1": return 91;
@@ -263,7 +314,7 @@ promotions()
 
 ids()
 {
-	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,g11,an94,m8a1,smr,cm901,galil,type95,fad,swat556,type25,enfield,m27,fmg9,kap40,b23r,executioner,mp412,python,tac45,fiveseven,p99,cz75,makarov,asp,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,xpr50,dsr50,rsass,msr,svuas,as50,ballista,psg1,g11,an94,m8a1,smr,cm901,galil,type95,fad,swat556,type25,enfield,m27,fmg9,kap40,b23r,executioner,mp412,python,tac45,fiveseven,p99,cz75,makarov,asp,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
 }
 
 // Class weapons built with dedicated view and world art share their
@@ -273,6 +324,14 @@ authored( id )
 	switch ( id )
 	{
 		case "service":
+		case "xpr50":
+		case "dsr50":
+		case "rsass":
+		case "msr":
+		case "svuas":
+		case "as50":
+		case "ballista":
+		case "psg1":
 		case "g11":
 		case "an94":
 		case "m8a1":
@@ -333,7 +392,8 @@ automatic( id )
 {
 	gun = base( id );
 	return gun != "usp" && gun != "beretta" && gun != "beretta393" && gun != "coltanaconda" &&
-		gun != "spas12" && gun != "cheytac" && id != "g3" && id != "m14ebr" && id != "chicom" &&
+		gun != "spas12" && gun != "cheytac" && gun != "barrett" && gun != "wa2000" &&
+		id != "g3" && id != "m14ebr" && id != "chicom" &&
 		id != "smr" && id != "type95" && id != "m8a1" && id != "swat556" && id != "g11";
 }
 
@@ -346,7 +406,8 @@ supports( id, item )
 	if ( base( id ) == id || item == "none" || item == "fmj" || item == "xmags" || item == "silencer" )
 		return true;
 	if ( authored( id ) )
-		return base( id ) != "usp" && base( id ) != "beretta" && base( id ) != "cheytac" && item == "reflex";
+		return base( id ) != "usp" && base( id ) != "beretta" && base( id ) != "cheytac" &&
+			base( id ) != "barrett" && base( id ) != "wa2000" && item == "reflex";
 	if ( item == "thermal" )
 		return id != "mp932";
 	smg = id == "mp5compact" || id == "vectorfast";

@@ -46,7 +46,7 @@ CATEGORIES = {
     "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast skorpion chicom pdw57 evo pp90m1 spectre kiparis mpl msmc pm63 mac11 pm9 mp7"),
     "lmg_primary": ("sa80 rpd mg4 aug m240", "m60e4 m249saw"),
     "shotgun_secondary": ("spas12 aa12 striker ranger m1014 model1887", "w1200 r870 stakeout"),
-    "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr r700 l96a1 l118a"),
+    "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr r700 l96a1 l118a xpr50 dsr50 rsass msr svuas as50 ballista psg1"),
     "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932 fmg9 kap40 b23r"),
     "handgun_secondary": ("usp coltanaconda beretta deserteagle deserteaglegold", "service executioner mp412 python tac45 fiveseven p99 cz75 makarov asp"),
 }
@@ -1098,6 +1098,14 @@ def variant_row(gun, index, labels, levels, inline):
 
 DESCRIPTIONS = {
     "service": "High damage at close range.",
+    "xpr50": "High power. Heavy recoil.",
+    "dsr50": "Heavy. High damage.",
+    "rsass": "Large magazine. Low recoil.",
+    "msr": "Accurate. High power.",
+    "svuas": "Low recoil. Quick follow-up shots.",
+    "as50": "Heavy recoil. Long range.",
+    "ballista": "Quick to shoulder. Fixed scope.",
+    "psg1": "Precise. Small magazine.",
     "g11": "Fast cycling. Fixed magazine.",
     "an94": "Controlled opening shots.",
     "m8a1": "Rapid fire. Good control.",

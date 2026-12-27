@@ -47,6 +47,10 @@ start with the M27 at level 7 and end with the G11 at level 99.
 The SWAT-556 shares level 53 with the B23R. Each has a separate unlock
 notice. Earning either weapon leaves the level's killstreak point intact.
 
+The [eight additional sniper rifles](Arsenal.md#additional-sniper-rifles)
+share levels with other weapon categories. They span levels 12 to 96.
+Each uses its own headshot counter.
+
 The later schedule can temporarily lock an existing weapon. Weapon-specific
 rank gates on attachments and challenges follow the weapon. Challenge progress,
 camouflage, perks and prestige challenges keep their existing conditions. The AK-47 Classic becomes available at level 98
@@ -81,7 +85,7 @@ both ends of each XP interval, the cap, ten prestige levels and 66 weapon
 references in the earlier test. The [SMG tests](validation/smg.json)
 checked 78 choices. The [sidearm tests](validation/sidearms.json) cover
 90 choices. The [rifle tests](validation/assault_rifles.json) cover
-102 choices on both builds. The 70 original minimum XP values matched the reference run.
+110 choices on both builds. The 70 original minimum XP values matched the reference run.
 The r5550 LAN client checked XP, level, AK-47 Classic, AK-47, Peacekeeper and
 the Barracks prestige condition at 2,515,999 / 2,516,000 / 5,526,199 /
 5,526,200 / 5,652,500 / 5,652,499 XP. All six sets passed. These were local

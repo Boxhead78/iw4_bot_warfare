@@ -16,11 +16,12 @@ import menu_layout
 
 LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "g11": 99, "an94": 95, "m8a1": 91, "smr": 89, "cm901": 83, "galil": 77, "type95": 75, "fad": 71, "swat556": 53, "type25": 33, "enfield": 29, "m27": 7, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "xpr50": 96, "dsr50": 84, "rsass": 74, "msr": 60, "svuas": 48, "as50": 34, "ballista": 24, "psg1": 12, "g11": 99, "an94": 95, "m8a1": 91, "smr": 89, "cm901": 83, "galil": 77, "type95": 75, "fad": 71, "swat556": 53, "type25": 33, "enfield": 29, "m27": 7, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
           "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21}
 PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "uzi": 50, "p90": 26, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
            "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1, "m240": 64, "rpd": 1,
-           "spas12": 1, "cheytac": 1, "beretta": 54, "glock": 24, "coltanaconda": 30, "beretta393": 44}
+           "spas12": 1, "cheytac": 1, "beretta": 54, "glock": 24, "coltanaconda": 30, "beretta393": 44,
+           "barrett": 1, "wa2000": 42}
 PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
 LINK = (ROOT / "maps/mp/bots/_bw_classlink.gsc").read_text(encoding="ascii")
 UI = ui.files()
@@ -114,7 +115,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 815)
+        self.assertEqual(len(files), 871)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -161,7 +162,8 @@ class ProfileTests(unittest.TestCase):
             self.assertGreater(float(values["reloadTime"]), float(values["reloadAddTime"]))
             extended = {"l96a1": 10, "r870": 11, "msmc": 40, "evo": 42, "pdw57": 65, "chicom": 48,
                         "tac45": 14, "kap40": 20, "b23r": 21, "m27": 40, "type25": 40, "swat556": 39,
-                        "galil": 50, "smr": 26, "m8a1": 40, "an94": 40}.get(key.removeprefix("bw"), info.magazine * 3 // 2)
+                        "galil": 50, "smr": 26, "m8a1": 40, "an94": 40, "psg1": 10, "as50": 10,
+                        "msr": 10}.get(key.removeprefix("bw"), info.magazine * 3 // 2)
             self.assertEqual(int(values["clipSize"]), extended if "xmags" in chosen else info.magazine)
             self.assertEqual(int(values["silenced"]), int("silencer" in chosen))
             self.assertEqual(float(values["penetrateMultiplier"]) > 1, "fmj" in chosen)
@@ -209,6 +211,36 @@ class ProfileTests(unittest.TestCase):
         self.assertIn("self issueSlot( index, 1, self.secondaryweapon", PROFILE)
         self.assertIn('self.isSniper = ( weaponclass( replacement ) == "sniper" );', PROFILE)
 
+    def test_map_team_and_ghillie_precede_the_weapon_models(self):
+        startup, issue = PROFILE.split("\nrosterAndWeapons()\n", 1)
+        self.assertIn(
+            r"replacefunc( maps\mp\gametypes\_teams::setPlayerModels, ::rosterAndWeapons );",
+            startup,
+        )
+        self.assertNotIn("preload();", startup)
+        loading = issue.split("\npreload()\n", 1)[0]
+        self.assertIn('strtok( "allies,axis", "," )', loading)
+        calls = [
+            r"maps\mp\gametypes\_teams::setTeamModels( side, game[side] );",
+            r'maps\mp\gametypes\_teams::setGhillieModels( getmapcustom( "environment" ) );',
+            "if ( !isdefined( level.bw_weaponCacheReady ) )",
+            "reserveControllers();",
+            "preload();",
+            "level.bw_weaponCacheReady = true;",
+        ]
+        offsets = [loading.index(call) for call in calls]
+        self.assertEqual(offsets, sorted(offsets))
+        self.assertNotRegex(loading, r"\b(?:wait\w*|thread)\b")
+        self.assertNotIn("mp_rust", loading)
+        self.assertNotIn("viewhands_", loading)
+
+    def test_reserve_reward_controllers_before_weapon_variants(self):
+        reserve = PROFILE.split("\nreserveControllers()\n", 1)[1].split("\n}", 1)[0]
+        self.assertIn('tablelookup( "mp/killstreakTable.csv", 0, row, 12 )', reserve)
+        self.assertIn("precacheitem( name );", reserve)
+        for gun in ("heli_remote", "cobra_player_minigun", "ac130_105mm", "ac130_40mm", "ac130_25mm"):
+            self.assertIn(f'precacheitem( "{gun}_mp" );', reserve)
+
     def test_map_preload_covers_the_exact_shared_weapon_namespace(self):
         setup, body = PROFILE.split("\npreload()\n", 1)
         self.assertIn("preload();", setup)
@@ -229,7 +261,7 @@ class ProfileTests(unittest.TestCase):
             elif key == "g11":
                 available = {"fmj", "reflex"}
             elif custom:
-                if parent not in {"usp", "cheytac", "beretta"}:
+                if parent not in {"usp", "cheytac", "beretta", "barrett", "wa2000"}:
                     available.add("reflex")
             elif parent != "m21":
                 available.update(("reflex", "eotech"))
@@ -493,8 +525,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (102, 58))
-        self.assertEqual(sum(map(len, groups.values())), 130)
+        self.assertEqual((len(names), len(rewards)), (110, 58))
+        self.assertEqual(sum(map(len, groups.values())), 138)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():

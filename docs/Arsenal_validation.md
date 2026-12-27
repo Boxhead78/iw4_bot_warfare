@@ -934,3 +934,88 @@ same connection. The gameplay and menu packages were the release files.
 With the original test profile the client reached team selection on Paris
 and followed the r5510 server through a normal change to Underground with
 16 bots. Startup connections before the profile is ready remain unreliable.
+
+## Long-range rifles and player model order
+
+[Anonymized run records](validation/sniper_rifles.json) cover the PSG1,
+Ballista, AS50, SVU-AS, MSR, RSASS, DSR-50 and XPR-50. Each has seven
+variants and nine finish indices, including the unpainted model. The same
+series of checks ran on r5510 and r5550 before and after the compact
+character package. Each build passed 110 availability boundaries, 1,851
+catalog rows, 871 firing cycles and 132 paired loadouts. Both weapons in
+each pair were reloaded. The earlier series also covered 69 custom bot
+profiles and played each attachment configuration.
+
+An isolated r5550 client returned all 272 menu responses over an r5510
+LAN connection. Each rifle passed 17 checks at both 1280 by 720 and 1024
+by 768, including rejection below its level, the last entry, saving and
+returning. Three groups of three classes covered every new rifle. The RSASS
+was a shared control in two groups. Each rifle advanced its own headshot
+count from four to five without advancing the stock Expert tracker. The
+test used a separate profile. On restarting the isolated client and server
+a woodland XPR-50, an unpainted 870 MCS and the rifle again were visible
+in the saved class.
+
+A regression made the gun disappear when the hand model changed, including
+with the stock Barrett in killcam. A control without the armor or minigun
+had the same defect. Delaying the weapon list until after the first frame
+prevented full registration. Resolving both teams and the environment's
+ghillie suits first, then registering the weapons during the same startup
+phase, kept all 15 weapon and hand combinations visible. Rust held 2,123
+weapon entries. The matrix used the FAMAS, a woodland AS50 and the 870 MCS
+with five hand sets.
+
+The visual review covered basic and suppressed handling, magazine changes,
+in-hand and dropped models, six regular replays and two final replays.
+It included a second trial of the revised PSG1 eyecup and RSASS mount.
+The DSR-50 uses a WA2000 hand set for the rear magazine and an Intervention
+bolt action. The rifles share the installed M40A3 magnified overlay.
+These are visual and mechanical adaptations. Exact source appearance,
+each transition angle and sound in play remain separate checks.
+
+The compact test carried the patrol shepherd and the rotary animation in
+a local zone. It used the original map metadata and included no campaign
+map dependency. Normal rotation loaded all 85 maps with four bots. The
+tightest post-load pools were materials on Paris (3,583 of 4,096) and
+weapons on Nightshift (2,125 of 2,400). These counts measure the state
+after loading. They do not measure temporary allocation peaks.
+
+The client identified every selected weapon and its magazine size in two
+complete network passes. The later one had no server handover above 500
+milliseconds. The longest interval between replies was 1.05 seconds,
+compared with 5.75 seconds in the earlier run. These figures include client
+and test work. Multiple scene checks in this section were silent.
+
+The isolated test client joined a 16-bot server on Paris and followed
+the normal rotation to Underground with release gameplay and menu files.
+With the original arena data restored, both engine builds also completed
+the private four-bot developer test from Yemen to Rust at 4x. This covers
+the new compact load path. Keep the existing normal-speed safeguard for
+servers that still load the entire extra map.
+
+### Remote weapon selection after a successful map load
+
+The 871 added configurations were not the whole inventory. With the full
+set loaded, a connected client could report ownership of a stock action
+slot and still fail to switch to it. The startup path now registers the
+native reward table, remote helicopter controls and three AC-130 calibers
+before attachment variants. In the LAN test, the Osprey controller switched
+to the remote gun, fired and released the seat after the sortie.
+
+This is a research milestone on the feature branch. Do not deploy the full
+combination list to a standard pair of IW4x installations. The weapon pool
+has room for 2,400 definitions, but the normal network format transmits
+only 11 bits for a selected inventory item. The last confirmed entry in
+the measured stock list was 1,111. Entry 1,112 already failed. Late items
+included the Dragunov and several AK-47 Classic configurations. Removing
+all added pairs for a control restored those weapons. Registration on demand
+after a map had loaded caused a client disconnect.
+
+A separate private experiment used matching 12-bit builds on both ends
+with a different protocol number. The client confirmed 111 of 111 sampled
+stock names, including the end of the list. The Dragunov and the suppressed
+AK-47 Classic with extended magazines both fired, reloaded, dropped, returned
+to inventory with the right ammunition and allowed a normal respawn. The
+first pickup attempt placed both dropped guns together. Separate drop
+locations removed that ambiguity. No engine binary ships with this change.
+The standard-build configuration still requires a bounded pair list.

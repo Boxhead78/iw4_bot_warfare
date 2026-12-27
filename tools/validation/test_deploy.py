@@ -79,6 +79,48 @@ class InstallTest(unittest.TestCase):
                 deploy.change(self.recovery, op)
             self.assertEqual(self.originals, self.contents())
 
+    def test_compact_package_retires_only_the_known_arena_row(self):
+        fm = deploy.field_maps
+        key = "mp_lab"
+        rel = fm.rel(key)
+        source = b'{\nmap "mp_lab"\n}\n'
+        sample = self.data / "mod.ff"
+        sample.write_bytes(b"synthetic test marker")
+        original = self.data / "order.txt"
+        original.write_bytes(source)
+        approved = {key: {"metadata_sha256": deploy.digest(original)}}
+        for root in self.roots:
+            path = root / rel
+            path.parent.mkdir(parents=True)
+            path.write_bytes(fm.port(source, key, approved[key]["metadata_sha256"]))
+        before = self.contents()
+        flags = {"local_field": sample, "packages_only": True}
+        with self.assertRaises(ValueError):
+            deploy.prepare(self.client, self.server, None, self.recovery, **flags)
+        self.assertFalse(self.recovery.exists())
+        self.assertEqual(self.contents(), before)
+        with patch.object(fm, "rotation", return_value={key: ("port", ["war"])}), \
+                patch.object(fm, "read_base", return_value=b"synthetic"), \
+                patch.object(deploy, "read_catalog", return_value=approved), \
+                patch.object(deploy.field_local, "PUBLIC_SHA", deploy.digest(deploy.strike_assets.RUNTIME / "mod.ff")), \
+                patch.object(deploy.field_local, "LOCAL_SHA", deploy.digest(sample)):
+            deploy.prepare(self.client, self.server, None, self.recovery, **flags)
+            self.assertEqual(self.contents(), before)
+            deploy.change(self.recovery, "apply")
+            deploy.change(self.recovery, "check")
+            for root in self.roots:
+                self.assertEqual((root / rel).read_bytes(), source)
+                self.assertEqual((root / deploy.MOD / "mod.ff").read_bytes(), sample.read_bytes())
+                with zipfile.ZipFile(root / deploy.MENU_PACKAGE) as archive:
+                    self.assertNotIn(fm.BASE, archive.namelist())
+                    self.assertIn(b"mp_lab,bw_patrol,", archive.read(fm.TABLE))
+                    belt = "weapons/mp/" + deploy.build.strike_weapons.BELT
+                    self.assertIn(b"viewmodel_bw_rotary_ads_fire", archive.read(belt))
+            deploy.change(self.recovery, "restore")
+        self.assertEqual(self.contents(), before)
+        with self.assertRaises(ValueError):
+            fm.port(source + b"\n", key, approved[key]["metadata_sha256"], compact=True)
+
     def test_native_shepherd_port_transaction_is_scoped_and_reversible(self):
         fm = deploy.field_maps
         name = "mp_testport"

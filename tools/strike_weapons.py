@@ -57,10 +57,13 @@ def definition(belt: bool) -> dict:
     return w
 
 
-def files() -> dict[str, bytes]:
+def files(*, compact=False) -> dict[str, bytes]:
     result = {}
     for key in (BELT, LAUNCHER):
         fields = definition(key == BELT)
+        if key == BELT and compact:
+            fields.update(fireAnim="viewmodel_bw_rotary_fire", lastShotAnim="viewmodel_bw_rotary_fire",
+                          adsFireAnim="viewmodel_bw_rotary_ads_fire", adsLastShotAnim="viewmodel_bw_rotary_ads_fire")
         if any("\\" in str(value) or "\0" in str(value) for value in fields.values()):
             raise ValueError(f"Bad reward field for {key}")
         body = "WEAPONFILE" + "".join(f"\\{k}\\{v}" for k, v in fields.items())

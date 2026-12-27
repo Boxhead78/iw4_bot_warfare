@@ -46,7 +46,7 @@ class Profile:
         if self.platform == "spas12":
             return {"bw_stakeout": 556, "bw_r870": 715}.get(self.view, 672)
         if self.platform == "cheytac":
-            return 933 if self.animation == "cheytac" else 887
+            return 887 if self.animation == "m40a3" else 933
         return 0
 
     def capacity(self, extended):
@@ -229,6 +229,30 @@ PROFILES = {
     "g11": Profile("tavor", "G11", "bw_g11", "bw_g11", "p90", "famas", "bw_g11",
                     48, 34, 35, 25, 1003, 2005, 247, 3100, 3630, 2300, 0.808, 0.943,
                     loader="p90", burst=3),
+    "psg1": Profile("barrett", "PSG1", "bw_psg1", "bw_psg1", "m14ebr", "dragunovsniper", "bw_psg1",
+                    5, 257, 70, 70, 2150, 4210, 377, 2667, 3500, 1790, 1.56, 0.949,
+                    single=True, loader="dragunovsniper", suppressed="snipersilenced", extended=10),
+    "ballista": Profile("cheytac", "Ballista", "bw_ballista", "bw_ballista", "cheytac", "rem700sniper", "bw_ballista",
+                        7, 206, 70, 70, 2240, 4150, 355, 2267, 3867, 1580, 1.66, 0.958,
+                        single=True, loader="rem700", suppressed="snipersilenced"),
+    "as50": Profile("barrett", "AS50", "bw_as50", "bw_as50", "barrett", "aw50sniper", "bw_as50",
+                    5, 321, 72, 72, 2400, 5050, 427, 3917, 4250, 2720, 2.38, 0.889,
+                    single=True, loader="aw50sniper", suppressed="snipersilenced", extended=10),
+    "svuas": Profile("wa2000", "SVU-AS", "bw_svuas", "bw_svuas", "wa2000_hb_open", "wa2000", "bw_svuas",
+                     12, 176, 54, 51, 1623, 4635, 337, 3267, 3867, 2117, 1.24, 0.963,
+                     single=True, loader="dragunovsniper", suppressed="snipersilenced"),
+    "msr": Profile("cheytac", "MSR", "bw_msr", "bw_msr", "cheytac", "cheytac", "bw_msr",
+                   5, 212, 72, 72, 2310, 4880, 379, 2267, 3867, 1600, 1.83, 0.947,
+                   single=True, loader="aw50sniper", suppressed="snipersilenced", extended=10),
+    "rsass": Profile("barrett", "RSASS", "bw_rsass", "bw_rsass", "m14ebr", "m14sniper", "bw_rsass",
+                     20, 156, 56, 52, 1982, 4325, 362, 2667, 3500, 1820, 1.33, 0.931,
+                     single=True, loader="m14sniper", suppressed="snipersilenced"),
+    "dsr50": Profile("cheytac", "DSR-50", "bw_dsr50", "bw_dsr50", "wa2000_hb_open", "m82sniper", "bw_dsr50",
+                     5, 257, 77, 77, 2630, 5160, 431, 3267, 3867, 2210, 2.04, 0.91,
+                     single=True, loader="m82", suppressed="snipersilenced"),
+    "xpr50": Profile("barrett", "XPR-50", "bw_xpr50", "bw_xpr50", "barrett", "barrett", "bw_xpr50",
+                     8, 242, 70, 70, 2139, 4444, 408, 3917, 4250, 2760, 2.261, 0.922,
+                     single=True, loader="m82", suppressed="snipersilenced"),
 }
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
 EXTRAS = {
@@ -251,7 +275,7 @@ def profile_options(info: Profile) -> tuple[str, ...]:
             return ("reflex", "fmj")
         if info.platform == "coltanaconda":
             return ("fmj",)
-        if info.platform in {"usp", "cheytac", "beretta"}:
+        if info.platform in {"usp", "cheytac", "beretta", "barrett", "wa2000"}:
             return ("fmj", "silencer", "xmags")
         return ("reflex", "silencer", "fmj", "xmags")
     if info.platform == "tmp":
@@ -344,7 +368,19 @@ def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) 
         names["reloadEmpty"] = "attachment_reload_empty"
         if optics:
             names.update(adsFire="reflex_ads_fire", adsLastShot="reflex_ads_fire")
-    if info.animation == "cheytac":
+    if info.animation == "m14ebr" and info.authored:
+        # The scoped and ACOG grips use separate shoulder transitions.
+        aim = "viewmodel_m14ebr_scope_ads"
+        names.update(adsFire="fire_ads", adsLastShot="fire_ads", lastShot="fire_last",
+                     firstRaise="pullout_first", quickRaise="pullout_fast")
+    elif info.animation == "barrett":
+        names.update(adsFire="fire", adsLastShot="fire",
+                     quickRaise="pullout_quick", quickDrop="putaway_quick")
+    elif info.animation == "wa2000_hb_open":
+        aim = "viewmodel_wa2000_ads"
+        names.update(adsFire="fire", adsLastShot="fire", firstRaise="first_time_pullout",
+                     quickRaise="quick_pullout", quickDrop="quick_putaway")
+    elif info.animation == "cheytac":
         names.update(quickRaise="pullout_quick", quickDrop="putaway_quick",
                      adsFire="fire_ads", adsLastShot="fire_ads",
                      rechamber="rechamber", adsRechamber="rechamber_ads")
@@ -401,18 +437,33 @@ def models(info: Profile) -> dict:
     return art
 
 
-def manual_action(w, info, quiet):
+def long_gun(w, info, quiet):
     """Configure manual cycling separately from the ammunition feed."""
     pump = info.platform == "spas12"
-    w.update(boltAction=1, dropAmmoMin=1, dropAmmoMax=9, emptyFireSound="weap_dryfire_rifle_npc",
+    w.update(dropAmmoMin=1, dropAmmoMax=9, emptyFireSound="weap_dryfire_rifle_npc",
              emptyFireSoundPlayer="weap_dryfire_rifle_plr")
-    if info.animation == "cheytac":
+    if info.animation == "m14ebr":
+        w.update(raiseTime=967, dropTime=833, quickRaiseTime=637, quickDropTime=671)
+    elif info.animation == "barrett":
+        w.update(raiseTime=1625, dropTime=1167, quickRaiseTime=851, quickDropTime=733)
+    elif info.animation == "wa2000_hb_open":
+        w.update(raiseTime=1333, dropTime=1333, quickRaiseTime=703, quickDropTime=737)
+    if info.cycle_ms:
+        w.update(boltAction=1)
+    if info.view == "bw_dsr50":
+        # The rear feed stays on the WA2000 hand set. Only the shot cycle
+        # drives the independent handle with the bolt rifle track.
+        w.update(rechamberTime=info.cycle_ms, rechamberBoltTime=409, rechamberWhileAds=1,
+                 rechamberSound="weap_m40a3sniper_rechamber_npc",
+                 rechamberAnim="viewmodel_cheytac_rechamber",
+                 adsRechamberAnim="viewmodel_cheytac_rechamber_ads")
+    elif info.animation == "cheytac":
         # The magazine moves on its own joint. The mounted hand track
         # supplies the bolt and magazine sounds on local notetracks.
         w.update(rechamberTime=info.cycle_ms, rechamberBoltTime=409, rechamberWhileAds=1,
                  rechamberSound="weap_m40a3sniper_rechamber_npc",
                  raiseTime=1300, dropTime=1167, quickRaiseTime=667, quickDropTime=833)
-    else:
+    elif info.cycle_ms:
         action = "pump" if pump else "rechamber"
         mount = f"weap_{info.loader}_"
         # The weapon stays empty during the lead-in. Each completed insert owns
@@ -526,8 +577,8 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
         w.update(hudIcon=symbol, ammoCounterIcon=symbol, killIcon=symbol)
         for field in ("hudIconRatio", "pickupIconRatio", "ammoCounterIconRatio", "killIconRatio", "dpadIconRatio"):
             w[field] = f"{info.aspect}:1"
-    if gun in {"spas12", "cheytac"}:
-        manual_action(w, info, quiet)
+    if gun in {"spas12", "cheytac", "barrett", "wa2000"}:
+        long_gun(w, info, quiet)
     if gun in {"rpd", "m240"}:
         w.update(playerAnimType="mg", weaponClass="mg", ammoCounterClip="Beltfed",
                  penetrateType="large", impactType="bullet_ap", startAmmo=2*magazine,
@@ -620,7 +671,7 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
         locations.extend(side + part for part in ("ArmUpper", "ArmLower", "Hand", "LegUpper", "LegLower", "Foot"))
     for key in locations:
         w["loc" + key] = 1.4 if key in {"Helmet", "Head"} else 1
-    if gun == "cheytac":
+    if gun in {"cheytac", "barrett", "wa2000"}:
         w.update(locHelmet=2, locHead=2, locNeck=1.75, locTorsoUpper=1.5,
                  locLeftArmUpper=1.15, locRightArmUpper=1.15)
     for field in w:

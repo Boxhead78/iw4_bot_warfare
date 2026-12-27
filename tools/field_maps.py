@@ -41,7 +41,7 @@ def read_base(archives: list[Path], zone: Path) -> bytes:
     return found.pop()
 
 
-def port(data: bytes, name: str, expected: str) -> bytes:
+def port(data: bytes, name: str, expected: str, *, compact=False) -> bytes:
     # A second deployment can only accept an exact instance of our first edit.
     original = data.replace(ROW + b"}", b"}", 1)
     if (hashlib.sha256(original).hexdigest() != expected or original.count(b"{") != 1
@@ -51,14 +51,23 @@ def port(data: bytes, name: str, expected: str) -> bytes:
     updated = original.replace(b"}", ROW + b"}")
     if data not in (original, updated):
         raise ValueError(f"Ambiguous dependency for {name}")
-    return updated
+    return original if compact else updated
 
 
 def rel(name: str) -> str:
     return f"usermaps/{name}/{name}.arena"
 
 
-def files(base: bytes | None = None) -> dict[str, bytes]:
+def files(base: bytes | None = None, *, compact=False) -> dict[str, bytes]:
+    if compact:
+        if base is not None:
+            raise ValueError("A local character package needs no map dependency")
+        # No shared metadata or full map load. The local zone supplies
+        # differently named animations even on maps that have the dog.
+        table = "map,dependency,armor\n" + "".join(
+            f"{name},bw_patrol,so_takeover_estate\n" for name in sorted(rotation())
+        )
+        return {TABLE: table.encode("ascii")}
     if base is None:
         return {TABLE: HEADER}
     plans = rotation()

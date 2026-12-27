@@ -140,6 +140,11 @@ filter. The test only covers these controls at this size.
   furniture, muzzle devices and reflex mounts. The G11 moves the magazine
   above the receiver and only swaps the upper sight. The Galil and AN-94
   use AK-47 reloads with a separate SCAR-H challenge record.
+* The [long-range rifles](../tools/arsenal_marksmanship.py) and
+  [heavy and rear-feed rifles](../tools/arsenal_heavy_rifles.py) have
+  independent scope bodies, turret controls and clamping shoes. Their
+  telescopic overlay comes from the mounted M40A3. The models use
+  magazine, charging handle, bolt and barrel joints where available.
 * The [G36C](../tools/arsenal_carbines.py) has a skeleton stock, short
   handguard, raised sight rail and a separate, animated magazine. The
   game uses M4A1 hands, suppressed fire and challenge requirements. Normal
@@ -256,3 +261,34 @@ No game archive, player profile or captured game frame is in this package.
   sight views use the original meshes. Always check pickups and another
   player's hands in addition to the binding tests. Smaller geometry saves
   model memory and transfer space. Material allocation is a separate limit.
+
+## Optional local character and motion package
+
+The public release remains self-contained. Run the separate
+[local builder](../tools/field_local.py) only for the three exact sources
+listed in its input table. It accepts the supplied staged MP archives and
+the English Spec Ops archive. It does not modify any of them. Use the
+unmodified OpenAssetTools 0.34.1 Linker for this step. The extended, private
+linker used to bake the public art serves a different purpose.
+
+```powershell
+py -3 -B tools/field_local.py $client $linker $newPrivateDirectory
+```
+
+Choose a fresh directory outside the checkout and game folders. The builder
+first relinks just the public zone and rejects a difference after timestamp
+normalization. A second pass adds the shepherd body with its five animation
+clips, the supplied suit model and the two augmented fire clips. The
+script preserves the hand and belt tracks, adds one rotation at the tube
+hub, and adjusts translation indices after the insertion point. The rig
+already sets the pivot position. A translation on this new animation track
+would apply that position twice.
+
+Pass `--local-field <newPrivateDirectory>/mod.ff` to `deploy.py prepare`
+in place of `--native-hounds`. The client and server need the same private
+zone, matching public texture archive, menu and scripts. Deployment
+requires the reviewed public and private hashes. A compact build uses
+the original map catalog and restores only the known dependency edit in
+each approved custom arena file, with backups. Unrecognized edits stop
+preparation. Keep the local build, source files, captures and installation
+recovery directories outside Git.

@@ -38,9 +38,9 @@ sample()
 	hit setcandamage( true );
 	hit hide();
 	unit = spawn( "script_model", pos );
-	unit setmodel( "german_sheperd_dog" );
+	unit setmodel( level.bw_dogModel );
 	unit linkto( hit, "tag_origin", (14,0,0), (0,0,0) );
-	unit scriptmodelplayanim( "german_shepherd_run" );
+	unit scriptmodelplayanim( level.bw_dogMotion + "run" );
 	wait 0.1;
 	writeQA( "map " + getdvar( "mapname" ) + " head " + ( unit gettagorigin( "j_head" ) - hit.origin ) );
 	test = bullettrace( pos + (0,-48,19), pos + (0,48,19), true, undefined );

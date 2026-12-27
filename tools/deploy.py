@@ -16,6 +16,7 @@ import psutil
 import build
 import career
 import field_maps
+import field_local
 import strike_assets
 from port_adapters import PORTS, make_local_adapter
 from stage_ports import ROOT, SUFFIXES, digest, is_link, read_catalog, rotation
@@ -27,7 +28,8 @@ FRONTEND = "userraw/" + build.arsenal_menu.FRONT
 ASSET_PATHS = tuple(MOD + "/" + key for key in strike_assets.FILES)
 # Published release hashes only. A mod.ff from a different mod must survive.
 PREVIOUS_ASSETS = {
-    "mod.ff": {"c33e7a848cfd344abdb5ffdad6942c723b1d8b062e01293a1caa772b18bf318d",
+    "mod.ff": {"126fa3db4d59803c2598fe398cfe6ab4afaae6c64c12364f95c641f4388ddbda",
+               "c33e7a848cfd344abdb5ffdad6942c723b1d8b062e01293a1caa772b18bf318d",
                "eae7442eae42f42dcb1f652fc6a87f3ffd50c46cb0306bee7302978f910ef8a7",
                "b21eb629b51f0367be3cf29ffb0ee3321719d7f41535245630f4d7096a4a4096",
                "9e603acd9af731130303c0e999dfa837676eebdab3c435788790105c13527c90",
@@ -37,7 +39,8 @@ PREVIOUS_ASSETS = {
                "5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d",
                "bd8a92020e5053f4b4e65a74afee52f16c97aa4f24d0dfaad232a1db8fe32de1",
                "5443ff0c92ca664e03b68239e998791689e8cc41653850176a32c766dbddc0bf"},
-    "bw_assets.iwd": {"a57fbd94a68323f4e34f6b3415d8e8c23557268445954601095f381f6c0e3835",
+    "bw_assets.iwd": {"dccebed2f5fc1032b00587af8c10001136309eba5a6274fe1ee9c739cf0c4c36",
+                      "a57fbd94a68323f4e34f6b3415d8e8c23557268445954601095f381f6c0e3835",
                       "8b9a9a0e47267275c83537f9bc153c2c7be1c8f5031c02146655693cbfae7308",
                       "78930aa96f376e26ef9327c62d9e49b1540946784e1cac5f632f8b7ab4069d6d",
                       "295452f6f768b825f136e77b10b719637960165ae9974682aeadc0ec99ef700e",
@@ -50,6 +53,7 @@ PREVIOUS_ASSETS = {
 }
 # Accept known previous menu packages without replacing unrecognized local edits.
 PREVIOUS_UI = {
+    "c7677a5a4c2d2597c78fec9fc9807af16bf0bb7e0108c8c20c887cd7cc0e47b7",
     "5147bfb398387ca7ef033b0370f30c7aed560cf3e2f99caa4f1a202e95dc4968",
     "ba5b94feb8c791729f97725a443654463f2af1bb74fb27dbdb9f1bb79f76efc9",
     "fc28ce8f9ad5a9719b5ea7b9f22f7971505c30e389204000760d28ca901b17c4",
@@ -148,7 +152,7 @@ def check_target(role, rel):
     raise ValueError(f"Unmanaged installation path: {rel}")
 
 
-def prepare_hounds(roots, staging, work, entries):
+def prepare_hounds(roots, staging, work, entries, *, compact=False):
     """Prepare a matched pair. No game files are modified in this step."""
     bases = {field_maps.read_base([protected(root, p) for p in career.MOUNTS],
                                   protected(root, field_maps.ZONE)) for root in roots.values()}
@@ -160,7 +164,7 @@ def prepare_hounds(roots, staging, work, entries):
             paths = [protected(staging, rel)]
         else:
             paths = [protected(root, rel, writable=True) for root in roots.values()]
-        updated = {field_maps.port(p.read_bytes(), name, row["metadata_sha256"]) for p in paths}
+        updated = {field_maps.port(p.read_bytes(), name, row["metadata_sha256"], compact=compact) for p in paths}
         if len(updated) != 1:
             raise ValueError(f"Inconsistent port metadata for {name}")
         src = protected(work, "packages/" + rel)
@@ -170,10 +174,16 @@ def prepare_hounds(roots, staging, work, entries):
         checksum = digest(src)
         for role in roots:
             entries.append((role, rel, src, checksum))
-    return bases.pop()
+    return None if compact else bases.pop()
 
 
-def prepare(client, server, staging, work, baseline=None, *, packages_only=False, native_hounds=False):
+def prepare(client, server, staging, work, baseline=None, *, packages_only=False, native_hounds=False,
+            local_field=None):
+    compact = local_field is not None
+    if compact:
+        if native_hounds:
+            raise ValueError("Choose either local assets or legacy map dependencies")
+        field_local.check_release(local_field)
     if (staging is None) != packages_only:
         raise ValueError("Provide either map staging or packages-only mode")
     if any(is_link(p) for p in (client, server, staging, work) if p is not None and p.exists()):
@@ -219,7 +229,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
             if dest.exists() and (is_link(dest) or not dest.is_dir() or any(dest.iterdir())):
                 raise ValueError(f"Port folder already in use: {dest}")
             for file, sha in hashes.items():
-                if native_hounds and file == name + ".arena":
+                if (native_hounds or compact) and file == name + ".arena":
                     continue
                 entries.append((role, f"usermaps/{name}/{file}", src / file, sha))
             wp = ROOT / "scriptdata/waypoints" / csv
@@ -243,7 +253,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         splash_tables.append(build.strike_notifications.read(local))
         damage_callbacks.append(build.strike_feed.read(local))
         preview_tables.append(build.arsenal_preview.read(local))
-    maps = prepare_hounds(roots, staging, work, entries) if native_hounds else None
+    maps = prepare_hounds(roots, staging, work, entries, compact=compact) if native_hounds or compact else None
     damage = build.strike_feed.matching(damage_callbacks)
     if damage is not None and build.strike_feed.files(damage):
         for root in roots.values():
@@ -265,7 +275,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                 if private_previews.intersection(k.lower() for k in current.namelist()):
                     raise ValueError("A private mod already supplies class previews")
     menu_sha = build.build_menu(menu, career.matching(unlock_tables), base_maps=maps, damage=damage,
-                                previews=previews,
+                                previews=previews, compact=compact,
                                 splashes=build.strike_notifications.matching(splash_tables))
     front = protected(roots["client"], FRONTEND, writable=True)
     # IW4 loads the class menus from the mounted mod. Retire only a byte-for-
@@ -281,8 +291,11 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                 raise ValueError("An unrelated or edited frontend menu must be retained")
         entries.append(("client", FRONTEND, None, None))
     media = strike_assets.validate()
+    if compact:
+        media["mod.ff"] = field_local.LOCAL_SHA
     for key, sha in media.items():
-        copy_checked(strike_assets.RUNTIME / key, work / "packages" / key, sha)
+        src = local_field if compact and key == "mod.ff" else strike_assets.RUNTIME / key
+        copy_checked(src, work / "packages" / key, sha)
     for role, root in roots.items():
         dest = work / "packages" / role / "z_svr_bots.iwd"
         original = protected(root, PACKAGE, writable=True)
@@ -450,6 +463,7 @@ def main():
     parser.add_argument("action", choices=("prepare", "apply", "check", "restore"))
     parser.add_argument("work", type=Path)
     parser.add_argument("--packages-only", action="store_true", help="Update mod packages and migrate the old loose class menu")
+    parser.add_argument("--local-field", type=Path, help="Local mod.ff built with field_local.py")
     parser.add_argument("--native-hounds", action="store_true",
                         help="Use the local shepherd and back up shared port arena files before adding dependencies")
     for arg in ("client", "server", "staging", "baseline"):
@@ -459,7 +473,7 @@ def main():
         if not all((args.client, args.server)) or bool(args.staging) == args.packages_only:
             parser.error("Provide --client, --server and either --staging or --packages-only")
         prepare(args.client, args.server, args.staging, args.work, args.baseline,
-                packages_only=args.packages_only, native_hounds=args.native_hounds)
+                packages_only=args.packages_only, native_hounds=args.native_hounds, local_field=args.local_field)
     else:
         change(args.work, args.action)
 
