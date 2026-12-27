@@ -181,14 +181,15 @@ def build(output: Path, base: Path | None = None, adapters: Path | None = None,
 
 def build_menu(output: Path, unlock_table: bytes, *, base_maps: bytes | None = None,
                splashes: bytes | None = None, damage: bytes | None = None,
-               previews: arsenal_preview.Source | None = None, compact=False) -> str:
+               previews: arsenal_preview.Source | None = None, compact=False, extended=False) -> str:
     """Shared UI, originally authored weapons and local career settings."""
     if output.name != MENU_IWD or output.exists() or output.resolve().is_relative_to(ROOT):
         raise ValueError(f"Use a new {MENU_IWD} outside the repository")
     data = {MENU: (ROOT / MENU).read_bytes().replace(b"\r\n", b"\n")}
     data.update(arsenal_menu.files())
     data[arsenal_menu.FRONT] = arsenal_preview.menu(data[arsenal_menu.FRONT], previews)
-    data.update(arsenal_profiles.weapon_files(compact=compact))
+    data[arsenal_profiles.PAIR_TABLE] = arsenal_profiles.pairing_table(extended=extended)
+    data.update(arsenal_profiles.weapon_files(compact=compact, extended=extended))
     data.update(strike_weapons.files(compact=compact))
     data.update(career.files(unlock_table))
     data[MENU] = arsenal_preview.layers(data[MENU], previews)

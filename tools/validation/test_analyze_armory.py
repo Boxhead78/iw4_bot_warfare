@@ -573,10 +573,16 @@ class AuditTests(unittest.TestCase):
         for key in ("replaced", "invalid"):
             stages[key] = full.replace("scar30|reflex|silencer", empty)
 
-        def evaluate():
-            rows = [MATCH[0]] + [f"recall|0|{k}|{int(k != 'invalid')}|1|{v}" for k, v in stages.items()]
-            return summarize(dict(RUN, equipment=21), ["mp_rust|war|100|" + r for r in rows])["failures"]
+        def evaluate(mode="expanded", **extra):
+            values = {**stages, **extra}
+            rows = [MATCH[0]] + [f"recall|0|{k}|{int(k != 'invalid')}|1|{v}" for k, v in values.items()]
+            return summarize(dict(RUN, equipment=21, inventory=mode),
+                             ["mp_rust|war|100|" + r for r in rows])["failures"]
         self.assertEqual(evaluate(), {})
+        reverse = full.replace("reflex|silencer", "silencer|reflex")
+        self.assertEqual(evaluate("standard", retired=single, reverse=reverse, denied=reverse), {})
+        self.assertIn("recall_result", evaluate("standard", retired=single, reverse=reverse, denied=single))
+        self.assertIn("recall_result", evaluate("standard", retired=full, reverse=reverse, denied=reverse))
         stages["starter"] = empty + "|" + empty + "|radar|counter|sam"
         self.assertIn("recall_result", evaluate())
         stages["starter"] = "|".join([empty] * 3)

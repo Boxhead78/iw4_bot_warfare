@@ -1,0 +1,199 @@
+{
+  "standard": {
+    "weapons": 69,
+    "single_attachments": 290,
+    "pairs": 225,
+    "configurations": 584,
+    "all_pairs_configurations": 871,
+    "controllers_first": true,
+    "network": 153
+  },
+  "native_sample": {
+    "count": 111,
+    "confirmed": 111,
+    "worst_ms": 650,
+    "regression_indices": {
+      "dragunov_mp": 1165,
+      "ak47classic_silencer_xmags_mp": 1164,
+      "aug_fmj_thermal_mp": 1112
+    }
+  },
+  "live_weapons": {
+    "measurement": "clip and reserve rounds",
+    "player": "unmodified r5562",
+    "server": "unmodified r5510",
+    "tests": {
+      "dragunov_mp": {
+        "loaded": [
+          10,
+          20
+        ],
+        "fired": [
+          9,
+          20
+        ],
+        "refilled": [
+          10,
+          19
+        ],
+        "dropped": [
+          0,
+          0
+        ],
+        "recovered": [
+          10,
+          19
+        ]
+      },
+      "ak47classic_silencer_xmags_mp": {
+        "loaded": [
+          45,
+          45
+        ],
+        "fired": [
+          42,
+          45
+        ],
+        "refilled": [
+          45,
+          42
+        ],
+        "dropped": [
+          0,
+          0
+        ],
+        "recovered": [
+          45,
+          42
+        ]
+      }
+    },
+    "respawns": 2
+  },
+  "class_switch": {
+    "map": "mp_shipment_long",
+    "mode": "gtnw",
+    "client": "r5562 test input build, 3440 x 1440",
+    "selections": [
+      "custom1",
+      "class0"
+    ],
+    "active": [
+      "scar_none_none_bwscar556_mp",
+      "famas_gl_mp"
+    ],
+    "package": "specialist",
+    "old_records_unchanged": 6
+  },
+  "type25_interruptions": {
+    "order": [
+      "before",
+      "after",
+      "fast_before",
+      "fast_after"
+    ],
+    "clip_and_spare": [
+      [
+        1,
+        60
+      ],
+      [
+        30,
+        31
+      ],
+      [
+        1,
+        60
+      ],
+      [
+        30,
+        31
+      ]
+    ],
+    "late_control": "The final extra reload got a delayed input. Excluded from the four switch checks."
+  },
+  "server_probes": [
+    {
+      "probe": 9,
+      "bots": 16,
+      "failures": 0,
+      "events": {
+        "stat_variant": 1564,
+        "variant": 1564
+      }
+    },
+    {
+      "probe": 14,
+      "bots": 16,
+      "failures": 0,
+      "events": {
+        "profile_trigger": 584,
+        "profile_cycle": 584,
+        "profile_done": 16
+      }
+    },
+    {
+      "probe": 30,
+      "bots": 12,
+      "failures": 0,
+      "events": {
+        "issue_ammo": 1168,
+        "profile_done": 12
+      }
+    },
+    {
+      "probe": 27,
+      "bots": 12,
+      "failures": 0,
+      "events": {
+        "bot_profile": 584,
+        "profile_done": 12
+      }
+    },
+    {
+      "probe": 21,
+      "bots": 4,
+      "failures": 0,
+      "events": {
+        "recall": 56
+      }
+    }
+  ],
+  "client_variants": {
+    "server": "r5510",
+    "client": "r5562",
+    "remote": true,
+    "unique_weapons": 584,
+    "acknowledged": 584,
+    "matching_clips": 584,
+    "max_equip_ms": 500,
+    "min_equip_probe_ms": 500,
+    "checked_camouflage_indices": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "regular_network_protocol": 153,
+    "menu_sha256": "0e43ed8e5439d109e9fcc7a4fd3f3425c4b5d8a917aa8594dc04374067550404"
+  },
+  "legacy_presets": {
+    "retired_pair": [
+      "reflex",
+      "fmj"
+    ],
+    "expected_loaded": [
+      "reflex"
+    ],
+    "new_request_denied": true,
+    "previous_valid_pair": [
+      "silencer",
+      "reflex"
+    ]
+  }
+}

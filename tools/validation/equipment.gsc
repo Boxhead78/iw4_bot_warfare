@@ -1020,7 +1020,8 @@ combinations( gun )
 		for ( b = a + 1; b < attachments.size; b++ )
 		{
 			if ( attachments[b] == "none" || !maps\mp\bots\_bw_profiles::supports( gun, attachments[b] ) ||
-				!maps\mp\bots\_bot_script::isValidAttachmentCombo( attachments[a], attachments[b] ) )
+				!maps\mp\bots\_bot_script::isValidAttachmentCombo( attachments[a], attachments[b] ) ||
+				!maps\mp\bots\_bw_profiles::registered( gun, attachments[a], attachments[b] ) )
 				continue;
 			self variant( gun, attachments[a], attachments[b] );
 		}
@@ -1445,7 +1446,8 @@ profileTrial()
 			for ( b = 0; b < options.size; b++ )
 			{
 				if ( b && ( !a || b <= a || !maps\mp\bots\_bw_profiles::supports( id, options[b] ) ||
-					( maps\mp\bots\_bw_profiles::optic( options[a] ) && maps\mp\bots\_bw_profiles::optic( options[b] ) ) ) )
+					( maps\mp\bots\_bw_profiles::optic( options[a] ) && maps\mp\bots\_bw_profiles::optic( options[b] ) ) ||
+					!maps\mp\bots\_bw_profiles::registered( id, options[a], options[b] ) ) )
 					continue;
 				if ( position % total == idx )
 				{
@@ -2407,6 +2409,21 @@ recallTrial()
 	self setplayerdata( "experience", maps\mp\gametypes\_rank::getrankinfominxp( level.maxrank ) );
 	self setplayerdata( "customClasses", index, "perks", 1, "specialty_bling" );
 	wait 0.1;
+	// Both attachments must be individually owned. A retired pair loads
+	// with its first mount, but an invalid new request must fail atomically.
+	if ( tablelookup( "mp/bw_bling.csv", 0, "mode", 1 ) == "standard" )
+	{
+		self setplayerdata( "challengeProgress", "ch_marksman_scar", 1000 );
+		self setplayerdata( "challengeState", "ch_marksman_scar", 7 );
+		wait 0.1;
+		if ( !self isitemunlocked( "scar fmj" ) || !self isitemunlocked( "scar reflex" ) )
+			return;
+		legacy = "bw1,scar30,reflex,fmj,deserteaglegold,none,none,radar,counter,emp";
+		self recallPhase( index, stamp, "retired", legacy + stamp );
+		self recallPhase( index, stamp, "reverse", "bw1,scar30,silencer,reflex,deserteaglegold,none,none,radar,counter,emp" + stamp );
+		self frame( index, "scar30,reflex,fmj,none,none,none,none,none,none", 9 );
+		self recallPhase( index, stamp, "denied" );
+	}
 	self recallPhase( index, stamp, "again", preset + stamp );
 }
 

@@ -1096,3 +1096,38 @@ for each variant. Both finite streak weapons keep their separate rules.
 Two controlled Type 25 switches confirmed that interrupting before contact
 keeps one round and sixty spare. After contact the result was thirty and
 thirty-one. No ammunition was added or lost.
+
+## Standard IW4x inventory
+
+On the standard network the client must be able to select the entire
+stock roster, including controller weapons and the weapons at the end of
+the original list. The stock and added lists use the same weapon index
+space. The game can load more definitions than it can send in a selection.
+The default build keeps all original definitions, all additional weapons
+and every single attachment. The menu and the server read the same list
+of allowed pairs, including both selection orders, from `mp/bw_bling.csv`.
+Original attachments and their unlock requirements remain in effect.
+
+The [standard inventory checks](validation/standard_inventory.json) cover
+the 69-weapon release. A connected client covered all 584 added variants.
+Each selection also required a matching server-side weapon and clip count.
+A second run sampled 111 original weapons. All were selectable, including
+the Dragunov, the AK-47 Classic with Silencer and Extended Mags, and the
+AUG HBAR with FMJ and Thermal. A separate unmodified r5562 client fired,
+reloaded, dropped and retrieved both the Dragunov and the AK-47 Classic
+on an unmodified r5510 server. After each death it spawned with a FAMAS.
+The earlier 12-bit prototype was confined to a separate test installation.
+
+The preset probe logged 56 phases across four players. In a saved class
+with Red Dot Sight and FMJ on the SCAR-H 30, the first attachment
+remained usable. Both attachments were unlocked. A valid pair restored
+in reverse order. A new request for the unsupported pair left the active
+pair, sidearm, package and original weapon slots intact.
+
+The menu test used a private r5562 input build. The Type 25 opened after
+ten wheel steps at 3440 by 1440. FMJ and Extended Mags worked in either
+order. Selecting a conflicting attachment kept the first and remained on
+the correct screen. Returning from camouflage allowed a new second choice.
+On Shipment Long in GTNW, the first click selected a custom SCAR 5.56
+and the second selection switched the next life to a stock Grenadier
+class. The saved Specialist package applied to both lives.

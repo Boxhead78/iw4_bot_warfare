@@ -722,7 +722,8 @@ attachmentList( gun, first )
 	{
 		if ( !maps\mp\bots\_bw_profiles::supports( gun, option ) )
 			continue;
-		if ( isdefined( first ) && ( first == option || !maps\mp\bots\_bot_script::isValidAttachmentCombo( first, option ) ) )
+		if ( isdefined( first ) && ( first == option || !maps\mp\bots\_bot_script::isValidAttachmentCombo( first, option ) ||
+			!maps\mp\bots\_bw_profiles::registered( gun, first, option ) ) )
 			continue;
 		if ( option != "none" && maps\mp\gametypes\_class::isValidAttachment( option ) && self isitemunlocked( parent + " " + option ) )
 			result[result.size] = option;
@@ -838,7 +839,8 @@ savedMounts( index, gun, first, second )
 		first = "none";
 		second = "none";
 	}
-	if ( second != "none" && ( !self canBling( index, gun ) || !self isitemunlocked( parent + " " + second ) ) )
+	if ( second != "none" && ( !self canBling( index, gun ) || !self isitemunlocked( parent + " " + second ) ||
+		!maps\mp\bots\_bw_profiles::registered( gun, first, second ) ) )
 		second = "none";
 	result = [];
 	result[0] = first;
@@ -901,7 +903,8 @@ readSecond( index, slot )
 	chosen = self selection( index, slot );
 	if ( isdefined( chosen ) )
 	{
-		if ( chosen.second != "none" && self canBling( index, chosen.gun ) )
+		if ( chosen.second != "none" && self canBling( index, chosen.gun ) &&
+			maps\mp\bots\_bw_profiles::registered( chosen.gun, chosen.attachment, chosen.second ) )
 			return chosen.second;
 		return "none";
 	}

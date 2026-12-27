@@ -277,6 +277,10 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
             if values.get("bw_walk_crates"):
                 report["walk_crates"] = True
         report["arsenal_sha256"] = sha256((mod / "bw_arsenal.iwd").read_bytes()).hexdigest()
+        with zipfile.ZipFile(mod / "bw_arsenal.iwd") as archive:
+            if "mp/bw_bling.csv" in archive.namelist():
+                header = archive.read("mp/bw_bling.csv").splitlines()[0]
+                report["inventory"] = {b"mode,standard": "standard", b"mode,expanded": "expanded"}[header]
     wp = mod / f"scriptdata/waypoints/{name}_wp.csv"
     if wp.is_file():
         report["waypoint_sha256"] = sha256(wp.read_bytes()).hexdigest()

@@ -234,6 +234,46 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn("mp_rust", loading)
         self.assertNotIn("viewhands_", loading)
 
+    def test_standard_inventory_keeps_every_single_and_only_registered_pairs(self):
+        full, regular = guns.weapon_files(), guns.weapon_files(extended=False)
+        self.assertLessEqual(len(regular), guns.STANDARD_LIMIT)
+        self.assertLess(set(regular), set(full))
+        for name, body in regular.items():
+            self.assertEqual(full[name], body)
+        for large in (True, False):
+            names = set(full if large else regular)
+            contents = guns.pairing_table(extended=large).decode("ascii").splitlines()
+            self.assertEqual(contents.pop(0), "mode,expanded" if large else "mode,standard")
+            expected = set()
+            for key, info in guns.PROFILES.items():
+                options = set(guns.profile_options(info))
+                partners = set()
+                for selected in guns.variants(info):
+                    filename = "weapons/mp/" + guns.weapon_name(key, selected)
+                    if len(selected) < 2:
+                        self.assertIn(filename, names)
+                    elif filename in names:
+                        a, b = selected
+                        partners.update(selected)
+                        expected.update((f"{key}_{a}_{b},1", f"{key}_{b}_{a},1"))
+                if len(options) > 1:
+                    self.assertEqual(partners, options, key)
+            self.assertEqual(Counter(contents), Counter(expected))
+        self.assertIn("weapons/mp/scar_reflex_silencer_bwscar30_mp", regular)
+        self.assertIn("weapons/mp/tavor_fmj_xmags_bwtype25_mp", regular)
+        self.assertNotIn("weapons/mp/tavor_fmj_silencer_bwtype25_mp", regular)
+
+    def test_selection_validation_and_preload_use_the_same_table(self):
+        self.assertIn(f'tablelookup( "{guns.PAIR_TABLE}", 0,', PROFILE)
+        self.assertIn("!registered( id, first, second )", PROFILE)
+        self.assertIn("!registered( id, parts[i], parts[j] )", PROFILE)
+        for path, keys, options in ui.mount_groups():
+            body = ui.mounts(path, keys[0], options, ui.catalog()[2])
+            self.assertEqual(guns.PAIR_TABLE in body, keys[0] in guns.PROFILES)
+        serving = (ROOT / "scripts/mp/bw_arsenal.gsc").read_text(encoding="ascii")
+        for args in ("gun, first, option", "gun, first, second", "chosen.gun, chosen.attachment, chosen.second"):
+            self.assertIn("::registered( " + args + " )", serving)
+
     def test_reserve_reward_controllers_before_weapon_variants(self):
         reserve = PROFILE.split("\nreserveControllers()\n", 1)[1].split("\n}", 1)[0]
         self.assertIn('tablelookup( "mp/killstreakTable.csv", 0, row, 12 )', reserve)

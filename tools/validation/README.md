@@ -356,7 +356,11 @@ per-map diagnostic events before deciding whether to repeat a test.
 Only 1 and 11 allow `--package-chance`. For 14 use 16 players and for 17 use 18.
 Run controlled tests separately from natural rounds. Only a natural match
 can be used with `--match`. The analyzer checks device and replay lifecycles,
-inventory, and completeness of exercises 14-24. It also checks the results
+inventory, and completeness of exercises 14-24. The run records the menu
+archive's `mp/bw_bling.csv` mode. Standard and expanded inventories have
+different pair coverage. Older logs without a mode used the full catalog.
+Probe 21 verifies both orders of one enabled pair, an unavailable saved
+pair and an attempt to apply that pair through the live menu. It also checks the results
 of 2-10, 12 and 13, including quick menu class resets, Hardline, M.O.A.B.
 activation, remote exit, counterfire, armor depletion and reward ordering.
 Review the event log for details such as supply drops, pickups and impacts,

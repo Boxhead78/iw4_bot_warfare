@@ -83,7 +83,7 @@ def fixed_text():
                 else:
                     # Left anchored native rows end at the first pixel
                     # of the lock badge or the Bling conflict label.
-                    stop = 146 if button[1].startswith("bw_fit_") else 162
+                    stop = 129 if button[1].startswith("bw_fit_") else 162
                     width = min(width, stop - left)
             if inset := re.search(r"\btextalignx ([\d.]+)", line):
                 width -= float(inset[1])

@@ -671,6 +671,9 @@ def mounts(name, gun, options, attachments):
     for i, att in enumerate(options):
         compatible = (f'{first} != "{att}" && tablelookup("mp/attachmentCombos.csv", 0, "{att}", '
                       f'tablegetrownum("mp/attachmentCombos.csv", 0, {first})) != "no"')
+        if gun in arsenal_profiles.PROFILES:
+            compatible += (f' && tablelookup("{arsenal_profiles.PAIR_TABLE}", 0, '
+                           f'dvarstring("bwe_gun") + "_" + {first} + "_{att}", 1) == "1"')
         pair = f'{first} == "none" || ( {compatible} )'
         unlocked = f'isitemunlocked({base} + " {att}")'
         fits = f'{unlocked} && ( {pair} )'
@@ -682,7 +685,7 @@ def mounts(name, gun, options, attachments):
                    mount_focus(gun, att, attachments[att], pair), **row),
             mw.art(162, y, 40, 20, "specialty_locked", show=f"!{unlocked}"),
             mw.art(172, y, 18, 18, "ks_button_check_fg", show=f'{first} == "{att}"'),
-            mw.words(146, y, 62, "Conflict", align=6, scale=".32", color=mw.DIM,
+            mw.words(129, y, 62, "Conflict", align=6, scale=".32", color=mw.DIM,
                      show=f'{unlocked} && {first} != "{att}" && !( {pair} )'),
             mw.words(-52, 104, 194, "Bling  /  " + attachments[att], anchor=2, show=first + f' == "{att}"'),
         ]

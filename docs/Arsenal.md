@@ -181,10 +181,12 @@ rank change. Handling variants share their parent weapon's square emblem.
 A new model uses the same picture as its class entry. A large rank jump produces
 one summary. The weapon menu uses
 your one-based MW2 level. The server checks its experience
-threshold, the original weapon and every selected attachment again. Original
-attachment unlocks and Bling compatibility continue to come from the parent
-weapon. Profile kills use the underlying gun and its actual attachments for
-stock challenges except the weapon-specific Expert headshot track. The Bling challenge requires two attachments. A rank reset
+threshold, the original weapon and every selected attachment again. The parent
+weapon supplies attachment unlocks and base compatibility. When a player
+selects two attachments on an extra weapon, the server also checks that
+the pair is present in the active inventory. Profile kills use the underlying
+gun and its actual attachments for stock challenges except the weapon-specific
+Expert headshot track. The Bling challenge requires two attachments. A rank reset
 can make a previous choice unavailable. The class then
 uses its regular loadout. Unlocks on a modified server cannot precede the
 corresponding MW2 platform.
@@ -314,8 +316,16 @@ after the appropriate weapon challenges.
 * MP5 Compact and Vector 36 offer Rapid Fire with increased recoil and
   hip spread. The AUG 30 offers a Foregrip for reduced sway and recoil.
 
-All 871 configurations are registered before map start so remote players can
-use them as soon as the server selects them. The lobby shows the original IW4x
+On the standard IW4x network the game preloads 584 additional configurations.
+This covers all 69 weapons, all 290 single attachments and 225 Bling pairs.
+The attachment screen marks incompatible pairs in either selection order.
+For example, the Type 25 accepts a Red Dot Sight and a Silencer, a Red Dot
+Sight and Extended Mags, or FMJ and Extended Mags. All original IW4x weapons
+keep their existing options. A player with an older unavailable pair keeps
+the first eligible attachment in play. The stored selection stays intact
+until the player saves a new choice.
+
+The lobby shows the original IW4x
 stat bars for the mounted weapons. For each new choice it shows the same five
 comparison bars, the weapon preview, the rank requirement while locked
 and the weapon description after unlock. Bot trigger timing follows the

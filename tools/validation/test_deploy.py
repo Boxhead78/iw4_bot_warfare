@@ -176,7 +176,9 @@ class InstallTest(unittest.TestCase):
         deploy.change(self.recovery, "check")
         for root in self.roots:
             with zipfile.ZipFile(root / deploy.MENU_PACKAGE) as archive:
-                expected = deploy.build.arsenal_profiles.weapon_files()
+                profiles = deploy.build.arsenal_profiles
+                expected = profiles.weapon_files(extended=False)
+                expected[profiles.PAIR_TABLE] = profiles.pairing_table()
                 expected.update(deploy.build.arsenal_menu.files())
                 # This fixture has no local IW4x macro archive. The built menu
                 # must invoke only the original row macros in that case.

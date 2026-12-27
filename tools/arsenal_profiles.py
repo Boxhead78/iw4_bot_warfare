@@ -684,12 +684,63 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     return w
 
 
-def variants(info: Profile):
+# IW4x has more weapon definitions than the standard client can address
+# during a weapon switch. Keep all existing IW4x guns, all extra platforms
+# and every independent attachment. A paired mount costs a second weapon
+# definition. A standard game reserves IDs for all stock guns and controllers.
+PAIR_TABLE = "mp/bw_bling.csv"
+STANDARD_LIMIT = 768
+STANDARD_PAIRS = {
+    # Assault rifles, machine pistols and SMGs
+    ("reflex", "silencer"),
+    ("reflex", "xmags"),
+    ("fmj", "xmags"),
+    # Legacy platforms supply more sight and magazine choices
+    ("acog", "fmj"),
+    ("eotech", "silencer"),
+    ("heartbeat", "thermal"),
+    ("heartbeat", "silencer"),
+    ("rof", "xmags"),
+    ("reflex", "rof"),
+    ("rof", "thermal"),
+    ("grip", "reflex"),
+    ("grip", "xmags"),
+}
+
+
+def standard_pair(info, a, b):
+    """The menu and game read both orders of the same installed pair."""
+    combo = tuple(sorted((a, b)))
+    if combo in STANDARD_PAIRS:
+        return True
+    options = profile_options(info)
+    if "reflex" not in options:
+        return combo == ("silencer", "xmags") or (combo == ("fmj", "thermal") and "thermal" in options)
+    if "xmags" not in options:
+        return combo == ("fmj", "reflex")
+    return False
+
+
+def pairing_table(*, extended=False):
+    """Only listed pairs may be selected, restored, issued or cached."""
+    mode = "expanded" if extended else "standard"
+    rows = [f"mode,{mode}"]
+    for key, info in sorted(PROFILES.items()):
+        for pair in variants(info, extended=extended):
+            if len(pair) == 2:
+                a, b = pair
+                rows.extend((f"{key}_{a}_{b},1", f"{key}_{b}_{a},1"))
+    return ("\n".join(rows) + "\n").encode("ascii")
+
+
+def variants(info: Profile, *, extended=True):
     """Match the server's normalized attachment tokens and preserve stat lookup."""
     options = profile_options(info)
     for n in range(3):
         for selected in combinations(sorted(options), n):
             if sum(a in OPTICS for a in selected) > 1:
+                continue
+            if n == 2 and not extended and not standard_pair(info, *selected):
                 continue
             yield selected
 
@@ -701,10 +752,10 @@ def weapon_name(key, attachments):
     return "_".join([*fields, "bw" + key, "mp"])
 
 
-def weapon_files(*, compact=False):
+def weapon_files(*, compact=False, extended=True):
     files = {}
     for key, info in PROFILES.items():
-        for attachments in variants(info):
+        for attachments in variants(info, extended=extended):
             weapon = weapon_name(key, attachments)
             path = "weapons/mp/" + weapon
             if len(weapon) > 63 or not re.fullmatch(r"[a-z0-9_]+_mp", weapon) or path in files:
@@ -717,4 +768,6 @@ def weapon_files(*, compact=False):
                 raise ValueError(f"Invalid raw field for {weapon}")
             text = "WEAPONFILE" + "".join(f"\\{field}\\{value}" for field, value in fields.items())
             files[path] = text.encode("ascii")
+    if not extended and len(files) > STANDARD_LIMIT:
+        raise ValueError(f"{len(files)} class weapons exceed the tested standard inventory budget")
     return files

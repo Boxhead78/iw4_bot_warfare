@@ -813,8 +813,15 @@ bestätigte der Client alle 111 abgefragten Originalwaffen. Die Dragunov
 und die AK-47 Classic mit Schalldämpfer und erweitertem Magazin bestanden
 auch Schießen, Nachladen, Ablegen, Aufheben und Respawn. Für die Gegenprobe
 lagen beide Waffen an getrennten Stellen. Die regulären Programmdateien
-blieben unverändert. Für Standard-IW4x folgt eine kleinere Auswahl an
-Aufsatzpaaren.
+blieben unverändert.
+
+Die Standardversion lädt sämtliche zusätzlichen Waffen und jeden
+einzelnen Aufsatz. Sie begrenzt nur die Paare für die neuen Waffen.
+Im Menü erscheint der Hinweis auf eine unzulässige Kombination direkt
+nach der ersten Auswahl. Das gilt auch bei umgekehrter Reihenfolge.
+Bei einer älteren Kombination außerhalb der Auswahl bleibt der erste
+nutzbare Aufsatz aktiv. Der alte Eintrag bleibt bis zum erneuten Speichern
+unverändert. Die MW2-Klassen und ihre Aufsätze behalten ihre Regeln.
 
 ## Klassenauswahl und gemeinsame Abschussserien
 
@@ -874,3 +881,23 @@ Munition mit diesem Perk nach 0,80 statt 1,50 Sekunden, die G36C nach 0,70
 statt 1,35 Sekunden. Die beiden MW2-Kontrollwaffen blieben unverändert.
 Beim Abbruch vor dem Einsetzen blieben ein Schuss im Magazin und 60 in
 Reserve. Nach dem Einsetzen waren es 30 und 31.
+
+## Standard-IW4x mit vollständiger ursprünglicher Waffenliste
+
+Die [Messwerte](validation/standard_inventory.json) betreffen den Stand
+mit 69 zusätzlichen Waffen, 290 Einzelaufsätzen und 225 Aufsatzpaaren.
+Der verbundene Testclient bestätigte alle 584 Waffenvarianten und die
+passende Magazingröße. Auch die 111 geprüften ursprünglichen Waffen am
+Listenende und in Stichproben davor waren auswählbar. Bei 56 Prüfungen älterer Klassen
+blieben die ursprünglichen Waffenplätze erhalten. Die Dragunov und
+die AK-47 Classic mit Schalldämpfer und erweitertem Magazin behielten
+beim Ablegen und Aufheben die richtige Munition. Die Installation verwendet
+weiterhin die regulären IW4x-Programmdateien.
+
+Im isolierten Eingabetest bei 3440 × 1440 erreichte das Mausrad nach zehn
+Schritten die Type 25. Die Auswahl von FMJ und erweitertem Magazin
+funktionierte in beiden Reihenfolgen. Ein unzulässiger zweiter Aufsatz
+ließ die gültige Auswahl bestehen. In GTNW auf Shipment Long übernahm
+das Spiel die eigene Klasse mit SCAR 5.56 beim Beitritt und die
+Standardklasse mit FAMAS beim nächsten Spawn. Das gemeinsame Specialist-Paket
+blieb aktiv.

@@ -303,7 +303,16 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         previous = protected(root, MENU_PACKAGE, writable=True)
         if previous.exists() and digest(previous) not in PREVIOUS_UI:
             with zipfile.ZipFile(previous) as archive:
-                expected = sorted([build.MENU, *build.arsenal_profiles.weapon_files()])
+                profiles = build.arsenal_profiles
+                extra = []
+                wide = True
+                if profiles.PAIR_TABLE in archive.namelist():
+                    header = archive.read(profiles.PAIR_TABLE).splitlines()[:1]
+                    wide = header == [b"mode,expanded"]
+                    if archive.read(profiles.PAIR_TABLE) != profiles.pairing_table(extended=wide):
+                        raise ValueError("Unrecognized attachment selection in the menu package")
+                    extra.append(profiles.PAIR_TABLE)
+                expected = sorted([build.MENU, *extra, *profiles.weapon_files(extended=wide)])
                 extended = sorted([*expected, *build.arsenal_menu.files()])
                 current = sorted([*extended, *career.FILES])
                 portable = sorted([*current, field_maps.TABLE, *build.strike_weapons.files()])

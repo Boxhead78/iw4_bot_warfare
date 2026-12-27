@@ -73,7 +73,8 @@ preload()
 			precacheitem( weapon( id, parent + "_" + parts[i] + "_mp" ) );
 			for ( j = i + 1; j < parts.size; j++ )
 			{
-				if ( !supports( id, parts[j] ) || ( optic( parts[i] ) && optic( parts[j] ) ) )
+				if ( !supports( id, parts[j] ) || ( optic( parts[i] ) && optic( parts[j] ) ) ||
+					!registered( id, parts[i], parts[j] ) )
 					continue;
 				precacheitem( weapon( id, parent + "_" + parts[i] + "_" + parts[j] + "_mp" ) );
 			}
@@ -420,6 +421,15 @@ supports( id, item )
 	return id != "m14ebr" && ( id != "mp932" || item != "acog" ) && optic( item );
 }
 
+// A regular IW4x client transmits an 11-bit weapon number. Only the
+// installed pairs are cached. Native attachments always use MW2's rules.
+registered( id, a, b )
+{
+	if ( !isdefined( a ) || !isdefined( b ) || a == "none" || b == "none" || base( id ) == id )
+		return true;
+	return tablelookup( "mp/bw_bling.csv", 0, id + "_" + a + "_" + b, 1 ) == "1";
+}
+
 // Token zero identifies the parent for stats and pickups. Reserve the next
 // two tokens for the native attachment query before adding the profile ID.
 weapon( id, normal )
@@ -434,7 +444,7 @@ weapon( id, normal )
 	if ( parts.size == 4 )
 		second = parts[2];
 	if ( !supports( id, first ) || !supports( id, second ) || ( optic( first ) && optic( second ) ) ||
-		( first == second && first != "none" ) )
+		( first == second && first != "none" ) || !registered( id, first, second ) )
 		return undefined;
 	return parts[0] + "_" + first + "_" + second + "_bw" + id + "_mp";
 }

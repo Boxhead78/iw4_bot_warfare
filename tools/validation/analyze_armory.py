@@ -197,7 +197,7 @@ def check_ordnance(rows, failures):
         failures["temporary_weapon"] += 1
 
 
-def check_exercise(probe, bots, rows, failures):
+def check_exercise(probe, bots, rows, failures, *, extended=True):
     """Match the scripted drill's outcomes and slot ownership, even if a thread exits early."""
     packages = ("assault", "support", "specialist")
 
@@ -230,7 +230,7 @@ def check_exercise(probe, bots, rows, failures):
         from arsenal_profiles import PROFILES, definition, variants, weapon_name
         supplies = []
         for key, spec in PROFILES.items():
-            for attachments in variants(spec):
+            for attachments in variants(spec, extended=extended):
                 name = weapon_name(key, attachments)
                 weapon = definition(spec, attachments)
                 loaded = weapon["clipSize"]
@@ -274,7 +274,7 @@ def check_exercise(probe, bots, rows, failures):
         from arsenal_profiles import PROFILES, variants, weapon_name
         available = defaultdict(set)
         for key, spec in PROFILES.items():
-            for attachments in variants(spec):
+            for attachments in variants(spec, extended=extended):
                 name = weapon_name(key, attachments)
                 available[name.split("_bw")[0]].add(key)
         expected = {base + "_bw" + key + "_mp" for base, keys in available.items() for key in keys}
@@ -367,6 +367,9 @@ def check_exercise(probe, bots, rows, failures):
             "starter": none + none + none,
             "again": bling + side + support,
         }
+        if not extended:
+            reverse = ("scar30", "silencer", "reflex") + side + support
+            phases.update(retired=rifle + side + support, reverse=reverse, denied=reverse)
         expect("recall", ((slot, phase, int(phase != "invalid"), 1, *contents)
                           for slot in range(bots) for phase, contents in phases.items()))
     elif probe == 19:
@@ -693,7 +696,8 @@ def summarize(run, audit, *, require_match=False):
     if probe == 20:
         check_air_support(rows, run.get("exercise"), failures, run.get("require_route", False),
                           run.get("walk_crates", False))
-    check_exercise(4 if controlled else probe, run["bots"], rows, failures)
+    extended = run.get("inventory", "expanded") == "expanded"
+    check_exercise(4 if controlled else probe, run["bots"], rows, failures, extended=extended)
     if (probe in (4, 5, 10, 11) or controlled) and "exercise" in run:
         # A misspelled ID does not emit a calling event. Check the original
         # slot assignments, including any repeated rewards on different slots.
@@ -725,7 +729,7 @@ def summarize(run, audit, *, require_match=False):
             if len({r[8] for r in rows["variant"]}) != len(rows["variant"]):
                 failures["duplicate_variant"] += 1
             variants = Counter(r[8] for r in rows["variant"] if r[5] in PROFILES)
-            if variants != Counter(p.rsplit("/", 1)[-1] for p in weapon_files()):
+            if variants != Counter(p.rsplit("/", 1)[-1] for p in weapon_files(extended=extended)):
                 failures["variant_coverage"] += 1
     if probe == 9:
         paired("missing_stat_variant", [r[8] for r in rows["variant"]], [r[5] for r in rows["stat_variant"]])
@@ -747,7 +751,7 @@ def summarize(run, audit, *, require_match=False):
         bursts = {}
         triggers = {}
         for key, info in PROFILES.items():
-            for attachments in variants(info):
+            for attachments in variants(info, extended=extended):
                 spec = definition(info, attachments)
                 auto = "1" if spec["fireType"] == "Full Auto" else "0"
                 family = {"rifle": "burst_rifle" if info.burst else "assault_rifle" if auto == "1" else "semi_auto",
@@ -770,7 +774,7 @@ def summarize(run, audit, *, require_match=False):
             if row[6:9] != values or not match:
                 failures["trigger_mode"] += 1
         tested = {r[5] for r in rows["profile_cycle"]}
-        expected = {p.split("/")[-1] for p in weapon_files()}
+        expected = {p.split("/")[-1] for p in weapon_files(extended=extended)}
         if tested != expected or len(tested) != len(rows["profile_cycle"]):
             failures["profile_coverage"] += 1
         for row in rows["profile_cycle"]:
