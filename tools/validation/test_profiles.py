@@ -696,6 +696,34 @@ class MenuTests(unittest.TestCase):
         self.assertIn('level.classMap[response] != index', block)
         self.assertNotIn("setplayerdata", block.lower())
 
+    def test_player_choice_is_latest_and_keeps_native_spawn_rules(self):
+        handler = LINK.split("\npickClass( response )\n", 1)[1].split("\nresolveChoice(", 1)[0]
+        self.assertIn("self thread resolveChoice(", handler)
+        self.assertNotIn("self fetch(", handler)
+        resolve = LINK.split("\nresolveChoice( response, team, order )\n", 1)[1].split("\nrequest(", 1)[0]
+        self.assertLess(resolve.index("self fetch( index )"), resolve.index("order != self.bw_choice"))
+        self.assertLess(resolve.index("order != self.bw_choice"), resolve.index("self [[ level.bw_class ]]"))
+        for gate in ('self.team != team', 'self.pers["team"] != team', '!self.hasSpawned',
+                     '!self.waitingToSpawn', 'self.sessionstate == "spectator"', 'game["state"] == "playing"',
+                     '::maySpawn()', '::isInKillcam()', '!isdefined( self.bw_replay )'):
+            self.assertLess(resolve.index(gate), resolve.index('self.pers["primary"] = undefined'))
+        self.assertNotIn('endon( "joined_team" )', resolve)
+        self.assertNotIn('endon( "joined_spectators" )', resolve)
+        self.assertNotIn("::spawnClient(", resolve)
+        self.assertNotIn("setplayerdata", resolve.lower())
+
+    def test_menu_response_fallback_is_bounded_to_known_player_choices(self):
+        reply = LINK.split("\nwatchChoice( response )\n", 1)[1].split("\nnextChoice()", 1)[0]
+        self.assertIn('self waittillmatch( "menuresponse", game["menu_changeclass"], response )', reply)
+        self.assertIn('self.bw_retried_at == gettime()', reply)
+        self.assertIn("self.bw_chosen_at >= at", reply)
+        self.assertIn("level.forceclassselection", reply)
+        self.assertIn("self classAvailable( level.classMap[response] )", reply)
+        self.assertEqual(reply.count('self notify( "menuresponse", game["menu_changeclass"], response )'), 1)
+        self.assertNotIn("spawnClient", reply)
+        self.assertIn('self thread watchChoice( "class" + i )', LINK)
+        self.assertIn('self thread watchChoice( "custom" + ( i + 1 ) )', LINK)
+
     def test_native_preview_respects_unused_slots_without_mutating_the_profile(self):
         _, labels, *_ = ui.catalog()
         rows = ui.extra_rows()

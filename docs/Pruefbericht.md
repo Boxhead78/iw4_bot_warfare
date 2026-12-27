@@ -955,3 +955,32 @@ In aufeinanderfolgenden Testbildern sank die Reserve von 60 auf 57,
 keine Tonaussetzer. Geprüft wurde die Perspektive des Schützen bei
 diesen vier Waffen. Eine vollständige Hörprüfung aller Geräte, Entfernungen
 und Abbruchfälle steht noch aus.
+
+## Klassenwahl beim Beitritt und während der Partie
+
+Im [Vergleich vor und nach der Korrektur](validation/class_choice.json)
+ließen sich drei Ursachen für eine geschlossene Auswahl ohne Einstieg
+oder mit einer falschen Klasse nachstellen.
+
+* Trifft die Auswahl gleichzeitig mit einer Profilantwort ein, kann das
+  Spiel die Auswahl übersehen. Nur eine übersehene, weiterhin gültige Wahl
+  wird nach einem Serverbild einmal erneut an das normale Menü gemeldet.
+* Bei zwei Auswahlen im Abstand von 100 Millisekunden kam früher die erste
+  Klasse zum Einsatz. Jetzt gilt die zuletzt bestätigte Wahl, selbst wenn
+  die Daten der ersten Klasse noch unterwegs sind.
+* War die Klasse vor dem ersten Einstieg schon vermerkt, verwarf das Spiel
+  einen erneuten Klick auf dieselbe Klasse. Bei erlaubtem Einstieg kann
+  dieser Klick jetzt den ersten Spawn auslösen.
+
+Über den Einstieg entscheidet weiterhin das Spiel. Beim späten Beitritt
+auf Sub Base in Suchen & Zerstören blieb der Spieler bis zum Rundenwechsel
+Zuschauer. Er wechselte noch in der Zuschauersicht von Klasse 4 auf 3
+und startete in der nächsten Runde mit der Type 25.
+
+Nach dem Neustart bestätigte der Server Prestige 10 im Testprofil.
+Jede der 15 eigenen und fünf vorgegebenen Klassen lieferte nach einem
+Klick die erwartete Waffe. Mit zwei aktiven eigenen Klassen lösten die
+13 übrigen Plätze keine unbeabsichtigte Auswahl aus. Beim Speichern
+und Auswählen in GTNW blieb die M4 bis zum Tod aktiv. Beim nächsten
+Spawn kam die HAMR mit demselben Support-Paket zum Einsatz. Im Testprofil
+fehlten allerdings die Namen der letzten fünf eigenen Klassen im Menü.

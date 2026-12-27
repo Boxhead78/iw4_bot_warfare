@@ -1,0 +1,338 @@
+{
+  "automatic_assignment_3440x1440": {
+    "standard_r5510_r5562": {
+      "join": {
+        "ms": 43950,
+        "state": "playing",
+        "slot": "custom3",
+        "in_hand": "tavor_none_none_bwtype25_mp"
+      },
+      "change": {
+        "ms": 48600,
+        "state": "playing",
+        "slot": "custom2",
+        "in_hand": "tavor_none_none_bwtype25_mp"
+      },
+      "respawn": {
+        "ms": 53600,
+        "state": "playing",
+        "slot": "custom2",
+        "in_hand": "mp5k_mp"
+      },
+      "menu_buttons": 3
+    },
+    "expanded": {
+      "join": {
+        "ms": 44900,
+        "state": "playing",
+        "slot": "custom3",
+        "in_hand": "tavor_none_none_bwtype25_mp"
+      },
+      "change": {
+        "ms": 49550,
+        "state": "playing",
+        "slot": "custom2",
+        "in_hand": "tavor_none_none_bwtype25_mp"
+      },
+      "respawn": {
+        "ms": 54550,
+        "state": "playing",
+        "slot": "custom2",
+        "in_hand": "mp5k_mp"
+      },
+      "menu_buttons": 3
+    },
+    "expanded_gtnw_unused_slot": {
+      "join": {
+        "ms": 45700,
+        "state": "playing",
+        "slot": "custom3",
+        "in_hand": "tavor_none_none_bwtype25_mp"
+      },
+      "change": {
+        "ms": 50350,
+        "state": "playing",
+        "slot": "class0",
+        "in_hand": "tavor_none_none_bwtype25_mp"
+      },
+      "respawn": {
+        "ms": 55350,
+        "state": "playing",
+        "slot": "class0",
+        "in_hand": "famas_gl_mp"
+      },
+      "menu_buttons": 3
+    },
+    "expanded_free_for_all": {
+      "join": {
+        "ms": 56550,
+        "state": "playing",
+        "slot": "custom7",
+        "in_hand": "mp5k_mp"
+      },
+      "change": {
+        "ms": 61200,
+        "state": "playing",
+        "slot": "custom3",
+        "in_hand": "mp5k_mp"
+      },
+      "respawn": {
+        "ms": 66200,
+        "state": "playing",
+        "slot": "custom3",
+        "in_hand": "tavor_none_none_bwtype25_mp"
+      },
+      "menu_buttons": 3
+    }
+  },
+  "racing_menu_responses": {
+    "same_server_frame": {
+      "before": {
+        "ms": 40900,
+        "state": "spectator",
+        "slot": "-",
+        "in_hand": "none"
+      },
+      "after": {
+        "ms": 44550,
+        "state": "playing",
+        "slot": "custom3",
+        "in_hand": "tavor_none_none_bwtype25_mp"
+      },
+      "retry_ms": 50
+    },
+    "two_selections_100_ms_apart": {
+      "before": {
+        "ms": 42800,
+        "state": "playing",
+        "slot": "custom4",
+        "in_hand": "cheytac_mp"
+      },
+      "after": {
+        "ms": 46450,
+        "state": "playing",
+        "slot": "custom2",
+        "in_hand": "tavor_none_none_bwtype25_mp"
+      },
+      "respawn": {
+        "ms": 50450,
+        "state": "playing",
+        "slot": "custom2",
+        "in_hand": "mp5k_mp"
+      },
+      "stock": {
+        "ms": 55550,
+        "state": "playing",
+        "slot": "class0",
+        "in_hand": "famas_gl_mp"
+      }
+    }
+  },
+  "reselect_before_first_spawn": {
+    "state": "class selection persisted on a spectator before the first legal spawn",
+    "before": {
+      "ms": 43450,
+      "state": "spectator",
+      "slot": "custom3",
+      "in_hand": "none"
+    },
+    "after": {
+      "ms": 44950,
+      "state": "playing",
+      "slot": "custom3",
+      "in_hand": "tavor_none_none_bwtype25_mp"
+    },
+    "next_spawn": {
+      "ms": 53950,
+      "state": "playing",
+      "slot": "custom2",
+      "in_hand": "mp5k_mp"
+    }
+  },
+  "sd_late_join_subbase": {
+    "first": {
+      "ms": 44300,
+      "state": "spectator",
+      "slot": "custom4",
+      "in_hand": "none"
+    },
+    "change": {
+      "ms": 48950,
+      "state": "spectator",
+      "slot": "custom3",
+      "in_hand": "none"
+    },
+    "active": {
+      "ms": 56700,
+      "state": "playing",
+      "slot": "custom3",
+      "in_hand": "tavor_none_none_bwtype25_mp"
+    }
+  },
+  "persisted_test_profile": {
+    "map": "mp_rust",
+    "mode": "war",
+    "resolution": [
+      1280,
+      720
+    ],
+    "prestige": 10,
+    "server_allowed_last_slot": true,
+    "classes": [
+      {
+        "slot": "custom1",
+        "weapon": "m4_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom2",
+        "weapon": "mp5k_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom3",
+        "weapon": "tavor_none_none_bwtype25_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom4",
+        "weapon": "cheytac_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom5",
+        "weapon": "riotshield_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom6",
+        "weapon": "m4_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom7",
+        "weapon": "mp5k_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom8",
+        "weapon": "rpd_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom9",
+        "weapon": "cheytac_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom10",
+        "weapon": "riotshield_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom11",
+        "weapon": "m4_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom12",
+        "weapon": "mp5k_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom13",
+        "weapon": "rpd_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom14",
+        "weapon": "cheytac_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "custom15",
+        "weapon": "riotshield_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "class0",
+        "weapon": "famas_gl_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "class1",
+        "weapon": "ump45_eotech_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "class2",
+        "weapon": "sa80_grip_reflex_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "class3",
+        "weapon": "barrett_fmj_heartbeat_mp",
+        "clicks": 1
+      },
+      {
+        "slot": "class4",
+        "weapon": "riotshield_mp",
+        "clicks": 1
+      }
+    ]
+  },
+  "inactive_controls": {
+    "active_responses": [
+      "custom1",
+      "custom3",
+      "class0",
+      "class1",
+      "class2",
+      "class3",
+      "class4"
+    ],
+    "inactive_or_absent_rows": [
+      2,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+    ],
+    "unintended_selections": 0
+  },
+  "save_and_select": {
+    "map": "mp_shipment_long",
+    "mode": "gtnw",
+    "resolution": [
+      3440,
+      1440
+    ],
+    "start": {
+      "ms": 49050,
+      "state": "playing",
+      "slot": "custom1",
+      "in_hand": "m4_mp"
+    },
+    "current_life": {
+      "ms": 62500,
+      "state": "playing",
+      "slot": "custom3",
+      "in_hand": "m4_mp"
+    },
+    "respawn": {
+      "ms": 68500,
+      "state": "playing",
+      "slot": "custom3",
+      "in_hand": "sa80_none_none_bwhamr_mp"
+    },
+    "package": "support radar/vest/sam"
+  }
+}

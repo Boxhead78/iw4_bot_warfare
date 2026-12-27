@@ -1181,3 +1181,37 @@ actions. In consecutive sampled frames the reserves changed from 60 to 57,
 150 to 148, 150 to 147 and 100 to 96. This review covers the owner mix
 of those four weapons. It does not establish audibility for all effects,
 other players, attenuation, interruptions or every map.
+
+## Class choice on join and during a match
+
+[The isolated client and server results](validation/class_choice.json)
+separate a click from the equipment actually issued. The player received
+the expected weapon after a first selection, a mid-match change and the
+next spawn. This includes automatic team assignment, free-for-all,
+a saved selection on an unused MW2 slot and the five stock classes.
+
+Three controlled cases reproduced a closed menu with no spawn or the
+wrong class. First, a class response could arrive in the same server frame
+as the profile response. The normal listener missed it. An exact class
+listener now retries that choice once after one frame, only when still
+eligible and unhandled. Second, a slow profile transfer no longer prevents
+the listener from receiving a later selection. In the 100 ms overlap test
+the second choice won. Third, a spectator with the same class and primary
+already recorded could not make the first spawn. The script clears the
+transient duplicate marker only if the stock spawning rules already allow
+that first life. The original handler still performs every spawn.
+
+A late join on Sub Base in Search and Destroy remained in spectator mode
+through both selections. The first spawn of the next round issued the
+second choice. The test did not require a change to the spawn timer,
+the respawn rules or existing player saves.
+
+The game saved the synthetic Prestige 10 profile and read it again on a
+fresh client and server. All 15 custom and five stock buttons produced a
+single expected response and the correct equipped weapon. A control
+profile with only two active custom choices produced no selections on
+the 13 inactive rows. In Global Thermonuclear War, Save and Select kept
+the M4 for the current life and issued the HAMR at respawn. The Support
+package stayed in effect throughout. These input and server checks do
+not establish that every row has a visible label. On the fixture the
+last five active slots had blank names.

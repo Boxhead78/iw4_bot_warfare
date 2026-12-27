@@ -67,19 +67,92 @@ install()
 	maps\mp\bots\_bw_paint::install();
 }
 
-pickClass( response )
+// An ordinary waittill can lose a second menu result in the same frame.
+// Match only the fixed class names. Let the stock listener do its work,
+// then forward a missed choice through that same listener at most once.
+watchChoice( response )
 {
 	self endon( "disconnect" );
-	if ( isdefined( response ) && !self istestclient() && !level.gameEnded && getdvarint( "bw_arsenal" ) &&
-		issubstr( response, "custom" ) && isdefined( level.classMap[response] ) )
+	level endon( "game_ended" );
+	for ( ;; )
+	{
+		self waittillmatch( "menuresponse", game["menu_changeclass"], response );
+		if ( isdefined( self.bw_retried_at ) && self.bw_retried_at == gettime() && self.bw_retried == response )
+			continue;
+		if ( isdefined( self.team ) && ( self.team == "allies" || self.team == "axis" ) )
+			self thread retryChoice( response, self.team, gettime() );
+	}
+}
+
+retryChoice( response, team, at )
+{
+	self endon( "disconnect" );
+	self endon( "joined_team" );
+	self endon( "joined_spectators" );
+	level endon( "game_ended" );
+	wait 0.05;
+	if ( !getdvarint( "bw_arsenal" ) || level.gameEnded || !isdefined( self.team ) || self.team != team ||
+		( isdefined( self.bw_chosen_at ) && self.bw_chosen_at >= at ) ||
+		( isdefined( level.forceclassselection ) && level.forceclassselection != "" ) ||
+		isdefined( self.bw_replay ) || !isdefined( level.classMap[response] ) )
+		return;
+	if ( issubstr( response, "custom" ) && !self classAvailable( level.classMap[response] ) )
+		return;
+	self.bw_retried_at = gettime();
+	self.bw_retried = response;
+	self notify( "menuresponse", game["menu_changeclass"], response );
+}
+
+nextChoice()
+{
+	if ( !isdefined( self.bw_choice ) )
+		self.bw_choice = 0;
+	self.bw_choice++;
+	self.bw_chosen_at = gettime();
+	return self.bw_choice;
+}
+
+pickClass( response )
+{
+	if ( self istestclient() || !isdefined( response ) || !isdefined( level.classMap[response] ) ||
+		!isdefined( self.team ) || level.gameEnded || !getdvarint( "bw_arsenal" ) )
+	{
+		self [[ level.bw_class ]]( response );
+		return;
+	}
+	// The stock menu listener must never block on a client profile. A
+	// later choice supersedes an older transfer, including Save and Select.
+	order = self nextChoice();
+	self thread resolveChoice( response, self.team, order );
+}
+
+resolveChoice( response, team, order )
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	// A team change invalidates the order in watchExit. Let an in-flight
+	// profile transfer release its ticket and notify its field listeners.
+	if ( issubstr( response, "custom" ) )
 	{
 		index = level.classMap[response];
 		if ( self classAvailable( index ) && !isdefined( self.bw_requested[index] ) )
-		{
 			self fetch( index );
-		}
 	}
-	// The engine's normal menu owns team, class and spawn decisions.
+	if ( order != self.bw_choice || !isdefined( self.team ) || self.team != team || level.gameEnded ||
+		!isdefined( self.pers["team"] ) || self.pers["team"] != team )
+		return;
+
+	// IW4 ignores a duplicate class and primary before it checks whether
+	// the player ever spawned. Clear only the transient duplicate marker
+	// for a legal first spawn. The normal menu owns team, class and spawn
+	// decisions, including the round timer and all limited-life rules.
+	if ( ( team == "allies" || team == "axis" ) && self.sessionstate == "spectator" &&
+		isdefined( self.pers["class"] ) && self.pers["class"] == response &&
+		isdefined( self.pers["primary"] ) && self.pers["primary"] == 0 &&
+		!self.hasSpawned && !self.waitingToSpawn && game["state"] == "playing" &&
+		!isdefined( self.bw_replay ) && !self maps\mp\_utility::isInKillcam() &&
+		self maps\mp\gametypes\_playerlogic::maySpawn() )
+		self.pers["primary"] = undefined;
 	self [[ level.bw_class ]]( response );
 }
 
@@ -117,12 +190,13 @@ selectClass( index )
 	if ( !isdefined( level.classMap[response] ) || level.classMap[response] != index )
 		return;
 	team = self.team;
+	order = self nextChoice();
 	self.bw_selecting = true;
 	while ( isdefined( self.bw_waiting[index] ) )
 		wait 0.05;
 	applied = self fetch( index );
 	self.bw_selecting = undefined;
-	if ( !isdefined( applied ) || !applied || !self classAvailable( index ) || !isdefined( self.team ) ||
+	if ( order != self.bw_choice || !isdefined( applied ) || !applied || !self classAvailable( index ) || !isdefined( self.team ) ||
 		team != self.team || level.gameEnded || isdefined( self.bw_replay ) )
 		return;
 	self notify( "menuresponse", game["menu_changeclass"], response );
@@ -554,6 +628,15 @@ restore()
 	level endon( "game_ended" );
 	while ( !isdefined( level.bw_fields ) )
 		wait 0.05;
+	if ( !self istestclient() && isdefined( game["menu_changeclass"] ) )
+	{
+		for ( i = 0; i < 15; i++ )
+		{
+			if ( i < 5 )
+				self thread watchChoice( "class" + i );
+			self thread watchChoice( "custom" + ( i + 1 ) );
+		}
+	}
 	self maps\mp\bots\_bw_unlocks::sync();
 	self maps\mp\bots\_bw_paint::sync();
 	self maps\mp\bots\_bw_package::publish();

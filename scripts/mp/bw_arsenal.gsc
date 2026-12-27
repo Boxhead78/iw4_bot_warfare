@@ -183,6 +183,8 @@ watchExit( reason )
 	for ( ;; )
 	{
 		self waittill( reason );
+		if ( ( reason == "joined_team" || reason == "joined_spectators" ) && isdefined( self.bw_choice ) )
+			self.bw_choice++;
 		self closeArsenal();
 		if ( reason != "changed_kit" )
 			self setclientdvar( "bwa_playing", "0" );
