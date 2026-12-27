@@ -1383,3 +1383,78 @@ nach 0, 50,8, 101,3 und 145,1 Sekunden ab der ersten Serverantwort gemessen.
 Der getrennte Test prüfte unter anderem abgeschnittene Dateien, doppelte
 Schlüssel, unterschiedliche Prestige-Werte, eine unvollständige Klasse,
 einen belegten temporären Dateinamen und eine zweite Dateiverknüpfung.
+
+## Lobby und Ladebilder vom 28. Dezember
+
+Zwischen zwei vollständigen Partien öffnet sich die Lobby für 60 Sekunden.
+Die Abstimmung bleibt 55 Sekunden offen. Die beiden Karten samt Modus und
+die weiteren Möglichkeiten für „Zufall“ stammen aus der Rotation von
+`Start-Server.ps1`. Ein Spieler kann seine Stimme umsetzen. In den letzten
+fünf Sekunden steht das Ergebnis fest. Das Startskript und die handgesetzten
+Wegpunkte bleiben unverändert.
+
+Beim Test in 3440 × 1440 wechselte die Testperson von Terminal auf Highrise.
+Am Ende standen vier Stimmen für Terminal, sieben für Highrise und drei für
+„Zufall“. Nach der Anzeige des Siegers startete Highrise mit Herrschaft.
+Sechzehn Bot-Identitäten der letzten Lobby ließen sich auf der Folgemap
+wieder zuordnen. Drei Bots hatten während der Wartezeit Platz für andere
+gemacht. Die Wiedergabe der letzten Abschusskamera und die Auswertung
+behalten ihre bisherige Position vor der Lobby.
+
+Eine zweite Serie auf Toujane prüfte drei Runden Suchen und Zerstören mit
+Seitenwechsel. Im ersten Versuch gingen die Merkmale der Bots beim Wechsel
+verloren. Die Korrektur erhält sie in den Rundendaten. Im Wiederholungslauf
+blieben die 16 Identitäten über beide Wechsel erhalten. Es gab eine einzige
+Lobby über genau 60 Sekunden. Fünf Stimmen für Crossfire, fünf für Matmata
+und eine für „Zufall“ führten per Los zu Matmata mit GTNW. Dort kamen alle
+16 Bots vom Ende der Lobby mit ihren Merkmalen an.
+
+Die frühere Ladeansicht ließ auf dem 3440 × 1440 großen Bildschirm in Rust
+links und rechts je 440 Pixel des vorherigen Menüs stehen. Für alle 85 Karten
+gibt es jetzt zwei lokal gerenderte Ansichten mit gleicher Kameraposition.
+Die zweite Projektion zeigt bei 32:9 mehr von der Spielwelt. Die Auswahl
+und der Bildausschnitt richten sich nach dem tatsächlichen Seitenverhältnis.
+Die Geometrie bleibt erhalten. Der Rand einer Aufnahme kann je nach Format
+außerhalb des sichtbaren Bereichs liegen. Die Kameraliste steht in
+[briefing_views.csv](validation/briefing_views.csv).
+
+Der Vergleich mit der vorgesehenen Projektion über einen mittleren Streifen
+des Bildes passte bei allen 29 Stichproben auf Rust mit 1024 × 768, bei
+19 mit 2560 × 720, bei zehn mit 3440 × 1440 und bei 18 auf Highrise mit
+3440 × 1440. Dazu kamen Sichtprüfungen ganzer Bilder und die rechnerische
+Prüfung von 110.222 Breiten- und Höhenpaaren. 32:9 lief in einem eigenen
+Testfenster mit 2560 × 720. Eine physische Anzeige mit 5120 × 1440 wurde
+nicht getestet. Die breite Projektion verwendet 3440 gespeicherte Bildpunkte
+pro Zeile und hat deshalb auf einem solchen Bildschirm weniger horizontale
+Details als ein dort direkt gerendertes Bild.
+
+Bei einer längeren Aufnahmeserie meldete der Testclient einen Verlust des
+Grafikgeräts. Der separate Server blieb erreichbar. In kürzeren Serien
+mit begrenzter Bildrate gelangen auch die ausstehenden Karten. Der einzelne
+Vorfall beim Aufnehmen ist kein Beleg für die Ursache früherer Serverfehler.
+
+Für den Menütest mit verkürzter Lobbyzeit wurde die zweite Testklasse von
+Spectre auf MP5 umgestellt. Die Python blieb erhalten. UAV, Hellstorm und
+Dragonfire ersetzten im Test Hellstorm, Dragonfire und Reaper. Nach ESC und
+dem Kartenwechsel gab der Server die neue Zusammenstellung aus. Diese
+Änderungen betrafen nur das isolierte Profil.
+
+Bei zwei Klicks im Abstand von 750 ms ging zunächst die zweite Stimme
+verloren. Der Client prüft jetzt die bestätigte Wahl und wiederholt bei
+Bedarf höchstens zweimal die jeweils letzte Anfrage. Im Wiederholungslauf
+bestätigte der Server nacheinander Terminal, Highrise, „Zufall“ und
+Highrise. Die letzte Änderung verschob den Stand von 5/5/5 auf 5/6/4.
+Das Menü zeigte Highrise mit Herrschaft als Sieger. Der gesonderte
+C++-Test für die Rückmeldung prüfte auch ungültige Eingaben, die gesetzte
+Sperre, das Verlassen der Lobby und die Begrenzung der Wiederholungen.
+
+Mit der Auslieferungsversion bestanden alle 297 automatischen Prüfungen.
+Der getrennte Server ohne Testskripte erreichte bei abgeschalteter Lobby
+Toujane (S&D), Highrise (Herrschaft), Paris (Sprengkommando) und wieder
+Toujane nach 0, 49,3, 100,5 und 152,9 Sekunden seit der ersten Antwort.
+Bei eingeschalteter Standardlobby mit der unveränderten Vorschau des
+Startskripts folgte auf Toujane nach 96,6 Sekunden Crossfire mit
+Sprengkommando. In beiden Läufen erreichte jede Karte 16 Bots. Die Zeiten
+gelten für verkürzte Partien und enthalten Spiel- und Ladezeiten.
+Die Engine kennzeichnet `sv_mapRotationCurrent` als veraltet. Der
+geprüfte Build verarbeitet die einmalige Auswahl weiterhin.

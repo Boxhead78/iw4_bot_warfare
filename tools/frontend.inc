@@ -303,8 +303,10 @@ namespace Components::FrontEnd
                         auto* menu=context->menuStack[i];
                         if(!menu || !menu->window.name) continue;
                         const std::string_view name=menu->window.name;
-                        if(!menu->fullScreen && name!="cac_popup" && name!="popup_callsign" && name!="bw_loadouts") continue;
+                        if(!menu->fullScreen && name!="cac_popup" && name!="popup_callsign" && name!="bw_loadouts" &&
+                           name!="bw_intermission" && name!="bw_class_editor") continue;
                         shift = name=="cac_popup" || name=="popup_callsign" || name=="bw_loadouts" ||
+                                name=="bw_intermission" || name=="bw_class_editor" ||
                                 name.starts_with("menu_cac_") || name=="menu_xboxlive_privatelobby" || name=="menu_xboxlive_lobby" ||
                                 name=="menu_systemlink" || name=="menu_systemlink_join" || name.starts_with("settings_");
                         break;
@@ -367,10 +369,11 @@ namespace Components::FrontEnd
                 auto* menu=context->Menus[i];
                 if(!menu || !menu->window.name || !menu->items || menu->itemCount<5)
                     continue;
-                // The four strike package screens are popups so they can be
+                // The lobby, class and reward screens are popups so they can be
                 // reached mid-match. Their absolute backdrop has three layers.
                 const std::string_view name=menu->window.name;
-                const bool strikes=name=="bw_loadouts" || name=="bw_assault"
+                const bool strikes=name=="bw_intermission" || name=="bw_class_editor"
+                    || name=="bw_loadouts" || name=="bw_assault"
                     || name=="bw_support" || name=="bw_specialist";
                 if(!menu->fullScreen && !strikes) continue;
                 constexpr std::string_view sheets[] = {

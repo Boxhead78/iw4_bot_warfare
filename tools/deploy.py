@@ -13,6 +13,7 @@ import zipfile
 
 import psutil
 
+import briefings
 import build
 import career
 import field_maps
@@ -156,7 +157,7 @@ def verify_port(src: Path, row):
 
 def menu_versions():
     """Recognize previous installed pairs for backup verification and rollback."""
-    return {inventory.RELEASE, inventory.MODEL_TABLES, inventory.MOTION, inventory.FRONTEND}
+    return {inventory.RELEASE, inventory.PROFILE_CACHE, inventory.MODEL_TABLES, inventory.MOTION, inventory.FRONTEND}
 
 
 def inventory_versions():
@@ -197,7 +198,7 @@ def check_inventory_pair(roots, records):
         raise ValueError("Unexpected IW4x module pair")
 
 
-def menu_assets(roots, source, modules, target):
+def menu_assets(roots, source, modules, target, *, maps=False):
     """Plan a complete, verified local theme. Leave unrecognized files untouched."""
     if source is None:
         return []
@@ -206,7 +207,8 @@ def menu_assets(roots, source, modules, target):
     if is_link(source) or not source.is_dir():
         raise ValueError("Provide a direct local menu staging directory")
     items = []
-    for rel, expected in frontend_local.FILES.items():
+    files = briefings.files() if maps else frontend_local.FILES
+    for rel, expected in files.items():
         src = protected(source.resolve(strict=True), rel)
         if version(src) != expected:
             raise ValueError(f"Unverified menu source: {rel}")
@@ -218,13 +220,19 @@ def menu_assets(roots, source, modules, target):
 
 
 def check_menu_set(records):
-    media = [row for row in records if row["file"] in frontend_local.FILES]
+    check_media(records, frontend_local.FILES, menu_versions())
+    if any(row["file"].startswith(briefings.BASE) for row in records):
+        check_media(records, briefings.files(), {inventory.RELEASE, inventory.MATCH_LOBBY})
+
+
+def check_media(records, files, versions):
+    media = [row for row in records if row["file"] in files]
     if not media:
         return
-    if (len(media) != len(frontend_local.FILES) or {r["file"] for r in media} != set(frontend_local.FILES)
-            or any(r["role"] != "client" or r["after"] != frontend_local.FILES[r["file"]]
+    if (len(media) != len(files) or {r["file"] for r in media} != set(files)
+            or any(r["role"] != "client" or r["after"] != files[r["file"]]
                    or r["before"] not in (None, r["after"]) for r in media)
-            or sum(r["file"] == inventory.MODULE and r["after"] in menu_versions()
+            or sum(r["file"] == inventory.MODULE and r["after"] in versions
                    for r in records) != 2):
         raise ValueError("Unexpected local menu transaction")
 
@@ -232,7 +240,8 @@ def check_menu_set(records):
 def check_target(role, rel, *, inventory_pair=False):
     if inventory_pair and role in ("client", "server") and rel == inventory.MODULE:
         return
-    if role == "client" and (rel == FRONTEND or rel in frontend_local.FILES):
+    if role == "client" and (rel == FRONTEND or rel in frontend_local.FILES or
+                             (rel.startswith(briefings.BASE) and rel in briefings.files())):
         return
     if role == "server" and rel in SERVER_FILES:
         return
@@ -271,7 +280,7 @@ def prepare_hounds(roots, staging, work, entries, *, compact=False):
 
 
 def prepare(client, server, staging, work, baseline=None, *, packages_only=False, native_hounds=False,
-            local_field=None, inventory_module=None, local_menu=None):
+            local_field=None, inventory_module=None, local_menu=None, local_briefings=None):
     compact = local_field is not None
     recordings = False
     if compact:
@@ -291,6 +300,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
     if modules and target_module != inventory.RELEASE:
         raise ValueError("This arsenal needs the extended model table on both sides. Supply --inventory-module.")
     local_items = menu_assets(roots, local_menu, modules, target_module)
+    local_items.extend(menu_assets(roots, local_briefings, modules, target_module, maps=True))
     if staging is not None:
         staging = staging.resolve(strict=True)
     work = work.resolve()
@@ -469,7 +479,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         seen.add((role, rel.lower()))
         target = protected(roots[role], rel, writable=True)
         old = version(target)
-        if rel in frontend_local.FILES and old not in (None, sha):
+        if (rel in frontend_local.FILES or rel.startswith(briefings.BASE)) and old not in (None, sha):
             raise ValueError("Menu file changed during preparation")
         if rel == inventory.MODULE and modules[role] != old:
             raise ValueError("IW4x module changed during preparation")
@@ -596,6 +606,7 @@ def main():
     parser.add_argument("--inventory-module", type=Path,
                         help="Back up both supported IW4x modules and install the matching private release")
     parser.add_argument("--local-menu", type=Path, help="Client-only media prepared with frontend_local.py")
+    parser.add_argument("--local-briefings", type=Path, help="Local camera set prepared with briefings.py")
     parser.add_argument("--local-field", type=Path, help="Local mod.ff built with field_local.py")
     parser.add_argument("--native-hounds", action="store_true",
                         help="Use the local shepherd and back up shared port arena files before adding dependencies")
@@ -607,7 +618,7 @@ def main():
             parser.error("Provide --client, --server and either --staging or --packages-only")
         prepare(args.client, args.server, args.staging, args.work, args.baseline,
                 packages_only=args.packages_only, native_hounds=args.native_hounds, local_field=args.local_field,
-                inventory_module=args.inventory_module, local_menu=args.local_menu)
+                inventory_module=args.inventory_module, local_menu=args.local_menu, local_briefings=args.local_briefings)
     else:
         change(args.work, args.action)
 

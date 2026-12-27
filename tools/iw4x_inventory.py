@@ -24,7 +24,9 @@ PREVIOUS = "1f53b53e54ed4ce35569d4d45c9e8111aa23c6457626477b237b03fa2e9ae1a0"
 FRONTEND = "f2658233e936617c5ffabb6a55ea870c766311be884686d22c43ea6dbd3314c7"
 MOTION = "8af21f89a4cff58d1abcc1061b3dcec70b4420efdcb9d55bc62dcf98fdc4e817"
 MODEL_TABLES = "a63a488a7864bfb7dc6c96ab4b494174629a46caa89355e1e714f9ffc89b8f17"
-RELEASE = "27bd464dcb4bca83000b4ecfa2493697f5a4e855f5ae1cd54de81365e3b2eb99"
+PROFILE_CACHE = "27bd464dcb4bca83000b4ecfa2493697f5a4e855f5ae1cd54de81365e3b2eb99"
+MATCH_LOBBY = "53928aba792175dc127e0bf5cbba133588a8ca7f4368b1bb62634f77edf8fdc0"
+RELEASE = "53928aba792175dc127e0bf5cbba133588a8ca7f4368b1bb62634f77edf8fdc0"
 PROTOCOL = 0x429C
 CAPACITY = 3072
 MODULE = "iw4x.dll"
@@ -57,9 +59,13 @@ SOURCES = {
         "9c7cb9222e383a0ac2bea873090204d85756fe7979c762634d6e8f373ad05a9f",
         "10a9e86e33878847e3c68333ec28e25e8e53d2960092eed0027957811f18ec62",
     ),
+    "Components/Modules/Bots.cpp": (
+        "12d8ecf484d732b5454d28ed88461e40780c70a0818f90340842bcaf4afcaffd",
+        "bca52a3841f83d34aa0626b02d64b4a1ecff2f838eec90d2ae60ff251dffdccd",
+    ),
     "Components/Modules/Menus.cpp": (
         "79a592ec9ee81eb3cce1a4082126c98096123d236ae2e97fc45dc665cdfc9400",
-        "bbe2e1124d7eb4ad7deede3e0e107ebfca21b002ba67a7bb2fc5d1434a3d5201",
+        "685746ebebed3c9503d959f0e4f2025c287fbd4cdc881322c905c396fc9b634f",
     ),
     "Components/Modules/Weapon.cpp": (
         "1419d12371d4b452032f8eee4b07a45d6c098ee2556e20f94de5ca9c685ae7cd",
@@ -143,6 +149,8 @@ def render(name: str, original: bytes) -> bytes:
         draw = b"    Game::CG_AddLagometerFrameInfo(&Game::cgArray[localClientNum]);"
         data = data.replace(marker, extra + b"\n\n" + marker)
         data = data.replace(draw, draw + b"\n    Presentation::update(localClientNum);")
+    elif name.endswith("Bots.cpp"):
+        data = iw4x_frontend.bots(data)
     elif name.endswith("Menus.cpp"):
         data = iw4x_frontend.menu(data)
     elif name.endswith("Weapon.cpp"):

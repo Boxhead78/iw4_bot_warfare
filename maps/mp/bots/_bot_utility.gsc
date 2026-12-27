@@ -1949,6 +1949,7 @@ BotInitPersonality()
 	p.class_roll = randomint( 100 );
 	p.class_fallback_roll = randomint( 100 );
 	p.class_loadout_roll = randomint( 100 );
+	self maps\mp\bots\_bw_match::restoreStyle( p );
 	p.archetype = "balanced";
 	p.trait = "none";
 	p.combat_class = "flex_player";
@@ -4468,9 +4469,12 @@ getMapName( mapname )
 /*
 	Returns a good amount of players.
 */
-getGoodMapAmount()
+getGoodMapAmount( arena, teams )
 {
-	switch ( getdvar( "mapname" ) )
+	if ( !isdefined( arena ) ) arena = getdvar( "mapname" );
+	if ( !isdefined( teams ) ) teams = level.teambased;
+
+	switch ( arena )
 	{
 		case "mp_aground_ss":
 		case "mp_burn_ss":
@@ -4479,7 +4483,7 @@ getGoodMapAmount()
 		case "mp_hillside_ss":
 		case "mp_restrepo_ss":
 		case "mp_six_ss":
-			if ( level.teambased )
+			if ( teams )
 				return 8;
 			return 6;
 
@@ -4516,7 +4520,7 @@ getGoodMapAmount()
 		case "mp_showdown":
 		case "mp_farm":
 		case "mp_pipeline":
-			if ( level.teambased )
+			if ( teams )
 			{
 				return 8;
 			}
@@ -4554,7 +4558,7 @@ getGoodMapAmount()
 		case "mp_plaza2":
 		case "mp_alpha":
 		case "mp_dome":
-			if ( level.teambased )
+			if ( teams )
 			{
 				return 12;
 			}
@@ -4599,7 +4603,7 @@ getGoodMapAmount()
 		case "mp_crash_snow":
 		case "mp_paris":
 		case "mp_village":
-			if ( level.teambased )
+			if ( teams )
 			{
 				return 14;
 			}
@@ -4614,7 +4618,7 @@ getGoodMapAmount()
 		case "mp_invasion":
 		case "mp_derail":
 		case "mp_underground":
-			if ( level.teambased )
+			if ( teams )
 			{
 				return 16;
 			}

@@ -15,6 +15,7 @@ import arsenal_finishes
 import arsenal_preview
 import arsenal_scroll
 import arsenal_style as mw
+import match_menu
 import career
 import strike_assets
 
@@ -313,14 +314,16 @@ def class_picker(labels, choices):
         mw.words(-254, 152, 248, "Choose a class to edit its weapons.", anchor=3, wrap=True,
                  h=44, color=mw.DIM, show="!" + pending),
         mw.words(-254, 152, 248, "Join the server to save this class.", anchor=3, wrap=True,
-                 h=44, color=mw.GOLD, show=pending + f" && !( {MATCHED} )"),
+                 h=44, color=mw.GOLD, show=pending + f" && !( {MATCHED} ) && !( {match_menu.EDITING} )"),
+        mw.words(-254, 152, 248, match_menu.NEXT, anchor=3, expr=True, wrap=True,
+                 h=44, color=mw.GOLD, show=pending + " && " + match_menu.EDITING),
         mw.words(-254, 152, 248, "Awaiting confirmation.", anchor=3, wrap=True, h=44, color=mw.DIM,
                  show=pending + f" && ( {MATCHED} )"),
         mw.back(324),
     ]
     return mw.panel("bw_class_editor", body, 17, arsenal_preview.class_defaults(), top=36,
                     focus='setFocus "bw_class_0";',
-                    hidden=above_weapons("bw_editor"))
+                    hidden=above_weapons("bw_editor"), wallpaper=True, closing=match_menu.LEAVE)
 
 
 def member(expr, names):
@@ -439,14 +442,17 @@ def package_picker(choices):
         mw.words(-306, 130, 290, "Applies on next spawn", anchor=3, align=5, color=mw.DIM,
                  show=f"{pending} && ( {ready} ) && ( {MATCHED} )"),
         mw.words(-306, 130, 290, "Join the server to save", anchor=3, align=5,
-                 color=mw.GOLD, show=f"{pending} && ( {ready} ) && !( {MATCHED} )"),
+                 color=mw.GOLD, show=f"{pending} && ( {ready} ) && !( {MATCHED} ) && !( {match_menu.EDITING} )"),
+        mw.words(-306, 130, 290, match_menu.NEXT, anchor=3, align=5, expr=True,
+                 color=mw.GOLD, show=f"{pending} && ( {ready} ) && ( {match_menu.EDITING} )"),
         mw.words(-306, 130, 290, "Unlock selected rewards to apply", anchor=3, align=5,
                  color=mw.GOLD, show=f"{pending} && !( {ready} )"),
         mw.back(188),
     ]
     children = " && ".join(f'!menuisopen("bw_{page}")' for page in ("assault", "support", "specialist", "unlock"))
     return mw.panel("bw_loadouts", body, 9, 'open "bw_read_package";', top=116,
-                    focus='setFocus "bw_set_assault";', hidden=children, bounds=False, wallpaper=True)
+                    focus='setFocus "bw_set_assault";', hidden=children, bounds=False, wallpaper=True,
+                    closing=match_menu.LEAVE)
 
 
 def editor(labels, choices):
@@ -1674,6 +1680,6 @@ def files():
         front += package(kind, choices, selection)
     front += callsign() + lobby_buttons(names) + categories(names, levels)
     return {path: (HEADER + data).encode("ascii") for path, data in (
-        (FRONT, front), (MATCH, match_buttons(names, choices)),
+        (FRONT, front), (MATCH, match_buttons(names, choices)), (match_menu.PATH, match_menu.build()),
         (SYNC, sync(names, att, choices)), (PACKET, packet(names, att, choices)), (LIVE, live()),
     )}

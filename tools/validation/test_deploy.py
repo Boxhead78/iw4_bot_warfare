@@ -92,6 +92,41 @@ class InstallTest(unittest.TestCase):
         self.addCleanup(switch.stop)
         return media
 
+    def test_paired_briefings_are_client_only_reversible_and_all_or_none(self):
+        module = self.fake_inventory()
+        media = {}
+        for folder in ("", "wide/"):
+            rel = deploy.briefings.BASE + folder + "mp_rust.bwi"
+            p = self.staging / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(("test projection " + folder).encode("ascii"))
+            media[rel] = deploy.digest(p)
+        with patch.object(deploy.briefings, "files", return_value=media):
+            before = self.contents()
+            deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True,
+                           inventory_module=module, local_briefings=self.staging)
+            self.assertEqual(self.contents(), before)
+            deploy.change(self.recovery, "apply")
+            deploy.change(self.recovery, "check")
+            for rel, digest in media.items():
+                self.assertEqual(deploy.digest(self.client / rel), digest)
+                self.assertFalse((self.server / rel).exists())
+                with self.assertRaises(ValueError):
+                    deploy.check_target("server", rel)
+            with self.assertRaises(ValueError):
+                deploy.check_target("client", deploy.briefings.BASE + "mp_unrelated.bwi")
+            records = [dict(role="client", file=k, before=None, after=v) for k, v in media.items()]
+            pair = [dict(role=k, file=deploy.inventory.MODULE, after=deploy.inventory.RELEASE)
+                    for k in ("client", "server")]
+            for bad in (records, pair + records[:1], pair + records * 2,
+                        pair + [dict(row, role="server") for row in records],
+                        pair + [dict(row, before="foreign") for row in records],
+                        pair + [dict(row, after="damaged") for row in records]):
+                with self.assertRaises(ValueError):
+                    deploy.check_menu_set(bad)
+            deploy.change(self.recovery, "restore")
+            self.assertEqual(self.contents(), before)
+
     def test_theme_upgrades_the_pair_and_restores_without_game_assets(self):
         module = self.fake_inventory()
         media = self.local_assets()

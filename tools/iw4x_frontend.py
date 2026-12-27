@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 HEADER = "Components/Modules/Briefing.inc"
-SHA = "5b784a1ad525a4e16f514792246b910fdab4a2712f6038108f0c779cff0396ad"
+SHA = "df88159309ef31e3a56c6a3b44af61ca88ce56f5d7aefea9acfa5f419febeff5"
 STAGES = {
     "start": ("LandingProgram", "d365dc85dec477eb4acc4a7c40056cdb50c3fdc0f21751faf366fcacb72628df"),
     "orbit": ("OrbitProgram", "b01a6d12d7f5b1c9b87316f993b5ecc278d50fac699a161a55e7a34d69a50e69"),
@@ -80,27 +80,54 @@ def preview_schema():
 
 
 
+def extension(name):
+    return Path(__file__).with_name(name).read_text(encoding="ascii").rstrip()
+
+
+def patch_client(data, replacements):
+    for before, after in replacements:
+        if data.count(before.encode("ascii")) != 1:
+            raise ValueError(f"Unrecognized IW4x integration point: {before[:32]}")
+        data = data.replace(before.encode("ascii"), after.encode("ascii"))
+    return data
+
+
+def bots(data):
+    ctor = "  Bots::Bots()\n  {"
+    return patch_client(data, [
+        ['#include "Bots.hpp"', '#include "Bots.hpp"\n#include "ClientCommand.hpp"'],
+        [ctor, ctor + "\n" + extension("match_ballot.inc")],
+        ["      BotDataIndex %= botNames.size();\n      const auto index = BotDataIndex++;",
+         extension("match_identity.inc")],
+    ])
+
+
 def menu(data):
-    for before, after in [
-        ['#include "OAT/Shim.hpp"', '#include "OAT/Shim.hpp"\n#include "Briefing.inc"\n\n' + preview_schema()],
+    headers = ('#include "OAT/Shim.hpp"\n#include "Briefing.inc"\n\n' + preview_schema()
+               + "\n\n" + extension("matchroom.inc") + "\n\n" + extension("briefing_projection.inc")
+               + "\n\n" + extension("intermission_art.inc"))
+    unload = "    Game::menuDef_t* replacement = isRemoval ? nullptr : OverridenMenus[name];"
+    return patch_client(data, [
+        ['#include "OAT/Shim.hpp"', headers],
         [
             "    if (Dedicated::IsEnabled()) return;",
-            "    if (Dedicated::IsEnabled()) return;\n    FrontEnd::init();\n    LobbyCards::init();",
+            "    if (Dedicated::IsEnabled()) return;\n    FrontEnd::init();\n    LobbyCards::init();"
+            "\n    MatchRoom::init();\n    IntermissionArt::init();",
         ],
         [
             "      return std::move(f.getBuffer());",
-            "      FrontEnd::adapt(file, f.getBuffer());\n      return std::move(f.getBuffer());",
+            "      FrontEnd::adapt(file, f.getBuffer());\n      IntermissionArt::adapt(file, f.getBuffer());"
+            "\n      return std::move(f.getBuffer());",
         ],
         [
             "      return Game::DB_FindXAssetHeader(Game::ASSET_TYPE_MATERIAL, name.data()).material;",
-            "      if (auto* material = FrontEnd::find(name)) return material;\n      return Game::DB_FindXAssetHeader(Game::ASSET_TYPE_MATERIAL, name.data()).material;",
+            "      if (auto* material = FrontEnd::find(name)) return material;\n"
+            "      return Game::DB_FindXAssetHeader(Game::ASSET_TYPE_MATERIAL, name.data()).material;",
         ],
-        ["    CheckMenus();", "    FrontEnd::walk();\n    CheckMenus();"],
-    ]:
-        if data.count(before.encode("ascii")) != 1:
-            raise ValueError("Unrecognized IW4x menu integration point")
-        data = data.replace(before.encode("ascii"), after.encode("ascii"))
-    return data
+        [unload, unload + '\n    if (name == "connect") IntermissionArt::release(replacement);'],
+        ["    CheckMenus();", '    FrontEnd::walk();\n    IntermissionArt::walk(OverridenMenus.contains("connect") ?'
+         ' OverridenMenus.at("connect") : nullptr);\n    CheckMenus();'],
+    ])
 
 
 STARTUP = r"""    // A +set fs_game "" can have no registered dvar at this point.

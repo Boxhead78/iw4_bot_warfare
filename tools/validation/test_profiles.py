@@ -659,9 +659,9 @@ class MenuTests(unittest.TestCase):
                     self.assertEqual(len({choices[k].cost for k in pick}), 3)
 
     def test_editor_package_uses_no_foreign_assets_or_test_commands(self):
-        self.assertEqual(set(UI), {ui.FRONT, ui.MATCH, ui.SYNC, ui.PACKET, ui.LIVE})
+        self.assertEqual(set(UI), {ui.FRONT, ui.MATCH, ui.SYNC, ui.PACKET, ui.LIVE, ui.match_menu.PATH})
         self.assertEqual(UI, ui.files())
-        for data in UI.values():
+        for key, data in UI.items():
             self.assertTrue(data.startswith(ui.HEADER.encode("ascii")))
             # Only wrap the stock weapon action. Even that macro must
             # never introduce a new call or nominate a player data field.
@@ -674,7 +674,10 @@ class MenuTests(unittest.TestCase):
             self.assertFalse(any(token in data.lower() for token in (
                 b"giveweapon", b"setperk", b"bw_arsenal_test", b"bind ", b"vstr ")))
             for command in re.findall(r'exec(?:now)? "([^"]+)"', data.decode("ascii"), re.I):
-                self.assertRegex(command, r"^setfromdvar bw[a-z]_\w+ bw[a-z]_\w+$")
+                if key == ui.match_menu.PATH:
+                    self.assertRegex(command, r"^cmd bwballot [012]$")
+                else:
+                    self.assertRegex(command, r"^setfromdvar bw[a-z]_\w+ bw[a-z]_\w+$")
         # A slot which was only saved in the overlay has no visible native
         # row. Its action is limited to the corresponding stock class token.
         match = UI[ui.MATCH].decode("ascii").lower()

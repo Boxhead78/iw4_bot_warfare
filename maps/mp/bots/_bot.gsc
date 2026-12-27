@@ -396,6 +396,7 @@ init()
 	level thread addNotifyOnAirdrops();
 	level thread watchScrabler();
 	
+	maps\mp\bots\_bw_match::init();
 	level thread handleBots();
 	level thread onPlayerChat();
 	level thread bot_round_tactic_watch();
@@ -627,12 +628,19 @@ bot_prepare_port_rotation()
 			break;
 		}
 	}
-	if ( !scheduled )
+	if ( !scheduled && !isdefined( level.bw_room ) )
 		return;
 
 	level waittill( "exitLevel_called" );
 	if ( !level.intermission || !level.gameEnded || getdvarint( "sv_randomMapRotation" ) ||
-		getdvar( "sv_mapRotationCurrent" ) != "" || getdvar( "sv_nextMap" ) == "map_restart" )
+		getdvar( "sv_nextMap" ) == "map_restart" )
+		return;
+	if ( isdefined( level.bw_room ) && isdefined( level.bw_room.winner ) )
+	{
+		if ( !level.bw_room.port )
+			return;
+	}
+	else if ( !scheduled || getdvar( "sv_mapRotationCurrent" ) != "" )
 		return;
 
 	count = 0;
@@ -1210,12 +1218,14 @@ added()
 */
 add_bot()
 {
+	claim = maps\mp\bots\_bw_match::reserve();
 	bot = addtestclient();
 	
 	if ( isdefined( bot ) )
 	{
 		bot.pers[ "isBot" ] = true;
 		bot.pers[ "isBotWarfare" ] = true;
+		bot maps\mp\bots\_bw_match::assigned( claim );
 		bot thread added();
 	}
 }

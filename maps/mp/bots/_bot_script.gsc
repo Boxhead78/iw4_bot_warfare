@@ -11,6 +11,19 @@
 #include maps\mp\gametypes\_hud_util;
 #include maps\mp\bots\_bot_utility;
 
+restoreMatchIdentity()
+{
+	if ( !isdefined( self.bwl_identity ) || !self maps\mp\bots\_bw_match::isMember() ) return false;
+	data = self.bwl_identity;
+	self setplayerdata( "experience", int( data[1] ) );
+	self setplayerdata( "prestige", int( data[2] ) );
+	if ( tablelookup( "mp/cardTitleTable.csv", 0, data[10], 0 ) == data[10] )
+		self setplayerdata( "cardTitle", data[10] );
+	if ( tablelookup( "mp/cardIconTable.csv", 0, data[11], 0 ) == data[11] )
+		self setplayerdata( "cardIcon", data[11] );
+	return true;
+}
+
 /*
 	When the bot gets added into the game.
 */
@@ -18,7 +31,7 @@ added()
 {
 	self endon( "disconnect" );
 	
-	if ( !getdvarint( "developer_script" ) )
+	if ( !getdvarint( "developer_script" ) && !self restoreMatchIdentity() )
 	{
 		self setplayerdata( "experience", self bot_get_rank() );
 		self setplayerdata( "prestige", self bot_get_prestige() );
@@ -28,6 +41,7 @@ added()
 	}
 
 	self BotInitPersonality();
+	self maps\mp\bots\_bw_match::remember();
 	self set_diff();
 	self setClasses();
 	self setKillstreaks();
