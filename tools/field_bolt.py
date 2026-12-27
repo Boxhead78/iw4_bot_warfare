@@ -1,4 +1,4 @@
-"""Build a private empty-magazine reload from two supplied IW4 hand actions.
+"""Encode IW4 hand actions and build a private two-stage bolt reload.
 
 IW4 commits ammunition at one time for both reloads. On these rifles the
 original empty sequence is still removing the old magazine at that time.
@@ -25,22 +25,30 @@ class Clip:
 
 
 def read(zone, action, prefix="viewmodel_cheytac_"):
-    from field_local import Block, take_ref, width
+    from field_local import take_ref, width
 
     at, pos = zone.find(prefix + action, 132)
     raw = zone.b[at : at + 132]
     head = width(raw[:48] + b"".join(take_ref(raw, p) for p in range(52, 132, 8)), 88)
+    return decode(zone, head, pos)
+
+
+def decode(zone, head, pos):
+    """Read an IW4 clip body, including static poses and long keyframe tables."""
+    from field_local import Block
+
+    if len(head) != 88 or pos < 0:
+        raise ValueError("Invalid hand action header")
+
     b, s, i, rb, ri, frames = struct.unpack_from("<6H", head, 4)
     rs, ix = struct.unpack_from("<II", head, 32)
     no_rot, half, full, half_fixed, fixed, small, large, constant, zero, bones = head[17:27]
     if (
-        frames >= 256
-        or ix
+        not bones
         or ri
-        or half
-        or half_fixed
+        or (ix and frames < 256)
         or any(head[-4:])
-        or no_rot + full + fixed != bones
+        or no_rot + half + full + half_fixed + fixed != bones
         or small + large + constant + zero != bones
     ):
         raise ValueError("Unexpected hand action layout")
@@ -54,10 +62,20 @@ def read(zone, action, prefix="viewmodel_cheytac_"):
     values = Block(src.take(i * 4), 0)
     shorts = Block(src.take(rs * 2), 0)
     packed = Block(src.take(rb), 0)
+    indices = Block(src.take(ix * 2), 0)
 
     def stamps():
         n = 1 + int.from_bytes(lengths.take(2), "little")
-        times = keys.take(n)
+        if frames < 256:
+            times = keys.take(n)
+        elif n <= 64:
+            times = struct.unpack(f"<{n}H", lengths.take(n * 2))
+        else:
+            times = struct.unpack(f"<{n}H", indices.take(n * 2))
+            count = 2 + (n - 2) // 256
+            checks = struct.unpack(f"<{count}H", lengths.take(count * 2))
+            if checks != times[:-1:256] + (times[-1],):
+                raise ValueError("Invalid hand keyframe index")
         if not (1 < n <= frames + 1 and times[-1] <= frames and list(times) == sorted(set(times))):
             raise ValueError("Invalid hand keyframes")
         return times
@@ -66,15 +84,26 @@ def read(zone, action, prefix="viewmodel_cheytac_"):
     for index, name in enumerate(ids):
         if index < no_rot:
             rotations[name] = None
-        elif index < no_rot + full:
+        elif index < no_rot + half:
+            ts = stamps()
+            rotations[name] = [
+                (t, (0, 0, z, w))
+                for t, (z, w) in zip(ts, struct.iter_unpack("<2h", shorts.take(4 * len(ts))))
+            ]
+        elif index < no_rot + half + full:
             ts = stamps()
             rotations[name] = list(zip(ts, struct.iter_unpack("<4h", shorts.take(8 * len(ts)))))
+        elif index < no_rot + half + full + half_fixed:
+            rotations[name] = [(0, (0, 0, *struct.unpack("<2h", lengths.take(4))))]
         else:
             rotations[name] = [(0, struct.unpack("<4h", lengths.take(8)))]
 
     positions = {}
     for j in range(bones):
-        name = ids[keys.take(1)[0]]
+        ix = keys.take(1)[0]
+        if ix >= bones:
+            raise ValueError("Invalid hand translation index")
+        name = ids[ix]
         if name in positions:
             raise ValueError("Repeated hand translation")
         if j < small + large:
@@ -93,7 +122,7 @@ def read(zone, action, prefix="viewmodel_cheytac_"):
         else:
             positions[name] = None
 
-    if any(buf.pos != len(buf.body) for buf in (keys, lengths, values, shorts, packed)):
+    if any(buf.pos != len(buf.body) for buf in (keys, lengths, values, shorts, packed, indices)):
         raise ValueError("Unused hand animation data")
     return Clip(head, frames, notes, rotations, positions)
 
@@ -144,23 +173,35 @@ def compose(zone, mag, bolt):
 
 
 def pack(clip, label=LABEL, fps=30):
-    if not 0 < clip.frames < 256 or not 1 <= fps <= 120 or len(clip.rotations) > 255:
+    if not 0 <= clip.frames <= 65535 or not 1 <= fps <= 120 or not 1 <= len(clip.rotations) <= 255:
         raise ValueError("Invalid hand action duration or joint count")
     if set(clip.rotations) != set(clip.positions) or not label.startswith("viewmodel_") or "\0" in label:
         raise ValueError("Invalid hand action name or rig")
+    if len(clip.head) != 88 or len(clip.notes) > 255 or any(
+        not 0 <= slot <= 65535 or not 0 <= time <= 1 for slot, time in clip.notes
+    ):
+        raise ValueError("Invalid hand action header or cue")
     head = bytearray(clip.head)
     keys = bytearray()
     lengths = bytearray()
     values = bytearray()
     shorts = bytearray()
     packed = bytearray()
+    stamps = bytearray()
 
     def indices(track):
         times = [t for t, v in track]
         if len(times) < 2 or sorted(set(times)) != times or times[0] or times[-1] > clip.frames:
             raise ValueError("Invalid hand keyframe span")
         lengths.extend(struct.pack("<H", len(times) - 1))
-        keys.extend(times)
+        if clip.frames < 256:
+            keys.extend(times)
+        elif len(times) <= 64:
+            lengths.extend(struct.pack(f"<{len(times)}H", *times))
+        else:
+            checks = times[:-1:256] + times[-1:]
+            lengths.extend(struct.pack(f"<{len(checks)}H", *checks))
+            stamps.extend(struct.pack(f"<{len(times)}H", *times))
 
     def category(track):
         return 0 if not track else 2 if len(track) == 1 else 1
@@ -209,21 +250,23 @@ def pack(clip, label=LABEL, fps=30):
                 packed.extend(col)
             else:
                 shorts.extend(struct.pack("<3H", *col))
-    if not all((keys, lengths, values, shorts)):
-        raise ValueError("Missing compressed animation tracks")
-    # Some idle and aiming clips have no byte-compressed translations.
-    head[68:72] = b"\xff" * 4 if packed else bytes(4)
+    if max(len(keys), len(lengths) // 2, len(values) // 4, len(packed)) > 65535:
+        raise ValueError("A hand action track exceeds its IW4 count field")
+    # A still pose may have no variable tracks. A pure sight movement
+    # may have no variable rotation. Only mark arrays we actually emit.
+    for field, pool in enumerate((order, keys, lengths, values, shorts, packed, (), stamps, clip.notes, ())):
+        struct.pack_into("<i", head, 48 + field * 4, -1 if pool else 0)
     head[17:26] = bytes(types)
     head[26] = len(order)
     head[27] = len(clip.notes)
     struct.pack_into(
         "<6H", head, 4, len(keys), len(lengths) // 2, len(values) // 4, len(packed), 0, clip.frames
     )
-    struct.pack_into("<I", head, 32, len(shorts) // 2)
-    struct.pack_into("<ff", head, 40, fps, fps / clip.frames)
+    struct.pack_into("<II", head, 32, len(shorts) // 2, len(stamps) // 2)
+    struct.pack_into("<ff", head, 40, fps, fps / clip.frames if clip.frames else 0.0)
     bones = struct.pack(f"<{len(order)}H", *order)
     cues = b"".join(struct.pack("<Hxxf", i, t) for i, t in clip.notes)
-    return bytes(head) + label.encode() + b"\0" + bones + cues + keys + lengths + values + shorts + packed
+    return bytes(head) + label.encode() + b"\0" + bones + cues + keys + lengths + values + shorts + packed + stamps
 
 
 def empty(zone):
