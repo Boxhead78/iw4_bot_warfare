@@ -1444,3 +1444,24 @@ and Underground using the final build. One earlier menu run ended before
 the last reopen, and another missed a response under load. The isolated
 test driver now waits for each receipt. All 269 unit tests and the separate
 native motion test passed.
+
+## Uzi, M4 Carbine, M16 and seven upgraded models
+
+This playable revision adds three class choices and retains the seven
+saved keys for the Vector K10, FAMAS Auto, AUG, MTAR, Commando, FAL OSW and
+ACR 6.8. The two public builds produced matching hashes, as did two private
+relinks with the supplied effects. The installer verified eight replacements
+and their separate recovery copies. Both installed archives and the prior
+profile files passed comparison. The protocol is the existing paired 17051.
+
+* The isolated client equipped 35 configurations including mounted controls,
+  compared raised and lowered sights, and exercised the AUG grip, heartbeat
+  display, red dot, holographic, magnified and thermal sights.
+* A second set of 12 reloads covered a partially spent and an empty magazine
+  for the mounted FAL, FAL OSW, G3, MP44, HK21 and HK21 with Extended Mags.
+  The four custom guns use both FAL magazine joints during an exchange.
+  The outer view contains only the seated magazine.
+* The first comparison of external models identified a high right-hand
+  grip on the Vector K10. The three related AR receivers also need clearer
+  differences around the rear sights. This revision remains under review
+  for those details, the class cards, replay and full map matrix.

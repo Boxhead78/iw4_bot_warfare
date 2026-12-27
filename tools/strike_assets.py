@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 from pathlib import Path
 import os
@@ -15,6 +16,8 @@ import sys
 import struct
 import subprocess
 import zipfile
+
+import strike_distribution as distribution
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "assets" / "strike"
@@ -204,7 +207,11 @@ INVENTORY = {"bw_service": (1024, 2), "bw_g3": (1024, 4), "bw_g36c": (1024, 4),
              "bw_hs10": (1024, 4), "bw_olympia": (1024, 4), "bw_ksg": (1024, 4),
              "bw_ksg12": (1024, 4), "bw_s12": (1024, 4), "bw_usas12": (1024, 4),
              "bw_m1216": (1024, 4), "bw_scar556": (1024, 4), "bw_scar30": (1024, 4),
-              "bw_mp5compact": (1024, 4), "bw_mp932": (1024, 2)}
+              "bw_mp5compact": (1024, 4), "bw_mp932": (1024, 2),
+              "bw_vectorfast": (1024, 4), "bw_fulluzi": (1024, 4),
+              "bw_famasauto": (1024, 4), "bw_augrifle": (1024, 4), "bw_tavorcqb": (1024, 4),
+              "bw_acr68": (1024, 4), "bw_falauto": (1024, 4), "bw_m4commando": (1024, 4),
+              "bw_m4classic": (1024, 4), "bw_m16classic": (1024, 4)}
 PORTRAITS = {**{"card_" + n: (512, 256) for n in INVENTORY},
              **{"hud_" + n: (256, 256 // ratio) for n, (_, ratio) in INVENTORY.items()}}
 ARM_MODELS = ("bw_rotary", "bw_cylinder", *INVENTORY)
@@ -236,6 +243,7 @@ def world(dest, zone, models=None):
     save(raw / "partclassification.csv",
          b"tag_origin,none\nhead,head\nneck1,neck\nchest,torso_upper\nhips,torso_lower\n"
          b"tag_weapon,none\nj_gun,none\ntag_flash,none\ntag_brass,none\ntag_clip,none\n"
+         b"tag_clip_02,none\ntag_xmags_02,none\ntag_box_feed_02,none\n"
          b"tag_barrel_rotate,none\nj_reload,none\nj_front_end_reload,none\nj_grenade_round,none\n"
          b"j_bolt,none\nj_pump,none\nj_reload_plate,none\nbullet_joint,none\n"
          b"j_hammer,none\nj_cylinder_rot,none\nj_cylinder,none\nj_cylinder_ammo,none\nj_speed_loader,none\n"
@@ -329,7 +337,7 @@ def texture(atlas: str, i: int, size=128) -> bytes:
     return struct.pack("<4sIBB3H4I", b"IWi\x08", 0x173, 1, 0, size, size, 1, *([32+len(bgra)]*4)) + bgra
 
 
-FILES = ("mod.ff", "bw_assets.iwd")
+FILES = distribution.FILES
 RUNTIME = ART / "runtime"
 
 
@@ -357,7 +365,7 @@ def manifest(runtime):
         "specular": ARM_FINISHES,
         "portraits": {name: list(shape) for name, shape in PORTRAITS.items()},
         "credit": hashlib.sha256(credit()).hexdigest(),
-        "outputs": {name: digest(runtime / name) for name in FILES},
+        "outputs": {name: distribution.digest(runtime, name) for name in FILES},
     }
 
 
@@ -387,10 +395,10 @@ def validate(runtime=RUNTIME):
         raise ValueError("Rebuild the strike artwork for this revision")
     if len(ICONS) != sum(map(len, ATLASES.values())):
         raise ValueError("Duplicate strike icon")
-    ff = (runtime / "mod.ff").read_bytes()
+    ff = distribution.read(runtime, "mod.ff")
     if ff[:12] != b"IWffu100" + struct.pack("<I", 276):
         raise ValueError("Expected an IW4 material zone")
-    with zipfile.ZipFile(runtime / "bw_assets.iwd") as archive:
+    with zipfile.ZipFile(io.BytesIO(distribution.read(runtime, "bw_assets.iwd"))) as archive:
         expected = sorted("images/" + name + ".iwi" for name in [*ICONS.values(), *TEXTURES, *PORTRAITS])
         if (archive.namelist() != ["credits/field-assets.txt", *expected] or
                 archive.read("credits/field-assets.txt") != credit()):
@@ -449,13 +457,19 @@ def build_geometry(dest, blender, source):
                  "arsenal_marksmanship.py", "arsenal_heavy_rifles.py",
                  "arsenal_support_guns.py", "arsenal_belt_support.py",
                  "arsenal_magazine_shotguns.py", "arsenal_tube_shotguns.py",
-                 "arsenal_folding_carbines.py", "arsenal_stocked.py"):
+                 "arsenal_folding_carbines.py", "arsenal_stocked.py", "arsenal_sliding.py",
+                 "arsenal_carry.py", "arsenal_forward.py"):
         # Parallel split-normal reductions can differ at packed-normal boundaries.
         threads = "5" if builder == "strike_devices.py" else "1"
         subprocess.run([str(blender), "--background", "--factory-startup", "--disable-autoexec", "--threads", threads,
                         "--python-exit-code", "22", "--python", str(Path(__file__).with_name(builder).resolve()),
                         "--", str(dest), str(source)], cwd=dest, env=environment, check=True,
                        creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0)
+
+
+def export(runtime: Path, dest: Path):
+    distribution.export(runtime, dest, validate(runtime))
+    validate(dest)
 
 
 def generate(dest, linker, selection=None, *, blender=None, shepherd=None):
@@ -493,6 +507,9 @@ if __name__ == "__main__":
     parser.add_argument("linker", type=Path)
     parser.add_argument("--blender", type=Path, required=True)
     parser.add_argument("--shepherd", type=Path, required=True)
+    parser.add_argument("--checkout", type=Path, help="Fresh folder for Git-sized public parts")
     args = parser.parse_args()
     generate(args.staging.resolve(), args.linker.resolve(),
              blender=args.blender.resolve(), shepherd=args.shepherd.resolve())
+    if args.checkout:
+        export(args.staging.resolve() / "runtime", args.checkout.absolute())

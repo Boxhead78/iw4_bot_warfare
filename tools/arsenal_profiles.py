@@ -62,27 +62,27 @@ class Profile:
 # Different roles with a similar time to kill to the local roster. Stock
 # classes retain every original stat and keep their original weapon IDs.
 PROFILES = {
-    "famasauto": Profile("famas", "FAMAS Auto", "famas", "famas", "famas", "famas", "famas",
+    "famasauto": Profile("famas", "FAMAS Auto", "bw_famasauto", "bw_famasauto", "famas", "famas", "bw_famasauto",
                          30, 68, 32, 21, 850, 1820, 235, 2180, 2760, 1.0, 0.95),
-    "augrifle": Profile("aug", "AUG 30", "steyr_lmg", "steyr_lmg", "aug", "aug", "steyr",
+    "augrifle": Profile("aug", "AUG", "bw_augrifle", "bw_augrifle", "aug", "aug", "bw_augrifle",
                         30, 76, 35, 23, 860, 1780, 248, 2390, 2940, 1.08, 0.95),
-    "falauto": Profile("fal", "FAL Auto", "fn_fal", "fn_fal", "fal", "fnfal", "fnfal",
+    "falauto": Profile("fal", "FAL OSW", "bw_falauto", "bw_falauto", "fal", "fnfal", "bw_falauto",
                        20, 107, 42, 29, 1000, 2050, 270, 2340, 3020, 1.42, 0.94),
     "scar30": Profile("scar", "SCAR-H 30", "bw_scar30", "bw_scar30", "scar_h", "scar", "bw_scar30",
                       30, 102, 39, 26, 1070, 2100, 264, 2280, 2860, 1.2, 0.94),
-    "vectorfast": Profile("kriss", "Vector 36", "kriss_super_v", "kriss", "kriss", "kriss", "kriss",
+    "vectorfast": Profile("kriss", "Vector K10", "bw_vectorfast", "bw_vectorfast", "kriss", "kriss", "bw_vectorfast",
                           36, 64, 27, 16, 510, 1320, 183, 1990, 2430, 0.88, 1.0),
-    "acr68": Profile("masada", "ACR 6.8", "magpul_masada_dust", "magpul_masada_dust",
-                     "masadahb_open", "magpul", "masada", 30, 88, 36, 23, 970, 2020, 249, 2030, 2570, 0.86, 0.95),
+    "acr68": Profile("masada", "ACR 6.8", "bw_acr68", "bw_acr68",
+                     "masadahb_open", "magpul", "bw_acr68", 30, 88, 36, 23, 970, 2020, 249, 2030, 2570, 0.86, 0.95),
     "m14ebr": Profile("m21", "M14 EBR", "m14_ebr", "m14ebr_tan", "m14ebr", "m14sniper", "m14ebr",
                       20, 132, 53, 38, 1180, 2550, 310, 2490, 3120, 1.72, 0.92, single=True),
     "mp5compact": Profile("mp5k", "MP5", "bw_mp5compact", "bw_mp5compact", "mp5_grip", "mp5", "bw_mp5compact",
                           30, 75, 35, 18, 535, 1170, 187, 2170, 2780, 0.96, 1.0),
-    "m4commando": Profile("m4", "M4 Commando", "m4", "m4", "m4", "m4carbine", "m4carbine",
+    "m4commando": Profile("m4", "Commando", "bw_m4commando", "bw_m4commando", "m4", "m4carbine", "bw_m4commando",
                           30, 80, 35, 22, 820, 1750, 224, 2060, 2470, 1.14, 0.96),
     "scar556": Profile("scar", "SCAR-L", "bw_scar556", "bw_scar556", "scar_h", "scar", "bw_scar556",
                        30, 82, 34, 24, 990, 2100, 239, 2270, 2810, 0.98, 0.95),
-    "tavorcqb": Profile("tavor", "Tavor CQB", "tavor", "tavor", "tavor_hb_open", "tavor", "tavor",
+    "tavorcqb": Profile("tavor", "MTAR", "bw_tavorcqb", "bw_tavorcqb", "tavor_hb_open", "tavor", "bw_tavorcqb",
                         30, 79, 35, 22, 790, 1640, 219, 2360, 3030, 1.07, 0.97),
     "mp932": Profile("tmp", "MP9", "bw_mp932", "bw_mp932", "tmp", "pp2000", "bw_mp932",
                      32, 68, 27, 16, 395, 965, 169, 1820, 2210, 1.24, 1.0, aspect=2),
@@ -90,6 +90,12 @@ PROFILES = {
                        7, 126, 48, 24, 490, 1140, 155, 1580, 1950, 1.24, 1.0, single=True, loader="m1911colt", aspect=2),
     "g3": Profile("fal", "G3", "bw_g3", "bw_g3", "fal", "g3", "bw_g3",
                   20, 148, 51, 36, 1040, 2200, 263, 2340, 3020, 1.48, 0.94, single=True, loader="g3"),
+    "m4classic": Profile("m4", "M4 Carbine", "bw_m4classic", "bw_m4classic", "m4", "m4carbine", "bw_m4classic",
+                         30, 78, 31, 22, 948, 1910, 233, 2090, 2520, .919, .971,
+                         loader="m4carbine", extended=45),
+    "m16classic": Profile("m16", "M16", "bw_m16classic", "bw_m16classic", "m4", "m16", "bw_m16classic",
+                          30, 65, 38, 27, 1050, 2210, 257, 2250, 2710, 1.01, .953,
+                          loader="m4carbine", extended=45, burst=3),
     "g36c": Profile("m4", "G36C", "bw_g36c", "bw_g36c", "m4", "g36c", "bw_g36c",
                     30, 82, 36, 23, 835, 1920, 248, 2060, 2470, 1.06, 0.96, loader="g36"),
     "mp44": Profile("fal", "MP44", "bw_mp44", "bw_mp44", "fal", "mp44", "bw_mp44",
@@ -127,6 +133,9 @@ PROFILES = {
     "pm9": Profile("uzi", "PM-9", "bw_pm9", "bw_pm9", "miniuzi", "miniuzi", "bw_pm9",
                     36, 55, 32, 17, 413, 1023, 176, 2235, 3079, 1.21, 1,
                     loader="miniuzi", suppressed="miniuzisd", aspect=2),
+    "fulluzi": Profile("uzi", "Uzi", "bw_fulluzi", "bw_fulluzi", "miniuzi", "miniuzi", "bw_fulluzi",
+                       32, 92, 35, 18, 535, 1260, 187, 2240, 3010, 0.91, 1,
+                       loader="miniuzi", suppressed="miniuzisd", extended=48),
     "mac11": Profile("uzi", "MAC11", "bw_mac11", "bw_mac11", "miniuzi", "pp2000", "bw_mac11",
                     20, 64, 30, 20, 381, 976, 157, 2130, 3030, 1.01, 1,
                     loader="miniuzi", suppressed="mp5sd", aspect=2),
@@ -324,7 +333,9 @@ EXTRAS = {
 
 # Preserve every previously selectable attachment and both orders of each
 # pair when a mounted weapon receives an independently articulated model.
-FULL_KITS = {"bw_scar556", "bw_scar30", "bw_mp5compact", "bw_mp932"}
+FULL_KITS = {"bw_scar556", "bw_scar30", "bw_mp5compact", "bw_mp932", "bw_vectorfast",
+             "bw_famasauto", "bw_augrifle", "bw_tavorcqb",
+             "bw_falauto", "bw_acr68", "bw_m4commando"}
 
 
 def profile_options(info: Profile) -> tuple[str, ...]:
@@ -360,6 +371,11 @@ def hide_tags(info: Profile, optics: str | None, attachments: tuple[str, ...]) -
                   if tag in profile_options(info) and tag not in attachments]
         if info.view in {"bw_rpk", "bw_hk21", "bw_hamr", "bw_qbb", "bw_mg36"} and "xmags" in attachments:
             hidden.append("tag_box_feed")
+        if info.animation == "fal":
+            if "xmags" not in attachments:
+                hidden.append("tag_xmags_02")
+            elif info.view == "bw_hk21":
+                hidden.append("tag_box_feed_02")
         if "reflex" in profile_options(info):
             hidden.append("tag_sight_on" if optics else "tag_red_dot")
         if info.view in FULL_KITS:
@@ -367,8 +383,8 @@ def hide_tags(info: Profile, optics: str | None, attachments: tuple[str, ...]) -
                           if item != "reflex" and item in profile_options(info) and item != optics)
             if "reflex" in profile_options(info) and optics and optics != "reflex":
                 hidden.append("tag_red_dot")
-            if "grip" in profile_options(info) and "grip" not in attachments:
-                hidden.append("tag_foregrip")
+            if "grip" in profile_options(info):
+                hidden.append("tag_grip_folded" if "grip" in attachments else "tag_foregrip")
             if "heartbeat" in profile_options(info) and "heartbeat" not in attachments:
                 hidden.extend(("tag_heartbeat", "tag_motion_tracker"))
             if info.platform == "m21" and optics != "acog":

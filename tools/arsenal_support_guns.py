@@ -33,7 +33,7 @@ class Support(Carbine):
         self.glass=glass
         self.hands((tip,0,bore),*anchors)
 
-    def housing(self, x, y, z, radius, depth, body, rim, *, spin=0, knobs=8):
+    def housing(self, x, y, z, radius, depth, body, rim, *, spin=0, knobs=8, nested=32):
         """Stamped cylinder, two reinforcing rings and a winding key."""
         a=x-depth/2
         b=x+depth/2
@@ -45,7 +45,7 @@ class Support(Carbine):
             for scale,band,color in ((.847,.047,rim),(.79,.058,body),
                                     (.413,.103,rim),(.303,.121,body),(.18,.167,"carbon")):
                 self.tube((face-.025*side,y,z),(face+band*side,y,z),
-                          scale*radius,color,32,bevel=.023)
+                          scale*radius,color,32 if scale>.5 else nested,bevel=.023)
             for i in range(knobs):
                 t=i*tau/knobs+spin
                 yy=y+cos(t)*radius*.639
@@ -89,7 +89,9 @@ class Support(Carbine):
         if twins:
             self.box((x,0,top-1.94),(w-.235,4.041,1.011),"ash",.163)
             for s in (-1,1):
-                self.housing(x,2.104*s,top-2.998,1.963,w-.348,"enamel","carbon",spin=s*.213)
+                # Two magazines in the FAL exchange. Keep the outside rims
+                # at full detail and reduce only the three recessed hubs.
+                self.housing(x,2.104*s,top-2.998,1.963,w-.348,"enamel","carbon",spin=s*.213,nested=18)
         else:
             self.housing(x+.205,0,top-3.604,2.731,w+.297,"graphite","ash")
         self.bind()

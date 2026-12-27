@@ -44,8 +44,8 @@ TITLES = {"mw1": "Modern Warfare", "bo1": "Black Ops", "bo2": "Black Ops II", "m
 # profiles missing from IW4x, inline, sorted with the native unlocks.
 CATEGORIES = {
     "assault_primary": ("m4 famas scar tavor fal m16 masada fn2000 ak47 ak47classic",
-                        "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3 mp44 g36c g11 an94 m8a1 smr cm901 galil type95 fad swat556 type25 enfield m27"),
-    "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast skorpion chicom pdw57 evo pp90m1 spectre kiparis mpl msmc pm63 mac11 pm9 mp7"),
+                        "famasauto m4commando m4classic m16classic scar30 scar556 falauto tavorcqb augrifle acr68 g3 mp44 g36c g11 an94 m8a1 smr cm901 galil type95 fad swat556 type25 enfield m27"),
+    "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast fulluzi skorpion chicom pdw57 evo pp90m1 spectre kiparis mpl msmc pm63 mac11 pm9 mp7"),
     "lmg_primary": ("sa80 rpd mg4 aug m240", "m60e4 m249saw hamr stoner63 lsat mk46 pkp m60 mg36 qbb mk48 rpk hk21"),
     "shotgun_secondary": ("spas12 aa12 striker ranger m1014 model1887", "w1200 r870 stakeout m1216 ksg hs10 olympia s12 ksg12 usas12"),
     "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr r700 l96a1 l118a xpr50 dsr50 rsass msr svuas as50 ballista psg1"),
@@ -1243,6 +1243,16 @@ def variant_row(gun, index, labels, levels, inline):
 
 
 DESCRIPTIONS = {
+    "falauto": "Full auto. High damage with a short barrel.",
+    "acr68": "High damage. Low recoil at range.",
+    "m4commando": "Full auto. Fast handling at close range.",
+    "m4classic": "Full auto. Good accuracy and mobility.",
+    "m16classic": "Three round burst. Effective at long range.",
+    "famasauto": "High rate of fire. Raised sight rail.",
+    "augrifle": "High damage. Compact design.",
+    "tavorcqb": "Compact rifle. Fast handling.",
+    "vectorfast": "High rate of fire. Low recoil.",
+    "fulluzi": "Steady automatic fire. Folding stock.",
     "mp5compact": "Full-length submachine gun. High mobility.",
     "mp932": "Machine pistol with a folding stock.",
     "scar556": "Light, fully automatic rifle.",

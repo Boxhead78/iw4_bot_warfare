@@ -1,7 +1,12 @@
 # Field assets for IW4x
 
-The release supplies `assets/strike/runtime/mod.ff` and `bw_assets.iwd`.
-Use the paired deployment tool so the server and client see the same version.
+The [public runtime](../assets/strike/runtime) stores the two game files in
+numbered parts of at most 48 MiB each. Use the paired deployment tool. It
+joins the parts in the staging directory and checks each complete file
+against the release manifest before installing ordinary `mod.ff` and
+`bw_assets.iwd` files on both sides. The game loads those two files
+directly. A partial set, mixed split and whole files or a mismatched
+checksum stops deployment. No Git LFS checkout or extra loader is needed.
 The regular install path needs neither Blender nor a compiler. The archive
 includes [credits](../assets/strike/Attribution.md) for the adapted dog and
 bark. See the [icon sources](../assets/strike/Prompts.md) for the menu artwork.
@@ -29,7 +34,10 @@ identified by the credit. The importer validates its hash and license.
    keep their existing converters.
 4. Run `py -3 -B tools/strike_assets.py <new-directory> <Linker.exe> --blender <blender.exe> --shepherd <german-shepherd.glb>`.
    Choose a new directory each time. The `runtime` subdirectory contains the
-   deployable pair and its manifest. Compare two independent builds before
+   deployable pair and its manifest. Add `--checkout <empty-output-path>`
+   with a new, separate path to export the public checkout files.
+   Keep the private fastfile and all supplied media outside this tree.
+   Compare two independent builds before
    replacing the tracked package. Build logs and intermediate models stay
    outside Git.
 

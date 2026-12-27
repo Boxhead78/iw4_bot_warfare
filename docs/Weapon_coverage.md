@@ -8,11 +8,11 @@ empty-slot melee, campaign and Zombies weapons are outside the count.
 
 | Original game | Selections | Mounted | Authored | Profile | Related | Open |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Call of Duty 4](https://www.supercheats.com/guides/call-of-duty-4/multiplayer.shtml) | 26 | 13 | 10 | 0 | 3 | 0 |
-| [Black Ops](https://www.videogamesblogger.com/2010/11/09/call-of-duty-black-ops-weapons-guide-xbox-360-ps3-pc-wii.htm) | 42 | 8 | 23 | 2 | 4 | 5 |
-| [Black Ops II](https://www.supercheats.com/guides/call-of-duty-black-ops-2/multiplayer-weapons-and-equipment) with [specials](https://gamesbeat.com/call-of-duty-black-ops-ii-multiplayer-unlock-guide/) and [Revolution](https://store.steampowered.com/app/219097/Call_of_Duty_Black_Ops_II__Revolution/) | 39 | 2 | 29 | 0 | 4 | 4 |
-| [Modern Warfare 3 (2011)](https://www.cheapassgamer.com/threads/call-of-duty-modern-warfare-3-july-elite-dlc-out-now-terminal-free-for-everyone.260737/page-13) | 50 | 20 | 25 | 1 | 1 | 3 |
-| **Total** | **157** | **43** | **87** | **3** | **12** | **12** |
+| [Call of Duty 4](https://www.supercheats.com/guides/call-of-duty-4/multiplayer.shtml) | 26 | 13 | 11 | 0 | 2 | 0 |
+| [Black Ops](https://www.videogamesblogger.com/2010/11/09/call-of-duty-black-ops-weapons-guide-xbox-360-ps3-pc-wii.htm) | 42 | 8 | 28 | 0 | 1 | 5 |
+| [Black Ops II](https://www.supercheats.com/guides/call-of-duty-black-ops-2/multiplayer-weapons-and-equipment) with [specials](https://gamesbeat.com/call-of-duty-black-ops-ii-multiplayer-unlock-guide/) and [Revolution](https://store.steampowered.com/app/219097/Call_of_Duty_Black_Ops_II__Revolution/) | 39 | 2 | 32 | 0 | 1 | 4 |
+| [Modern Warfare 3 (2011)](https://www.cheapassgamer.com/threads/call-of-duty-modern-warfare-3-july-elite-dlc-out-now-terminal-free-for-everyone.260737/page-13) | 50 | 20 | 26 | 0 | 1 | 3 |
+| **Total** | **157** | **43** | **97** | **0** | **5** | **12** |
 
 **Mounted** means a corresponding weapon is already available through IW4x.
 **Authored** means a new set of local and world models with its own artwork
@@ -54,7 +54,7 @@ absent. Even a name match makes no claim of matching another game's original
 art, audio, tuning or animation.
 
 The table counts a weapon again when it appears in another game. The
-four reference groups cover 128 distinct options across 156 positions. The
+four reference groups cover 131 distinct options across 159 positions. The
 [editor](Arsenal.md) puts choices in their regular weapon categories and
 avoids repeating an existing weapon once per title. Multiple options can
 refer to the same entry in the table. The MW1 group also includes the RPG-7,
@@ -71,16 +71,19 @@ threshold where possible, at the threshold and after a rank reset.
 
 ## What is missing
 
-* **MW1** has an option for each selection. Three use related platforms.
-  The CSV distinguishes them from the 13 mounted and ten newly authored
+* **MW1** has an option for each selection. Two use related platforms.
+  The CSV distinguishes them from the 13 mounted and eleven newly authored
   weapons.
 * **Black Ops** lacks three launchers and both special weapons.
 * **Black Ops II** lacks two launchers and two specials.
 * **MW3** lacks three launchers. The MP7 uses one selection for both BO2 and MW3.
 
-Related choices still need dedicated work. The Black Ops Uzi slot uses
-the Mini-Uzi and the two earlier M14 entries use the M14 EBR. The menu
-shows the equipment actually issued.
+The two M14 entries and MK14 still share the M14 EBR. The M21 uses the
+mounted M21 EBR, and the BO2 Assault Shield uses the MW2 Riot Shield.
+The Uzi, M4 Carbine and M16 now have separate selections. The Commando,
+FAMAS Auto, AUG, Vector K10, FAL OSW, MTAR and ACR 6.8 use independent
+geometry while keeping saved class keys. The FAL OSW uses the automatic
+setup. The related and open entries still require review.
 
 ## Adding assets
 

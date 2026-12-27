@@ -19,9 +19,9 @@ import zlib
 
 import strike_assets
 
-PUBLIC_SHA = "a0c4465d12c6ee4e59df4bf3850560b94ca7f5485f0dfa20c4e5841b9d3c0822"
-LOCAL_SHA = "ba8bebbc587ac1a76293212b2741c08602ce892d1a9d0ec181fc19d75b9d7ee3"
-LOCAL_AUDIO_SHA = "759cbbebc9d053991d9ed3f191aa155664ab06a276bf690a7a16638dbaab3fda"
+PUBLIC_SHA = "cf6e9ffe675d4887d2505864c4d847b70ce4df9f4893605217b90f3b42d87c96"
+LOCAL_SHA = "36fa15cb7addbd08e5cf716c586602ad4910b8291e2ace08b3300b9ecc004131"
+LOCAL_AUDIO_SHA = "5dde17f7a3e2ae18125ab780941ac1c32b42b5da8b78a58e70b378fb909f2d3c"
 LINKER = "f71224a2da2a54f13f9159a2d454e12c7a619fd881f43bdc8ac18262637aaf4c"
 SOURCES = (
     ("zone/iw4x/stage/dlc/mp_nuked.ff", "c6b73c194a100fbd719c31aa832cda8f727345e8bf04d6f03c3ce88a6511373d"),
@@ -42,7 +42,8 @@ def checked(path: Path, expected: str) -> Path:
 
 def check_release(path: Path):
     """Deployment accepts only the matching build of the exact reviewed zone."""
-    checked(strike_assets.RUNTIME / "mod.ff", PUBLIC_SHA)
+    if strike_assets.distribution.digest(strike_assets.RUNTIME, "mod.ff") != PUBLIC_SHA:
+        raise ValueError("The reviewed public fastfile is required")
     # The table and raw weapon files may name the private cues only when
     # their matching zone will be staged alongside them.
     audio = path.is_file() and strike_assets.digest(path) == LOCAL_AUDIO_SHA
@@ -488,10 +489,11 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
             raise ValueError("Select both reviewed audio directories outside the project")
     program = checked(linker.absolute(), LINKER)
     dog, suit, weapon = [checked(game / key, stamp) for key, stamp in SOURCES]
-    public = checked(runtime / "mod.ff", strike_assets.validate(runtime)["mod.ff"])
+    reviewed = strike_assets.validate(runtime)["mod.ff"]
     out.mkdir()
     with tempfile.TemporaryDirectory(prefix="inputs-", dir=out) as folder:
         cache = Path(folder)
+        public = strike_assets.distribution.write_verified(runtime, "mod.ff", cache / "mod.ff", reviewed)
         verify = link(program, cache / "control", base_order(), [public])
         if verify != public.read_bytes():
             raise ValueError("Local linker does not preserve the reviewed public build")

@@ -14,11 +14,11 @@ import arsenal_profiles as guns
 import build
 import menu_layout
 
-LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
+LEVELS = {"m4classic": 14, "m16classic": 48, "fulluzi": 54, "famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
           "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "m1216": 98, "ksg": 82, "hs10": 72, "olympia": 56, "s12": 40, "ksg12": 32, "usas12": 26, "hamr": 94, "stoner63": 86, "lsat": 76, "mk46": 70, "pkp": 58, "m60": 52, "mg36": 44, "qbb": 38, "mk48": 28, "rpk": 20, "hk21": 8, "xpr50": 96, "dsr50": 84, "rsass": 74, "msr": 60, "svuas": 48, "as50": 34, "ballista": 24, "psg1": 12, "g11": 99, "an94": 95, "m8a1": 91, "smr": 89, "cm901": 83, "galil": 77, "type95": 75, "fad": 71, "swat556": 53, "type25": 33, "enfield": 29, "m27": 7, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
           "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21}
-PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "uzi": 50, "p90": 26, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
+PARENTS = {"m16": 46, "famas": 1, "m4": 1, "mp5k": 1, "uzi": 50, "p90": 26, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
            "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1, "m240": 64, "rpd": 1,
            "spas12": 1, "cheytac": 1, "beretta": 54, "glock": 24, "coltanaconda": 30, "beretta393": 44,
            "barrett": 1, "wa2000": 42, "sa80": 1, "ranger": 48, "m1014": 66, "aa12": 20}
@@ -56,7 +56,7 @@ class ProfileTests(unittest.TestCase):
         tapped.update(key for key, gun in guns.PROFILES.items() if gun.platform in platforms)
         self.assertEqual(tapped, {key for key, gun in guns.PROFILES.items()
                                   if guns.definition(gun, ())["fireType"] != "Full Auto"})
-        reduced = {key: "3-Round Burst" for key in ("chicom", "b23r", "type95", "swat556", "g11")}
+        reduced = {key: "3-Round Burst" for key in ("chicom", "b23r", "type95", "swat556", "g11", "m16classic")}
         reduced["m8a1"] = reduced["m1216"] = "4-Round Burst"
         for key, gun in guns.PROFILES.items():
             for variant in guns.variants(gun):
@@ -133,9 +133,30 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(shown, {(game, key) for game, items in groups.items() for key in items})
         self.assertEqual(set(ranks), set(names))
 
+    def test_both_magazines_follow_the_fal_exchange(self):
+        for key in ("g3", "hk21", "mp44", "falauto"):
+            info = guns.PROFILES[key]
+            self.assertEqual(info.animation, "fal")
+            for mounts in guns.variants(info, extended=True):
+                hidden = guns.definition(info, mounts)["hideTags"].splitlines()
+                self.assertEqual("tag_xmags" in hidden, "xmags" not in mounts)
+                self.assertEqual("tag_xmags_02" in hidden, "xmags" not in mounts)
+                self.assertEqual("tag_box_feed_02" in hidden, key == "hk21" and "xmags" in mounts)
+                self.assertLessEqual(len(hidden), 10)
+
+    def test_stowed_and_deployed_aug_grips_are_exclusive(self):
+        info = guns.PROFILES["augrifle"]
+        for mounts in guns.variants(info, extended=True):
+            fields = guns.definition(info, mounts)
+            hidden = set(fields["hideTags"].splitlines())
+            self.assertEqual("tag_foregrip" in hidden, "grip" not in mounts)
+            self.assertEqual("tag_grip_folded" in hidden, "grip" in mounts)
+            self.assertEqual("_grip_" in fields["idleAnim"], "grip" in mounts)
+            self.assertLessEqual(len(hidden), 10)
+
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 1060)
+        self.assertEqual(len(files), 1093)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -444,7 +465,7 @@ class MenuTests(unittest.TestCase):
         self.assertTrue({"bw_editor", "bw_loadouts", "bw_assault", "bw_support", "bw_specialist"} <= pages)
         self.assertTrue({"popup_callsign", "bw_primary", "bw_secondary"} <= pages)
         self.assertTrue({"popup_cac_" + key for key in ui.CATEGORIES} <= pages)
-        entries = [item for item in fixed if item.menu == "popup_cac_assault_primary" and item.text == "M4 Commando"]
+        entries = [item for item in fixed if item.menu == "popup_cac_assault_primary" and item.text == "Commando"]
         self.assertIn(158, [item.width for item in entries])
         self.assertTrue(all(item.width > 0 and item.height >= 48 * item.scale for item in fixed))
         cases = {sample.text for sample in menu_layout.quick_text()}
@@ -665,8 +686,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (128, 58))
-        self.assertEqual(sum(map(len, groups.values())), 156)
+        self.assertEqual((len(names), len(rewards)), (131, 58))
+        self.assertEqual(sum(map(len, groups.values())), 159)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():

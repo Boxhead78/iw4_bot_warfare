@@ -15,6 +15,16 @@ LABELS = ("None", "Woodland", "Desert", "Arctic", "Digital", "Urban", "Red Tiger
 EDGE = 512
 PAINT = {"bw_paint_" + s: EDGE for s in SLOTS}
 COAT = {
+    "bw_acr68": {"tawny", "plait", "blonde"},
+    "bw_falauto": {"parker", "night", "oxide", "gunbelt"},
+    "bw_m4commando": {"night", "parker", "oxide"},
+    "bw_m4classic": {"night", "parker", "oxide"},
+    "bw_m16classic": {"night", "parker", "oxide"},
+    "bw_famasauto": {"tufnol", "graphite", "blanch", "sling"},
+    "bw_augrifle": {"moss", "evergreen", "tufnol"},
+    "bw_tavorcqb": {"keel", "khaki", "graphite", "blanch"},
+    "bw_vectorfast": {"polymer", "phosphor", "frame", "blueblack"},
+    "bw_fulluzi": {"stamped", "ironoxide", "phosphor", "blueblack"},
     "bw_mp5compact": {"blueblack", "ebonite", "phosphor", "slab"},
     "bw_scar30": {"tanned", "loam", "marl"},
     "bw_scar556": {"river", "clasp", "graphite"},

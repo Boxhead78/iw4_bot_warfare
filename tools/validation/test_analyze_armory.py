@@ -802,10 +802,10 @@ class AuditTests(unittest.TestCase):
 
     def test_burst_needs_a_full_trigger_cycle_and_the_real_runtime_count(self):
         from arsenal_profiles import PROFILES, variants, weapon_name
-        bursts = {"chicom": 3, "b23r": 3, "swat556": 3, "type95": 3, "g11": 3, "m8a1": 4, "m1216": 4}
+        bursts = {"m16classic": 3, "chicom": 3, "b23r": 3, "swat556": 3, "type95": 3, "g11": 3, "m8a1": 4, "m1216": 4}
         reports = [f"profile_burst|0|{weapon_name(key, a)}|{count}"
                    for key, count in bursts.items() for a in variants(PROFILES[key])]
-        self.assertEqual(len(reports), 70)
+        self.assertEqual(len(reports), 81)
         cycle = "profile_cycle|0|mp5k_none_none_bwchicom_mp|1|1|1|1|3|1"
         result = run([MATCH[0], cycle] + reports, False)["failures"]
         self.assertNotIn("burst_size", result)

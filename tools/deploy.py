@@ -30,7 +30,8 @@ FRONTEND = "userraw/" + build.arsenal_menu.FRONT
 ASSET_PATHS = tuple(MOD + "/" + key for key in strike_assets.FILES)
 # Published release hashes only. A mod.ff from a different mod must survive.
 PREVIOUS_ASSETS = {
-    "mod.ff": {"a17314f4e6a233bf175a68e77d0fd22358cb05dc0b87843cd63ccc44945f8b00",
+    "mod.ff": {"759cbbebc9d053991d9ed3f191aa155664ab06a276bf690a7a16638dbaab3fda",
+               "a17314f4e6a233bf175a68e77d0fd22358cb05dc0b87843cd63ccc44945f8b00",
                "2c38ede8e1b8d96a6eb54992569485dbe09aefe371796b260fb42d6cfccb42b5",
                "75829069f4b692898c1a33a918aa62edccd1e055020c8ffca3c802d133827af1",
                "126fa3db4d59803c2598fe398cfe6ab4afaae6c64c12364f95c641f4388ddbda",
@@ -44,7 +45,8 @@ PREVIOUS_ASSETS = {
                "5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d",
                "bd8a92020e5053f4b4e65a74afee52f16c97aa4f24d0dfaad232a1db8fe32de1",
                "5443ff0c92ca664e03b68239e998791689e8cc41653850176a32c766dbddc0bf"},
-    "bw_assets.iwd": {"4d075e750142095a90c658195e3a083f1672eca26bb71eeb10caa66d6ba57c7b",
+    "bw_assets.iwd": {"31ad0cbe5766fc9a70230325bb57c5fec3614fa64892c1fba3d46b826e9f9bee",
+                      "4d075e750142095a90c658195e3a083f1672eca26bb71eeb10caa66d6ba57c7b",
                       "eddb1de421ff5a807441af35ae8baf9fd5383c35d6bd572953ac9c43712669ff",
                       "6c42e2e1895ffa9652c4fc7674f40e707509a127e9cde1e0af39e578ae896725",
                       "dccebed2f5fc1032b00587af8c10001136309eba5a6274fe1ee9c739cf0c4c36",
@@ -61,6 +63,7 @@ PREVIOUS_ASSETS = {
 }
 # Accept known previous menu packages without replacing unrecognized local edits.
 PREVIOUS_UI = {
+    "f130c94406cf4ee886bb195192dc1cc3e9eb7e4931d1e92e117a3e9b8add3f4b",
     "a42caf88e77d0fa975c61293c95c4822d94f0f4f6a30881b1e68ac985fb8db0b",
     "6803ae81d20121e658823eec439c22756657684d093e9a82a472079d042cb58b",
     "0e43ed8e5439d109e9fcc7a4fd3f3425c4b5d8a917aa8594dc04374067550404",
@@ -114,13 +117,15 @@ def version(path):
     return digest(path) if path.is_file() else None
 
 
-def copy_checked(source: Path, dest: Path, expected: str, previous=None):
+def copy_checked(source: Path | tuple[Path, ...], dest: Path, expected: str, previous=None):
     """Write on the same volume and verify before publishing the replacement."""
     dest.parent.mkdir(parents=True, exist_ok=True)
     temp = dest.with_name(dest.name + "." + uuid.uuid4().hex + ".tmp")
     try:
-        with source.open("rb") as src, temp.open("xb") as out:
-            shutil.copyfileobj(src, out, length=1048576)
+        with temp.open("xb") as out:
+            for path in source if isinstance(source, tuple) else (source,):
+                with path.open("rb") as src:
+                    shutil.copyfileobj(src, out, length=1048576)
             out.flush()
             os.fsync(out.fileno())
         if digest(temp) != expected:
@@ -377,7 +382,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
     if compact:
         media["mod.ff"] = field_local.LOCAL_AUDIO_SHA if recordings else field_local.LOCAL_SHA
     for key, sha in media.items():
-        src = local_field if compact and key == "mod.ff" else strike_assets.RUNTIME / key
+        src = local_field if compact and key == "mod.ff" else strike_assets.distribution.sources(strike_assets.RUNTIME, key)
         copy_checked(src, work / "packages" / key, sha)
     for role, root in roots.items():
         dest = work / "packages" / role / "z_svr_bots.iwd"

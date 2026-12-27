@@ -294,7 +294,7 @@ class InstallTest(unittest.TestCase):
         with patch.object(fm, "rotation", return_value={key: ("port", ["war"])}), \
                 patch.object(fm, "read_base", return_value=b"synthetic"), \
                 patch.object(deploy, "read_catalog", return_value=approved), \
-                patch.object(deploy.field_local, "PUBLIC_SHA", deploy.digest(deploy.strike_assets.RUNTIME / "mod.ff")), \
+                patch.object(deploy.field_local, "PUBLIC_SHA", deploy.strike_assets.distribution.digest(deploy.strike_assets.RUNTIME, "mod.ff")), \
                 patch.object(deploy.field_local, "LOCAL_SHA", deploy.digest(sample)):
             deploy.prepare(self.client, self.server, None, self.recovery, **flags)
             self.assertEqual(self.contents(), before)

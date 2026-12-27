@@ -76,7 +76,7 @@ locked row shows the weapon's own headshot total and target.
 
 All added primary weapons and handling variants have their own counters.
 All attachments on the same weapon contribute to that weapon. For example,
-the G36C, M4 Commando and original M4A1 have three separate Expert tracks.
+the G36C, Commando and original M4A1 have three separate Expert tracks.
 A headshot with any G36C setup counts toward the G36C alone. A kill can
 still contribute to the platform's Marksman and attachment challenges.
 Kills made before the counter was installed cannot be attributed reliably.
@@ -146,11 +146,11 @@ unlock tokens or bindings.
 
 ## Weapon coverage
 
-The four groups contain **128 distinct choices**. They share 41 weapons already
-mounted by IW4x. Twelve new configurations use their existing models and motion
-sets by name. The M1911, G3, G36C, MP44, Skorpion, M60E4, M249 SAW,
-W1200, R700, Stakeout, Remington 870 MCS, L96A1, L118A and the weapons listed below in
-the SMG, sidearm, assault rifle, sniper rifle, light machine gun and shotgun tables have their own models and inventory art.
+The four groups contain **131 distinct choices** including 41 weapons
+mounted by IW4x and 90 additional configurations. Of these, 89 have
+dedicated models and inventory art. The M14 EBR uses the M21 platform.
+See the [reference list](Weapon_coverage.md) for missing entries and
+substitutions. The optional local install also supports private audio.
 A weapon listed in two groups has the same unlock and challenge
 history in both. The labels identify the IW4x configuration you will actually
 receive. Some are related weapon families from the same series. These are
@@ -159,9 +159,9 @@ titles are outside this release.
 
 | Reference group | IW4x choices by title, including shared entries |
 | --- | --- |
-| Modern Warfare (28) | AK-47 Classic, M16A4, M4A1, G3, G36C, MP44, M14 EBR, MP5, Skorpion, AK-74u, P90, Mini-Uzi, RPD, M60E4, M249 SAW, M40A3, Dragunov, Barrett .50cal, R700, M21 EBR, W1200, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
-| Black Ops (39) | HS10, Olympia, HK21, RPK, M60, Stoner63, PSG1, Enfield, Galil, G11, ASP, Makarov, Python, CZ75, MPL, Kiparis, Spectre, PM63, MAC11, AK-47 Classic, FAMAS Auto, AUG 30, M4 Commando, M14 EBR, M16A4, FAL, MP5K, Skorpion, Mini-Uzi, AK-74u, Dragunov, WA2000, L96A1, SPAS-12, Stakeout, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
-| Black Ops II (40) | M1216, KSG, S12, Mk 48, QBB LSW, LSAT, HAMR, Ballista, SVU-AS, DSR-50, XPR-50, M27, Type 25, SWAT-556, SMR, M8A1, AN-94, TAC-45, Five-seven, B23R, KAP-40, Executioner, PDW-57, Skorpion EVO, Chicom CQB, MSMC, MP7, Peacekeeper, SCAR-H 30, Vector 36, FAL Auto, Tavor CQB, SCAR-H, TAR-21, FAL, Vector, Remington 870 MCS, Riot Shield, M93 Raffica, RPG-7 |
+| Modern Warfare (29) | AK-47 Classic, M16A4, M4 Carbine, M4A1, G3, G36C, MP44, M14 EBR, MP5, Skorpion, AK-74u, P90, Mini-Uzi, RPD, M60E4, M249 SAW, M40A3, Dragunov, Barrett .50cal, R700, M21 EBR, W1200, M1014, M9, USP .45, M1911 .45, Desert Eagle, Gold Desert Eagle, RPG-7 |
+| Black Ops (41) | HS10, Olympia, HK21, RPK, M60, Stoner63, PSG1, Enfield, Galil, G11, ASP, Makarov, Python, CZ75, MPL, Kiparis, Spectre, PM63, MAC11, AK-47 Classic, FAMAS Auto, AUG, Commando, M14 EBR, M16, M16A4, FAL, MP5K, Skorpion, Uzi, Mini-Uzi, AK-74u, Dragunov, WA2000, L96A1, SPAS-12, Stakeout, AUG HBAR, FAMAS (burst), M1911 .45, RPG-7 |
+| Black Ops II (40) | M1216, KSG, S12, Mk 48, QBB LSW, LSAT, HAMR, Ballista, SVU-AS, DSR-50, XPR-50, M27, Type 25, SWAT-556, SMR, M8A1, AN-94, TAC-45, Five-seven, B23R, KAP-40, Executioner, PDW-57, Skorpion EVO, Chicom CQB, MSMC, MP7, Peacekeeper, SCAR-H 30, Vector K10, FAL OSW, MTAR, SCAR-H, TAR-21, FAL, Vector, Remington 870 MCS, Riot Shield, M93 Raffica, RPG-7 |
 | Modern Warfare 3 (49) | KSG 12, USAS 12, MG36, PKP Pecheneg, MK46, AS50, MSR, RSASS, FAD, Type 95, CM901, P99, Five-seven, MP412, FMG9, PP90M1, PM-9, MP7, M4A1, G36C, ACR 6.8, M14 EBR, M16A4, SCAR-L, AK-47, ACR, MP5, UMP45, P90, L86 LSW, M60E4, Barrett .50cal, Dragunov, L118A, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9, Skorpion, Javelin, Stinger, RPG-7 |
 
 The [multiplayer coverage table](Weapon_coverage.md) identifies the missing
@@ -203,7 +203,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | Level | Weapon | Mounted platform or source |
 | ---: | --- | --- |
 | 5 | ASP | New view and world models, USP .45 hand animations |
-| 6 | FAMAS Auto | FAMAS, full auto |
+| 6 | FAMAS Auto | Separate bullpup with a full-length upper rail, full auto |
 | 7 | M27 | New view and world models, M4A1 hand animations |
 | 8 | HK21 | New view and world models, FAL hand animations |
 | 9 | M1911 .45 | New view and world models, USP animation set |
@@ -211,9 +211,10 @@ the schedule below. All other base items use the same [local generator](../tools
 | 11 | MPL | New view and world models, MP5K hand animations |
 | 12 | PSG1 | New view and world models, M21 EBR hand animations |
 | 13 | Makarov | New view and world models, USP .45 hand animations |
+| 14 | M4 Carbine | New view and world models, M4A1 hand animations |
 | 15 | L118A | New view and world models, Intervention hand animations |
 | 17 | P99 | New view and world models, USP .45 hand animations |
-| 18 | M4 Commando | M4A1, close-range handling |
+| 18 | Commando | New view and world models, short barrel and wrapped furniture |
 | 19 | Kiparis | New view and world models, MP5K hand animations |
 | 20 | RPK | New view and world models, AK-47 hand animations |
 | 21 | G36C | New view and world models, M4A1 hand animations |
@@ -222,7 +223,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 25 | TAC-45 | New view and world models, USP .45 hand animations |
 | 26 | USAS 12 | New view and world models, AA-12 hand animations |
 | 27 | Spectre | New view and world models, MP5K hand animations |
-| 28 | Vector 36 | Vector, 36 rounds |
+| 28 | Vector K10 | Dedicated receiver, sliding stock, 36 rounds |
 | 28 | Mk 48 | New view and world models, M240 hand animations |
 | 29 | Enfield | New view and world models, TAR-21 hand animations |
 | 31 | PDW-57 | New view and world models, P90 hand animations |
@@ -240,13 +241,15 @@ the schedule below. All other base items use the same [local generator](../tools
 | 44 | MG36 | New view and world models, M4 hand animations |
 | 45 | G3 | New view and world models, FAL hand animations |
 | 47 | Remington 870 MCS | New view and world models, SPAS-12 hand animations |
+| 48 | M16 | New view and world models, M4A1 hand animations, three-round burst |
 | 48 | SVU-AS | New view and world models, WA2000 hand animations |
 | 49 | Five-seven | New view and world models, USP .45 hand animations |
 | 51 | MAC11 | New view and world models, Mini-Uzi hand animations |
-| 52 | FAL Auto | FAL, full auto |
+| 52 | FAL OSW | Folding stock, separate magazine exchange, automatic setup |
 | 52 | M60 | New view and world models, RPD hand animations |
 | 53 | SWAT-556 | New view and world models, M4A1 hand animations |
 | 53 | B23R | New view and world models, M93 Raffica hand animations |
+| 54 | Uzi | New view and world models, Mini-Uzi hand animations |
 | 55 | L96A1 | New view and world models, Intervention hand animations |
 | 56 | Olympia | New view and world models, Ranger hand animations |
 | 57 | MP412 | New view and world models, .44 Magnum hand animations |
@@ -255,7 +258,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 59 | PM63 | New view and world models, Mini-Uzi hand animations |
 | 60 | MSR | New view and world models, Intervention hand animations |
 | 61 | M60E4 | New view and world models, RPD hand animations |
-| 62 | AUG 30 | AUG HBAR, rifle handling |
+| 62 | AUG | Rifle barrel and pivoting grip, AUG animations |
 | 63 | CZ75 | New view and world models, M9 hand animations |
 | 65 | KAP-40 | New view and world models, G18 hand animations |
 | 67 | W1200 | New view and world models, SPAS-12 hand animations |
@@ -268,13 +271,13 @@ the schedule below. All other base items use the same [local generator](../tools
 | 73 | PM-9 | New view and world models, Mini-Uzi hand animations |
 | 74 | RSASS | New view and world models, M21 EBR hand animations |
 | 75 | Type 95 | New view and world models, FAMAS hand animations |
-| 76 | Tavor CQB | TAR-21, compact configuration |
+| 76 | MTAR | Compact bullpup, TAR-21 hand animations |
 | 76 | LSAT | New view and world models, M240 hand animations |
 | 77 | Galil | New view and world models, AK-47 hand animations |
 | 79 | M249 SAW | New view and world models, M240 hand animations |
 | 80 | M40A3 | IW4x |
 | 81 | FMG9 | New view and world models, G18 hand animations |
-| 82 | ACR 6.8 | ACR, heavier round |
+| 82 | ACR 6.8 | Separate receiver, magazine and stock, ACR hand animations |
 | 82 | KSG | New view and world models, SPAS-12 hand animations |
 | 83 | CM901 | New view and world models, SCAR-H hand animations |
 | 84 | DSR-50 | New view and world models, WA2000 / Intervention hand animations |
@@ -296,7 +299,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 98 | M1216 | New view and world models, AA-12 hand animations |
 | 99 | G11 | New view and world models, P90 hand animations |
 
-These 87 configurations have their own definitions for damage falloff,
+These 90 configurations have their own definitions for damage falloff,
 rate of fire, recoil, handling, clip size and reload timing. All support
 FMJ. Except for revolvers, the Olympia and the G11 they can also use Silencer and Extended Mags
 after the appropriate weapon challenges.
@@ -329,18 +332,18 @@ after the appropriate weapon challenges.
   the reference weapons. The exact handling and unlocks here are local.
 * The semi-automatic G3 uses 20 or 30 rounds. Red Dot replaces both iron
   sights. Its default finish is olive. It shares the FAL attachment track.
-* Red Dot and Holographic sights fit the handling variants except the M14 EBR. The
-  M14 starts with an ACOG and can switch to Thermal. The other handling
-  variants on mounted primary models have both ACOG and Thermal as options.
-  The secondary MP9 has neither.
+* The M14 EBR starts with an ACOG and can switch to Thermal. The full
+  attachment sets on the FAMAS Auto, AUG, FAL OSW, Commando, MTAR, ACR 6.8,
+  SCAR-L and SCAR-H 30 include Red Dot, Holographic, ACOG and Thermal.
+  The secondary MP9 uses Red Dot or Holographic.
 * Heartbeat Sensor is available on the existing rifle platforms, including the M14 and AUG.
   It uses the engine's motion tracker. Thermal uses the mounted scope,
   aim animations and EMP variant. Its stronger zoom takes longer to aim.
-* MP5 and Vector 36 offer Rapid Fire with increased recoil and
-  hip spread. The AUG 30 offers a Foregrip for reduced sway and recoil.
+* MP5 and Vector K10 offer Rapid Fire with increased recoil and
+  hip spread. The AUG offers a Foregrip for reduced sway and recoil.
 
-On the standard IW4x network the game preloads 722 additional configurations.
-This covers all 87 weapons, all 359 single attachments and 276 Bling pairs.
+On the standard IW4x network the game preloads 746 additional configurations.
+This covers all 90 weapons, all 371 single attachments and 285 Bling pairs.
 The attachment screen marks incompatible pairs in either selection order.
 For example, the Type 25 accepts a Red Dot Sight and a Silencer, a Red Dot
 Sight and Extended Mags, or FMJ and Extended Mags. All original IW4x weapons
@@ -349,8 +352,8 @@ the first eligible attachment in play. The stored selection stays intact
 until the player saves a new choice.
 
 With the optional [matching inventory build](Inventory.md), both endpoints
-use a separate protocol. The same 87 weapons and 359 single attachments
-are available with all 614 compatible pairs, for 1,060 configurations.
+use a separate protocol. The same 90 weapons and 371 single attachments
+are available with all 632 compatible pairs, for 1,093 configurations.
 This setting requires the private x64 module on the client and the server.
 The installer selects the corresponding menu after it verifies the two
 modules. The class format, progression and unlock requirements are shared.

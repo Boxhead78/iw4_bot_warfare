@@ -29,3 +29,6 @@ scriptdata/waypoints/mp_toujane_v2_wp.csv text eol=lf
 scriptdata/waypoints/mp_vac_2_snow_wp.csv text eol=lf
 scriptdata/waypoints/mp_waw_castle_wp.csv text eol=lf
 scriptdata/waypoints/mp_winter_bakaara_wp.csv text eol=lf
+
+# Rejoin these pieces byte for byte before passing them to IW4x.
+assets/strike/runtime/*.part* binary

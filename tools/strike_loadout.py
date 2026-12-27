@@ -166,6 +166,47 @@ def carried(obj, links):
     return mesh, reduced
 
 
+def exchange_joints(part, name):
+    """FAL hands hold two magazines at once. The second track starts
+    inserted, moves out of the well and leaves the screen. The first
+    track starts outside the view and seats the fresh magazine.
+    """
+    if name not in {"bw_falauto", "bw_g3", "bw_mp44", "bw_hk21"}:
+        return {}
+    tracks = {"tag_clip": "tag_clip_02", "tag_xmags": "tag_xmags_02"}
+    if name == "bw_hk21":
+        tracks["tag_box_feed"] = "tag_box_feed_02"
+    if set(tracks.values()) & set(part.slots):
+        raise ValueError(f"{name} already contains a second magazine")
+    for first, second in tracks.items():
+        part.socket(second, part.slots[first])
+        if first != "tag_clip":
+            if part.parents[first] != "tag_clip":
+                raise ValueError(f"{name} has a detached magazine option")
+            part.parents[second] = "tag_clip_02"
+    return {1 + list(part.slots).index(a): 1 + list(part.slots).index(b) for a, b in tracks.items()}
+
+
+def exchange_surfaces(surfaces, name, tracks):
+    """Reuse the first magazine's UVs. Keep each optional feed separate
+    so an extended magazine changes both sides of the exchange.
+    """
+    body = "mc/" + name
+    copies = {}
+    for (material, _), vertices in tuple(surfaces.items()):
+        if material != body:
+            continue
+        for position, normal, uv, weights in vertices:
+            joint = tracks.get(weights[0][0])
+            if joint is None:
+                continue
+            weights = ((joint, 1), *weights[1:])
+            copies.setdefault((body, joint), []).append((position, normal, uv, weights))
+    if {group for _, group in copies} != set(tracks.values()) or set(copies) & set(surfaces):
+        raise ValueError(f"{name} is missing a magazine surface")
+    surfaces.update(copies)
+
+
 class Arm(Parts):
     def __init__(self):
         super().__init__()
@@ -357,6 +398,7 @@ class Arm(Parts):
                 end = self.markers[i+1][0] if i+1 < len(self.markers) else len(self.vertices)
                 links[start:end] = [1+list(self.slots).index(tag)] * (end-start)
         positions = self.vertices
+        exchange = exchange_joints(self, name)
         for world in (False, True):
             if world:
                 mesh, links = carried(obj, links)
@@ -426,6 +468,10 @@ class Arm(Parts):
                     if name in COAT:
                         mapped = coat_uv(positions[loop.vertex_index], tri.normal) if coat else (u, 1-v)
                         coated.append((pos, (nx, nz, -ny), mapped, skin))
+            if exchange and not world:
+                exchange_surfaces(groups, name, exchange)
+                if painted:
+                    exchange_surfaces(painted, name, exchange)
             if not world and hasattr(self, "dot"):
                 # The MP renderer supplies its own illuminated reticle.
                 # Place it inside the reflex housing on a separate surface.
@@ -434,7 +480,7 @@ class Arm(Parts):
                 # hand sets. FAL has a small opposing pitch in settled ADS.
                 tube = name == "bw_chicom"
                 half = .68 if tube or name in {"bw_g36c", "bw_m249saw", "bw_w1200"} else .567
-                if name in {"bw_g3", "bw_mp44"}:
+                if name in {"bw_g3", "bw_mp44", "bw_falauto"}:
                     h -= .034
                     center = 0
                 else:

@@ -68,7 +68,7 @@ class AtlasTests(unittest.TestCase):
                 pages.retile(new, "part", "sheet", n)
 
     def test_linked_materials_and_page_inventory(self):
-        data = zlib.decompress((media.RUNTIME / "mod.ff").read_bytes()[21:])
+        data = zlib.decompress(media.distribution.read(media.RUNTIME, "mod.ff")[21:])
         for page, members in media.PAGES.items():
             self.assertEqual(media.TEXTURES[page], 2048)
             self.assertEqual(media.TEXTURES[page+"_s"], 1024)

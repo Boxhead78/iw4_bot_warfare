@@ -1,6 +1,7 @@
 """Field media checks for the exact archive installed by deploy.py."""
 from array import array
 from pathlib import Path
+import io
 import math
 import struct
 import sys
@@ -46,8 +47,8 @@ class FieldAssets(unittest.TestCase):
 
     def test_match_controls_reference_local_ui_images_and_package_no_pixels(self):
         import zipfile
-        payload = zlib.decompress((media.RUNTIME / "mod.ff").read_bytes()[21:])
-        with zipfile.ZipFile(media.RUNTIME / "bw_assets.iwd") as archive:
+        payload = zlib.decompress(media.distribution.read(media.RUNTIME, "mod.ff")[21:])
+        with zipfile.ZipFile(io.BytesIO(media.distribution.read(media.RUNTIME, "bw_assets.iwd"))) as archive:
             for key, (name, width, height, fmt) in media.MENU_BINDINGS.items():
                 binding, source = media.binding(key)
                 self.assertIn(key.encode() + b"\0", payload)
@@ -63,7 +64,7 @@ class FieldAssets(unittest.TestCase):
         # A zero XModel scale still renders and rotates normally. It also
         # makes a moving magazine stay in the well on the local client.
         import re
-        payload = zlib.decompress((media.RUNTIME / "mod.ff").read_bytes()[21:])
+        payload = zlib.decompress(media.distribution.read(media.RUNTIME, "mod.ff")[21:])
         expected = {"viewmodel_" + arm for arm in media.ARM_MODELS}
         expected.update(("bw_plate_carrier", "bw_recon_carrier"))
         expected.update(f"viewmodel_{arm}_{finish}" for arm in media.arsenal_finishes.COAT
@@ -86,7 +87,7 @@ class FieldAssets(unittest.TestCase):
     def test_loose_rounds_and_reticles_only_exist_in_the_first_person_model(self):
         import re
         import arsenal_profiles as arms
-        payload = zlib.decompress((media.RUNTIME / "mod.ff").read_bytes()[21:])
+        payload = zlib.decompress(media.distribution.read(media.RUNTIME, "mod.ff")[21:])
         for joint in (b"bullet_joint", b"j_reload_plate"):
             self.assertIn(joint + b"\0", payload)
         # Compare emitted surface counts in both orientations. A round
@@ -119,6 +120,9 @@ class FieldAssets(unittest.TestCase):
                                   "bw_ksg12", "bw_hs10", "bw_usas12", "bw_s12"})
             if profile.platform in {"coltanaconda", "ranger"}:
                 hands = 2
+            if profile.animation == "fal":
+                # Inserted box, its extended counterpart and the alternate HK21 feed.
+                hands = 3 if model == "bw_hk21" else 2
             options = set(arms.profile_options(profile))
             # The reticles and tracker glass belong to the local player.
             # The thermal overlay is drawn by the game after aiming.
@@ -161,7 +165,7 @@ class FieldAssets(unittest.TestCase):
     def test_sampler_order_matches_the_iw4_renderer(self):
         # The renderer cannot look up the second sampler of an unsorted
         # table reliably. Exercise the serialized x86 table as installed.
-        packed = zlib.decompress((media.RUNTIME / "mod.ff").read_bytes()[21:])
+        packed = zlib.decompress(media.distribution.read(media.RUNTIME, "mod.ff")[21:])
         def sampler(key, kind):
             tag = 0
             for c in key.lower():
@@ -178,7 +182,7 @@ class FieldAssets(unittest.TestCase):
         self.assertEqual(set(media.validate()), set(media.FILES))
         self.assertEqual(set(HULLS), set(media.FIELD_MODELS) - set(media.ARM_MODELS))
         self.assertEqual(len(media.ICONS), 32)
-        data = (media.RUNTIME / "mod.ff").read_bytes()
+        data = media.distribution.read(media.RUNTIME, "mod.ff")
         self.assertEqual(data[13:21], bytes(8))
         payload = zlib.decompress(data[21:])
         names = [*media.ICONS.values(), *media.PORTRAITS, *HULLS, *audio.CUES, "bw_field",

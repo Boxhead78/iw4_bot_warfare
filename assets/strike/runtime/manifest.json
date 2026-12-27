@@ -298,7 +298,17 @@
     "bw_scar556": 1024,
     "bw_scar30": 1024,
     "bw_mp5compact": 1024,
-    "bw_mp932": 1024
+    "bw_mp932": 1024,
+    "bw_vectorfast": 1024,
+    "bw_fulluzi": 1024,
+    "bw_famasauto": 1024,
+    "bw_augrifle": 1024,
+    "bw_tavorcqb": 1024,
+    "bw_acr68": 1024,
+    "bw_falauto": 1024,
+    "bw_m4commando": 1024,
+    "bw_m4classic": 1024,
+    "bw_m16classic": 1024
   },
   "pages": {
     "bw_sheet_00": [
@@ -414,9 +424,127 @@
       "bw_usas12",
       "bw_m1216",
       "bw_scar556"
+    ],
+    "bw_sheet_19": [
+      "bw_scar30",
+      "bw_mp5compact",
+      "bw_mp932",
+      "bw_vectorfast"
+    ],
+    "bw_sheet_20": [
+      "bw_fulluzi",
+      "bw_famasauto",
+      "bw_augrifle",
+      "bw_tavorcqb"
+    ],
+    "bw_sheet_21": [
+      "bw_acr68",
+      "bw_falauto",
+      "bw_m4commando",
+      "bw_m4classic"
     ]
   },
   "finishes": {
+    "bw_acr68": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_falauto": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_m4commando": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_m4classic": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_m16classic": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_famasauto": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_augrifle": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_tavorcqb": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_vectorfast": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_fulluzi": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
     "bw_mp5compact": [
       "woodland",
       "desert",
@@ -1049,7 +1177,17 @@
     "bw_scar556_s": 512,
     "bw_scar30_s": 512,
     "bw_mp5compact_s": 512,
-    "bw_mp932_s": 512
+    "bw_mp932_s": 512,
+    "bw_vectorfast_s": 512,
+    "bw_fulluzi_s": 512,
+    "bw_famasauto_s": 512,
+    "bw_augrifle_s": 512,
+    "bw_tavorcqb_s": 512,
+    "bw_acr68_s": 512,
+    "bw_falauto_s": 512,
+    "bw_m4commando_s": 512,
+    "bw_m4classic_s": 512,
+    "bw_m16classic_s": 512
   },
   "portraits": {
     "card_bw_service": [
@@ -1368,6 +1506,46 @@
       512,
       256
     ],
+    "card_bw_vectorfast": [
+      512,
+      256
+    ],
+    "card_bw_fulluzi": [
+      512,
+      256
+    ],
+    "card_bw_famasauto": [
+      512,
+      256
+    ],
+    "card_bw_augrifle": [
+      512,
+      256
+    ],
+    "card_bw_tavorcqb": [
+      512,
+      256
+    ],
+    "card_bw_acr68": [
+      512,
+      256
+    ],
+    "card_bw_falauto": [
+      512,
+      256
+    ],
+    "card_bw_m4commando": [
+      512,
+      256
+    ],
+    "card_bw_m4classic": [
+      512,
+      256
+    ],
+    "card_bw_m16classic": [
+      512,
+      256
+    ],
     "hud_bw_service": [
       256,
       128
@@ -1683,11 +1861,51 @@
     "hud_bw_mp932": [
       256,
       128
+    ],
+    "hud_bw_vectorfast": [
+      256,
+      64
+    ],
+    "hud_bw_fulluzi": [
+      256,
+      64
+    ],
+    "hud_bw_famasauto": [
+      256,
+      64
+    ],
+    "hud_bw_augrifle": [
+      256,
+      64
+    ],
+    "hud_bw_tavorcqb": [
+      256,
+      64
+    ],
+    "hud_bw_acr68": [
+      256,
+      64
+    ],
+    "hud_bw_falauto": [
+      256,
+      64
+    ],
+    "hud_bw_m4commando": [
+      256,
+      64
+    ],
+    "hud_bw_m4classic": [
+      256,
+      64
+    ],
+    "hud_bw_m16classic": [
+      256,
+      64
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "a0c4465d12c6ee4e59df4bf3850560b94ca7f5485f0dfa20c4e5841b9d3c0822",
-    "bw_assets.iwd": "31ad0cbe5766fc9a70230325bb57c5fec3614fa64892c1fba3d46b826e9f9bee"
+    "mod.ff": "cf6e9ffe675d4887d2505864c4d847b70ce4df9f4893605217b90f3b42d87c96",
+    "bw_assets.iwd": "1da377b1323cb062ff18dd620935c99e53dad598cf1a4dbd4e7371bb1084b9c8"
   }
 }

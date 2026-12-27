@@ -1771,13 +1771,25 @@ cycleProfile( gun, id, first, second )
 				baseHidden[baseHidden.size] = "tag_heartbeat";
 				baseHidden[baseHidden.size] = "tag_motion_tracker";
 			}
-			if ( first != "grip" && second != "grip" && maps\mp\bots\_bw_profiles::supports( id, "grip" ) )
-				baseHidden[baseHidden.size] = "tag_foregrip";
+			if ( maps\mp\bots\_bw_profiles::supports( id, "grip" ) )
+			{
+				if ( first == "grip" || second == "grip" )
+					baseHidden[baseHidden.size] = "tag_grip_folded";
+				else
+					baseHidden[baseHidden.size] = "tag_foregrip";
+			}
 		}
 		foreach ( tag in strtok( "silencer,xmags", "," ) )
 		{
 			if ( maps\mp\bots\_bw_profiles::supports( id, tag ) && first != tag && second != tag )
 				baseHidden[baseHidden.size] = "tag_" + tag;
+		}
+		if ( id == "g3" || id == "mp44" || id == "hk21" || id == "falauto" )
+		{
+			if ( first != "xmags" && second != "xmags" )
+				baseHidden[baseHidden.size] = "tag_xmags_02";
+			else if ( id == "hk21" )
+				baseHidden[baseHidden.size] = "tag_box_feed_02";
 		}
 		// Extended feeds replace the complete standard box or drum.
 		if ( first == "xmags" || second == "xmags" )
