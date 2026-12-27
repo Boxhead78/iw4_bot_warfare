@@ -1,0 +1,150 @@
+{
+  "automatic_assignment_check": [
+    {
+      "slot": "custom1",
+      "weapon": "m4_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom2",
+      "weapon": "mp5k_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom3",
+      "weapon": "tavor_none_none_bwtype25_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom4",
+      "weapon": "cheytac_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom5",
+      "weapon": "riotshield_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom6",
+      "weapon": "m4_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom7",
+      "weapon": "mp5k_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom8",
+      "weapon": "rpd_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom9",
+      "weapon": "cheytac_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom10",
+      "weapon": "riotshield_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom11",
+      "weapon": "m4_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom12",
+      "weapon": "mp5k_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom13",
+      "weapon": "rpd_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom14",
+      "weapon": "cheytac_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "custom15",
+      "weapon": "riotshield_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "class0",
+      "weapon": "famas_gl_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "class1",
+      "weapon": "ump45_eotech_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "class2",
+      "weapon": "sa80_grip_reflex_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "class3",
+      "weapon": "barrett_fmj_heartbeat_mp",
+      "clicks": 1
+    },
+    {
+      "slot": "class4",
+      "weapon": "riotshield_mp",
+      "clicks": 1
+    }
+  ],
+  "active_names": {
+    "custom10": "riotshield_mp",
+    "custom11": "m4_mp",
+    "custom12": "mp5k_mp",
+    "custom13": "rpd_mp",
+    "custom14": "cheytac_mp",
+    "custom15": "riotshield_mp"
+  },
+  "button_review": {
+    "bw_class_editor/1280x720": {
+      "last_row": "bw_class_14",
+      "opened": "bw_editor",
+      "returned_to": "bw_class_14"
+    },
+    "cac_popup/1024x768": {
+      "last_row": "cac_customclass15",
+      "opened": "menu_cac_assault",
+      "returned_to": "cac_customclass15"
+    },
+    "cac_popup/3440x1440": {
+      "last_row": "cac_customclass15",
+      "opened": "menu_cac_assault",
+      "returned_to": "cac_customclass15"
+    },
+    "cac_popup/1280x720": {
+      "last_row": "cac_customclass15",
+      "opened": "menu_cac_assault",
+      "returned_to": "cac_customclass15"
+    }
+  },
+  "one_man_army": {
+    "map": "mp_rust",
+    "hover": "custom15",
+    "action": "Escape",
+    "retained": "custom10"
+  },
+  "fresh_client_readback": {
+    "prestige": 10,
+    "custom13": "",
+    "custom14": "",
+    "display_review": {
+      "custom12": "* Frost",
+      "custom15": "* Custom Class 15"
+    },
+    "method": "Read empty names and prestige in the client. Check populated names visually. Direct comparisons without the IW4x prefix returned false for both populated names."
+  }
+}

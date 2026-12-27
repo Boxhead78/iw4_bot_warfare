@@ -263,7 +263,7 @@ def card_rows(field, labels, editing, slot=SLOT):
 
 def loadout_preview(labels, choices, editing):
     """Use one class preview for staged edits, server snapshots and pending slots."""
-    body = [mw.words(-250, 6, 236, PLAYER + ', "name")', anchor=3, font=9, expr=True)]
+    body = [mw.words(-250, 6, 236, arsenal_preview.class_name(SLOT), anchor=3, font=9, expr=True)]
 
     def selected(f, keys, fallback=False):
         if not editing:
@@ -302,7 +302,7 @@ def above_weapons(*menus):
 def class_picker(labels, choices):
     body = mw.section("@MENU_YOUR_CLASSES_CAPS", 0)
     for n, prestige in enumerate(CLASSES):
-        body.append(mw.row(f"bw_class_{n}", 24 + n*20, f'getplayerdata("customClasses", {n}, "name")',
+        body.append(mw.row(f"bw_class_{n}", 24 + n*20, arsenal_preview.class_name(n),
                            open_editor(n), f'setLocalVarInt bwSlot {n};', width=336, inset=-60,
                            show=f'getplayerdata("prestige") >= {prestige}', expr=True))
     pending = f'dvarint("bwa_dirty" + string({SLOT}))'
@@ -316,7 +316,8 @@ def class_picker(labels, choices):
                  show=pending + f" && ( {MATCHED} )"),
         mw.back(324),
     ]
-    return mw.panel("bw_class_editor", body, 17, top=36, focus='setFocus "bw_class_0";',
+    return mw.panel("bw_class_editor", body, 17, arsenal_preview.class_defaults(), top=36,
+                    focus='setFocus "bw_class_0";',
                     hidden=above_weapons("bw_editor"))
 
 
@@ -451,7 +452,7 @@ def editor(labels, choices):
                show=MATCHED, width=336, inset=-60),
         mw.back(144, label="CANCEL"),
     ]
-    return mw.panel("bw_editor", body, 8, 'open "bw_stage";',
+    return mw.panel("bw_editor", body, 8, arsenal_preview.class_defaults() + ' open "bw_stage";',
                     top=100, focus='setFocus "bw_primary";', hidden=above_weapons())
 
 
@@ -1547,7 +1548,7 @@ def extra_rows():
             f'itemDef {{ name "bw_unused_{n}" group "mw2_button" rect -64 {128 + n*20} 336 20 1 1 '
             f'type 1 textfont 3 textalign 6 textalignx -60 textscale .375 style 1 '
             f'background "menu_button_selection_bar" backcolor 0 0 0 0 forecolor 1 1 1 1 {visible(active)} '
-            f'exp text ( getplayerdata("customClasses", {n}, "name") ) '
+            f'exp text ( {arsenal_preview.class_name(n)} ) '
             f'onFocus {{ play "mouse_over"; setItemColor self backcolor 0 0 0 1; '
             f'setlocalvarbool bwCustomSlot 1; setlocalvarint bwReadStep 2; setlocalvarint classIndex {n}; '
             f'{extra_preview()} }} leaveFocus {{ setItemColor self backcolor 0 0 0 0; }} '
@@ -1559,7 +1560,7 @@ def extra_preview():
     # The hidden stock row cannot fill in the preview. Read its ordinary
     # class fields first so switching focus also restores unchanged slots.
     base = 'getplayerdata("customClasses", localvarint("classIndex"), '
-    fields = {"ClassName": '"name"', "Equipment": '"perks", 0', "OffhandSecondary": '"specialGrenade"',
+    fields = {"Equipment": '"perks", 0', "OffhandSecondary": '"specialGrenade"',
               "DeathStreak": '"perks", 4'}
     for n in range(1, 4):
         fields["Perk" + str(n)] = f'"perks", {n}'
@@ -1567,7 +1568,8 @@ def extra_preview():
         for field, read in (("", '"weapon"'), ("Attachment", '"attachment", 0'),
                             ("Attachment2", '"attachment", 1'), ("Camo", '"camo"')):
             fields[title + field] = f'"weaponSetups", {n}, {read}'
-    data = "".join(f'setLocalVarString "loadout{k}" ( {base}{v}) ); ' for k, v in fields.items())
+    data = 'setLocalVarString "loadoutClassName" ( ' + arsenal_preview.class_name('localvarint("classIndex")') + ' ); '
+    data += "".join(f'setLocalVarString "loadout{k}" ( {base}{v}) ); ' for k, v in fields.items())
     data += "".join(branch(f'localvarstring("loadout{title}Attachment2") == ""',
                            f'setLocalVarString "loadout{title}Attachment2" "none";')
                     for title in ("Primary", "Secondary"))

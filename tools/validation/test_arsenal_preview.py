@@ -54,15 +54,53 @@ class ClassPreview(unittest.TestCase):
             with self.assertRaises(ValueError):
                 preview.menu(result, self.source)
 
+    def test_only_opening_an_unnamed_slot_for_edit_can_set_its_title(self):
+        titles = preview.class_defaults()
+        self.assertIn('setlocalvarstring bwSlotTitle0 "";', titles)
+        for i in range(1, 16):
+            prefix = f'setlocalvarstring bwSlotTitle{i} ( locstring("@CLASS_SLOT'
+            postfix = str(i) + '")' if i <= 10 else f'1") + "{i - 10}"'
+            self.assertIn(prefix + postfix + ' );', titles)
+            self.assertIn(preview.class_name(i-1), menu.extra_rows()[i-1])
+        self.assertNotIn("setplayerdata", titles.lower())
+        sample = (b'onOpen { focusFirst; } action { open "menu_cac_assault"; } '
+                  b'exp text ( getplayerdata( "customClasses" , itemNum , "name" ) ) '
+                  b'setlocalvarstring loadoutClassName ( getplayerdata( "customClasses" , localvarint( "classIndex" ) , "name" ) );')
+        source = self.source._replace(lobby=sample)
+        front = menu.files()[menu.FRONT]
+        self.assertIn(preview.class_name(14).encode(), front)
+        self.assertIn(preview.class_name(menu.SLOT).encode(), front)
+        with self.assertRaises(ValueError):
+            preview.menu(front, source)
+        with patch.multiple(preview, LOBBY_SHA=sha256(sample).hexdigest(),
+                            POPUP_SHA=sha256(source.popup).hexdigest()):
+            updated = preview.menu(front, source)
+            self.assertEqual(updated.count(preview.class_name("itemNum").encode()), 1)
+            write = b'setPlayerData( "customClasses", itemNum, "name", "localVarString" ( "bwEmptySlot" ) );'
+            self.assertEqual(updated.count(write), 1)
+            self.assertIn(b'action { if ( getplayerdata( "customClasses", itemNum, "name" ) == "" ) { ', updated)
+            self.assertIn(write + b' } open "menu_cac_assault";', updated)
+            self.assertNotIn(b'bwEmptySlot', menu.files()[menu.MATCH])
+            self.assertIn(preview.class_name('localvarint("classIndex")').encode(), updated)
+            self.assertIn(titles.encode() + b' focusFirst;', updated)
+            self.assertNotIn(preview.LOBBY.encode(), updated)
+            with self.assertRaises(ValueError):
+                preview.menu(front, source._replace(lobby=sample + b"!"))
+        with self.assertRaises(ValueError):
+            preview.name_rows(b"onOpen { }", preview.CLASS_MENU)
+
     def test_match_bounds_preserve_native_responses_and_hide_the_parent_during_edits(self):
         # The 4:3 parent rectangle can reject valid left-hand rows at 21:9.
         outer = b"rect 0 0 640 480 0 0"
         child = b"rect -64 128 336 20 1 1"
         footer = b"\t\titemDef\n\t\t{\n\t\t\trect -64 -20 336 20 1 3"
         sample = b" ".join((outer, child, b'action { scriptMenuResponse "custom3"; }'))
+        title = b'exp text ( getplayerdata( "customClasses" , index , "name" ) ) '
+        switcher = b"onRequestClose { } " + sample + title * 30
+        sample = b"onOpen { } " + sample + title * 2
         pause = b'name "class" ' + outer + (footer + b"\n\t\t}\n") * 2
         team = outer + b' action { scriptMenuResponse "autoassign"; }'
-        source = self.source._replace(pause=pause, classes=sample, switcher=sample, team=team)
+        source = self.source._replace(pause=pause, classes=sample, switcher=switcher, team=team)
         files = menu.files()
         native = files[menu.MATCH]
 
@@ -72,7 +110,7 @@ class ClassPreview(unittest.TestCase):
         self.assertEqual(native, make(None))
         with self.assertRaises(ValueError):
             make(source)
-        with patch.multiple(preview, CLASS_SHA=sha256(sample).hexdigest(), ONE_SHA=sha256(sample).hexdigest(),
+        with patch.multiple(preview, CLASS_SHA=sha256(sample).hexdigest(), ONE_SHA=sha256(switcher).hexdigest(),
                             PAUSE_SHA=sha256(pause).hexdigest(), TEAM_SHA=sha256(team).hexdigest()):
             result = make(source)
             self.assertNotIn(outer, result)

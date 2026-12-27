@@ -62,13 +62,58 @@ ONE_MENU = "ui_mp/scriptmenus/onemanarmy.menu"
 ONE_SHA = "ecce66c59504a730496377f6d3acc3215ffb8b9a58a35996806ca7536acbaf6b"
 
 
+LOBBY = "ui_mp/cac_popup.menu"
+LOBBY_SHA = "e1f029b3ca4020df19d9ac2cbf639550d90c71f763f426a41757e484c361e3ca"
+
+
+def class_defaults():
+    # IW4 has ten localized slot names. The five further IW4x slots can
+    # start without a name. Reuse the localized prefix and first digit.
+    data = ['setlocalvarstring bwSlotTitle0 "";']
+    for number in range(1, 16):
+        base = number if number <= 10 else 1
+        tail = f' + "{number % 10}"' if number > 10 else ""
+        data.append(f'setlocalvarstring bwSlotTitle{number} ( locstring("@CLASS_SLOT{base}"){tail} );')
+    return " ".join(data)
+
+
+def class_name(slot):
+    # Evaluate the real name on every draw so a rename is visible at once.
+    saved = f'getplayerdata("customClasses", {slot}, "name")'
+    key = f'( {slot} + 1 ) * int( {saved} == "" )'
+    return f'{saved} + localvarstring("bwSlotTitle" + string( {key} ))'
+
+
+def name_rows(raw, filename):
+    # Expand only pinned local sources. Class selection is read-only.
+    pattern = rb'getplayerdata\( "customClasses" , (itemNum|index|\d+|localvarint\( "classIndex" \)) , "name" \)'
+    data, count = re.subn(pattern, lambda m: class_name(m[1].decode("ascii").replace(" ", "")).encode("ascii"), raw)
+    if count != {LOBBY: 2, CLASS_MENU: 2, ONE_MENU: 30}[filename]:
+        raise ValueError(f"Unexpected class names in {filename}")
+    opening = class_defaults().encode("ascii")
+    if filename == LOBBY:
+        # The native editor reads the title straight from the profile.
+        # Initialize a missing title only when its owner opens that exact
+        # slot for editing. No name changes on hover, Back or class choice.
+        launch = b'open "menu_cac_assault";'
+        if data.count(launch) != 1:
+            raise ValueError("Missing native Create a Class action")
+        fill = (b'if ( getplayerdata( "customClasses", itemNum, "name" ) == "" ) { '
+                b'setlocalvarstring bwEmptySlot ( localvarstring("bwSlotTitle" + string( itemNum + 1 )) ); '
+                b'setPlayerData( "customClasses", itemNum, "name", "localVarString" ( "bwEmptySlot" ) ); } ')
+        data = data.replace(launch, fill + launch)
+    if filename == ONE_MENU:
+        return data.replace(b"onRequestClose", b"onOpen { " + opening + b" }\n\t\tonRequestClose", 1)
+    return re.sub(rb"onOpen\s*\{", lambda m: m[0] + b" " + opening, data, count=1)
+
+
 def class_rows(data, raw, filename, digest):
     if raw is None:
         return data
     include = f'#include "{filename}"'.encode("ascii")
     if hashlib.sha256(raw).hexdigest() != digest or data.count(include) != 1:
         raise ValueError(f"Unrecognized local class menu {filename}")
-    return data.replace(include, screen_bounds(raw))
+    return data.replace(include, name_rows(screen_bounds(raw), filename))
 
 
 def screen_bounds(data):
@@ -91,6 +136,7 @@ class Source(NamedTuple):
     classes: bytes | None = None
     switcher: bytes | None = None
     team: bytes | None = None
+    lobby: bytes | None = None
 
 
 WINDOW = 15
@@ -122,6 +168,11 @@ def menu(front, source):
         # Without the local IW4x macros only the stock names exist.
         return re.sub(rb"BW_KEY_CAC_\w+\([^)]*\)", b"", front).replace(b"BW_HIT_CAC_", b"CAC_")
     front = layers(front, source)
+    if source.lobby is not None:
+        lobby = f'#include "{LOBBY}"'.encode("ascii")
+        if hashlib.sha256(source.lobby).hexdigest() != LOBBY_SHA or front.count(lobby) != 1:
+            raise ValueError("Unrecognized IW4x class chooser")
+        front = front.replace(lobby, name_rows(source.lobby, LOBBY))
     include = f'#include "{POPUP}"'.encode("ascii")
     if front.count(include) != 1 or hashlib.sha256(source.popup).hexdigest() != POPUP_SHA:
         raise ValueError("Unrecognized IW4x weapon buttons. Check local changes before updating.")
@@ -192,7 +243,7 @@ def read(paths):
                     raise ValueError("Invalid IW4x pause menu")
                 pause = archive.read(PAUSE)
             match_menus = []
-            for name in (CLASS_MENU, ONE_MENU, TEAM_MENU):
+            for name in (CLASS_MENU, ONE_MENU, TEAM_MENU, LOBBY):
                 if names.count(name) > 1 or name in names and archive.getinfo(name).file_size > 120_000:
                     raise ValueError("Invalid IW4x class menus")
                 match_menus.append(archive.read(name) if name in names else None)

@@ -1215,3 +1215,30 @@ the M4 for the current life and issued the HAMR at respawn. The Support
 package stayed in effect throughout. These input and server checks do
 not establish that every row has a visible label. On the fixture the
 last five active slots had blank names.
+
+## Empty custom class names
+
+The synthetic profile confirmed a separate presentation issue. IW4x has
+15 class slots while the installed slot labels end at 10. The five
+unnamed rows accepted input even when their text was blank. When a name
+is empty the menu now composes a numbered label from the localized MW2
+strings. Hovering, playing or going back leaves the name untouched.
+Opening an empty name for editing in Create a Class saves that title in
+the selected slot so that the original editor can also display it.
+A named slot never enters this branch.
+
+The [button and spawn results](validation/class_labels.json) cover the
+return focus in the class editor and the last row in the lobby. The
+isolated client displayed the localized slot number and the chosen name
+"Frost" side by side. The lobby was checked at 1024 by 768 and 3440 by
+1440. The match editor and the complete 20-choice test used 1280 by 720.
+The connected client again received the matching weapon for every choice.
+
+The final lobby check reopened the 15th slot on a fresh game process.
+The in-game images showed the new title and "Frost" on slot 12. Both
+[IW4x labels](https://github.com/iw4x/iw4x-client/blob/269806c267a97e4cf45728ab478a4d39e63f0f44/src/Components/Modules/ModList.cpp#L115-L150)
+carry the regular asterisk. The initial text checks omitted this prefix,
+so those comparisons failed. The client confirmed that slots 13 and 14
+were still empty. The
+One Man Army panel also showed the last row. Cancelling preserved the
+current slot. The tests used synthetic profiles and in-engine input.

@@ -984,3 +984,20 @@ Klick die erwartete Waffe. Mit zwei aktiven eigenen Klassen lösten die
 und Auswählen in GTNW blieb die M4 bis zum Tod aktiv. Beim nächsten
 Spawn kam die HAMR mit demselben Support-Paket zum Einsatz. Im Testprofil
 fehlten allerdings die Namen der letzten fünf eigenen Klassen im Menü.
+
+## Sichtbare Namen bis zur letzten Klasse
+
+Die Spielversion unterstützt 15 eigene Plätze, hat aber nur zehn
+vordefinierte Klassennamen. Bei leerem Namen ergänzt die Anzeige jetzt
+die Platznummer in der Sprache des Spiels. Erst beim Öffnen im MW2-Editor
+speichert das Spiel diesen Titel, sofern der Name leer ist. Eigene
+Bezeichnungen bleiben erhalten. Der [erneute Test](validation/class_labels.json) umfasste die
+letzte Klasse im Hauptmenü bei 1024 × 768 und 3440 × 1440 sowie den
+Editor während der Partie bei 1280 × 720. Nach dem Zurückgehen blieb der
+zuletzt angewählte Platz markiert. Im Spiel erreichten alle 20 Auswahlen
+wieder mit einem Klick die passende Ausrüstung beim nächsten Spawn.
+
+Beim erneuten Start waren der neue Titel für Platz 15 und der eigene
+Name auf Platz 12 gespeichert. Platz 13 und 14 waren weiterhin unbenannt.
+Auch in der Ein-Mann-Armee erschien die letzte Klasse. Abbrechen ließ
+die aktive Ausrüstung unverändert. Alle Versuche liefen in Testprofilen.
