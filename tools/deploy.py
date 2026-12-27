@@ -64,6 +64,8 @@ PREVIOUS_ASSETS = {
 }
 # Accept known previous menu packages without replacing unrecognized local edits.
 PREVIOUS_UI = {
+    # Last two-sided package before the intermission menu was added.
+    "a4e33077d59ccbf08e7abd706a88f1a64b70594da68a1ec11d525d822eed9483",
     "f130c94406cf4ee886bb195192dc1cc3e9eb7e4931d1e92e117a3e9b8add3f4b",
     "a42caf88e77d0fa975c61293c95c4822d94f0f4f6a30881b1e68ac985fb8db0b",
     "6803ae81d20121e658823eec439c22756657684d093e9a82a472079d042cb58b",
