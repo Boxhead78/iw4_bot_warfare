@@ -218,7 +218,11 @@ place( id )
 		if ( id == "ims" )
 			device thread mines();
 		else
+		{
+			if ( level.bw_localAudio )
+				device playsound( "bw_f_sam" );
 			device thread antiAir();
+		}
 	}
 	else
 		self supply( id, pos, yaw );
@@ -304,6 +308,8 @@ dispose( fx )
 		maps\mp\bots\_bw_remote::release( self.bw_session );
 	if ( isdefined( self.bw_loop ) )
 		self stoploopsound( self.bw_loop );
+	if ( level.bw_localAudio && self.bw_type == "guardian" && !level.gameEnded )
+		self playsound( "bw_f_off" );
 	if ( level.gameEnded && isdefined( self.bw_camera ) && self.bw_type == "dogs" )
 		self maps\mp\bots\_bw_hounds::finishPose();
 	if ( fx && !level.gameEnded && self.bw_type == "dogs" )

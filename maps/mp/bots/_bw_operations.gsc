@@ -248,8 +248,13 @@ guardian( id )
 			yaw = openArc( site, yaw, self );
 	}
 	unit = self maps\mp\bots\_bw_field::create( id, site, yaw, "bw_guardian", 385, 55 );
-	unit.bw_loop = "bw_pulse";
-	unit playloopsound( unit.bw_loop );
+	if ( level.bw_localAudio )
+	{
+		unit playsound( "bw_f_pulse" );
+		unit maps\mp\bots\_bw_sound::motor( "bw_m_guardian" );
+	}
+	else
+		unit maps\mp\bots\_bw_sound::motor( "bw_pulse" );
 	unit thread heat();
 	return true;
 }
@@ -364,9 +369,17 @@ launch( id, life, start, heading )
 	unit = self maps\mp\bots\_bw_field::create( id, start, ( vectortoangles( heading ) )[1], "bw_hunter", 55, 13 );
 	unit.lifeId = life;
 	unit.angles = vectortoangles( heading );
-	unit playsound( "sentry_gun_beep" );
-	unit.bw_loop = "bw_glide";
-	unit playloopsound( unit.bw_loop );
+	if ( level.bw_localAudio )
+	{
+		if ( id == "hunter" )
+			unit playsound( "bw_f_launch" );
+		unit maps\mp\bots\_bw_sound::motor( "bw_m_hunter" );
+	}
+	else
+	{
+		unit playsound( "sentry_gun_beep" );
+		unit maps\mp\bots\_bw_sound::motor( "bw_glide" );
+	}
 	unit thread hunt( heading );
 	self notify( "bw_launched", id, unit getentitynumber() );
 }

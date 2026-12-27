@@ -16,12 +16,12 @@ import menu_layout
 
 LEVELS = {"famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "xpr50": 96, "dsr50": 84, "rsass": 74, "msr": 60, "svuas": 48, "as50": 34, "ballista": 24, "psg1": 12, "g11": 99, "an94": 95, "m8a1": 91, "smr": 89, "cm901": 83, "galil": 77, "type95": 75, "fad": 71, "swat556": 53, "type25": 33, "enfield": 29, "m27": 7, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "hamr": 94, "stoner63": 86, "lsat": 76, "mk46": 70, "pkp": 58, "m60": 52, "mg36": 44, "qbb": 38, "mk48": 28, "rpk": 20, "hk21": 8, "xpr50": 96, "dsr50": 84, "rsass": 74, "msr": 60, "svuas": 48, "as50": 34, "ballista": 24, "psg1": 12, "g11": 99, "an94": 95, "m8a1": 91, "smr": 89, "cm901": 83, "galil": 77, "type95": 75, "fad": 71, "swat556": 53, "type25": 33, "enfield": 29, "m27": 7, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
           "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21}
 PARENTS = {"famas": 1, "m4": 1, "mp5k": 1, "uzi": 50, "p90": 26, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
            "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1, "m240": 64, "rpd": 1,
            "spas12": 1, "cheytac": 1, "beretta": 54, "glock": 24, "coltanaconda": 30, "beretta393": 44,
-           "barrett": 1, "wa2000": 42}
+           "barrett": 1, "wa2000": 42, "sa80": 1}
 PROFILE = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text(encoding="ascii")
 LINK = (ROOT / "maps/mp/bots/_bw_classlink.gsc").read_text(encoding="ascii")
 UI = ui.files()
@@ -115,7 +115,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 871)
+        self.assertEqual(len(files), 992)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -163,7 +163,8 @@ class ProfileTests(unittest.TestCase):
             extended = {"l96a1": 10, "r870": 11, "msmc": 40, "evo": 42, "pdw57": 65, "chicom": 48,
                         "tac45": 14, "kap40": 20, "b23r": 21, "m27": 40, "type25": 40, "swat556": 39,
                         "galil": 50, "smr": 26, "m8a1": 40, "an94": 40, "psg1": 10, "as50": 10,
-                        "msr": 10}.get(key.removeprefix("bw"), info.magazine * 3 // 2)
+                        "msr": 10, "hk21": 60, "rpk": 80, "mk48": 135, "qbb": 100,
+                        "m60": 200, "lsat": 135, "stoner63": 60, "hamr": 100}.get(key.removeprefix("bw"), info.magazine * 3 // 2)
             self.assertEqual(int(values["clipSize"]), extended if "xmags" in chosen else info.magazine)
             self.assertEqual(int(values["silenced"]), int("silencer" in chosen))
             self.assertEqual(float(values["penetrateMultiplier"]) > 1, "fmj" in chosen)
@@ -493,11 +494,42 @@ class MenuTests(unittest.TestCase):
                 self.assertIn(f'setLocalVarString bwViewBase "{ui.parent(gun)}";', focus)
                 self.assertIn(f'setLocalVarInt bwViewLevel ( {ui.gun_level(gun, levels)} );', focus)
                 self.assertIn(f'setLocalVarString bwViewNote "{ui.variant_note(gun, labels)}";', focus)
-        for key in ["bw_primary", "bw_secondary", *("popup_cac_" + k for k in ui.CATEGORIES)]:
+        for key in ["bw_primary", "bw_secondary", *("bw_list_" + k for k in ui.MATCH_FAMILIES),
+                    *("popup_cac_" + k for k in ui.CATEGORIES)]:
             panel = front.split(f'menuDef {{ name "{key}"', 1)[1].split("menuDef", 1)[0]
             self.assertEqual(panel.count('localvarstring("bwViewNote")'), 1)
             self.assertIn('localvarstring("ui_selected_ref") == localvarstring("bwViewKey")', panel)
             self.assertIn('localvarint("bwViewLevel") - 1, 17)', panel)
+
+    def test_in_match_weapon_families_fit_and_reach_every_profile(self):
+        front = UI[ui.FRONT].decode("ascii")
+
+        def menu(name):
+            return front.split(f'menuDef {{ name "{name}"', 1)[1].split('menuDef {', 1)[0]
+
+        observed = []
+        self.assertEqual(set(ui.MATCH_FAMILIES), set(ui.CATEGORIES))
+        for field in ("p", "s"):
+            slot = "bw_primary" if field == "p" else "bw_secondary"
+            picker = menu(slot)
+            self.assertIn('name "bw_restore"', picker)
+            for family, title in ui.match_families(field).items():
+                name = "bw_list_" + family
+                choices = menu(name)
+                self.assertIn(f'open "{name}";', picker)
+                self.assertIn(f'text "{title}"', picker)
+                self.assertIn(f'!menuisopen("{name}")', picker)
+                self.assertIn(f'!menuisopen("{name}")', menu("bw_editor"))
+                self.assertIn(f'close "{name}";', ui.finish_slot(field))
+                self.assertLessEqual(choices.count("itemDef") + 30, 246)
+                keys = sorted(ui.CATEGORIES[family][1].split(), key=ui.career.LEVELS.get)
+                self.assertEqual(re.findall(r'name "bw_pick_(\w+)"', choices), keys)
+                self.assertEqual("bw_scroll_down" in choices, len(keys) > ui.arsenal_preview.WINDOW)
+                for gun in keys:
+                    self.assertIn(f'setFocus "bw_pick_{gun}";', choices)
+                    self.assertIn(f'open "{ui.category_fit(gun)}";', choices)
+                    observed.append(gun)
+        self.assertEqual(sorted(observed), sorted(guns.PROFILES))
 
     def test_attachment_challenges_and_compatibility_are_independent(self):
         front = UI[ui.FRONT].decode("ascii")
@@ -593,8 +625,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (110, 58))
-        self.assertEqual(sum(map(len, groups.values())), 138)
+        self.assertEqual((len(names), len(rewards)), (121, 58))
+        self.assertEqual(sum(map(len, groups.values())), 149)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():

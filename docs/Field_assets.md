@@ -145,6 +145,10 @@ filter. The test only covers these controls at this size.
   independent scope bodies, turret controls and clamping shoes. Their
   telescopic overlay comes from the mounted M40A3. The models use
   magazine, charging handle, bolt and barrel joints where available.
+* The [magazine-fed support weapons](../tools/arsenal_support_guns.py)
+  use straight, curved and drum magazines. The [belt-fed models](../tools/arsenal_belt_support.py)
+  add linked rounds, moving covers and separate containers. The shared
+  sight window uses the existing red dot material.
 * The [G36C](../tools/arsenal_carbines.py) has a skeleton stock, short
   handguard, raised sight rail and a separate, animated magazine. The
   game uses M4A1 hands, suppressed fire and challenge requirements. Normal
@@ -278,11 +282,37 @@ py -3 -B tools/field_local.py $client $linker $newPrivateDirectory
 Choose a fresh directory outside the checkout and game folders. The builder
 first relinks just the public zone and rejects a difference after timestamp
 normalization. A second pass adds the shepherd body with its five animation
-clips, the supplied suit model and the two augmented fire clips. The
+clips, the supplied suit model, a sequenced empty reload for the four
+bolt-action rifles with detachable magazines and two augmented fire clips. The
 script preserves the hand and belt tracks, adds one rotation at the tube
 hub, and adjusts translation indices after the insertion point. The rig
 already sets the pivot position. A translation on this new animation track
 would apply that position twice.
+
+### Optional local sound effects
+
+For the reviewed sound banks, add both audio arguments to the same build.
+Use Python with NumPy and SciPy available, and put ffmpeg on PATH. The
+plain local build and the public package do not require these audio tools.
+
+```powershell
+py -3 -B tools/field_local.py $client $linker $newPrivateDirectory --mw3-main $mw3Main --bo2-sound $bo2Sound
+```
+
+[The input table](../tools/field_recordings.py) identifies four MW3 IWDs
+and four Black Ops II banks by name and SHA-256. The builder reads the
+selected effects only. It downmixes spatial sources and stores the result
+in the private fastfile. The [event assignments](../tools/field_audio.py)
+include separate owner and world slots. A missing slot keeps its original
+IW4 effect. The 34 firing assignments cover 28 weapons. Fire and reload
+use different events, so the Type 25 retains the TAR-21 hand sounds.
+
+The 114 local effects include the two heavy rewards, dog calls, equipment,
+aircraft and reward notifications. The presence of a prepared clip does
+not verify its trigger in a match. See the [runtime report](Arsenal_validation.md)
+for the reviewed cases. Never publish the inputs or the local fastfile.
+
+### Private deployment
 
 Pass `--local-field <newPrivateDirectory>/mod.ff` to `deploy.py prepare`
 in place of `--native-hounds`. The client and server need the same private

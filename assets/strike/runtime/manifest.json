@@ -276,7 +276,18 @@
     "bw_as50": 1024,
     "bw_xpr50": 1024,
     "bw_svuas": 1024,
-    "bw_dsr50": 1024
+    "bw_dsr50": 1024,
+    "bw_rpk": 1024,
+    "bw_hk21": 1024,
+    "bw_hamr": 1024,
+    "bw_stoner63": 1024,
+    "bw_mg36": 1024,
+    "bw_qbb": 1024,
+    "bw_m60": 1024,
+    "bw_pkp": 1024,
+    "bw_mk46": 1024,
+    "bw_mk48": 1024,
+    "bw_lsat": 1024
   },
   "pages": {
     "bw_sheet_00": [
@@ -362,9 +373,137 @@
       "bw_as50",
       "bw_xpr50",
       "bw_svuas"
+    ],
+    "bw_sheet_14": [
+      "bw_dsr50",
+      "bw_rpk",
+      "bw_hk21",
+      "bw_hamr"
+    ],
+    "bw_sheet_15": [
+      "bw_stoner63",
+      "bw_mg36",
+      "bw_qbb",
+      "bw_m60"
+    ],
+    "bw_sheet_16": [
+      "bw_pkp",
+      "bw_mk46",
+      "bw_mk48",
+      "bw_lsat"
     ]
   },
   "finishes": {
+    "bw_rpk": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_hk21": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_hamr": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_stoner63": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_mg36": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_qbb": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_m60": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_pkp": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_mk46": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_mk48": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_lsat": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
     "bw_ballista": [
       "woodland",
       "desert",
@@ -835,7 +974,18 @@
     "bw_as50_s": 512,
     "bw_xpr50_s": 512,
     "bw_svuas_s": 512,
-    "bw_dsr50_s": 512
+    "bw_dsr50_s": 512,
+    "bw_rpk_s": 512,
+    "bw_hk21_s": 512,
+    "bw_hamr_s": 512,
+    "bw_stoner63_s": 512,
+    "bw_mg36_s": 512,
+    "bw_qbb_s": 512,
+    "bw_m60_s": 512,
+    "bw_pkp_s": 512,
+    "bw_mk46_s": 512,
+    "bw_mk48_s": 512,
+    "bw_lsat_s": 512
   },
   "portraits": {
     "card_bw_service": [
@@ -1066,6 +1216,50 @@
       512,
       256
     ],
+    "card_bw_rpk": [
+      512,
+      256
+    ],
+    "card_bw_hk21": [
+      512,
+      256
+    ],
+    "card_bw_hamr": [
+      512,
+      256
+    ],
+    "card_bw_stoner63": [
+      512,
+      256
+    ],
+    "card_bw_mg36": [
+      512,
+      256
+    ],
+    "card_bw_qbb": [
+      512,
+      256
+    ],
+    "card_bw_m60": [
+      512,
+      256
+    ],
+    "card_bw_pkp": [
+      512,
+      256
+    ],
+    "card_bw_mk46": [
+      512,
+      256
+    ],
+    "card_bw_mk48": [
+      512,
+      256
+    ],
+    "card_bw_lsat": [
+      512,
+      256
+    ],
     "hud_bw_service": [
       256,
       128
@@ -1293,11 +1487,55 @@
     "hud_bw_dsr50": [
       256,
       64
+    ],
+    "hud_bw_rpk": [
+      256,
+      64
+    ],
+    "hud_bw_hk21": [
+      256,
+      64
+    ],
+    "hud_bw_hamr": [
+      256,
+      64
+    ],
+    "hud_bw_stoner63": [
+      256,
+      64
+    ],
+    "hud_bw_mg36": [
+      256,
+      64
+    ],
+    "hud_bw_qbb": [
+      256,
+      64
+    ],
+    "hud_bw_m60": [
+      256,
+      64
+    ],
+    "hud_bw_pkp": [
+      256,
+      64
+    ],
+    "hud_bw_mk46": [
+      256,
+      64
+    ],
+    "hud_bw_mk48": [
+      256,
+      64
+    ],
+    "hud_bw_lsat": [
+      256,
+      64
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "2937d31112545da5abad75996adc204aab43bae001e6b46f07b39b06491b6d33",
-    "bw_assets.iwd": "6c42e2e1895ffa9652c4fc7674f40e707509a127e9cde1e0af39e578ae896725"
+    "mod.ff": "aa98e87894ab89bc8122ee4771a0c6d60cb2de8bcd5802e4e1cba7bdf88f7146",
+    "bw_assets.iwd": "eddb1de421ff5a807441af35ae8baf9fd5383c35d6bd572953ac9c43712669ff"
   }
 }

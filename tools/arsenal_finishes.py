@@ -15,6 +15,17 @@ LABELS = ("None", "Woodland", "Desert", "Arctic", "Digital", "Urban", "Red Tiger
 EDGE = 512
 PAINT = {"bw_paint_" + s: EDGE for s in SLOTS}
 COAT = {
+    "bw_rpk": {"graphite", "enamel", "lacquer", "walnut"},
+    "bw_hk21": {"parker", "enamel", "graphite", "ash"},
+    "bw_hamr": {"field", "sandcoat", "graphite", "jasper"},
+    "bw_stoner63": {"parker", "enamel", "graphite", "stipple"},
+    "bw_mg36": {"enamel", "graphite", "parker", "carbon"},
+    "bw_qbb": {"parker", "carbon", "enamel", "stipple"},
+    "bw_m60": {"hardcoat", "oxidized", "blackpoly", "matt"},
+    "bw_pkp": {"matt", "blackpoly", "alloyblack", "oxidized"},
+    "bw_mk46": {"hardcoat", "matt", "blackpoly", "oxidized"},
+    "bw_mk48": {"hardcoat", "bronze", "matt", "greenpoly"},
+    "bw_lsat": {"hardcoat", "coyote", "sunbleach", "blackpoly"},
     "bw_ballista": {"dune", "bark", "khaki", "granite"},
     "bw_msr": {"khaki", "bark", "sable", "granite"},
     "bw_psg1": {"graphite", "blasted", "granite"},

@@ -1,0 +1,136 @@
+"""Synthetic fixtures only. The optional libraries and game archives stay local."""
+
+from pathlib import Path
+import struct
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import arsenal_profiles as profiles
+import field_audio as sound
+import field_local as loc
+import field_maps
+import strike_notifications as rewards
+import strike_weapons as equipment
+
+
+def unpack(data):
+    kind, *parts = data.decode("ascii").split("\\")
+    if kind != "WEAPONFILE" or len(parts) % 2:
+        raise ValueError("Invalid fixture")
+    return dict(zip(parts[::2], parts[1::2]))
+
+
+class LocalRecordings(unittest.TestCase):
+    def test_synthetic_loaded_sound_timing_and_loop_bit(self):
+        for channels in (1, 2):
+            name = "bw_test"
+            sample = struct.pack("<6h", 0, 2000, -10, 0, 345, 0) * channels
+            args = dict(channel=11, channels=channels, gain=0.47, near=450, reach=8000, flags=36)
+            body = sound.alias(name, sample, **args)
+            offsets = 12 + len(name) + 1
+            header = struct.unpack_from("<7i7fi4fii3fi", body, offsets)
+            self.assertEqual(header[11:13], (450, 8000))
+            self.assertEqual(header[14], (11 << 9) | 0x80 | 36)
+            held = sound.alias(name, sample, loop=True, **args)
+            self.assertEqual(len(body), len(held))
+            self.assertEqual(sum(a != b for a, b in zip(body, held)), 1)
+            clip = body.index(b"bw_test.wav\0")
+            fields = struct.unpack_from("<11i", body, clip - 44)
+            self.assertEqual(fields[3:9], (len(sample), 22050, 16, channels, 6, 2 * channels))
+            self.assertEqual(body[clip + 12 : clip + 12 + len(sample)], sample)
+
+    def test_large_stereo_event_does_not_inherit_the_animation_limit(self):
+        sample = b"\x3c\x06\x09\xfa" * 46000
+        bank = {"bw_first": (sample, dict(channels=2)), "bw_end": (bytes(64), {})}
+        zone = loc.payload(sound.fixture(bank))
+        self.assertIn(b"bw_first.wav\0" + sample, zone)
+        self.assertIn(b"bw_end.wav\0", zone)
+        self.assertGreater(struct.unpack_from("<I", zone, 8)[0], len(sample))
+
+    def test_malformed_mix_and_out_of_range_metadata_are_refused(self):
+        with self.assertRaises(ValueError):
+            sound.fixture({})
+        for raw in (b"", b"\0", bytes(33 * 44100)):
+            with self.assertRaises(ValueError):
+                sound.alias("bw_bad", raw)
+        for args in (
+            dict(gain=0),
+            dict(channel=64),
+            dict(flags=1),
+            dict(near=3, reach=3),
+            dict(channels=5),
+            dict(duck=-1),
+            dict(pitch=(2.0, 0.9)),
+        ):
+            with self.assertRaises(ValueError):
+                sound.alias("bw_bad", bytes(12), **args)
+        with self.assertRaises(ValueError):
+            sound.alias("bad/name", bytes(16))
+
+    def test_every_local_map_selects_the_same_acoustic_build(self):
+        with self.assertRaises(ValueError):
+            field_maps.files(recordings=True)
+        a = field_maps.files(compact=True)[field_maps.TABLE].splitlines()
+        b = field_maps.files(compact=True, recordings=True)[field_maps.TABLE].splitlines()
+        self.assertEqual([x.rsplit(b",", 1)[0] for x in b], a)
+        self.assertTrue(all(x.endswith(b",bw_sound") for x in b[1:]))
+        self.assertNotIn(b"bw_sound", field_maps.files()[field_maps.TABLE])
+
+    def test_award_aliases_cover_all_new_series_without_replacing_native_cues(self):
+        old = b"".join(k + b"," * 11 + b"\n" for k in (b"uav", b"nuke", b"helicopter_minigun"))
+        public = rewards.files(old)
+        private = rewards.files(old, recordings=True)
+        self.assertEqual(public[rewards.STRINGS], private[rewards.STRINGS])
+        self.assertTrue(private[rewards.TABLE].startswith(old))
+        rows = [s.split(",") for s in private[rewards.TABLE].decode().splitlines()[3:]]
+        names = {r[0].removeprefix("bw_earned_"): r[9] for r in rows}
+        self.assertEqual(len(names), 30)
+        self.assertEqual(names.keys(), sound.AWARD_BO.keys() | sound.AWARD_MW.keys() | sound.SHARED.keys())
+        self.assertEqual(len({n for n in names.values() if n.startswith("bw_ready_")}), 18)
+        self.assertEqual(names["assaultdrone"], "bw_ready_talon")
+        self.assertEqual(names["jugger"], names["reconarmor"])
+        self.assertNotIn(b"bw_ready_", public[rewards.TABLE])
+
+    def test_reward_events_respect_the_weapon_and_perspective(self):
+        with self.assertRaises(ValueError):
+            equipment.files(recordings=True)
+        for local in (False, True):
+            for data in equipment.files(compact=local).values():
+                self.assertNotIn(b"bw_roll_", data)
+                self.assertNotIn(b"bw_drum_", data)
+        data = equipment.files(compact=True, recordings=True)
+        parts = [unpack(data["weapons/mp/" + n]) for n in (equipment.BELT, equipment.LAUNCHER)]
+        rotor, launcher = parts
+        self.assertEqual(rotor["loopFireSoundPlayer"], "bw_roll_owner")
+        self.assertEqual(rotor["stopFireSound"], "bw_tail_world")
+        self.assertEqual(rotor["adsFireAnim"], "viewmodel_bw_rotary_ads_fire")
+        self.assertEqual(launcher["fireSoundPlayer"], "bw_drum_owner")
+        self.assertEqual(launcher["fireSound"], "bw_drum_world")
+        self.assertEqual(
+            [s.split()[1] for s in launcher["notetrackSoundMap"].splitlines()],
+            ["bw_drum_open", "bw_drum_eject", "bw_drum_load", "bw_drum_close"],
+        )
+
+    def test_shots_do_not_leak_between_equipment_variants(self):
+        public = profiles.weapon_files()
+        private = profiles.weapon_files(recordings=True)
+        self.assertEqual(set(public), set(private))
+        for key, info in profiles.PROFILES.items():
+            for attachments in profiles.variants(info):
+                name = "weapons/mp/" + profiles.weapon_name(key, attachments)
+                before = unpack(public[name])
+                after = unpack(private[name])
+                if key not in sound.FIRE:
+                    self.assertEqual(before, after)
+                    continue
+                quiet = "silencer" in attachments
+                for event in ("fireSound", "lastShotSound"):
+                    owner = sound.firearm(key, int(quiet))
+                    world = None if quiet else sound.firearm(key, 2)
+                    if owner:
+                        before[event + "Player"] = owner
+                    if world:
+                        before[event] = world
+                self.assertEqual(before, after, name)

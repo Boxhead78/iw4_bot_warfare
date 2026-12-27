@@ -1,0 +1,6029 @@
+{
+  "handling": [
+    {
+      "engine": "r5510",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 121,
+      "arsenal_sha256": "03cf7b754a55392838ed080c308a6a2d6c8c82173cffb91262d9f2f165f31653",
+      "hk21": {
+        "level": 8,
+        "shots": 6
+      },
+      "rpk": {
+        "level": 20,
+        "shots": 6
+      },
+      "mk48": {
+        "level": 28,
+        "shots": 6
+      },
+      "qbb": {
+        "level": 38,
+        "shots": 6
+      },
+      "mg36": {
+        "level": 44,
+        "shots": 6
+      },
+      "m60": {
+        "level": 52,
+        "shots": 4
+      },
+      "pkp": {
+        "level": 58,
+        "shots": 6
+      },
+      "mk46": {
+        "level": 70,
+        "shots": 6
+      },
+      "lsat": {
+        "level": 76,
+        "shots": 6
+      },
+      "stoner63": {
+        "level": 86,
+        "shots": 6
+      },
+      "hamr": {
+        "level": 94,
+        "shots": 6
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "paired_loadouts": 154,
+      "paired_reloads": 308,
+      "arsenal_sha256": "03cf7b754a55392838ed080c308a6a2d6c8c82173cffb91262d9f2f165f31653",
+      "hk21": {
+        "paired_reloads": 4
+      },
+      "rpk": {
+        "paired_reloads": 4
+      },
+      "mk48": {
+        "paired_reloads": 4
+      },
+      "qbb": {
+        "paired_reloads": 4
+      },
+      "mg36": {
+        "paired_reloads": 4
+      },
+      "m60": {
+        "paired_reloads": 4
+      },
+      "pkp": {
+        "paired_reloads": 4
+      },
+      "mk46": {
+        "paired_reloads": 4
+      },
+      "lsat": {
+        "paired_reloads": 4
+      },
+      "stoner63": {
+        "paired_reloads": 4
+      },
+      "hamr": {
+        "paired_reloads": 4
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1652,
+      "weapon_types": 121,
+      "stat_variants": 1652,
+      "arsenal_sha256": "03cf7b754a55392838ed080c308a6a2d6c8c82173cffb91262d9f2f165f31653",
+      "hk21": {
+        "clips": {
+          "sa80_none_none_bwhk21_mp": 30,
+          "sa80_reflex_none_bwhk21_mp": 30,
+          "sa80_reflex_silencer_bwhk21_mp": 30,
+          "sa80_reflex_xmags_bwhk21_mp": 60,
+          "sa80_silencer_none_bwhk21_mp": 30,
+          "sa80_fmj_none_bwhk21_mp": 30,
+          "sa80_fmj_xmags_bwhk21_mp": 60,
+          "sa80_xmags_none_bwhk21_mp": 60
+        }
+      },
+      "rpk": {
+        "clips": {
+          "sa80_none_none_bwrpk_mp": 40,
+          "sa80_reflex_none_bwrpk_mp": 40,
+          "sa80_reflex_silencer_bwrpk_mp": 40,
+          "sa80_reflex_xmags_bwrpk_mp": 80,
+          "sa80_silencer_none_bwrpk_mp": 40,
+          "sa80_fmj_none_bwrpk_mp": 40,
+          "sa80_fmj_xmags_bwrpk_mp": 80,
+          "sa80_xmags_none_bwrpk_mp": 80
+        }
+      },
+      "mk48": {
+        "clips": {
+          "rpd_none_none_bwmk48_mp": 100,
+          "rpd_reflex_none_bwmk48_mp": 100,
+          "rpd_reflex_silencer_bwmk48_mp": 100,
+          "rpd_reflex_xmags_bwmk48_mp": 135,
+          "rpd_silencer_none_bwmk48_mp": 100,
+          "rpd_fmj_none_bwmk48_mp": 100,
+          "rpd_fmj_xmags_bwmk48_mp": 135,
+          "rpd_xmags_none_bwmk48_mp": 135
+        }
+      },
+      "qbb": {
+        "clips": {
+          "sa80_none_none_bwqbb_mp": 75,
+          "sa80_reflex_none_bwqbb_mp": 75,
+          "sa80_reflex_silencer_bwqbb_mp": 75,
+          "sa80_reflex_xmags_bwqbb_mp": 100,
+          "sa80_silencer_none_bwqbb_mp": 75,
+          "sa80_fmj_none_bwqbb_mp": 75,
+          "sa80_fmj_xmags_bwqbb_mp": 100,
+          "sa80_xmags_none_bwqbb_mp": 100
+        }
+      },
+      "mg36": {
+        "clips": {
+          "sa80_none_none_bwmg36_mp": 100,
+          "sa80_reflex_none_bwmg36_mp": 100,
+          "sa80_reflex_silencer_bwmg36_mp": 100,
+          "sa80_reflex_xmags_bwmg36_mp": 150,
+          "sa80_silencer_none_bwmg36_mp": 100,
+          "sa80_fmj_none_bwmg36_mp": 100,
+          "sa80_fmj_xmags_bwmg36_mp": 150,
+          "sa80_xmags_none_bwmg36_mp": 150
+        }
+      },
+      "m60": {
+        "clips": {
+          "rpd_none_none_bwm60_mp": 100,
+          "rpd_reflex_none_bwm60_mp": 100,
+          "rpd_reflex_silencer_bwm60_mp": 100,
+          "rpd_reflex_xmags_bwm60_mp": 200,
+          "rpd_silencer_none_bwm60_mp": 100,
+          "rpd_fmj_none_bwm60_mp": 100,
+          "rpd_fmj_xmags_bwm60_mp": 200,
+          "rpd_xmags_none_bwm60_mp": 200
+        }
+      },
+      "pkp": {
+        "clips": {
+          "rpd_none_none_bwpkp_mp": 100,
+          "rpd_reflex_none_bwpkp_mp": 100,
+          "rpd_reflex_silencer_bwpkp_mp": 100,
+          "rpd_reflex_xmags_bwpkp_mp": 150,
+          "rpd_silencer_none_bwpkp_mp": 100,
+          "rpd_fmj_none_bwpkp_mp": 100,
+          "rpd_fmj_xmags_bwpkp_mp": 150,
+          "rpd_xmags_none_bwpkp_mp": 150
+        }
+      },
+      "mk46": {
+        "clips": {
+          "m240_none_none_bwmk46_mp": 100,
+          "m240_reflex_none_bwmk46_mp": 100,
+          "m240_reflex_silencer_bwmk46_mp": 100,
+          "m240_reflex_xmags_bwmk46_mp": 150,
+          "m240_silencer_none_bwmk46_mp": 100,
+          "m240_fmj_none_bwmk46_mp": 100,
+          "m240_fmj_xmags_bwmk46_mp": 150,
+          "m240_xmags_none_bwmk46_mp": 150
+        }
+      },
+      "lsat": {
+        "clips": {
+          "m240_none_none_bwlsat_mp": 100,
+          "m240_reflex_none_bwlsat_mp": 100,
+          "m240_reflex_silencer_bwlsat_mp": 100,
+          "m240_reflex_xmags_bwlsat_mp": 135,
+          "m240_silencer_none_bwlsat_mp": 100,
+          "m240_fmj_none_bwlsat_mp": 100,
+          "m240_fmj_xmags_bwlsat_mp": 135,
+          "m240_xmags_none_bwlsat_mp": 135
+        }
+      },
+      "stoner63": {
+        "clips": {
+          "sa80_none_none_bwstoner63_mp": 30,
+          "sa80_reflex_none_bwstoner63_mp": 30,
+          "sa80_reflex_silencer_bwstoner63_mp": 30,
+          "sa80_reflex_xmags_bwstoner63_mp": 60,
+          "sa80_silencer_none_bwstoner63_mp": 30,
+          "sa80_fmj_none_bwstoner63_mp": 30,
+          "sa80_fmj_xmags_bwstoner63_mp": 60,
+          "sa80_xmags_none_bwstoner63_mp": 60
+        }
+      },
+      "hamr": {
+        "clips": {
+          "sa80_none_none_bwhamr_mp": 75,
+          "sa80_reflex_none_bwhamr_mp": 75,
+          "sa80_reflex_silencer_bwhamr_mp": 75,
+          "sa80_reflex_xmags_bwhamr_mp": 100,
+          "sa80_silencer_none_bwhamr_mp": 75,
+          "sa80_fmj_none_bwhamr_mp": 75,
+          "sa80_fmj_xmags_bwhamr_mp": 100,
+          "sa80_xmags_none_bwhamr_mp": 100
+        }
+      }
+    },
+    {
+      "engine": "r5510",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 672,
+      "trigger_modes": 672,
+      "arsenal_sha256": "03cf7b754a55392838ed080c308a6a2d6c8c82173cffb91262d9f2f165f31653",
+      "hk21": {
+        "cycles": 8
+      },
+      "trigger_families": {
+        "assault_rifle": 203,
+        "smg": 172,
+        "semi_auto": 27,
+        "pistol": 46,
+        "lmg": 104,
+        "sniper": 66,
+        "burst_rifle": 28,
+        "shotgun": 26
+      },
+      "rpk": {
+        "cycles": 8
+      },
+      "mk48": {
+        "cycles": 8
+      },
+      "qbb": {
+        "cycles": 8
+      },
+      "mg36": {
+        "cycles": 8
+      },
+      "m60": {
+        "cycles": 8
+      },
+      "pkp": {
+        "cycles": 8
+      },
+      "mk46": {
+        "cycles": 8
+      },
+      "lsat": {
+        "cycles": 8
+      },
+      "stoner63": {
+        "cycles": 8
+      },
+      "hamr": {
+        "cycles": 8
+      }
+    },
+    {
+      "engine": "r5562",
+      "probe": 15,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "level_boundaries": 121,
+      "arsenal_sha256": "03cf7b754a55392838ed080c308a6a2d6c8c82173cffb91262d9f2f165f31653",
+      "hk21": {
+        "level": 8,
+        "shots": 6
+      },
+      "rpk": {
+        "level": 20,
+        "shots": 6
+      },
+      "mk48": {
+        "level": 28,
+        "shots": 6
+      },
+      "qbb": {
+        "level": 38,
+        "shots": 6
+      },
+      "mg36": {
+        "level": 44,
+        "shots": 6
+      },
+      "m60": {
+        "level": 52,
+        "shots": 4
+      },
+      "pkp": {
+        "level": 58,
+        "shots": 6
+      },
+      "mk46": {
+        "level": 70,
+        "shots": 6
+      },
+      "lsat": {
+        "level": 76,
+        "shots": 6
+      },
+      "stoner63": {
+        "level": 86,
+        "shots": 6
+      },
+      "hamr": {
+        "level": 94,
+        "shots": 6
+      }
+    },
+    {
+      "engine": "r5562",
+      "probe": 24,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "paired_loadouts": 154,
+      "paired_reloads": 308,
+      "arsenal_sha256": "03cf7b754a55392838ed080c308a6a2d6c8c82173cffb91262d9f2f165f31653",
+      "hk21": {
+        "paired_reloads": 4
+      },
+      "rpk": {
+        "paired_reloads": 4
+      },
+      "mk48": {
+        "paired_reloads": 4
+      },
+      "qbb": {
+        "paired_reloads": 4
+      },
+      "mg36": {
+        "paired_reloads": 4
+      },
+      "m60": {
+        "paired_reloads": 4
+      },
+      "pkp": {
+        "paired_reloads": 4
+      },
+      "mk46": {
+        "paired_reloads": 4
+      },
+      "lsat": {
+        "paired_reloads": 4
+      },
+      "stoner63": {
+        "paired_reloads": 4
+      },
+      "hamr": {
+        "paired_reloads": 4
+      }
+    },
+    {
+      "engine": "r5562",
+      "probe": 9,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "icons": 58,
+      "unique_variants": 1652,
+      "weapon_types": 121,
+      "stat_variants": 1652,
+      "arsenal_sha256": "03cf7b754a55392838ed080c308a6a2d6c8c82173cffb91262d9f2f165f31653",
+      "hk21": {
+        "clips": {
+          "sa80_none_none_bwhk21_mp": 30,
+          "sa80_reflex_none_bwhk21_mp": 30,
+          "sa80_reflex_silencer_bwhk21_mp": 30,
+          "sa80_reflex_xmags_bwhk21_mp": 60,
+          "sa80_silencer_none_bwhk21_mp": 30,
+          "sa80_fmj_none_bwhk21_mp": 30,
+          "sa80_fmj_xmags_bwhk21_mp": 60,
+          "sa80_xmags_none_bwhk21_mp": 60
+        }
+      },
+      "rpk": {
+        "clips": {
+          "sa80_none_none_bwrpk_mp": 40,
+          "sa80_reflex_none_bwrpk_mp": 40,
+          "sa80_reflex_silencer_bwrpk_mp": 40,
+          "sa80_reflex_xmags_bwrpk_mp": 80,
+          "sa80_silencer_none_bwrpk_mp": 40,
+          "sa80_fmj_none_bwrpk_mp": 40,
+          "sa80_fmj_xmags_bwrpk_mp": 80,
+          "sa80_xmags_none_bwrpk_mp": 80
+        }
+      },
+      "mk48": {
+        "clips": {
+          "rpd_none_none_bwmk48_mp": 100,
+          "rpd_reflex_none_bwmk48_mp": 100,
+          "rpd_reflex_silencer_bwmk48_mp": 100,
+          "rpd_reflex_xmags_bwmk48_mp": 135,
+          "rpd_silencer_none_bwmk48_mp": 100,
+          "rpd_fmj_none_bwmk48_mp": 100,
+          "rpd_fmj_xmags_bwmk48_mp": 135,
+          "rpd_xmags_none_bwmk48_mp": 135
+        }
+      },
+      "qbb": {
+        "clips": {
+          "sa80_none_none_bwqbb_mp": 75,
+          "sa80_reflex_none_bwqbb_mp": 75,
+          "sa80_reflex_silencer_bwqbb_mp": 75,
+          "sa80_reflex_xmags_bwqbb_mp": 100,
+          "sa80_silencer_none_bwqbb_mp": 75,
+          "sa80_fmj_none_bwqbb_mp": 75,
+          "sa80_fmj_xmags_bwqbb_mp": 100,
+          "sa80_xmags_none_bwqbb_mp": 100
+        }
+      },
+      "mg36": {
+        "clips": {
+          "sa80_none_none_bwmg36_mp": 100,
+          "sa80_reflex_none_bwmg36_mp": 100,
+          "sa80_reflex_silencer_bwmg36_mp": 100,
+          "sa80_reflex_xmags_bwmg36_mp": 150,
+          "sa80_silencer_none_bwmg36_mp": 100,
+          "sa80_fmj_none_bwmg36_mp": 100,
+          "sa80_fmj_xmags_bwmg36_mp": 150,
+          "sa80_xmags_none_bwmg36_mp": 150
+        }
+      },
+      "m60": {
+        "clips": {
+          "rpd_none_none_bwm60_mp": 100,
+          "rpd_reflex_none_bwm60_mp": 100,
+          "rpd_reflex_silencer_bwm60_mp": 100,
+          "rpd_reflex_xmags_bwm60_mp": 200,
+          "rpd_silencer_none_bwm60_mp": 100,
+          "rpd_fmj_none_bwm60_mp": 100,
+          "rpd_fmj_xmags_bwm60_mp": 200,
+          "rpd_xmags_none_bwm60_mp": 200
+        }
+      },
+      "pkp": {
+        "clips": {
+          "rpd_none_none_bwpkp_mp": 100,
+          "rpd_reflex_none_bwpkp_mp": 100,
+          "rpd_reflex_silencer_bwpkp_mp": 100,
+          "rpd_reflex_xmags_bwpkp_mp": 150,
+          "rpd_silencer_none_bwpkp_mp": 100,
+          "rpd_fmj_none_bwpkp_mp": 100,
+          "rpd_fmj_xmags_bwpkp_mp": 150,
+          "rpd_xmags_none_bwpkp_mp": 150
+        }
+      },
+      "mk46": {
+        "clips": {
+          "m240_none_none_bwmk46_mp": 100,
+          "m240_reflex_none_bwmk46_mp": 100,
+          "m240_reflex_silencer_bwmk46_mp": 100,
+          "m240_reflex_xmags_bwmk46_mp": 150,
+          "m240_silencer_none_bwmk46_mp": 100,
+          "m240_fmj_none_bwmk46_mp": 100,
+          "m240_fmj_xmags_bwmk46_mp": 150,
+          "m240_xmags_none_bwmk46_mp": 150
+        }
+      },
+      "lsat": {
+        "clips": {
+          "m240_none_none_bwlsat_mp": 100,
+          "m240_reflex_none_bwlsat_mp": 100,
+          "m240_reflex_silencer_bwlsat_mp": 100,
+          "m240_reflex_xmags_bwlsat_mp": 135,
+          "m240_silencer_none_bwlsat_mp": 100,
+          "m240_fmj_none_bwlsat_mp": 100,
+          "m240_fmj_xmags_bwlsat_mp": 135,
+          "m240_xmags_none_bwlsat_mp": 135
+        }
+      },
+      "stoner63": {
+        "clips": {
+          "sa80_none_none_bwstoner63_mp": 30,
+          "sa80_reflex_none_bwstoner63_mp": 30,
+          "sa80_reflex_silencer_bwstoner63_mp": 30,
+          "sa80_reflex_xmags_bwstoner63_mp": 60,
+          "sa80_silencer_none_bwstoner63_mp": 30,
+          "sa80_fmj_none_bwstoner63_mp": 30,
+          "sa80_fmj_xmags_bwstoner63_mp": 60,
+          "sa80_xmags_none_bwstoner63_mp": 60
+        }
+      },
+      "hamr": {
+        "clips": {
+          "sa80_none_none_bwhamr_mp": 75,
+          "sa80_reflex_none_bwhamr_mp": 75,
+          "sa80_reflex_silencer_bwhamr_mp": 75,
+          "sa80_reflex_xmags_bwhamr_mp": 100,
+          "sa80_silencer_none_bwhamr_mp": 75,
+          "sa80_fmj_none_bwhamr_mp": 75,
+          "sa80_fmj_xmags_bwhamr_mp": 100,
+          "sa80_xmags_none_bwhamr_mp": 100
+        }
+      }
+    },
+    {
+      "engine": "r5562",
+      "probe": 14,
+      "map": "mp_rust",
+      "mode": "war",
+      "speed": 4,
+      "rotated": true,
+      "players": 16,
+      "handling": 672,
+      "trigger_modes": 672,
+      "arsenal_sha256": "03cf7b754a55392838ed080c308a6a2d6c8c82173cffb91262d9f2f165f31653",
+      "hk21": {
+        "cycles": 8
+      },
+      "trigger_families": {
+        "assault_rifle": 203,
+        "smg": 172,
+        "semi_auto": 27,
+        "pistol": 46,
+        "lmg": 104,
+        "sniper": 66,
+        "burst_rifle": 28,
+        "shotgun": 26
+      },
+      "rpk": {
+        "cycles": 8
+      },
+      "mk48": {
+        "cycles": 8
+      },
+      "qbb": {
+        "cycles": 8
+      },
+      "mg36": {
+        "cycles": 8
+      },
+      "m60": {
+        "cycles": 8
+      },
+      "pkp": {
+        "cycles": 8
+      },
+      "mk46": {
+        "cycles": 8
+      },
+      "lsat": {
+        "cycles": 8
+      },
+      "stoner63": {
+        "cycles": 8
+      },
+      "hamr": {
+        "cycles": 8
+      }
+    }
+  ],
+  "bot_draws": {
+    "r5510": {
+      "engine": "r5510",
+      "conditions": "Forced 100 percent draw, max rank. One stable random choice per case, then controlled issue of the indexed compatible variant.",
+      "requests": 672,
+      "random_draws": {
+        "acr68": 16,
+        "an94": 4,
+        "as50": 5,
+        "asp": 6,
+        "augrifle": 19,
+        "b23r": 8,
+        "ballista": 4,
+        "chicom": 6,
+        "cm901": 4,
+        "cz75": 6,
+        "dsr50": 12,
+        "enfield": 7,
+        "evo": 5,
+        "executioner": 1,
+        "fad": 6,
+        "falauto": 14,
+        "famasauto": 20,
+        "fiveseven": 4,
+        "fmg9": 8,
+        "g11": 1,
+        "g3": 11,
+        "g36c": 7,
+        "galil": 9,
+        "hamr": 4,
+        "hk21": 12,
+        "kap40": 8,
+        "kiparis": 9,
+        "l118a": 6,
+        "l96a1": 5,
+        "lsat": 8,
+        "m14ebr": 11,
+        "m249saw": 10,
+        "m27": 13,
+        "m4commando": 14,
+        "m60": 8,
+        "m60e4": 11,
+        "m8a1": 9,
+        "mac11": 8,
+        "makarov": 7,
+        "mg36": 2,
+        "mk46": 6,
+        "mk48": 8,
+        "mp412": 3,
+        "mp44": 7,
+        "mp5compact": 17,
+        "mp7": 11,
+        "mp932": 10,
+        "mpl": 15,
+        "msmc": 6,
+        "msr": 6,
+        "p99": 6,
+        "pdw57": 8,
+        "pkp": 5,
+        "pm63": 6,
+        "pm9": 9,
+        "pp90m1": 9,
+        "psg1": 6,
+        "python": 2,
+        "qbb": 13,
+        "r700": 3,
+        "r870": 8,
+        "rpk": 7,
+        "rsass": 8,
+        "scar30": 16,
+        "scar556": 23,
+        "service": 8,
+        "skorpion": 1,
+        "smr": 9,
+        "spectre": 11,
+        "stakeout": 11,
+        "stoner63": 10,
+        "svuas": 6,
+        "swat556": 5,
+        "tac45": 5,
+        "tavorcqb": 18,
+        "type25": 11,
+        "type95": 4,
+        "vectorfast": 17,
+        "w1200": 5,
+        "xpr50": 5
+      },
+      "eligible_options": {
+        "1": 143,
+        "2": 48,
+        "3": 78,
+        "4": 56,
+        "5": 145,
+        "6": 138,
+        "8": 64
+      },
+      "verified_issues": 672,
+      "launcher_rejections": 672
+    },
+    "r5562": {
+      "engine": "r5562",
+      "conditions": "Forced 100 percent draw, max rank. One stable random choice per case, then controlled issue of the indexed compatible variant.",
+      "requests": 672,
+      "random_draws": {
+        "acr68": 16,
+        "an94": 13,
+        "as50": 4,
+        "asp": 6,
+        "augrifle": 19,
+        "b23r": 8,
+        "ballista": 8,
+        "chicom": 7,
+        "cm901": 7,
+        "cz75": 6,
+        "dsr50": 4,
+        "enfield": 13,
+        "evo": 8,
+        "executioner": 2,
+        "fad": 12,
+        "falauto": 13,
+        "famasauto": 17,
+        "fiveseven": 11,
+        "fmg9": 8,
+        "g11": 2,
+        "g3": 9,
+        "g36c": 5,
+        "galil": 6,
+        "hamr": 9,
+        "hk21": 8,
+        "kap40": 8,
+        "kiparis": 7,
+        "l118a": 4,
+        "l96a1": 7,
+        "lsat": 11,
+        "m14ebr": 11,
+        "m249saw": 3,
+        "m27": 6,
+        "m4commando": 16,
+        "m60": 9,
+        "m60e4": 9,
+        "m8a1": 9,
+        "mac11": 9,
+        "makarov": 3,
+        "mg36": 8,
+        "mk46": 10,
+        "mk48": 9,
+        "mp412": 2,
+        "mp44": 10,
+        "mp5compact": 17,
+        "mp7": 9,
+        "mp932": 10,
+        "mpl": 14,
+        "msmc": 8,
+        "msr": 8,
+        "p99": 4,
+        "pdw57": 8,
+        "pkp": 5,
+        "pm63": 7,
+        "pm9": 7,
+        "pp90m1": 6,
+        "psg1": 6,
+        "python": 2,
+        "qbb": 6,
+        "r700": 5,
+        "r870": 5,
+        "rpk": 8,
+        "rsass": 6,
+        "scar30": 12,
+        "scar556": 18,
+        "service": 3,
+        "skorpion": 9,
+        "smr": 7,
+        "spectre": 5,
+        "stakeout": 7,
+        "stoner63": 9,
+        "svuas": 6,
+        "swat556": 12,
+        "tac45": 9,
+        "tavorcqb": 13,
+        "type25": 5,
+        "type95": 7,
+        "vectorfast": 17,
+        "w1200": 12,
+        "xpr50": 8
+      },
+      "eligible_options": {
+        "1": 143,
+        "2": 48,
+        "3": 78,
+        "4": 56,
+        "5": 145,
+        "6": 138,
+        "8": 64
+      },
+      "verified_issues": 672,
+      "launcher_rejections": 672
+    }
+  },
+  "camouflage": {
+    "r5510": {
+      "probe": 28,
+      "models": 567,
+      "primaries": 63,
+      "secondaries": 17
+    },
+    "r5562": {
+      "probe": 28,
+      "models": 567,
+      "primaries": 63,
+      "secondaries": 17
+    }
+  },
+  "ammo": {
+    "r5510": {
+      "issues": 1344,
+      "sample": {
+        "hk21": {
+          "base": {
+            "clip": 30,
+            "reserve": 60
+          },
+          "extended": {
+            "clip": 60,
+            "reserve": 30
+          },
+          "base_scavenger": {
+            "clip": 30,
+            "reserve": 180
+          },
+          "extended_scavenger": {
+            "clip": 60,
+            "reserve": 180
+          }
+        },
+        "rpk": {
+          "base": {
+            "clip": 40,
+            "reserve": 80
+          },
+          "extended": {
+            "clip": 80,
+            "reserve": 40
+          },
+          "base_scavenger": {
+            "clip": 40,
+            "reserve": 240
+          },
+          "extended_scavenger": {
+            "clip": 80,
+            "reserve": 240
+          }
+        },
+        "mk48": {
+          "base": {
+            "clip": 100,
+            "reserve": 100
+          },
+          "extended": {
+            "clip": 135,
+            "reserve": 65
+          },
+          "base_scavenger": {
+            "clip": 100,
+            "reserve": 300
+          },
+          "extended_scavenger": {
+            "clip": 135,
+            "reserve": 300
+          }
+        },
+        "qbb": {
+          "base": {
+            "clip": 75,
+            "reserve": 150
+          },
+          "extended": {
+            "clip": 100,
+            "reserve": 125
+          },
+          "base_scavenger": {
+            "clip": 75,
+            "reserve": 450
+          },
+          "extended_scavenger": {
+            "clip": 100,
+            "reserve": 450
+          }
+        },
+        "mg36": {
+          "base": {
+            "clip": 100,
+            "reserve": 100
+          },
+          "extended": {
+            "clip": 150,
+            "reserve": 50
+          },
+          "base_scavenger": {
+            "clip": 100,
+            "reserve": 300
+          },
+          "extended_scavenger": {
+            "clip": 150,
+            "reserve": 300
+          }
+        },
+        "m60": {
+          "base": {
+            "clip": 100,
+            "reserve": 100
+          },
+          "extended": {
+            "clip": 200,
+            "reserve": 0
+          },
+          "base_scavenger": {
+            "clip": 100,
+            "reserve": 300
+          },
+          "extended_scavenger": {
+            "clip": 200,
+            "reserve": 300
+          }
+        },
+        "pkp": {
+          "base": {
+            "clip": 100,
+            "reserve": 100
+          },
+          "extended": {
+            "clip": 150,
+            "reserve": 50
+          },
+          "base_scavenger": {
+            "clip": 100,
+            "reserve": 300
+          },
+          "extended_scavenger": {
+            "clip": 150,
+            "reserve": 300
+          }
+        },
+        "mk46": {
+          "base": {
+            "clip": 100,
+            "reserve": 100
+          },
+          "extended": {
+            "clip": 150,
+            "reserve": 50
+          },
+          "base_scavenger": {
+            "clip": 100,
+            "reserve": 300
+          },
+          "extended_scavenger": {
+            "clip": 150,
+            "reserve": 300
+          }
+        },
+        "lsat": {
+          "base": {
+            "clip": 100,
+            "reserve": 100
+          },
+          "extended": {
+            "clip": 135,
+            "reserve": 65
+          },
+          "base_scavenger": {
+            "clip": 100,
+            "reserve": 300
+          },
+          "extended_scavenger": {
+            "clip": 135,
+            "reserve": 300
+          }
+        },
+        "stoner63": {
+          "base": {
+            "clip": 30,
+            "reserve": 60
+          },
+          "extended": {
+            "clip": 60,
+            "reserve": 30
+          },
+          "base_scavenger": {
+            "clip": 30,
+            "reserve": 180
+          },
+          "extended_scavenger": {
+            "clip": 60,
+            "reserve": 180
+          }
+        },
+        "hamr": {
+          "base": {
+            "clip": 75,
+            "reserve": 150
+          },
+          "extended": {
+            "clip": 100,
+            "reserve": 125
+          },
+          "base_scavenger": {
+            "clip": 75,
+            "reserve": 450
+          },
+          "extended_scavenger": {
+            "clip": 100,
+            "reserve": 450
+          }
+        }
+      }
+    },
+    "r5562": {
+      "issues": 1344,
+      "sample": {
+        "hk21": {
+          "base": {
+            "clip": 30,
+            "reserve": 60
+          },
+          "extended": {
+            "clip": 60,
+            "reserve": 30
+          },
+          "base_scavenger": {
+            "clip": 30,
+            "reserve": 180
+          },
+          "extended_scavenger": {
+            "clip": 60,
+            "reserve": 180
+          }
+        },
+        "rpk": {
+          "base": {
+            "clip": 40,
+            "reserve": 80
+          },
+          "extended": {
+            "clip": 80,
+            "reserve": 40
+          },
+          "base_scavenger": {
+            "clip": 40,
+            "reserve": 240
+          },
+          "extended_scavenger": {
+            "clip": 80,
+            "reserve": 240
+          }
+        },
+        "mk48": {
+          "base": {
+            "clip": 100,
+            "reserve": 100
+          },
+          "extended": {
+            "clip": 135,
+            "reserve": 65
+          },
+          "base_scavenger": {
+            "clip": 100,
+            "reserve": 300
+          },
+          "extended_scavenger": {
+            "clip": 135,
+            "reserve": 300
+          }
+        },
+        "qbb": {
+          "base": {
+            "clip": 75,
+            "reserve": 150
+          },
+          "extended": {
+            "clip": 100,
+            "reserve": 125
+          },
+          "base_scavenger": {
+            "clip": 75,
+            "reserve": 450
+          },
+          "extended_scavenger": {
+            "clip": 100,
+            "reserve": 450
+          }
+        },
+        "mg36": {
+          "base": {
+            "clip": 100,
+            "reserve": 100
+          },
+          "extended": {
+            "clip": 150,
+            "reserve": 50
+          },
+          "base_scavenger": {
+            "clip": 100,
+            "reserve": 300
+          },
+          "extended_scavenger": {
+            "clip": 150,
+            "reserve": 300
+          }
+        },
+        "m60": {
+          "base": {
+            "clip": 100,
+            "reserve": 100
+          },
+          "extended": {
+            "clip": 200,
+            "reserve": 0
+          },
+          "base_scavenger": {
+            "clip": 100,
+            "reserve": 300
+          },
+          "extended_scavenger": {
+            "clip": 200,
+            "reserve": 300
+          }
+        },
+        "pkp": {
+          "base": {
+            "clip": 100,
+            "reserve": 100
+          },
+          "extended": {
+            "clip": 150,
+            "reserve": 50
+          },
+          "base_scavenger": {
+            "clip": 100,
+            "reserve": 300
+          },
+          "extended_scavenger": {
+            "clip": 150,
+            "reserve": 300
+          }
+        },
+        "mk46": {
+          "base": {
+            "clip": 100,
+            "reserve": 100
+          },
+          "extended": {
+            "clip": 150,
+            "reserve": 50
+          },
+          "base_scavenger": {
+            "clip": 100,
+            "reserve": 300
+          },
+          "extended_scavenger": {
+            "clip": 150,
+            "reserve": 300
+          }
+        },
+        "lsat": {
+          "base": {
+            "clip": 100,
+            "reserve": 100
+          },
+          "extended": {
+            "clip": 135,
+            "reserve": 65
+          },
+          "base_scavenger": {
+            "clip": 100,
+            "reserve": 300
+          },
+          "extended_scavenger": {
+            "clip": 135,
+            "reserve": 300
+          }
+        },
+        "stoner63": {
+          "base": {
+            "clip": 30,
+            "reserve": 60
+          },
+          "extended": {
+            "clip": 60,
+            "reserve": 30
+          },
+          "base_scavenger": {
+            "clip": 30,
+            "reserve": 180
+          },
+          "extended_scavenger": {
+            "clip": 60,
+            "reserve": 180
+          }
+        },
+        "hamr": {
+          "base": {
+            "clip": 75,
+            "reserve": 150
+          },
+          "extended": {
+            "clip": 100,
+            "reserve": 125
+          },
+          "base_scavenger": {
+            "clip": 75,
+            "reserve": 450
+          },
+          "extended_scavenger": {
+            "clip": 100,
+            "reserve": 450
+          }
+        }
+      }
+    }
+  },
+  "reload": {
+    "r5510": {
+      "magazine_checks": 304,
+      "segmented_checks": 16,
+      "elapsed_ms_from_bot_command": {
+        "acr68": {
+          "partial": 1200,
+          "empty": 1200,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "an94": {
+          "partial": 1850,
+          "empty": 1850,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "as50": {
+          "partial": 2800,
+          "empty": 2800,
+          "fast_partial": 1450,
+          "fast_empty": 1450
+        },
+        "asp": {
+          "partial": 1100,
+          "empty": 1100,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "augrifle": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "b23r": {
+          "partial": 1050,
+          "empty": 1050,
+          "fast_partial": 550,
+          "fast_empty": 550
+        },
+        "ballista": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "chicom": {
+          "partial": 1600,
+          "empty": 1600,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "cm901": {
+          "partial": 1600,
+          "empty": 1600,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "cz75": {
+          "partial": 1100,
+          "empty": 1100,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "dsr50": {
+          "partial": 2150,
+          "empty": 2150,
+          "fast_partial": 1100,
+          "fast_empty": 1100
+        },
+        "enfield": {
+          "partial": 1550,
+          "empty": 1550,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "evo": {
+          "partial": 1600,
+          "empty": 1600,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "executioner": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "fad": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "falauto": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "famasauto": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "fiveseven": {
+          "partial": 1200,
+          "empty": 1200,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "fmg9": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "g11": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "g3": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "g36c": {
+          "partial": 1350,
+          "empty": 1350,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "galil": {
+          "partial": 1950,
+          "empty": 1950,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "hamr": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "hk21": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "kap40": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "kiparis": {
+          "partial": 1550,
+          "empty": 1550,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "l118a": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "l96a1": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "lsat": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "m14ebr": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "m249saw": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "m27": {
+          "partial": 1300,
+          "empty": 1300,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "m4commando": {
+          "partial": 1350,
+          "empty": 1350,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "m60": {
+          "partial": 4450,
+          "empty": 4450,
+          "fast_partial": 2250,
+          "fast_empty": 2250
+        },
+        "m60e4": {
+          "partial": 4450,
+          "empty": 4450,
+          "fast_partial": 2250,
+          "fast_empty": 2250
+        },
+        "m8a1": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "mac11": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "makarov": {
+          "partial": 1150,
+          "empty": 1150,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "mg36": {
+          "partial": 1300,
+          "empty": 1300,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "mk46": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "mk48": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "mp412": {
+          "partial": 1450,
+          "empty": 1450,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "mp44": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "mp5compact": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "mp7": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "mp932": {
+          "partial": 950,
+          "empty": 950,
+          "fast_partial": 500,
+          "fast_empty": 500
+        },
+        "mpl": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "msmc": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "msr": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "p99": {
+          "partial": 1100,
+          "empty": 1100,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "pdw57": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "pkp": {
+          "partial": 4450,
+          "empty": 4450,
+          "fast_partial": 2250,
+          "fast_empty": 2250
+        },
+        "pm63": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "pm9": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "pp90m1": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "psg1": {
+          "partial": 1900,
+          "empty": 1900,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "python": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "qbb": {
+          "partial": 2250,
+          "empty": 2250,
+          "fast_partial": 1150,
+          "fast_empty": 1150
+        },
+        "rpk": {
+          "partial": 1950,
+          "empty": 1950,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "rsass": {
+          "partial": 1900,
+          "empty": 1900,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "scar30": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "scar556": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "service": {
+          "partial": 1200,
+          "empty": 1200,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "skorpion": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "smr": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "spectre": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "stoner63": {
+          "partial": 1300,
+          "empty": 1300,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "svuas": {
+          "partial": 2150,
+          "empty": 2150,
+          "fast_partial": 1100,
+          "fast_empty": 1100
+        },
+        "swat556": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "tac45": {
+          "partial": 1250,
+          "empty": 1250,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "tavorcqb": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "type25": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "type95": {
+          "partial": 2150,
+          "empty": 2150,
+          "fast_partial": 1100,
+          "fast_empty": 1100
+        },
+        "vectorfast": {
+          "partial": 1250,
+          "empty": 1250,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "xpr50": {
+          "partial": 2800,
+          "empty": 2800,
+          "fast_partial": 1450,
+          "fast_empty": 1450
+        }
+      }
+    },
+    "r5562": {
+      "magazine_checks": 304,
+      "segmented_checks": 16,
+      "elapsed_ms_from_bot_command": {
+        "acr68": {
+          "partial": 1200,
+          "empty": 1200,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "an94": {
+          "partial": 1850,
+          "empty": 1850,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "as50": {
+          "partial": 2800,
+          "empty": 2800,
+          "fast_partial": 1450,
+          "fast_empty": 1450
+        },
+        "asp": {
+          "partial": 1100,
+          "empty": 1100,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "augrifle": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "b23r": {
+          "partial": 1050,
+          "empty": 1050,
+          "fast_partial": 550,
+          "fast_empty": 550
+        },
+        "ballista": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "chicom": {
+          "partial": 1600,
+          "empty": 1600,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "cm901": {
+          "partial": 1600,
+          "empty": 1600,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "cz75": {
+          "partial": 1100,
+          "empty": 1100,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "dsr50": {
+          "partial": 2150,
+          "empty": 2150,
+          "fast_partial": 1100,
+          "fast_empty": 1100
+        },
+        "enfield": {
+          "partial": 1550,
+          "empty": 1550,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "evo": {
+          "partial": 1600,
+          "empty": 1600,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "executioner": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "fad": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "falauto": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "famasauto": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "fiveseven": {
+          "partial": 1200,
+          "empty": 1200,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "fmg9": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "g11": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "g3": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "g36c": {
+          "partial": 1350,
+          "empty": 1350,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "galil": {
+          "partial": 1950,
+          "empty": 1950,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "hamr": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "hk21": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "kap40": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "kiparis": {
+          "partial": 1550,
+          "empty": 1550,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "l118a": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "l96a1": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "lsat": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "m14ebr": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "m249saw": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "m27": {
+          "partial": 1300,
+          "empty": 1300,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "m4commando": {
+          "partial": 1350,
+          "empty": 1350,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "m60": {
+          "partial": 4450,
+          "empty": 4450,
+          "fast_partial": 2250,
+          "fast_empty": 2250
+        },
+        "m60e4": {
+          "partial": 4450,
+          "empty": 4450,
+          "fast_partial": 2250,
+          "fast_empty": 2250
+        },
+        "m8a1": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "mac11": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "makarov": {
+          "partial": 1150,
+          "empty": 1150,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "mg36": {
+          "partial": 1300,
+          "empty": 1300,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "mk46": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "mk48": {
+          "partial": 4650,
+          "empty": 4650,
+          "fast_partial": 2350,
+          "fast_empty": 2350
+        },
+        "mp412": {
+          "partial": 1450,
+          "empty": 1450,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "mp44": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "mp5compact": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "mp7": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "mp932": {
+          "partial": 950,
+          "empty": 950,
+          "fast_partial": 500,
+          "fast_empty": 500
+        },
+        "mpl": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "msmc": {
+          "partial": 1800,
+          "empty": 1800,
+          "fast_partial": 950,
+          "fast_empty": 950
+        },
+        "msr": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 900,
+          "fast_empty": 850
+        },
+        "p99": {
+          "partial": 1100,
+          "empty": 1100,
+          "fast_partial": 600,
+          "fast_empty": 600
+        },
+        "pdw57": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "pkp": {
+          "partial": 4450,
+          "empty": 4450,
+          "fast_partial": 2250,
+          "fast_empty": 2250
+        },
+        "pm63": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "pm9": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "pp90m1": {
+          "partial": 1750,
+          "empty": 1750,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "psg1": {
+          "partial": 1900,
+          "empty": 1900,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "python": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "qbb": {
+          "partial": 2250,
+          "empty": 2250,
+          "fast_partial": 1150,
+          "fast_empty": 1150
+        },
+        "rpk": {
+          "partial": 1950,
+          "empty": 1950,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "rsass": {
+          "partial": 1900,
+          "empty": 1900,
+          "fast_partial": 1000,
+          "fast_empty": 1000
+        },
+        "scar30": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "scar556": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "service": {
+          "partial": 1200,
+          "empty": 1200,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "skorpion": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "smr": {
+          "partial": 1700,
+          "empty": 1700,
+          "fast_partial": 900,
+          "fast_empty": 900
+        },
+        "spectre": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "stoner63": {
+          "partial": 1300,
+          "empty": 1300,
+          "fast_partial": 700,
+          "fast_empty": 700
+        },
+        "svuas": {
+          "partial": 2150,
+          "empty": 2150,
+          "fast_partial": 1100,
+          "fast_empty": 1100
+        },
+        "swat556": {
+          "partial": 1400,
+          "empty": 1400,
+          "fast_partial": 750,
+          "fast_empty": 750
+        },
+        "tac45": {
+          "partial": 1250,
+          "empty": 1250,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "tavorcqb": {
+          "partial": 1650,
+          "empty": 1650,
+          "fast_partial": 850,
+          "fast_empty": 850
+        },
+        "type25": {
+          "partial": 1500,
+          "empty": 1500,
+          "fast_partial": 800,
+          "fast_empty": 800
+        },
+        "type95": {
+          "partial": 2150,
+          "empty": 2150,
+          "fast_partial": 1100,
+          "fast_empty": 1100
+        },
+        "vectorfast": {
+          "partial": 1250,
+          "empty": 1250,
+          "fast_partial": 650,
+          "fast_empty": 650
+        },
+        "xpr50": {
+          "partial": 2800,
+          "empty": 2800,
+          "fast_partial": 1450,
+          "fast_empty": 1450
+        }
+      }
+    }
+  },
+  "normal_metadata_devmap": [
+    {
+      "engine": "r5510",
+      "map": "mp_bo2yemen",
+      "mode": "war",
+      "bots": 4,
+      "speed": 4,
+      "launch_command": "+devmap",
+      "sentinel": "mp_rust",
+      "status": "rotated"
+    },
+    {
+      "engine": "r5562",
+      "map": "mp_bo2yemen",
+      "mode": "war",
+      "bots": 4,
+      "speed": 4,
+      "launch_command": "+devmap",
+      "sentinel": "mp_rust",
+      "status": "rotated"
+    }
+  ],
+  "game_ui": {
+    "start_2": {
+      "map": "mp_shipment_long",
+      "mode": "gtnw",
+      "resolution": [
+        3440,
+        1440
+      ],
+      "test": "in-engine input on isolated client",
+      "start": "custom3 tavor_none_none_bwtype25_mp",
+      "spawn": "custom3 sa80_none_none_bwhamr_mp",
+      "other_slot": "b23r",
+      "persistent_package": "support radar/vest/sam"
+    },
+    "select_2": {
+      "map": "mp_shipment_long",
+      "mode": "gtnw",
+      "resolution": [
+        3440,
+        1440
+      ],
+      "test": "in-engine input on isolated client",
+      "start": "custom1 m4_mp",
+      "spawn": "custom3 sa80_none_none_bwhamr_mp",
+      "other_slot": "b23r",
+      "persistent_package": "support radar/vest/sam"
+    }
+  },
+  "dedicated_map_pools": [
+    {
+      "map": "mp_abandon",
+      "xanim": 2415,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1666,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2150,
+      "xmodel_limit": 10250,
+      "material": 3236,
+      "material_limit": 4096,
+      "image": 3822,
+      "image_limit": 7168,
+      "sound": 5244,
+      "sound_limit": 16000,
+      "loaded_sound": 1401,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 503,
+      "fx_limit": 2400,
+      "rawfile": 631,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_ad_bo2frost",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1357,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1932,
+      "xmodel_limit": 10250,
+      "material": 2856,
+      "material_limit": 4096,
+      "image": 2888,
+      "image_limit": 7168,
+      "sound": 5158,
+      "sound_limit": 16000,
+      "loaded_sound": 1319,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6866,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 411,
+      "fx_limit": 2400,
+      "rawfile": 629,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_afghan",
+      "xanim": 2423,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1630,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2108,
+      "xmodel_limit": 10250,
+      "material": 3058,
+      "material_limit": 4096,
+      "image": 3460,
+      "image_limit": 7168,
+      "sound": 5231,
+      "sound_limit": 16000,
+      "loaded_sound": 1387,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 478,
+      "fx_limit": 2400,
+      "rawfile": 639,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_aground_ss",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1440,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2030,
+      "xmodel_limit": 10250,
+      "material": 3119,
+      "material_limit": 4096,
+      "image": 3444,
+      "image_limit": 7168,
+      "sound": 6469,
+      "sound_limit": 16000,
+      "loaded_sound": 1356,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6866,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 458,
+      "fx_limit": 2400,
+      "rawfile": 663,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_alpha",
+      "xanim": 2411,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1815,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2200,
+      "xmodel_limit": 10250,
+      "material": 3391,
+      "material_limit": 4096,
+      "image": 4027,
+      "image_limit": 7168,
+      "sound": 6513,
+      "sound_limit": 16000,
+      "loaded_sound": 1361,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 499,
+      "fx_limit": 2400,
+      "rawfile": 668,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_backlot",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1618,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2060,
+      "xmodel_limit": 10250,
+      "material": 2967,
+      "material_limit": 4096,
+      "image": 3293,
+      "image_limit": 7168,
+      "sound": 5957,
+      "sound_limit": 16000,
+      "loaded_sound": 1321,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 427,
+      "fx_limit": 2400,
+      "rawfile": 647,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_backlot_snow",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1503,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2029,
+      "xmodel_limit": 10250,
+      "material": 2964,
+      "material_limit": 4096,
+      "image": 3279,
+      "image_limit": 7168,
+      "sound": 5172,
+      "sound_limit": 16000,
+      "loaded_sound": 1319,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 435,
+      "fx_limit": 2400,
+      "rawfile": 631,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_bakaara",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1552,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2033,
+      "xmodel_limit": 10250,
+      "material": 3005,
+      "material_limit": 4096,
+      "image": 3401,
+      "image_limit": 7168,
+      "sound": 5056,
+      "sound_limit": 16000,
+      "loaded_sound": 1309,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 419,
+      "fx_limit": 2400,
+      "rawfile": 629,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_bloc",
+      "xanim": 2608,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1349,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1932,
+      "xmodel_limit": 10250,
+      "material": 2891,
+      "material_limit": 4096,
+      "image": 3146,
+      "image_limit": 7168,
+      "sound": 6061,
+      "sound_limit": 16000,
+      "loaded_sound": 1387,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 426,
+      "fx_limit": 2400,
+      "rawfile": 647,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_bloc_sh",
+      "xanim": 2417,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1435,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2001,
+      "xmodel_limit": 10250,
+      "material": 3070,
+      "material_limit": 4096,
+      "image": 3474,
+      "image_limit": 7168,
+      "sound": 5100,
+      "sound_limit": 16000,
+      "loaded_sound": 1360,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 437,
+      "fx_limit": 2400,
+      "rawfile": 630,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_bo2carrier",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1209,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1877,
+      "xmodel_limit": 10250,
+      "material": 2812,
+      "material_limit": 4096,
+      "image": 2864,
+      "image_limit": 7168,
+      "sound": 5056,
+      "sound_limit": 16000,
+      "loaded_sound": 1309,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 425,
+      "fx_limit": 2400,
+      "rawfile": 628,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_bo2paintball",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1148,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1859,
+      "xmodel_limit": 10250,
+      "material": 2817,
+      "material_limit": 4096,
+      "image": 2890,
+      "image_limit": 7168,
+      "sound": 5056,
+      "sound_limit": 16000,
+      "loaded_sound": 1309,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 414,
+      "fx_limit": 2400,
+      "rawfile": 628,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_bo2plaza",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1148,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1897,
+      "xmodel_limit": 10250,
+      "material": 2942,
+      "material_limit": 4096,
+      "image": 2963,
+      "image_limit": 7168,
+      "sound": 5172,
+      "sound_limit": 16000,
+      "loaded_sound": 1319,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 421,
+      "fx_limit": 2400,
+      "rawfile": 629,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_bo2yemen",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1077,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1840,
+      "xmodel_limit": 10250,
+      "material": 2834,
+      "material_limit": 4096,
+      "image": 2913,
+      "image_limit": 7168,
+      "sound": 5056,
+      "sound_limit": 16000,
+      "loaded_sound": 1309,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 424,
+      "fx_limit": 2400,
+      "rawfile": 628,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_bog_sh",
+      "xanim": 2415,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1414,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2000,
+      "xmodel_limit": 10250,
+      "material": 2977,
+      "material_limit": 4096,
+      "image": 3283,
+      "image_limit": 7168,
+      "sound": 5879,
+      "sound_limit": 16000,
+      "loaded_sound": 1361,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 443,
+      "fx_limit": 2400,
+      "rawfile": 649,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_boneyard",
+      "xanim": 2421,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1803,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2194,
+      "xmodel_limit": 10250,
+      "material": 3167,
+      "material_limit": 4096,
+      "image": 3591,
+      "image_limit": 7168,
+      "sound": 5240,
+      "sound_limit": 16000,
+      "loaded_sound": 1408,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 519,
+      "fx_limit": 2400,
+      "rawfile": 636,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_box_hjacked",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1362,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2011,
+      "xmodel_limit": 10250,
+      "material": 2818,
+      "material_limit": 4096,
+      "image": 2908,
+      "image_limit": 7168,
+      "sound": 5056,
+      "sound_limit": 16000,
+      "loaded_sound": 1309,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 417,
+      "fx_limit": 2400,
+      "rawfile": 628,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_bravo",
+      "xanim": 2419,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1758,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2183,
+      "xmodel_limit": 10250,
+      "material": 3443,
+      "material_limit": 4096,
+      "image": 4128,
+      "image_limit": 7168,
+      "sound": 6394,
+      "sound_limit": 16000,
+      "loaded_sound": 1376,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 525,
+      "fx_limit": 2400,
+      "rawfile": 671,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_brecourt",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1386,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1974,
+      "xmodel_limit": 10250,
+      "material": 2909,
+      "material_limit": 4096,
+      "image": 3156,
+      "image_limit": 7168,
+      "sound": 5211,
+      "sound_limit": 16000,
+      "loaded_sound": 1354,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 437,
+      "fx_limit": 2400,
+      "rawfile": 629,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_broadcast",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1735,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2120,
+      "xmodel_limit": 10250,
+      "material": 3052,
+      "material_limit": 4096,
+      "image": 3425,
+      "image_limit": 7168,
+      "sound": 5968,
+      "sound_limit": 16000,
+      "loaded_sound": 1340,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 430,
+      "fx_limit": 2400,
+      "rawfile": 647,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_burn_ss",
+      "xanim": 2411,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1354,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1945,
+      "xmodel_limit": 10250,
+      "material": 2994,
+      "material_limit": 4096,
+      "image": 3192,
+      "image_limit": 7168,
+      "sound": 6412,
+      "sound_limit": 16000,
+      "loaded_sound": 1348,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6866,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 447,
+      "fx_limit": 2400,
+      "rawfile": 674,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_carentan",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1519,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2041,
+      "xmodel_limit": 10250,
+      "material": 2973,
+      "material_limit": 4096,
+      "image": 3252,
+      "image_limit": 7168,
+      "sound": 5973,
+      "sound_limit": 16000,
+      "loaded_sound": 1341,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 435,
+      "fx_limit": 2400,
+      "rawfile": 647,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_cargoship",
+      "xanim": 2570,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1263,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1957,
+      "xmodel_limit": 10250,
+      "material": 2824,
+      "material_limit": 4096,
+      "image": 2969,
+      "image_limit": 7168,
+      "sound": 6081,
+      "sound_limit": 16000,
+      "loaded_sound": 1415,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 451,
+      "fx_limit": 2400,
+      "rawfile": 647,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_cargoship_sh",
+      "xanim": 2412,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1385,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2082,
+      "xmodel_limit": 10250,
+      "material": 3036,
+      "material_limit": 4096,
+      "image": 3327,
+      "image_limit": 7168,
+      "sound": 5099,
+      "sound_limit": 16000,
+      "loaded_sound": 1337,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 473,
+      "fx_limit": 2400,
+      "rawfile": 629,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_checkpoint",
+      "xanim": 2421,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2028,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2297,
+      "xmodel_limit": 10250,
+      "material": 3281,
+      "material_limit": 4096,
+      "image": 3995,
+      "image_limit": 7168,
+      "sound": 5248,
+      "sound_limit": 16000,
+      "loaded_sound": 1413,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 521,
+      "fx_limit": 2400,
+      "rawfile": 635,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_citystreets",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1742,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2112,
+      "xmodel_limit": 10250,
+      "material": 3007,
+      "material_limit": 4096,
+      "image": 3347,
+      "image_limit": 7168,
+      "sound": 5950,
+      "sound_limit": 16000,
+      "loaded_sound": 1321,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 428,
+      "fx_limit": 2400,
+      "rawfile": 648,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_compact",
+      "xanim": 2426,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2016,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2310,
+      "xmodel_limit": 10250,
+      "material": 3277,
+      "material_limit": 4096,
+      "image": 3924,
+      "image_limit": 7168,
+      "sound": 5282,
+      "sound_limit": 16000,
+      "loaded_sound": 1434,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 534,
+      "fx_limit": 2400,
+      "rawfile": 633,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_complex",
+      "xanim": 2423,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1882,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2236,
+      "xmodel_limit": 10250,
+      "material": 3295,
+      "material_limit": 4096,
+      "image": 3875,
+      "image_limit": 7168,
+      "sound": 5231,
+      "sound_limit": 16000,
+      "loaded_sound": 1395,
+      "loaded_sound_limit": 5400,
+      "menufile": 69,
+      "menufile_limit": 128,
+      "menu": 254,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 509,
+      "fx_limit": 2400,
+      "rawfile": 640,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_convoy",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1558,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2040,
+      "xmodel_limit": 10250,
+      "material": 2944,
+      "material_limit": 4096,
+      "image": 3227,
+      "image_limit": 7168,
+      "sound": 5957,
+      "sound_limit": 16000,
+      "loaded_sound": 1321,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 426,
+      "fx_limit": 2400,
+      "rawfile": 647,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_countdown",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1335,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1928,
+      "xmodel_limit": 10250,
+      "material": 2960,
+      "material_limit": 4096,
+      "image": 3200,
+      "image_limit": 7168,
+      "sound": 5941,
+      "sound_limit": 16000,
+      "loaded_sound": 1325,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 415,
+      "fx_limit": 2400,
+      "rawfile": 647,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_courtyard_ss",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1191,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1919,
+      "xmodel_limit": 10250,
+      "material": 2982,
+      "material_limit": 4096,
+      "image": 3162,
+      "image_limit": 7168,
+      "sound": 6410,
+      "sound_limit": 16000,
+      "loaded_sound": 1355,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6866,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 444,
+      "fx_limit": 2400,
+      "rawfile": 663,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_crash",
+      "xanim": 2418,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1877,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2222,
+      "xmodel_limit": 10250,
+      "material": 3188,
+      "material_limit": 4096,
+      "image": 3770,
+      "image_limit": 7168,
+      "sound": 6016,
+      "sound_limit": 16000,
+      "loaded_sound": 1390,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 481,
+      "fx_limit": 2400,
+      "rawfile": 654,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_crash_snow",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1669,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2093,
+      "xmodel_limit": 10250,
+      "material": 3044,
+      "material_limit": 4096,
+      "image": 3427,
+      "image_limit": 7168,
+      "sound": 5953,
+      "sound_limit": 16000,
+      "loaded_sound": 1327,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 428,
+      "fx_limit": 2400,
+      "rawfile": 648,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_crash_tropical",
+      "xanim": 2422,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1727,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2171,
+      "xmodel_limit": 10250,
+      "material": 3256,
+      "material_limit": 4096,
+      "image": 3853,
+      "image_limit": 7168,
+      "sound": 5099,
+      "sound_limit": 16000,
+      "loaded_sound": 1360,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 479,
+      "fx_limit": 2400,
+      "rawfile": 629,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_creek",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1321,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1933,
+      "xmodel_limit": 10250,
+      "material": 2882,
+      "material_limit": 4096,
+      "image": 3105,
+      "image_limit": 7168,
+      "sound": 5056,
+      "sound_limit": 16000,
+      "loaded_sound": 1309,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 446,
+      "fx_limit": 2400,
+      "rawfile": 627,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_cross_fire",
+      "xanim": 2415,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1551,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2087,
+      "xmodel_limit": 10250,
+      "material": 2947,
+      "material_limit": 4096,
+      "image": 3295,
+      "image_limit": 7168,
+      "sound": 6066,
+      "sound_limit": 16000,
+      "loaded_sound": 1446,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 432,
+      "fx_limit": 2400,
+      "rawfile": 647,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_crosswalk_ss",
+      "xanim": 2413,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2024,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2332,
+      "xmodel_limit": 10250,
+      "material": 3523,
+      "material_limit": 4096,
+      "image": 4132,
+      "image_limit": 7168,
+      "sound": 6547,
+      "sound_limit": 16000,
+      "loaded_sound": 1396,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6866,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 502,
+      "fx_limit": 2400,
+      "rawfile": 668,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_derail",
+      "xanim": 2411,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1830,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2209,
+      "xmodel_limit": 10250,
+      "material": 3271,
+      "material_limit": 4096,
+      "image": 3946,
+      "image_limit": 7168,
+      "sound": 5263,
+      "sound_limit": 16000,
+      "loaded_sound": 1415,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 500,
+      "fx_limit": 2400,
+      "rawfile": 627,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_dome",
+      "xanim": 2426,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1578,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2088,
+      "xmodel_limit": 10250,
+      "material": 3227,
+      "material_limit": 4096,
+      "image": 3614,
+      "image_limit": 7168,
+      "sound": 6531,
+      "sound_limit": 16000,
+      "loaded_sound": 1379,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 501,
+      "fx_limit": 2400,
+      "rawfile": 684,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_estate",
+      "xanim": 2417,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2441,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2476,
+      "xmodel_limit": 10250,
+      "material": 3326,
+      "material_limit": 4096,
+      "image": 4016,
+      "image_limit": 7168,
+      "sound": 5238,
+      "sound_limit": 16000,
+      "loaded_sound": 1407,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 507,
+      "fx_limit": 2400,
+      "rawfile": 629,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_estate_tropical",
+      "xanim": 2434,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2101,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2324,
+      "xmodel_limit": 10250,
+      "material": 3373,
+      "material_limit": 4096,
+      "image": 4094,
+      "image_limit": 7168,
+      "sound": 5188,
+      "sound_limit": 16000,
+      "loaded_sound": 1380,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 500,
+      "fx_limit": 2400,
+      "rawfile": 629,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_farm",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1547,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2015,
+      "xmodel_limit": 10250,
+      "material": 2934,
+      "material_limit": 4096,
+      "image": 3253,
+      "image_limit": 7168,
+      "sound": 5957,
+      "sound_limit": 16000,
+      "loaded_sound": 1330,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 426,
+      "fx_limit": 2400,
+      "rawfile": 647,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_fav_tropical",
+      "xanim": 2421,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1950,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2289,
+      "xmodel_limit": 10250,
+      "material": 3377,
+      "material_limit": 4096,
+      "image": 4090,
+      "image_limit": 7168,
+      "sound": 5118,
+      "sound_limit": 16000,
+      "loaded_sound": 1381,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 522,
+      "fx_limit": 2400,
+      "rawfile": 629,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_favela",
+      "xanim": 2420,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1942,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2277,
+      "xmodel_limit": 10250,
+      "material": 3331,
+      "material_limit": 4096,
+      "image": 4040,
+      "image_limit": 7168,
+      "sound": 5236,
+      "sound_limit": 16000,
+      "loaded_sound": 1404,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 525,
+      "fx_limit": 2400,
+      "rawfile": 635,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_firingrange",
+      "xanim": 2483,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1531,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2052,
+      "xmodel_limit": 10250,
+      "material": 3075,
+      "material_limit": 4096,
+      "image": 3463,
+      "image_limit": 7168,
+      "sound": 5133,
+      "sound_limit": 16000,
+      "loaded_sound": 1400,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 463,
+      "fx_limit": 2400,
+      "rawfile": 635,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_fuel2",
+      "xanim": 2423,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1994,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2282,
+      "xmodel_limit": 10250,
+      "material": 3196,
+      "material_limit": 4096,
+      "image": 3770,
+      "image_limit": 7168,
+      "sound": 5286,
+      "sound_limit": 16000,
+      "loaded_sound": 1435,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 551,
+      "fx_limit": 2400,
+      "rawfile": 634,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_hardhat",
+      "xanim": 2435,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1549,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2096,
+      "xmodel_limit": 10250,
+      "material": 3249,
+      "material_limit": 4096,
+      "image": 3716,
+      "image_limit": 7168,
+      "sound": 6540,
+      "sound_limit": 16000,
+      "loaded_sound": 1374,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 537,
+      "fx_limit": 2400,
+      "rawfile": 689,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_highrise",
+      "xanim": 2424,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1622,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2141,
+      "xmodel_limit": 10250,
+      "material": 3005,
+      "material_limit": 4096,
+      "image": 3359,
+      "image_limit": 7168,
+      "sound": 5283,
+      "sound_limit": 16000,
+      "loaded_sound": 1432,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 530,
+      "fx_limit": 2400,
+      "rawfile": 641,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_hillside_ss",
+      "xanim": 2417,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1745,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2201,
+      "xmodel_limit": 10250,
+      "material": 3280,
+      "material_limit": 4096,
+      "image": 3714,
+      "image_limit": 7168,
+      "sound": 6500,
+      "sound_limit": 16000,
+      "loaded_sound": 1352,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6866,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 546,
+      "fx_limit": 2400,
+      "rawfile": 675,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_invasion",
+      "xanim": 2420,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1982,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2271,
+      "xmodel_limit": 10250,
+      "material": 3285,
+      "material_limit": 4096,
+      "image": 3947,
+      "image_limit": 7168,
+      "sound": 5246,
+      "sound_limit": 16000,
+      "loaded_sound": 1414,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 514,
+      "fx_limit": 2400,
+      "rawfile": 635,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_killhouse",
+      "xanim": 2602,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1757,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2113,
+      "xmodel_limit": 10250,
+      "material": 3148,
+      "material_limit": 4096,
+      "image": 3582,
+      "image_limit": 7168,
+      "sound": 6111,
+      "sound_limit": 16000,
+      "loaded_sound": 1404,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 434,
+      "fx_limit": 2400,
+      "rawfile": 649,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_matmata_new",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1180,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1875,
+      "xmodel_limit": 10250,
+      "material": 2752,
+      "material_limit": 4096,
+      "image": 2860,
+      "image_limit": 7168,
+      "sound": 5056,
+      "sound_limit": 16000,
+      "loaded_sound": 1309,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 413,
+      "fx_limit": 2400,
+      "rawfile": 627,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_nightshift",
+      "xanim": 2414,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1811,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2205,
+      "xmodel_limit": 10250,
+      "material": 3198,
+      "material_limit": 4096,
+      "image": 3750,
+      "image_limit": 7168,
+      "sound": 5258,
+      "sound_limit": 16000,
+      "loaded_sound": 1421,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1926,
+      "weapon_limit": 2400,
+      "fx": 509,
+      "fx_limit": 2400,
+      "rawfile": 630,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_nuked",
+      "xanim": 2484,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1573,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2082,
+      "xmodel_limit": 10250,
+      "material": 3025,
+      "material_limit": 4096,
+      "image": 3319,
+      "image_limit": 7168,
+      "sound": 5134,
+      "sound_limit": 16000,
+      "loaded_sound": 1371,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 447,
+      "fx_limit": 2400,
+      "rawfile": 630,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_overgrown",
+      "xanim": 2417,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1520,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2028,
+      "xmodel_limit": 10250,
+      "material": 2968,
+      "material_limit": 4096,
+      "image": 3326,
+      "image_limit": 7168,
+      "sound": 6022,
+      "sound_limit": 16000,
+      "loaded_sound": 1373,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 443,
+      "fx_limit": 2400,
+      "rawfile": 655,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_paris",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2190,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2471,
+      "xmodel_limit": 10250,
+      "material": 3607,
+      "material_limit": 4096,
+      "image": 4371,
+      "image_limit": 7168,
+      "sound": 6509,
+      "sound_limit": 16000,
+      "loaded_sound": 1362,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 570,
+      "fx_limit": 2400,
+      "rawfile": 660,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_pipeline",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1495,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1992,
+      "xmodel_limit": 10250,
+      "material": 2973,
+      "material_limit": 4096,
+      "image": 3274,
+      "image_limit": 7168,
+      "sound": 5950,
+      "sound_limit": 16000,
+      "loaded_sound": 1320,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 426,
+      "fx_limit": 2400,
+      "rawfile": 647,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_plaza2",
+      "xanim": 2414,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2127,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2366,
+      "xmodel_limit": 10250,
+      "material": 3561,
+      "material_limit": 4096,
+      "image": 4327,
+      "image_limit": 7168,
+      "sound": 6536,
+      "sound_limit": 16000,
+      "loaded_sound": 1387,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 551,
+      "fx_limit": 2400,
+      "rawfile": 661,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_quarry",
+      "xanim": 2432,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1950,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2267,
+      "xmodel_limit": 10250,
+      "material": 3228,
+      "material_limit": 4096,
+      "image": 3753,
+      "image_limit": 7168,
+      "sound": 5278,
+      "sound_limit": 16000,
+      "loaded_sound": 1433,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 558,
+      "fx_limit": 2400,
+      "rawfile": 639,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_restrepo_ss",
+      "xanim": 2427,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1752,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2211,
+      "xmodel_limit": 10250,
+      "material": 3237,
+      "material_limit": 4096,
+      "image": 3685,
+      "image_limit": 7168,
+      "sound": 5245,
+      "sound_limit": 16000,
+      "loaded_sound": 1375,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6866,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 481,
+      "fx_limit": 2400,
+      "rawfile": 642,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_rundown",
+      "xanim": 2424,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2041,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2295,
+      "xmodel_limit": 10250,
+      "material": 3300,
+      "material_limit": 4096,
+      "image": 3973,
+      "image_limit": 7168,
+      "sound": 5255,
+      "sound_limit": 16000,
+      "loaded_sound": 1423,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1925,
+      "weapon_limit": 2400,
+      "fx": 526,
+      "fx_limit": 2400,
+      "rawfile": 637,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_rust",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1153,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1870,
+      "xmodel_limit": 10250,
+      "material": 2791,
+      "material_limit": 4096,
+      "image": 2921,
+      "image_limit": 7168,
+      "sound": 5195,
+      "sound_limit": 16000,
+      "loaded_sound": 1349,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 421,
+      "fx_limit": 2400,
+      "rawfile": 626,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_rust_long",
+      "xanim": 2412,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1148,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1874,
+      "xmodel_limit": 10250,
+      "material": 2812,
+      "material_limit": 4096,
+      "image": 2944,
+      "image_limit": 7168,
+      "sound": 5085,
+      "sound_limit": 16000,
+      "loaded_sound": 1353,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 429,
+      "fx_limit": 2400,
+      "rawfile": 634,
+      "rawfile_limit": 1024,
+      "stringtable": 82,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_seatown",
+      "xanim": 2430,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2312,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2424,
+      "xmodel_limit": 10250,
+      "material": 3559,
+      "material_limit": 4096,
+      "image": 4368,
+      "image_limit": 7168,
+      "sound": 6441,
+      "sound_limit": 16000,
+      "loaded_sound": 1382,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 535,
+      "fx_limit": 2400,
+      "rawfile": 683,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_seatown_snow",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1520,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2019,
+      "xmodel_limit": 10250,
+      "material": 3030,
+      "material_limit": 4096,
+      "image": 3462,
+      "image_limit": 7168,
+      "sound": 5165,
+      "sound_limit": 16000,
+      "loaded_sound": 1319,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 443,
+      "fx_limit": 2400,
+      "rawfile": 633,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_shipment",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1205,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1872,
+      "xmodel_limit": 10250,
+      "material": 2827,
+      "material_limit": 4096,
+      "image": 2980,
+      "image_limit": 7168,
+      "sound": 5936,
+      "sound_limit": 16000,
+      "loaded_sound": 1321,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 416,
+      "fx_limit": 2400,
+      "rawfile": 668,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_shipment_long",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1290,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1940,
+      "xmodel_limit": 10250,
+      "material": 3113,
+      "material_limit": 4096,
+      "image": 3554,
+      "image_limit": 7168,
+      "sound": 5086,
+      "sound_limit": 16000,
+      "loaded_sound": 1341,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 439,
+      "fx_limit": 2400,
+      "rawfile": 634,
+      "rawfile_limit": 1024,
+      "stringtable": 82,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_shipment_snow",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1119,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1878,
+      "xmodel_limit": 10250,
+      "material": 2859,
+      "material_limit": 4096,
+      "image": 3040,
+      "image_limit": 7168,
+      "sound": 5160,
+      "sound_limit": 16000,
+      "loaded_sound": 1320,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6866,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 415,
+      "fx_limit": 2400,
+      "rawfile": 628,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_showdown",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1446,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1965,
+      "xmodel_limit": 10250,
+      "material": 2940,
+      "material_limit": 4096,
+      "image": 3235,
+      "image_limit": 7168,
+      "sound": 5945,
+      "sound_limit": 16000,
+      "loaded_sound": 1320,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 423,
+      "fx_limit": 2400,
+      "rawfile": 647,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_six_ss",
+      "xanim": 2432,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1526,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2044,
+      "xmodel_limit": 10250,
+      "material": 3036,
+      "material_limit": 4096,
+      "image": 3299,
+      "image_limit": 7168,
+      "sound": 6518,
+      "sound_limit": 16000,
+      "loaded_sound": 1359,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6866,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 444,
+      "fx_limit": 2400,
+      "rawfile": 685,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_storm",
+      "xanim": 2420,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1821,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2223,
+      "xmodel_limit": 10250,
+      "material": 3218,
+      "material_limit": 4096,
+      "image": 3819,
+      "image_limit": 7168,
+      "sound": 5273,
+      "sound_limit": 16000,
+      "loaded_sound": 1418,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 510,
+      "fx_limit": 2400,
+      "rawfile": 638,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_storm_spring",
+      "xanim": 2417,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1813,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2252,
+      "xmodel_limit": 10250,
+      "material": 3381,
+      "material_limit": 4096,
+      "image": 4161,
+      "image_limit": 7168,
+      "sound": 5119,
+      "sound_limit": 16000,
+      "loaded_sound": 1375,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 491,
+      "fx_limit": 2400,
+      "rawfile": 631,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_strike",
+      "xanim": 2439,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2440,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2528,
+      "xmodel_limit": 10250,
+      "material": 3366,
+      "material_limit": 4096,
+      "image": 4161,
+      "image_limit": 7168,
+      "sound": 6047,
+      "sound_limit": 16000,
+      "loaded_sound": 1442,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 561,
+      "fx_limit": 2400,
+      "rawfile": 662,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_subbase",
+      "xanim": 2418,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1640,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2127,
+      "xmodel_limit": 10250,
+      "material": 3098,
+      "material_limit": 4096,
+      "image": 3534,
+      "image_limit": 7168,
+      "sound": 5232,
+      "sound_limit": 16000,
+      "loaded_sound": 1410,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 471,
+      "fx_limit": 2400,
+      "rawfile": 628,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_summit",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1298,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1980,
+      "xmodel_limit": 10250,
+      "material": 2959,
+      "material_limit": 4096,
+      "image": 3266,
+      "image_limit": 7168,
+      "sound": 5056,
+      "sound_limit": 16000,
+      "loaded_sound": 1309,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 423,
+      "fx_limit": 2400,
+      "rawfile": 628,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_terminal",
+      "xanim": 2426,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2032,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2365,
+      "xmodel_limit": 10250,
+      "material": 3353,
+      "material_limit": 4096,
+      "image": 3967,
+      "image_limit": 7168,
+      "sound": 5247,
+      "sound_limit": 16000,
+      "loaded_sound": 1410,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 525,
+      "fx_limit": 2400,
+      "rawfile": 636,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_toujane_v2",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1087,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1849,
+      "xmodel_limit": 10250,
+      "material": 2789,
+      "material_limit": 4096,
+      "image": 2887,
+      "image_limit": 7168,
+      "sound": 5056,
+      "sound_limit": 16000,
+      "loaded_sound": 1309,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 411,
+      "fx_limit": 2400,
+      "rawfile": 627,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_trailerpark",
+      "xanim": 2419,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2004,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2270,
+      "xmodel_limit": 10250,
+      "material": 3268,
+      "material_limit": 4096,
+      "image": 3839,
+      "image_limit": 7168,
+      "sound": 5267,
+      "sound_limit": 16000,
+      "loaded_sound": 1405,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 523,
+      "fx_limit": 2400,
+      "rawfile": 632,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_underground",
+      "xanim": 2422,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2056,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2346,
+      "xmodel_limit": 10250,
+      "material": 3573,
+      "material_limit": 4096,
+      "image": 4394,
+      "image_limit": 7168,
+      "sound": 6555,
+      "sound_limit": 16000,
+      "loaded_sound": 1403,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 557,
+      "fx_limit": 2400,
+      "rawfile": 664,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_underpass",
+      "xanim": 2438,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 2081,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2332,
+      "xmodel_limit": 10250,
+      "material": 3363,
+      "material_limit": 4096,
+      "image": 4031,
+      "image_limit": 7168,
+      "sound": 5284,
+      "sound_limit": 16000,
+      "loaded_sound": 1457,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 534,
+      "fx_limit": 2400,
+      "rawfile": 646,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_vac_2_snow",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1286,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1930,
+      "xmodel_limit": 10250,
+      "material": 2882,
+      "material_limit": 4096,
+      "image": 3073,
+      "image_limit": 7168,
+      "sound": 5163,
+      "sound_limit": 16000,
+      "loaded_sound": 1320,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6866,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 426,
+      "fx_limit": 2400,
+      "rawfile": 628,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_vacant",
+      "xanim": 2425,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1798,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2210,
+      "xmodel_limit": 10250,
+      "material": 3249,
+      "material_limit": 4096,
+      "image": 3821,
+      "image_limit": 7168,
+      "sound": 6033,
+      "sound_limit": 16000,
+      "loaded_sound": 1407,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 504,
+      "fx_limit": 2400,
+      "rawfile": 654,
+      "rawfile_limit": 1024,
+      "stringtable": 86,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_village",
+      "xanim": 2415,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1994,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2281,
+      "xmodel_limit": 10250,
+      "material": 3421,
+      "material_limit": 4096,
+      "image": 4018,
+      "image_limit": 7168,
+      "sound": 6397,
+      "sound_limit": 16000,
+      "loaded_sound": 1386,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 607,
+      "fx_limit": 2400,
+      "rawfile": 666,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_waw_castle",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1060,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 1882,
+      "xmodel_limit": 10250,
+      "material": 2818,
+      "material_limit": 4096,
+      "image": 2876,
+      "image_limit": 7168,
+      "sound": 5056,
+      "sound_limit": 16000,
+      "loaded_sound": 1309,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 414,
+      "fx_limit": 2400,
+      "rawfile": 628,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    },
+    {
+      "map": "mp_winter_bakaara",
+      "xanim": 2410,
+      "xanim_limit": 16384,
+      "xmodelsurfs": 1576,
+      "xmodelsurfs_limit": 4096,
+      "xmodel": 2039,
+      "xmodel_limit": 10250,
+      "material": 3082,
+      "material_limit": 4096,
+      "image": 3532,
+      "image_limit": 7168,
+      "sound": 5165,
+      "sound_limit": 16000,
+      "loaded_sound": 1319,
+      "loaded_sound_limit": 5400,
+      "menufile": 68,
+      "menufile_limit": 128,
+      "menu": 253,
+      "menu_limit": 740,
+      "localize": 6864,
+      "localize_limit": 14000,
+      "weapon": 1924,
+      "weapon_limit": 2400,
+      "fx": 423,
+      "fx_limit": 2400,
+      "rawfile": 632,
+      "rawfile_limit": 1024,
+      "stringtable": 78,
+      "stringtable_limit": 800
+    }
+  ],
+  "client": "r5562",
+  "server": "r5510",
+  "client_menu": {
+    "hk21_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "rpk_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mk48_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "qbb_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mg36_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "m60_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "pkp_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mk46_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "lsat_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "stoner63_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "hamr_1280x720": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "hk21_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "rpk_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mk48_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "qbb_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mg36_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "m60_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "pkp_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "mk46_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "lsat_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "stoner63_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    },
+    "hamr_1024x768": {
+      "responses": [
+        "connected",
+        "under",
+        "locked",
+        "rejected",
+        "above",
+        "card",
+        "part",
+        "paint",
+        "new",
+        "reopen",
+        "alt",
+        "cancel",
+        "saved",
+        "full",
+        "last",
+        "restore",
+        "clear"
+      ],
+      "balance_before": 40,
+      "balance_after": 40
+    }
+  },
+  "client_ads": [
+    {
+      "name": "sa80_none_none_bwhk21_mp",
+      "ammo_after_burst": 27,
+      "ammo_after_empty_reload": 30,
+      "reserve_before": 180,
+      "reserve_after": 150,
+      "changes": 1
+    },
+    {
+      "name": "sa80_none_none_bwrpk_mp",
+      "ammo_after_burst": 37,
+      "ammo_after_empty_reload": 40,
+      "reserve_before": 240,
+      "reserve_after": 200,
+      "changes": 1
+    },
+    {
+      "name": "rpd_none_none_bwmk48_mp",
+      "ammo_after_burst": 98,
+      "ammo_after_empty_reload": 100,
+      "reserve_before": 300,
+      "reserve_after": 200,
+      "changes": 1
+    },
+    {
+      "name": "sa80_none_none_bwqbb_mp",
+      "ammo_after_burst": 70,
+      "ammo_after_empty_reload": 75,
+      "reserve_before": 450,
+      "reserve_after": 375,
+      "changes": 1
+    },
+    {
+      "name": "sa80_none_none_bwmg36_mp",
+      "ammo_after_burst": 97,
+      "ammo_after_empty_reload": 100,
+      "reserve_before": 300,
+      "reserve_after": 200,
+      "changes": 1
+    },
+    {
+      "name": "rpd_none_none_bwm60_mp",
+      "ammo_after_burst": 98,
+      "ammo_after_empty_reload": 100,
+      "reserve_before": 300,
+      "reserve_after": 200,
+      "changes": 1
+    },
+    {
+      "name": "rpd_none_none_bwpkp_mp",
+      "ammo_after_burst": 97,
+      "ammo_after_empty_reload": 100,
+      "reserve_before": 300,
+      "reserve_after": 200,
+      "changes": 1
+    },
+    {
+      "name": "m240_none_none_bwmk46_mp",
+      "ammo_after_burst": 97,
+      "ammo_after_empty_reload": 100,
+      "reserve_before": 300,
+      "reserve_after": 200,
+      "changes": 1
+    },
+    {
+      "name": "m240_none_none_bwlsat_mp",
+      "ammo_after_burst": 97,
+      "ammo_after_empty_reload": 100,
+      "reserve_before": 300,
+      "reserve_after": 200,
+      "changes": 1
+    },
+    {
+      "name": "sa80_none_none_bwstoner63_mp",
+      "ammo_after_burst": 25,
+      "ammo_after_empty_reload": 30,
+      "reserve_before": 180,
+      "reserve_after": 150,
+      "changes": 1
+    },
+    {
+      "name": "sa80_none_none_bwhamr_mp",
+      "ammo_after_burst": 73,
+      "ammo_after_empty_reload": 75,
+      "reserve_before": 450,
+      "reserve_after": 375,
+      "changes": 1
+    },
+    {
+      "name": "sa80_reflex_xmags_bwhk21_mp",
+      "ammo_after_burst": 57,
+      "ammo_after_empty_reload": 60,
+      "reserve_before": 180,
+      "reserve_after": 120,
+      "changes": 1
+    },
+    {
+      "name": "sa80_reflex_xmags_bwrpk_mp",
+      "ammo_after_burst": 77,
+      "ammo_after_empty_reload": 80,
+      "reserve_before": 240,
+      "reserve_after": 160,
+      "changes": 1
+    },
+    {
+      "name": "rpd_reflex_xmags_bwmk48_mp",
+      "ammo_after_burst": 133,
+      "ammo_after_empty_reload": 135,
+      "reserve_before": 300,
+      "reserve_after": 165,
+      "changes": 1
+    },
+    {
+      "name": "sa80_reflex_xmags_bwqbb_mp",
+      "ammo_after_burst": 95,
+      "ammo_after_empty_reload": 100,
+      "reserve_before": 450,
+      "reserve_after": 350,
+      "changes": 1
+    },
+    {
+      "name": "sa80_reflex_xmags_bwmg36_mp",
+      "ammo_after_burst": 147,
+      "ammo_after_empty_reload": 150,
+      "reserve_before": 300,
+      "reserve_after": 150,
+      "changes": 1
+    },
+    {
+      "name": "rpd_reflex_xmags_bwm60_mp",
+      "ammo_after_burst": 198,
+      "ammo_after_empty_reload": 200,
+      "reserve_before": 300,
+      "reserve_after": 100,
+      "changes": 1
+    },
+    {
+      "name": "rpd_reflex_xmags_bwpkp_mp",
+      "ammo_after_burst": 146,
+      "ammo_after_empty_reload": 150,
+      "reserve_before": 300,
+      "reserve_after": 150,
+      "changes": 1
+    },
+    {
+      "name": "m240_reflex_xmags_bwmk46_mp",
+      "ammo_after_burst": 146,
+      "ammo_after_empty_reload": 150,
+      "reserve_before": 300,
+      "reserve_after": 150,
+      "changes": 1
+    },
+    {
+      "name": "m240_reflex_xmags_bwlsat_mp",
+      "ammo_after_burst": 132,
+      "ammo_after_empty_reload": 135,
+      "reserve_before": 300,
+      "reserve_after": 165,
+      "changes": 1
+    },
+    {
+      "name": "sa80_reflex_xmags_bwstoner63_mp",
+      "ammo_after_burst": 55,
+      "ammo_after_empty_reload": 60,
+      "reserve_before": 180,
+      "reserve_after": 120,
+      "changes": 1
+    },
+    {
+      "name": "sa80_reflex_xmags_bwhamr_mp",
+      "ammo_after_burst": 98,
+      "ammo_after_empty_reload": 100,
+      "reserve_before": 450,
+      "reserve_after": 350,
+      "changes": 1
+    }
+  ],
+  "dropped_items": {
+    "sa80_none_none_bwhk21_mp": "weapon_bw_hk21",
+    "sa80_none_none_bwrpk_mp": "weapon_bw_rpk",
+    "rpd_none_none_bwmk48_mp": "weapon_bw_mk48",
+    "sa80_none_none_bwqbb_mp": "weapon_bw_qbb",
+    "sa80_none_none_bwmg36_mp": "weapon_bw_mg36",
+    "rpd_none_none_bwm60_mp": "weapon_bw_m60",
+    "rpd_none_none_bwpkp_mp": "weapon_bw_pkp",
+    "m240_none_none_bwmk46_mp": "weapon_bw_mk46",
+    "m240_none_none_bwlsat_mp": "weapon_bw_lsat",
+    "sa80_none_none_bwstoner63_mp": "weapon_bw_stoner63",
+    "sa80_none_none_bwhamr_mp": "weapon_bw_hamr"
+  },
+  "bot_world": [
+    {
+      "name": "sa80_reflex_xmags_bwhk21_mp",
+      "model": "weapon_bw_hk21",
+      "clip_after_fire": 58,
+      "capacity": 60
+    },
+    {
+      "name": "sa80_reflex_xmags_bwrpk_mp",
+      "model": "weapon_bw_rpk",
+      "clip_after_fire": 78,
+      "capacity": 80
+    },
+    {
+      "name": "rpd_reflex_xmags_bwmk48_mp",
+      "model": "weapon_bw_mk48_woodland",
+      "clip_after_fire": 133,
+      "capacity": 135
+    },
+    {
+      "name": "sa80_reflex_xmags_bwqbb_mp",
+      "model": "weapon_bw_qbb",
+      "clip_after_fire": 98,
+      "capacity": 100
+    },
+    {
+      "name": "sa80_reflex_xmags_bwmg36_mp",
+      "model": "weapon_bw_mg36",
+      "clip_after_fire": 148,
+      "capacity": 150
+    },
+    {
+      "name": "rpd_reflex_xmags_bwm60_mp",
+      "model": "weapon_bw_m60_woodland",
+      "clip_after_fire": 198,
+      "capacity": 200
+    },
+    {
+      "name": "rpd_reflex_xmags_bwpkp_mp",
+      "model": "weapon_bw_pkp",
+      "clip_after_fire": 148,
+      "capacity": 150
+    },
+    {
+      "name": "m240_reflex_xmags_bwmk46_mp",
+      "model": "weapon_bw_mk46",
+      "clip_after_fire": 148,
+      "capacity": 150
+    },
+    {
+      "name": "m240_reflex_xmags_bwlsat_mp",
+      "model": "weapon_bw_lsat_woodland",
+      "clip_after_fire": 133,
+      "capacity": 135
+    },
+    {
+      "name": "sa80_reflex_xmags_bwstoner63_mp",
+      "model": "weapon_bw_stoner63",
+      "clip_after_fire": 58,
+      "capacity": 60
+    },
+    {
+      "name": "sa80_reflex_xmags_bwhamr_mp",
+      "model": "weapon_bw_hamr",
+      "clip_after_fire": 98,
+      "capacity": 100
+    }
+  ],
+  "spectator": {
+    "replaySquad1": {
+      "weapon_order": [
+        "sa80_reflex_xmags_bwhk21_mp",
+        "sa80_reflex_xmags_bwrpk_mp",
+        "rpd_reflex_xmags_bwmk48_mp",
+        "sa80_reflex_xmags_bwqbb_mp"
+      ],
+      "regular_cameras": [
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        },
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        },
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        }
+      ],
+      "last_kill": {
+        "weapon": "sa80_reflex_xmags_bwqbb_mp",
+        "archived_seconds": 9.9
+      },
+      "diagnostic": "Fixed target, 16 health, synthetic bot attacks. The observer checked the shooter during playback and respawn between kills."
+    },
+    "replaySquad2": {
+      "weapon_order": [
+        "sa80_reflex_xmags_bwmg36_mp",
+        "rpd_reflex_xmags_bwm60_mp",
+        "rpd_reflex_xmags_bwpkp_mp",
+        "m240_reflex_xmags_bwmk46_mp"
+      ],
+      "regular_cameras": [
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        },
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        },
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        }
+      ],
+      "last_kill": {
+        "weapon": "m240_reflex_xmags_bwmk46_mp",
+        "archived_seconds": 9.9
+      },
+      "diagnostic": "Fixed target, 16 health, synthetic bot attacks. The observer checked the shooter during playback and respawn between kills."
+    },
+    "replaySquad3": {
+      "weapon_order": [
+        "m240_reflex_xmags_bwlsat_mp",
+        "sa80_reflex_xmags_bwstoner63_mp",
+        "sa80_reflex_xmags_bwhamr_mp"
+      ],
+      "regular_cameras": [
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        },
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        }
+      ],
+      "last_kill": {
+        "weapon": "sa80_reflex_xmags_bwhamr_mp",
+        "archived_seconds": 9.9
+      },
+      "diagnostic": "Fixed target, 16 health, synthetic bot attacks. The observer checked the shooter during playback and respawn between kills."
+    }
+  },
+  "refined_sights": [
+    {
+      "name": "sa80_none_none_bwhk21_mp",
+      "ammo_after_burst": 28,
+      "ammo_after_empty_reload": 30,
+      "reserve_before": 180,
+      "reserve_after": 150,
+      "changes": 1
+    },
+    {
+      "name": "rpd_none_none_bwm60_mp",
+      "ammo_after_burst": 98,
+      "ammo_after_empty_reload": 100,
+      "reserve_before": 300,
+      "reserve_after": 200,
+      "changes": 1
+    },
+    {
+      "name": "rpd_none_none_bwpkp_mp",
+      "ammo_after_burst": 97,
+      "ammo_after_empty_reload": 100,
+      "reserve_before": 300,
+      "reserve_after": 200,
+      "changes": 1
+    },
+    {
+      "name": "sa80_reflex_xmags_bwhk21_mp",
+      "ammo_after_burst": 57,
+      "ammo_after_empty_reload": 60,
+      "reserve_before": 180,
+      "reserve_after": 120,
+      "changes": 1
+    },
+    {
+      "name": "rpd_reflex_xmags_bwm60_mp",
+      "ammo_after_burst": 198,
+      "ammo_after_empty_reload": 200,
+      "reserve_before": 300,
+      "reserve_after": 100,
+      "changes": 1
+    },
+    {
+      "name": "rpd_reflex_xmags_bwpkp_mp",
+      "ammo_after_burst": 147,
+      "ammo_after_empty_reload": 150,
+      "reserve_before": 300,
+      "reserve_after": 150,
+      "changes": 1
+    }
+  ],
+  "repeat_cameras": {
+    "replayAlignmentIron": {
+      "weapon_order": [
+        "sa80_none_none_bwhk21_mp",
+        "rpd_none_none_bwm60_mp",
+        "rpd_none_none_bwpkp_mp"
+      ],
+      "regular_cameras": [
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        },
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        }
+      ],
+      "last_kill": {
+        "weapon": "rpd_none_none_bwpkp_mp",
+        "archived_seconds": 9.9
+      },
+      "diagnostic": "Fixed target, 16 health, synthetic bot attacks. The observer checked the shooter during playback and respawn between kills."
+    },
+    "replayAlignmentGlass": {
+      "weapon_order": [
+        "sa80_reflex_xmags_bwhk21_mp",
+        "rpd_reflex_xmags_bwm60_mp",
+        "rpd_reflex_xmags_bwpkp_mp"
+      ],
+      "regular_cameras": [
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        },
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        }
+      ],
+      "last_kill": {
+        "weapon": "rpd_reflex_xmags_bwpkp_mp",
+        "archived_seconds": 9.9
+      },
+      "diagnostic": "Fixed target, 16 health, synthetic bot attacks. The observer checked the shooter during playback and respawn between kills."
+    }
+  },
+  "refined_drops": {
+    "sa80_reflex_xmags_bwhk21_mp": "weapon_bw_hk21",
+    "sa80_reflex_xmags_bwrpk_mp": "weapon_bw_rpk",
+    "rpd_reflex_xmags_bwmk48_mp": "weapon_bw_mk48",
+    "sa80_reflex_xmags_bwqbb_mp": "weapon_bw_qbb",
+    "sa80_reflex_xmags_bwmg36_mp": "weapon_bw_mg36",
+    "rpd_reflex_xmags_bwm60_mp": "weapon_bw_m60",
+    "rpd_reflex_xmags_bwpkp_mp": "weapon_bw_pkp",
+    "m240_reflex_xmags_bwmk46_mp": "weapon_bw_mk46",
+    "m240_reflex_xmags_bwlsat_mp": "weapon_bw_lsat",
+    "sa80_reflex_xmags_bwstoner63_mp": "weapon_bw_stoner63",
+    "sa80_reflex_xmags_bwhamr_mp": "weapon_bw_hamr"
+  },
+  "refined_world": [
+    {
+      "name": "sa80_none_none_bwhk21_mp",
+      "model": "weapon_bw_hk21",
+      "clip_after_fire": 28,
+      "capacity": 30
+    },
+    {
+      "name": "sa80_none_none_bwrpk_mp",
+      "model": "weapon_bw_rpk",
+      "clip_after_fire": 38,
+      "capacity": 40
+    },
+    {
+      "name": "rpd_none_none_bwmk48_mp",
+      "model": "weapon_bw_mk48_woodland",
+      "clip_after_fire": 98,
+      "capacity": 100
+    },
+    {
+      "name": "sa80_none_none_bwqbb_mp",
+      "model": "weapon_bw_qbb",
+      "clip_after_fire": 73,
+      "capacity": 75
+    },
+    {
+      "name": "sa80_none_none_bwmg36_mp",
+      "model": "weapon_bw_mg36",
+      "clip_after_fire": 98,
+      "capacity": 100
+    },
+    {
+      "name": "rpd_none_none_bwm60_mp",
+      "model": "weapon_bw_m60_woodland",
+      "clip_after_fire": 98,
+      "capacity": 100
+    },
+    {
+      "name": "rpd_none_none_bwpkp_mp",
+      "model": "weapon_bw_pkp",
+      "clip_after_fire": 98,
+      "capacity": 100
+    },
+    {
+      "name": "m240_none_none_bwmk46_mp",
+      "model": "weapon_bw_mk46",
+      "clip_after_fire": 98,
+      "capacity": 100
+    },
+    {
+      "name": "m240_none_none_bwlsat_mp",
+      "model": "weapon_bw_lsat_woodland",
+      "clip_after_fire": 98,
+      "capacity": 100
+    },
+    {
+      "name": "sa80_none_none_bwstoner63_mp",
+      "model": "weapon_bw_stoner63",
+      "clip_after_fire": 28,
+      "capacity": 30
+    },
+    {
+      "name": "sa80_none_none_bwhamr_mp",
+      "model": "weapon_bw_hamr",
+      "clip_after_fire": 73,
+      "capacity": 75
+    }
+  ],
+  "network": {
+    "standard": {
+      "weapons": 80,
+      "single_attachments": 334,
+      "pairs": 258,
+      "configurations": 672,
+      "all_pairs_configurations": 992,
+      "controllers_first": true,
+      "network": 153
+    },
+    "native_sample": {
+      "count": 111,
+      "confirmed": 111,
+      "worst_ms": 650,
+      "regression_indices": {
+        "dragunov_mp": 1165,
+        "ak47classic_silencer_xmags_mp": 1164,
+        "aug_fmj_thermal_mp": 1112
+      }
+    },
+    "live_weapons": {
+      "measurement": "clip and reserve rounds",
+      "player": "unmodified r5562",
+      "server": "unmodified r5510",
+      "tests": {
+        "dragunov_mp": {
+          "loaded": [
+            10,
+            20
+          ],
+          "fired": [
+            9,
+            20
+          ],
+          "refilled": [
+            10,
+            19
+          ],
+          "dropped": [
+            0,
+            0
+          ],
+          "recovered": [
+            10,
+            19
+          ]
+        },
+        "ak47classic_silencer_xmags_mp": {
+          "loaded": [
+            45,
+            45
+          ],
+          "fired": [
+            42,
+            45
+          ],
+          "refilled": [
+            45,
+            42
+          ],
+          "dropped": [
+            0,
+            0
+          ],
+          "recovered": [
+            45,
+            42
+          ]
+        }
+      },
+      "respawns": 2
+    },
+    "client_variants": {
+      "server": "r5510",
+      "client": "r5562",
+      "remote": true,
+      "unique_weapons": 672,
+      "acknowledged": 672,
+      "matching_clips": 672,
+      "max_equip_ms": 500,
+      "min_equip_probe_ms": 500,
+      "checked_camouflage_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "regular_network_protocol": 153,
+      "menu_sha256": "03cf7b754a55392838ed080c308a6a2d6c8c82173cffb91262d9f2f165f31653"
+    }
+  },
+  "release_join": {
+    "mp_paris": {
+      "first": 39.3,
+      "last": 87.6,
+      "replies": 87,
+      "peak": 17
+    },
+    "mp_underground": {
+      "first": 114.4,
+      "last": 177.0,
+      "replies": 112,
+      "peak": 17
+    }
+  },
+  "recorded_fire": [
+    {
+      "client": "Windows process loopback for the isolated game only",
+      "sample_rate": 44100,
+      "channels": 2,
+      "discontinuities": 0,
+      "app_mute_restored": true,
+      "shots": [
+        {
+          "weapon": "tavor_none_none_bwtype25_mp",
+          "after_reload": 30,
+          "reserve": 57,
+          "best_correlation": 0.8408,
+          "best_start_s": 10.761,
+          "matches": 1
+        },
+        {
+          "weapon": "sa80_none_none_bwhamr_mp",
+          "after_reload": 75,
+          "reserve": 148,
+          "best_correlation": 0.925,
+          "best_start_s": 15.821,
+          "matches": 2
+        }
+      ]
+    },
+    {
+      "client": "Windows process loopback for the isolated game only",
+      "sample_rate": 44100,
+      "channels": 2,
+      "discontinuities": 0,
+      "app_mute_restored": true,
+      "shots": [
+        {
+          "weapon": "sa80_none_none_bwqbb_mp",
+          "after_reload": 75,
+          "reserve": 147,
+          "best_correlation": 0.7835,
+          "best_start_s": 10.892,
+          "matches": 1
+        },
+        {
+          "weapon": "m240_none_none_bwlsat_mp",
+          "after_reload": 100,
+          "reserve": 96,
+          "best_correlation": 0.9177,
+          "best_start_s": 16.621,
+          "matches": 1
+        }
+      ]
+    }
+  ],
+  "private_media": {
+    "mod_ff": "2c38ede8e1b8d96a6eb54992569485dbe09aefe371796b260fb42d6cfccb42b5",
+    "maps": 85
+  }
+}

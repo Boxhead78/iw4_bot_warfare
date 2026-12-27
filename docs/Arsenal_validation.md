@@ -1131,3 +1131,53 @@ the correct screen. Returning from camouflage allowed a new second choice.
 On Shipment Long in GTNW, the first click selected a custom SCAR 5.56
 and the second selection switched the next life to a stock Grenadier
 class. The saved Specialist package applied to both lives.
+
+## Eleven more light machine guns and local effects
+
+The [test record](validation/light_machine_guns.json) covers the standard
+network format on r5510 and r5562. Each server checked all 672 active
+combinations of 80 additions, 121 unlocks, 1,652 catalog entries and 154
+loadouts with 308 reloads. Bots drew every profile at the level cap.
+Issue tests checked 1,344 ammunition loads with and without Scavenger Pro.
+The separate magazine test measured a partial and an empty reload on 76
+profiles with and without Sleight of Hand. The 304 timings matched to the
+50 ms update on each server. Single-round feeds have separate tests.
+
+The isolated client confirmed 374 menu steps across 1280 by 720 and 1024
+by 768. These included locked and eligible selections through the last
+entry, saving and returning. At 3440 by 1440 two sessions on Shipment Long
+in GTNW exercised the left side of the team and class buttons, the weapon
+category selector, the HAMR, Desert and a class change during play. The
+player's Support package remained active on the next spawn. The input
+fixture ran in the isolated client only.
+
+Live scenes showed the eleven guns with iron sights and with Red Dot Sight
+and Extended Mags, including fire and empty reloads. Two passes covered
+dropped and carried guns with and without optics. Bots fired all of them.
+The first spectator pass covered eight ordinary and three game-winning
+kills. The HK21 rear sight initially covered too much of the screen.
+The M60 needed a different rear sight and the PKP handle obstructed the
+front post. Further in-game checks covered the three revised guns in
+both configurations and six more killcams. The LSAT display remains
+static. The HAMR has a fixed rate of fire. Its first seven rounds have
+reduced recoil. Full visual equivalence has not been established.
+
+With the first sight set, all 85 maps loaded in the isolated rotation.
+Paris used 3,607 of 4,096 material slots. Nightshift used 1,926 of 2,400
+weapon slots. These are measurements after loading. Both servers completed
+the devmap transition from Yemen to Rust. The final set of sights used
+the same material, animation and weapon names. A connected client checked
+all 672 variants and 111 stock weapons. The Dragunov and AK-47 Classic
+retained ammunition across a drop and pickup. A second join with the
+release scripts and 16 bots covered Resistance and Underground.
+
+The optional private package links 114 effects from the supplied files.
+A process-only capture of the isolated client on Rust included fire and
+manual reloads of the Type 25, HAMR, QBB LSW and LSAT. Comparison of the
+shot onsets against the four linked recordings gave peak normalized
+correlations of 0.78 to 0.93. The two stereo recordings had no reported
+discontinuities. Audible magazine and belt movements used the MW2 hand
+actions. In consecutive sampled frames the reserves changed from 60 to 57,
+150 to 148, 150 to 147 and 100 to 96. This review covers the owner mix
+of those four weapons. It does not establish audibility for all effects,
+other players, attenuation, interruptions or every map.

@@ -218,6 +218,7 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 28 | Primary finishes, exact headshot gates, class transfer, model identity, revalidation, secondary exclusion and private record parsing |
 | 29 | Per-cartridge reload, reserve conservation, interrupted reload and shot with the standard and extended capacities |
 | 30 | Ammunition after a native-to-custom weapon exchange with and without Scavenger Pro |
+| 31 | Measure live magazine and reserve transfer on partial and empty reloads with and without Sleight of Hand |
 
 For probe 30 use 12 bots and allow two minutes at normal game speed.
 Each standard, single and double attachment configuration is issued twice

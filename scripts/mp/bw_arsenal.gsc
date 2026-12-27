@@ -527,9 +527,9 @@ entries( title )
 	switch ( title )
 	{
 		case "mw1": return strtok( "r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,ak47classic,m16,m4,g3,m14ebr,mp5compact,ak74u,p90,uzi,rpd,m40a3,dragunov,barrett,m21,m1014,beretta,usp,service,deserteagle,deserteaglegold,rpg", "," );
-		case "bo1": return strtok( "psg1,g11,galil,enfield,python,cz75,makarov,asp,spectre,kiparis,mpl,pm63,mac11,l96a1,stakeout,skorpion,ak47classic,famasauto,augrifle,m4commando,m14ebr,m16,fal,mp5k,uzi,ak74u,dragunov,wa2000,spas12,aug,famas,service,rpg", "," );
-		case "bo2": return strtok( "xpr50,dsr50,svuas,ballista,an94,m8a1,smr,swat556,type25,m27,kap40,b23r,executioner,tac45,fiveseven,chicom,pdw57,evo,msmc,mp7,r870,peacekeeper,scar30,vectorfast,falauto,tavorcqb,scar,tavor,fal,kriss,riotshield,beretta393,rpg", "," );
-		case "mw3": return strtok( "rsass,msr,as50,cm901,type95,fad,fmg9,mp412,fiveseven,p99,pp90m1,pm9,mp7,l118a,m60e4,skorpion,g36c,m4,acr68,m14ebr,m16,scar556,ak47,masada,mp5compact,ump45,p90,sa80,barrett,dragunov,riotshield,spas12,aa12,striker,model1887,usp,coltanaconda,deserteagle,glock,tmp,mp932,javelin,stinger,rpg", "," );
+		case "bo1": return strtok( "stoner63,m60,rpk,hk21,psg1,g11,galil,enfield,python,cz75,makarov,asp,spectre,kiparis,mpl,pm63,mac11,l96a1,stakeout,skorpion,ak47classic,famasauto,augrifle,m4commando,m14ebr,m16,fal,mp5k,uzi,ak74u,dragunov,wa2000,spas12,aug,famas,service,rpg", "," );
+		case "bo2": return strtok( "hamr,lsat,qbb,mk48,xpr50,dsr50,svuas,ballista,an94,m8a1,smr,swat556,type25,m27,kap40,b23r,executioner,tac45,fiveseven,chicom,pdw57,evo,msmc,mp7,r870,peacekeeper,scar30,vectorfast,falauto,tavorcqb,scar,tavor,fal,kriss,riotshield,beretta393,rpg", "," );
+		case "mw3": return strtok( "mk46,pkp,mg36,rsass,msr,as50,cm901,type95,fad,fmg9,mp412,fiveseven,p99,pp90m1,pm9,mp7,l118a,m60e4,skorpion,g36c,m4,acr68,m14ebr,m16,scar556,ak47,masada,mp5compact,ump45,p90,sa80,barrett,dragunov,riotshield,spas12,aa12,striker,model1887,usp,coltanaconda,deserteagle,glock,tmp,mp932,javelin,stinger,rpg", "," );
 	}
 	return [];
 }
@@ -588,6 +588,17 @@ gunName( gun )
 		case "tavorcqb": return "Tavor CQB";
 		case "mp932": return "MP9 32";
 		case "service": return "M1911 .45";
+		case "hamr": return "HAMR";
+		case "stoner63": return "Stoner63";
+		case "lsat": return "LSAT";
+		case "mk46": return "MK46";
+		case "pkp": return "PKP Pecheneg";
+		case "m60": return "M60";
+		case "mg36": return "MG36";
+		case "qbb": return "QBB LSW";
+		case "mk48": return "Mk 48";
+		case "rpk": return "RPK";
+		case "hk21": return "HK21";
 		case "xpr50": return "XPR-50";
 		case "dsr50": return "DSR-50";
 		case "rsass": return "RSASS";

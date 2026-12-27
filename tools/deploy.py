@@ -28,7 +28,8 @@ FRONTEND = "userraw/" + build.arsenal_menu.FRONT
 ASSET_PATHS = tuple(MOD + "/" + key for key in strike_assets.FILES)
 # Published release hashes only. A mod.ff from a different mod must survive.
 PREVIOUS_ASSETS = {
-    "mod.ff": {"126fa3db4d59803c2598fe398cfe6ab4afaae6c64c12364f95c641f4388ddbda",
+    "mod.ff": {"75829069f4b692898c1a33a918aa62edccd1e055020c8ffca3c802d133827af1",
+               "126fa3db4d59803c2598fe398cfe6ab4afaae6c64c12364f95c641f4388ddbda",
                "c33e7a848cfd344abdb5ffdad6942c723b1d8b062e01293a1caa772b18bf318d",
                "eae7442eae42f42dcb1f652fc6a87f3ffd50c46cb0306bee7302978f910ef8a7",
                "b21eb629b51f0367be3cf29ffb0ee3321719d7f41535245630f4d7096a4a4096",
@@ -39,7 +40,8 @@ PREVIOUS_ASSETS = {
                "5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d",
                "bd8a92020e5053f4b4e65a74afee52f16c97aa4f24d0dfaad232a1db8fe32de1",
                "5443ff0c92ca664e03b68239e998791689e8cc41653850176a32c766dbddc0bf"},
-    "bw_assets.iwd": {"dccebed2f5fc1032b00587af8c10001136309eba5a6274fe1ee9c739cf0c4c36",
+    "bw_assets.iwd": {"6c42e2e1895ffa9652c4fc7674f40e707509a127e9cde1e0af39e578ae896725",
+                      "dccebed2f5fc1032b00587af8c10001136309eba5a6274fe1ee9c739cf0c4c36",
                       "a57fbd94a68323f4e34f6b3415d8e8c23557268445954601095f381f6c0e3835",
                       "8b9a9a0e47267275c83537f9bc153c2c7be1c8f5031c02146655693cbfae7308",
                       "78930aa96f376e26ef9327c62d9e49b1540946784e1cac5f632f8b7ab4069d6d",
@@ -53,6 +55,7 @@ PREVIOUS_ASSETS = {
 }
 # Accept known previous menu packages without replacing unrecognized local edits.
 PREVIOUS_UI = {
+    "0e43ed8e5439d109e9fcc7a4fd3f3425c4b5d8a917aa8594dc04374067550404",
     "c7677a5a4c2d2597c78fec9fc9807af16bf0bb7e0108c8c20c887cd7cc0e47b7",
     "5147bfb398387ca7ef033b0370f30c7aed560cf3e2f99caa4f1a202e95dc4968",
     "ba5b94feb8c791729f97725a443654463f2af1bb74fb27dbdb9f1bb79f76efc9",
@@ -180,10 +183,11 @@ def prepare_hounds(roots, staging, work, entries, *, compact=False):
 def prepare(client, server, staging, work, baseline=None, *, packages_only=False, native_hounds=False,
             local_field=None):
     compact = local_field is not None
+    recordings = False
     if compact:
         if native_hounds:
             raise ValueError("Choose either local assets or legacy map dependencies")
-        field_local.check_release(local_field)
+        recordings = field_local.check_release(local_field)
     if (staging is None) != packages_only:
         raise ValueError("Provide either map staging or packages-only mode")
     if any(is_link(p) for p in (client, server, staging, work) if p is not None and p.exists()):
@@ -275,7 +279,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                 if private_previews.intersection(k.lower() for k in current.namelist()):
                     raise ValueError("A private mod already supplies class previews")
     menu_sha = build.build_menu(menu, career.matching(unlock_tables), base_maps=maps, damage=damage,
-                                previews=previews, compact=compact,
+                                previews=previews, compact=compact, recordings=recordings,
                                 splashes=build.strike_notifications.matching(splash_tables))
     front = protected(roots["client"], FRONTEND, writable=True)
     # IW4 loads the class menus from the mounted mod. Retire only a byte-for-
@@ -292,7 +296,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         entries.append(("client", FRONTEND, None, None))
     media = strike_assets.validate()
     if compact:
-        media["mod.ff"] = field_local.LOCAL_SHA
+        media["mod.ff"] = field_local.LOCAL_AUDIO_SHA if recordings else field_local.LOCAL_SHA
     for key, sha in media.items():
         src = local_field if compact and key == "mod.ff" else strike_assets.RUNTIME / key
         copy_checked(src, work / "packages" / key, sha)

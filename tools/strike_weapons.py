@@ -57,10 +57,16 @@ def definition(belt: bool) -> dict:
     return w
 
 
-def files(*, compact=False) -> dict[str, bytes]:
+def files(*, compact=False, recordings=False) -> dict[str, bytes]:
     result = {}
     for key in (BELT, LAUNCHER):
         fields = definition(key == BELT)
+        if recordings:
+            if not compact:
+                raise ValueError("Reward recordings need the local zone")
+            from field_audio import apply_reward
+
+            apply_reward(fields, key == BELT)
         if key == BELT and compact:
             fields.update(fireAnim="viewmodel_bw_rotary_fire", lastShotAnim="viewmodel_bw_rotary_fire",
                           adsFireAnim="viewmodel_bw_rotary_ads_fire", adsLastShotAnim="viewmodel_bw_rotary_ads_fire")

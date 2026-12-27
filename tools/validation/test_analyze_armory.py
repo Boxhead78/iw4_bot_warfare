@@ -192,6 +192,34 @@ class AuditTests(unittest.TestCase):
         for bad in (cases[1:], [cases[1], *cases[1:]], [*cases[:-1], cases[-1].rsplit("|", 1)[0] + "|0"]):
             self.assertEqual(check(bad), {"issue_ammo_result": 1})
 
+    def test_magazine_change_checks_timing_perk_and_reserve(self):
+        from arsenal_profiles import PROFILES, definition, weapon_name
+        cases = []
+        for key, info in PROFILES.items():
+            spec = definition(info, ())
+            if spec.get("segmentedReload"):
+                continue
+            for fast in (0, 1):
+                for before in (0, 1):
+                    ms = round(1000 * spec["reloadAddTime"] / (1 + fast)) + 75
+                    cases.append(f'magazine|0|{weapon_name(key, ())}|{fast}|{before}|1|{spec["clipSize"]}|{before}|{ms}')
+
+        def check(events):
+            lines = [MATCH[0], f"magazine_done|0|{len(cases)//4}", *events]
+            return summarize(dict(RUN, equipment=31), ["mp_rust|war|1300|" + r
+                             for r in lines], require_match=False)["failures"]
+
+        self.assertFalse(check(cases))
+        self.assertEqual(check(cases[1:]), {"magazine_coverage": 1})
+        self.assertEqual(check([cases[1], *cases[1:]]), {"magazine_coverage": 1})
+        bad = cases[-1].split("|")
+        for index, value, reason in ((-1, "9999", "timing"), (-1, "0", "timing"),
+                                     (-1, "invalid", "timing"),
+                                     (-2, "0", "transfer"), (-3, "0", "transfer"), (-4, "0", "transfer")):
+            row = bad.copy()
+            row[index] = value
+            self.assertEqual(check([*cases[:-1], "|".join(row)]), {"magazine_" + reason: 1})
+
     def test_specialty_checks_detection_cover_expiry_and_death(self):
         rows = ["specialty_team|0|1|0", "specialty_read|0|1|1", "specialty_gate|0|1|0", "specialty_paint|0|0|3500|1|0",
                 "specialty_marksman|0|0|1|1|0|0|0", "specialty_expiry|0|1|1", "specialty_clean|0|0|0|0"]
@@ -412,6 +440,11 @@ class AuditTests(unittest.TestCase):
                     inventory = f"47|{min(59, 3 * size)}|9|{min(11, size - 2)}"
                 if key in {"m60e4", "m249saw"}:
                     inventory = "107|59|9|11" if option == "none" else "157|59|9|11"
+                if key in {"rpk", "hk21", "stoner63", "qbb", "mg36", "hamr", "mk48", "lsat", "m60", "pkp", "mk46"}:
+                    capacity = {"rpk": (40, 80), "hk21": (30, 60), "stoner63": (30, 60), "qbb": (75, 100),
+                                "mg36": (100, 150), "hamr": (75, 100), "mk48": (100, 135), "lsat": (100, 135),
+                                "m60": (100, 200), "pkp": (100, 150), "mk46": (100, 150)}[key][option == "xmags"]
+                    inventory = f"{capacity+7 if capacity > 56 else 47}|59|9|11"
                 if key == "g11" and option == "xmags":
                     continue
                 if key == "fad" and option == "xmags":

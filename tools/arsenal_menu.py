@@ -46,7 +46,7 @@ CATEGORIES = {
     "assault_primary": ("m4 famas scar tavor fal m16 masada fn2000 ak47 ak47classic",
                         "famasauto m4commando scar30 scar556 falauto tavorcqb augrifle acr68 g3 mp44 g36c g11 an94 m8a1 smr cm901 galil type95 fad swat556 type25 enfield m27"),
     "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast skorpion chicom pdw57 evo pp90m1 spectre kiparis mpl msmc pm63 mac11 pm9 mp7"),
-    "lmg_primary": ("sa80 rpd mg4 aug m240", "m60e4 m249saw"),
+    "lmg_primary": ("sa80 rpd mg4 aug m240", "m60e4 m249saw hamr stoner63 lsat mk46 pkp m60 mg36 qbb mk48 rpk hk21"),
     "shotgun_secondary": ("spas12 aa12 striker ranger m1014 model1887", "w1200 r870 stakeout"),
     "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr r700 l96a1 l118a xpr50 dsr50 rsass msr svuas as50 ballista psg1"),
     "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932 fmg9 kap40 b23r"),
@@ -294,7 +294,9 @@ def above_weapons(*menus):
     # A non-visible menu drops out of menuIsOpen. Exclude every descendant
     # so the class list cannot bleed through an attachment or weapon picker.
     fits = sorted(set(map(category_fit, arsenal_profiles.PROFILES)))
-    return " && ".join(f'!menuisopen("{name}")' for name in (*menus, "bw_primary", "bw_secondary", "bw_paint", *fits))
+    lists = ["bw_list_" + key for key in MATCH_FAMILIES]
+    return " && ".join(f'!menuisopen("{name}")' for name in (
+        *menus, "bw_primary", "bw_secondary", *lists, "bw_paint", *fits))
 
 
 def class_picker(labels, choices):
@@ -453,30 +455,75 @@ def editor(labels, choices):
                     top=100, focus='setFocus "bw_primary";', hidden=above_weapons())
 
 
+MATCH_FAMILIES = {
+    "assault_primary": "@MENU_ASSAULT_RIFLES_CAPS",
+    "smg_primary": "@MENU_SMGS_CAPS",
+    "lmg_primary": "@MENU_LMGS_CAPS",
+    "sniper_primary": "@MENU_SNIPER_RIFLES_CAPS",
+    "machinepistols_secondary": "@MENU_MACHINE_PISTOLS_CAPS",
+    "shotgun_secondary": "@MENU_SHOTGUNS_CAPS",
+    "handgun_secondary": "@MENU_HANDGUNS_CAPS",
+}
+
+
+def match_families(field):
+    suffix = "_secondary" if field == "s" else "_primary"
+    return {key: title for key, title in MATCH_FAMILIES.items() if key.endswith(suffix)}
+
+
+def finish_slot(field):
+    """Only close the editing path when accepting a weapon, never on Back."""
+    close = "".join(f'close "bw_list_{key}"; ' for key in match_families(field))
+    return close + ('close "bw_secondary";' if field == "s" else 'close "bw_primary";')
+
+
 def variants(field, labels, levels):
-    """Class-specific variants are also available while playing, without a second stock roster."""
-    keys = [k for k in sorted(levels, key=levels.get) if (k in SECONDARY) == (field == "s")]
+    """Use the same weapon families as Create-a-Class when editing in play."""
     fields = "pabv" if field == "p" else "scd"
     name = "bw_primary" if field == "p" else "bw_secondary"
     restore = "".join(put(f, "none") for f in fields) + 'close "self";'
-    order = [None, *keys]
-    targets, opening = weapon_scroll(order, (), field)
-    show, move = arsenal_preview.row_window(0)
-    body = [mw.row("bw_restore", 4, "Class Weapon", restore, 'setLocalVarString ui_selected_ref "none";',
-                   width=336, align=4, inset=68, bar="popup_button_selection_bar_short", show=show, extra=move)]
+    row = dict(width=336, align=4, inset=68, bar="popup_button_selection_bar_short")
+    body = [mw.row("bw_restore", 4, "Class Weapon", restore,
+                   'setLocalVarString ui_selected_ref "none";', **row)]
     focus = 'setFocus "bw_restore"; '
-    for n, key in enumerate(keys, 1):
-        body += variant_row(key, n, labels, levels, False)
-        focus += branch(f'{KEYS[field]} == "{key}"', f'setFocus "bw_pick_{key}";')
+    children = []
+    for i, (key, title) in enumerate(match_families(field).items(), 1):
+        keys = sorted(CATEGORIES[key][1].split(), key=levels.get)
+        if not keys or any((k in SECONDARY) != (field == "s") for k in keys):
+            raise ValueError(f"Incorrect class slot for {key}")
+        target = "bw_list_" + key
+        # Show the selected weapon in its category on return. Other categories
+        # use the first entry in rank order, including its locked state.
+        preview_script = variant_focus(keys[0], labels, levels)
+        for gun in keys[1:]:
+            preview_script += branch(f'{KEYS[field]} == "{gun}"', variant_focus(gun, labels, levels))
+        body.append(mw.row("bw_family_" + key, 4 + 20*i, title, f'open "{target}";', preview_script, **row))
+        focus += branch(member(KEYS[field], keys), f'setFocus "bw_family_{key}";')
+        children.append(match_list(target, field, keys, labels, levels))
     body += variant_card()
     body += [
         mw.words(-52, 4, 192, "CLASS WEAPON", anchor=2, font=9, show='localvarstring("ui_selected_ref") == "none"'),
         mw.words(-52, 29, 192, "Keep this class's original weapon and attachments.", anchor=2, wrap=True,
                  color=mw.DIM, h=80, show='localvarstring("ui_selected_ref") == "none"'),
     ]
+    lists = ["bw_list_" + k for k in match_families(field)]
+    fits = sorted({category_fit(k) for k in levels if (k in SECONDARY) == (field == "s")})
+    hidden = " && ".join(f'!menuisopen("{m}")' for m in [*lists, "bw_paint", *fits])
+    return mw.panel(name, body, 9, top=92, focus=focus, hidden=hidden) + "".join(children)
+
+
+def match_list(name, field, keys, labels, levels):
+    """Each family has its own scroll range and saved focus."""
+    targets, opening = weapon_scroll(keys, (), field)
+    body = []
+    focus = f'setFocus "bw_pick_{keys[0]}"; '
+    for n, key in enumerate(keys):
+        body += variant_row(key, n, labels, levels, False)
+        focus += branch(f'{KEYS[field]} == "{key}"', f'setFocus "bw_pick_{key}";')
+    body += variant_card()
     fits = ["bw_paint", *sorted(set(map(category_fit, keys)))]
     bar = list_controls(targets, body, "bwGunTop", arsenal_preview.WINDOW, 4)
-    return mw.panel(name, body, max(9, min(len(order), arsenal_preview.WINDOW)), opening, top=92, focus=focus, extra=bar,
+    return mw.panel(name, body, max(9, min(len(keys), arsenal_preview.WINDOW)), opening, top=92, focus=focus, extra=bar,
                     hidden=" && ".join(f'!menuisopen("{fit}")' for fit in fits))
 
 
@@ -493,9 +540,8 @@ def transfer(gun, mount1, mount2):
              put(b, mount2))
     if f == "p":
         apply += put("v", "none")
-    editor_menu = "bw_secondary" if f == "s" else "bw_primary"
     return apply + 'close "self"; ' + branch('dvarint("bwe_inline")', f'open "bw_commit_{f}";',
-                                              f'close "{editor_menu}";')
+                                              finish_slot(f))
 
 
 def transfers(labels):
@@ -722,7 +768,7 @@ def paint_picker():
                     if guns[0] in arsenal_profiles.PROFILES and guns[0] not in SECONDARY)
     finish = (copy_field("bwe_p", "bwe_gun") + copy_field("bwe_a", "bwe_nextA")
               + copy_field("bwe_b", "bwe_nextB") + 'close "self"; ' + close
-              + branch(inline, 'open "bw_commit_p";', 'close "bw_primary";'))
+              + branch(inline, 'open "bw_commit_p";', finish_slot("p")))
     body = []
     for row, i in enumerate(arsenal_finishes.ORDER):
         key = ("none", *arsenal_finishes.SLOTS)[i]
@@ -1155,10 +1201,7 @@ def variant_ready(key, levels):
     return f'isitemunlocked("{parent(key)}") && {RANK} + 1 >= {gun_level(key, levels)}'
 
 
-def variant_row(gun, index, labels, levels, inline):
-    y = 4 + 20 * index
-    show, move = arsenal_preview.row_window(index)
-    ready = variant_ready(gun, levels)
+def variant_focus(gun, labels, levels):
     focus = ('setItemColor "mw2_popup_button" backcolor 0 0 0 0; setItemColor self backcolor 0 0 0 1; '
              f'setLocalVarBool ui_popupAButton 1; setLocalVarString ui_selected_ref "{gun}"; ')
     # Keep one shared preview per popup. This also keeps long categories
@@ -1166,6 +1209,14 @@ def variant_row(gun, index, labels, levels, inline):
     focus += (f'setLocalVarString bwViewKey "{gun}"; setLocalVarString bwViewBase "{parent(gun)}"; '
               f'setLocalVarInt bwViewLevel ( {gun_level(gun, levels)} ); '
               f'setLocalVarString bwViewNote "{variant_note(gun, labels)}"; ')
+    return focus
+
+
+def variant_row(gun, index, labels, levels, inline):
+    y = 4 + 20 * index
+    show, move = arsenal_preview.row_window(index)
+    ready = variant_ready(gun, levels)
+    focus = variant_focus(gun, labels, levels)
     challenge = (f'tablelookup("mp/challengeTable.csv", 6, "{parent(gun)}", 4)')
     shortcut = branch(f'{ready} && {challenge} != ""',
                       f'setLocalVarString ui_challengeTierTable ( {challenge} ); open "menu_challenge_details";')
@@ -1190,6 +1241,17 @@ def variant_row(gun, index, labels, levels, inline):
 
 DESCRIPTIONS = {
     "service": "High damage at close range.",
+    "hamr": "Low initial recoil. Drum feed.",
+    "stoner63": "Fast fire. Small magazine.",
+    "lsat": "Stable. Moderate fire rate.",
+    "mk46": "Fast fire. Long reload.",
+    "pkp": "Heavy. Consistent at range.",
+    "m60": "High damage. Bulky.",
+    "mg36": "Twin drum. Quick reload.",
+    "qbb": "High fire rate. Bullpup.",
+    "mk48": "Very low recoil. Slow fire.",
+    "rpk": "Heavy recoil. Good mobility.",
+    "hk21": "Accurate. Fast magazine change.",
     "xpr50": "High power. Heavy recoil.",
     "dsr50": "Heavy. High damage.",
     "rsass": "Large magazine. Low recoil.",

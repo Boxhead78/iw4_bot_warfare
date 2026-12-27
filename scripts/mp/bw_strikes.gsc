@@ -47,6 +47,7 @@ init()
 	perk( "extendedmelee", "Commando" );
 	perk( "paint", "Recon" );
 	perk( "marksman", "Marksman" );
+	maps\mp\bots\_bw_sound::setup();
 	maps\mp\bots\_bw_field::setup();
 	maps\mp\bots\_bw_intel::setup();
 	maps\mp\bots\_bw_air::setup();

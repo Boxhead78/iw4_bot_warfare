@@ -253,6 +253,39 @@ PROFILES = {
     "xpr50": Profile("barrett", "XPR-50", "bw_xpr50", "bw_xpr50", "barrett", "barrett", "bw_xpr50",
                      8, 242, 70, 70, 2139, 4444, 408, 3917, 4250, 2.261, 0.922,
                      single=True, loader="m82", suppressed="snipersilenced"),
+    "hk21": Profile("sa80", "HK21", "bw_hk21", "bw_hk21", "fal", "g3", "bw_hk21",
+                    30, 80, 40, 37, 1365, 2590, 336, 2700, 3267, 1.052, 0.901,
+                    loader="g3", suppressed="lmgsilenced", extended=60),
+    "rpk": Profile("sa80", "RPK", "bw_rpk", "bw_rpk", "ak47_tac", "ak47", "bw_rpk",
+                   40, 80, 42, 36, 1300, 2555, 321, 2767, 3533, 1.368, 0.915,
+                   loader="ak47", suppressed="lmgsilenced", extended=80),
+    "mk48": Profile("rpd", "Mk 48", "bw_mk48", "bw_mk48", "m240_hb", "m240", "bw_mk48",
+                    100, 96, 44, 32, 1580, 3580, 393, 6340, 6340, 0.929, 0.851,
+                    loader="m249saw", suppressed="lmgsilenced", extended=135),
+    "qbb": Profile("sa80", "QBB LSW", "bw_qbb", "bw_qbb", "sa80lmg", "sa80", "bw_qbb",
+                   75, 64, 35, 24, 1120, 2340, 327, 3767, 3767, 1.271, 0.917,
+                   loader="g36", suppressed="lmgsilenced", extended=100),
+    "mg36": Profile("sa80", "MG36", "bw_mg36", "bw_mg36", "m4", "g36c", "bw_mg36",
+                    100, 78, 38, 28, 1250, 2640, 359, 2033, 2333, 1.166, 0.896,
+                    loader="g36", suppressed="lmgsilenced"),
+    "m60": Profile("rpd", "M60", "bw_m60", "bw_m60", "rpd", "m60", "bw_m60",
+                   100, 112, 50, 37, 1122, 2498, 405, 6070, 6070, 1.638, 0.839,
+                   loader="m60", suppressed="lmgsilenced", extended=200),
+    "pkp": Profile("rpd", "PKP Pecheneg", "bw_pkp", "bw_pkp", "rpd", "degtyarev_rpd", "bw_pkp",
+                   100, 85, 40, 31, 1516, 3140, 383, 6070, 6070, 1.26, 0.859,
+                   loader="rpd", suppressed="lmgsilenced"),
+    "mk46": Profile("m240", "MK46", "bw_mk46", "bw_mk46", "m240_hb", "m249saw", "bw_mk46",
+                    100, 70, 34, 25, 1324, 2504, 348, 6340, 6340, 1.217, 0.898,
+                    loader="m249saw", suppressed="lmgsilenced"),
+    "lsat": Profile("m240", "LSAT", "bw_lsat", "bw_lsat", "m240_hb", "mg4", "bw_lsat",
+                    100, 80, 39, 26, 1370, 2870, 359, 6340, 6340, 0.946, 0.893,
+                    loader="m249saw", suppressed="lmgsilenced", extended=135),
+    "stoner63": Profile("sa80", "Stoner63", "bw_stoner63", "bw_stoner63", "m4", "m4carbine", "bw_stoner63",
+                        30, 64, 38, 30, 1195, 2445, 324, 2033, 2333, 1.245, 0.921,
+                        loader="m4carbine", suppressed="lmgsilenced", extended=60),
+    "hamr": Profile("sa80", "HAMR", "bw_hamr", "bw_hamr", "scar_h", "scar", "bw_hamr",
+                    75, 89, 40, 28, 1249, 2710, 334, 2800, 3367, 1.104, 0.912,
+                    loader="g36", suppressed="lmgsilenced", extended=100),
 }
 OPTICS = {"acog": "acog_2", "reflex": "red_dot", "eotech": "eotech", "thermal": "thermal_scope"}
 EXTRAS = {
@@ -299,6 +332,8 @@ def hide_tags(info: Profile, optics: str | None, attachments: tuple[str, ...]) -
     if info.authored:
         hidden = ["tag_" + tag for tag in ("silencer", "xmags")
                   if tag in profile_options(info) and tag not in attachments]
+        if info.view in {"bw_rpk", "bw_hk21", "bw_hamr", "bw_qbb", "bw_mg36"} and "xmags" in attachments:
+            hidden.append("tag_box_feed")
         if "reflex" in profile_options(info):
             hidden.append("tag_sight_on" if optics else "tag_red_dot")
         return "\n".join(hidden)
@@ -331,7 +366,9 @@ def hide_tags(info: Profile, optics: str | None, attachments: tuple[str, ...]) -
 def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) -> dict:
     # Mastery stays with the platform even when a different mounted hand
     # set is a closer match for the magazine position or charging handle.
-    weapon = {"tavor_hb_open": "tavor", "ak47_tac": "ak47", "p90": "p90"}.get(info.animation, info.platform)
+    weapon = {"tavor_hb_open": "tavor", "ak47_tac": "ak47", "p90": "p90", "sa80lmg": "sa80",
+              "m4": "m4", "scar_h": "scar", "fal": "fal", "rpd": "rpd", "m240_hb": "m240"}.get(
+                  info.animation, info.platform)
     family = "viewmodel_" + info.animation + "_"
     aim = "viewmodel_tavor_ads" if weapon == "tavor" else family + "ads"
     if optics:
@@ -394,6 +431,10 @@ def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) 
                      rechamber="rechamber", adsRechamber="ads_rechamber" if pump else "rechamber")
         if not pump:
             names.update(adsFire="fire", adsLastShot="fire")
+    if weapon == "sa80":
+        aim = "viewmodel_sa80lmg_reflex_ads" if optics else "viewmodel_sa80_ads"
+        names.update(firstRaise="first_time_pullout", reload="reload_empty", reloadEmpty="reload_empty",
+                     adsFire="scope_ads_fire", adsLastShot="scope_ads_fire")
     if weapon in {"rpd", "m240"}:
         # The M240 exposes the base iron and optic transitions separately
         # from its idle, fire and reload set. Each belt has a single reload.
@@ -583,8 +624,8 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
             w[field] = f"{info.aspect}:1"
     if gun in {"spas12", "cheytac", "barrett", "wa2000"}:
         long_gun(w, info, quiet)
-    if gun in {"rpd", "m240"}:
-        w.update(playerAnimType="mg", weaponClass="mg", ammoCounterClip="Beltfed",
+    if gun in {"rpd", "m240", "sa80"}:
+        w.update(playerAnimType="mg", weaponClass="mg", ammoCounterClip="ShortMagazine" if gun == "sa80" else "Beltfed",
                  penetrateType="large", impactType="bullet_ap",
                  adsMoveSpeedScale=0.354, dropTime=650, raiseTime=760,
                  firstRaiseTime=820, emptyRaiseTime=750, emptyDropTime=637, sprintInTime=289,
@@ -658,6 +699,9 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
         w.update(adsIdleAmount=2.3, adsSwayMaxAngle=1.9)
         kick *= 0.76
     for position, scale in (("ads", 1), ("hip", 1.3)):
+        if info.view == "bw_hamr":
+            w[position + "GunKickReducedKickBullets"] = 7
+            w[position + "GunKickReducedKickPercent"] = 23
         if info.view == "bw_an94":
             # IW4 exposes an initial recoil window, but keeps a fixed cyclic rate.
             w[position + "GunKickReducedKickBullets"] = 2
@@ -752,7 +796,7 @@ def weapon_name(key, attachments):
     return "_".join([*fields, "bw" + key, "mp"])
 
 
-def weapon_files(*, compact=False, extended=True):
+def weapon_files(*, compact=False, extended=True, recordings=False):
     files = {}
     for key, info in PROFILES.items():
         for attachments in variants(info, extended=extended):
@@ -761,6 +805,10 @@ def weapon_files(*, compact=False, extended=True):
             if len(weapon) > 63 or not re.fullmatch(r"[a-z0-9_]+_mp", weapon) or path in files:
                 raise ValueError(f"Bad profile ID {weapon}")
             fields = definition(info, attachments)
+            if recordings:
+                from field_audio import apply_shot
+
+                apply_shot(fields, key, attachments)
             if compact and info.animation == "cheytac":
                 # Both local motions now seat their magazine at frame 47.
                 fields["reloadEmptyAnim"] = "viewmodel_bw_bolt_reload_empty"

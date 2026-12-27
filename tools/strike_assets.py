@@ -196,7 +196,11 @@ INVENTORY = {"bw_service": (1024, 2), "bw_g3": (1024, 4), "bw_g36c": (1024, 4),
              "bw_m8a1": (1024, 4), "bw_galil": (1024, 4), "bw_an94": (1024, 4),
              "bw_msr": (1024, 4), "bw_ballista": (1024, 4), "bw_psg1": (1024, 4),
              "bw_rsass": (1024, 4), "bw_as50": (1024, 4), "bw_xpr50": (1024, 4),
-             "bw_svuas": (1024, 4), "bw_dsr50": (1024, 4)}
+             "bw_svuas": (1024, 4), "bw_dsr50": (1024, 4),
+             "bw_rpk": (1024, 4), "bw_hk21": (1024, 4), "bw_hamr": (1024, 4),
+             "bw_stoner63": (1024, 4), "bw_mg36": (1024, 4), "bw_qbb": (1024, 4),
+             "bw_m60": (1024, 4), "bw_pkp": (1024, 4), "bw_mk46": (1024, 4),
+             "bw_mk48": (1024, 4), "bw_lsat": (1024, 4)}
 PORTRAITS = {**{"card_" + n: (512, 256) for n in INVENTORY},
              **{"hud_" + n: (256, 256 // ratio) for n, (_, ratio) in INVENTORY.items()}}
 ARM_MODELS = ("bw_rotary", "bw_cylinder", *INVENTORY)
@@ -231,7 +235,7 @@ def world(dest, zone, models=None):
          b"tag_barrel_rotate,none\nj_reload,none\nj_front_end_reload,none\nj_grenade_round,none\n"
          b"j_bolt,none\nj_pump,none\nj_reload_plate,none\nbullet_joint,none\n"
          b"j_hammer,none\nj_cylinder_rot,none\nj_cylinder,none\nj_cylinder_ammo,none\nj_speed_loader,none\n"
-         b"tag_xmags,none\ntag_silencer,none\ntag_red_dot,none\ntag_sight_on,none\n")
+         b"tag_box_feed,none\ntag_xmags,none\ntag_silencer,none\ntag_red_dot,none\ntag_sight_on,none\n")
     # Resolve the original MP sight on the client. Never ship a texture
     # or a replacement for the mounted material in this archive.
     zone.extend(("material,,mc/mtl_weapon_red_dot2", "techset,,mc_l_sm_r0c0", "techset,,mc_l_sm_r0c0s0"))
@@ -429,7 +433,8 @@ def build_geometry(dest, blender, source):
                        "arsenal_patrol.py", "arsenal_precision.py", "arsenal_machine.py", "arsenal_folded.py", "arsenal_bullpups.py", "arsenal_pistols.py",
                  "arsenal_revolvers.py", "arsenal_machinepistols.py",
                  "arsenal_bullpup_rifles.py", "arsenal_service_rifles.py",
-                 "arsenal_marksmanship.py", "arsenal_heavy_rifles.py"):
+                 "arsenal_marksmanship.py", "arsenal_heavy_rifles.py",
+                 "arsenal_support_guns.py", "arsenal_belt_support.py"):
         # Parallel split-normal reductions can differ at packed-normal boundaries.
         threads = "5" if builder == "strike_devices.py" else "1"
         subprocess.run([str(blender), "--background", "--factory-startup", "--disable-autoexec", "--threads", threads,

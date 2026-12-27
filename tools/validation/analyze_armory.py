@@ -29,6 +29,7 @@ FIELDS = {
     "pair_done": 6, "pair_ready": 12, "pair_reload": 12,
     "insert": 16, "insert_done": 6,
     "paint_secondary": 7, "paint_slot": 16, "paint_done": 8,
+    "magazine": 12, "magazine_done": 6,
     "issue_ammo": 10, "bot_profile": 10, "draw_retry": 7, "profile_trigger": 10, "profile_burst": 7, "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8, "recall": 17, "draw": 11,
     "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
@@ -226,6 +227,30 @@ def check_exercise(probe, bots, rows, failures, *, extended=True):
         original = Counter(r[4] for r in rows["restored"] if r[5] == "1" and r[6] == r[7])
         if len(rows["restored"]) != bots or original != Counter(map(str, range(bots))):
             failures["quick_restore"] += 1
+    elif probe == 31:
+        from arsenal_profiles import PROFILES, definition, weapon_name
+        magazines = {}
+        for key, spec in PROFILES.items():
+            w = definition(spec, ())
+            if not w.get("segmentedReload"):
+                magazines[weapon_name(key, ())] = (w["clipSize"], round(1000 * w["reloadAddTime"]))
+        fixed("magazine_done", bots, len(magazines))
+        expected = Counter((name, str(fast), str(loaded)) for name in magazines
+                           for fast in (0, 1) for loaded in (0, 1))
+        if not expected or Counter(tuple(r[5:8]) for r in rows["magazine"]) != expected:
+            failures["magazine_coverage"] += 1
+        for row in rows["magazine"]:
+            if tuple(row[5:8]) not in expected:
+                continue
+            size, insertion = magazines[row[5]]
+            if row[8:11] != ["1", str(size), row[7]]:
+                failures["magazine_transfer"] += 1
+            # IW4 runs at 20 Hz. Round the event up to its simulation frame,
+            # then allow one tick each for the bot command and script readback.
+            interval = 100 if row[6] == "1" else 50
+            frame = (insertion + interval - 1) // interval * 50
+            if not row[11].isdigit() or not frame <= int(row[11]) <= frame + 100:
+                failures["magazine_timing"] += 1
     elif probe == 30:
         from arsenal_profiles import PROFILES, definition, variants, weapon_name
         supplies = []
@@ -896,7 +921,7 @@ def summarize(run, audit, *, require_match=False):
         "stat_variants": len(rows["stat_variant"]), "profile_kills": len(rows["bw_stat_weapon"]),
         "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
         "burst_modes": len(rows["profile_burst"]), "trigger_modes": len(rows["profile_trigger"]), "bot_choices": len(rows["bot_profile"]),
-        "issue_ammo": len(rows["issue_ammo"]),
+        "magazines": len(rows["magazine"]), "issue_ammo": len(rows["issue_ammo"]),
         "camo_models": len(rows["paint_slot"]),
         "reload_sequences": len(rows["insert"]),
         "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),

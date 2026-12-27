@@ -19,8 +19,9 @@ import zlib
 
 import strike_assets
 
-PUBLIC_SHA = "2937d31112545da5abad75996adc204aab43bae001e6b46f07b39b06491b6d33"
-LOCAL_SHA = "75829069f4b692898c1a33a918aa62edccd1e055020c8ffca3c802d133827af1"
+PUBLIC_SHA = "aa98e87894ab89bc8122ee4771a0c6d60cb2de8bcd5802e4e1cba7bdf88f7146"
+LOCAL_SHA = "aeebb928075c887cd949a5531542e4bb1e2276b00f782442dd44d641e0d68361"
+LOCAL_AUDIO_SHA = "2c38ede8e1b8d96a6eb54992569485dbe09aefe371796b260fb42d6cfccb42b5"
 LINKER = "f71224a2da2a54f13f9159a2d454e12c7a619fd881f43bdc8ac18262637aaf4c"
 SOURCES = (
     ("zone/iw4x/stage/dlc/mp_nuked.ff", "c6b73c194a100fbd719c31aa832cda8f727345e8bf04d6f03c3ce88a6511373d"),
@@ -42,7 +43,11 @@ def checked(path: Path, expected: str) -> Path:
 def check_release(path: Path):
     """Deployment accepts only the matching build of the exact reviewed zone."""
     checked(strike_assets.RUNTIME / "mod.ff", PUBLIC_SHA)
-    checked(path, LOCAL_SHA)
+    # The table and raw weapon files may name the private cues only when
+    # their matching zone will be staged alongside them.
+    audio = path.is_file() and strike_assets.digest(path) == LOCAL_AUDIO_SHA
+    checked(path, LOCAL_AUDIO_SHA if audio else LOCAL_SHA)
+    return audio
 
 
 def payload(source: bytes) -> bytes:
@@ -187,7 +192,7 @@ def dog_lod(pose):
     return width(h, 36) + label + b"".join(surfaces) + b"".join(blocks)
 
 
-def native_fixture(zone, entries):
+def native_fixture(zone, entries, *, temp=65536):
     # This stream is a linker input. The linker will compute final block sizes.
     keys = zone.slots
     strings = b"".join(u(0xFFFFFFFF if k else 0) for k in keys)
@@ -197,7 +202,7 @@ def native_fixture(zone, entries):
     files = b"".join(body for kind, body in entries)
     raw = bytearray(table + strings + assets + files)
     header = b"IWffu100" + u(276) + bytes(9)
-    sizes = (65536, 0, 131072, len(raw) * 2, 0, 0, len(raw), len(raw))
+    sizes = (temp, 0, 131072, len(raw) * 2, 0, 0, len(raw), len(raw))
     raw = struct.pack("<10I", len(raw), 0, *sizes) + raw
     return header + zlib.compress(raw, 1)
 
@@ -441,7 +446,8 @@ def local_order():
     return entries
 
 
-def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_assets.RUNTIME):
+def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_assets.RUNTIME,
+               *, sound_roots=None):
     """Emit one private fastfile outside the repository and game installation."""
     out = out.absolute()
     game = game.resolve()
@@ -452,6 +458,12 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
         or any(out.is_relative_to(r) for r in (root, game, runtime.resolve()))
     ):
         raise ValueError("Choose a fresh local build directory outside the project and game")
+    if sound_roots is not None:
+        if len(sound_roots) != 2 or any(
+            x is None or x.resolve() != x.absolute() or not x.is_dir()
+            or x.resolve().is_relative_to(root) or out.is_relative_to(x.resolve()) for x in sound_roots
+        ):
+            raise ValueError("Select both reviewed audio directories outside the project")
     program = checked(linker.absolute(), LINKER)
     dog, suit, weapon = [checked(game / key, stamp) for key, stamp in SOURCES]
     public = checked(runtime / "mod.ff", strike_assets.validate(runtime)["mod.ff"])
@@ -472,7 +484,21 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
         tracks.append((2, field_bolt.empty(common)))
         actions.write_bytes(native_fixture(common, tracks))
         del common
-        updated = link(program, cache / "local", local_order(), [public, body, actions, suit])
+        order = local_order()
+        inputs = [public, body, actions, suit]
+        if sound_roots is not None:
+            from field_recordings import Sources, recordings
+            from field_audio import fixture
+
+            pairs = recordings(Sources(*sound_roots))
+            added = ["sound," + cue for cue in pairs]
+            if set(order).intersection(added):
+                raise ValueError("Private sound alias shadows an existing cue")
+            sound = cache / "effects.ff"
+            sound.write_bytes(fixture(pairs))
+            inputs.insert(0, sound)
+            order.extend(added)
+        updated = link(program, cache / "local", order, inputs)
     with (out / "mod.ff").open("xb") as dest:
         dest.write(updated)
     return hashlib.sha256(updated).hexdigest()
@@ -483,5 +509,11 @@ if __name__ == "__main__":
     parser.add_argument("game", type=Path)
     parser.add_argument("linker", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--mw3-main", type=Path)
+    parser.add_argument("--bo2-sound", type=Path)
     args = parser.parse_args()
-    print("Private mod.ff SHA-256", make_local(args.game, args.linker, args.output))
+    roots = (args.mw3_main, args.bo2_sound)
+    if any(roots) and not all(roots):
+        parser.error("The sound option requires both --mw3-main and --bo2-sound")
+    result = make_local(args.game, args.linker, args.output, sound_roots=roots if all(roots) else None)
+    print("Private mod.ff SHA-256", result)

@@ -58,14 +58,18 @@ def rel(name: str) -> str:
     return f"usermaps/{name}/{name}.arena"
 
 
-def files(base: bytes | None = None, *, compact=False) -> dict[str, bytes]:
+def files(base: bytes | None = None, *, compact=False, recordings=False) -> dict[str, bytes]:
+    if recordings and not compact:
+        raise ValueError("Private sound events require the local zone")
     if compact:
         if base is not None:
             raise ValueError("A local character package needs no map dependency")
         # No shared metadata or full map load. The local zone supplies
         # differently named animations even on maps that have the dog.
-        table = "map,dependency,armor\n" + "".join(
-            f"{name},bw_patrol,so_takeover_estate\n" for name in sorted(rotation())
+        header = "map,dependency,armor" + (",audio" if recordings else "")
+        suffix = ",bw_sound" if recordings else ""
+        table = header + "\n" + "".join(
+            f"{name},bw_patrol,so_takeover_estate{suffix}\n" for name in sorted(rotation())
         )
         return {TABLE: table.encode("ascii")}
     if base is None:

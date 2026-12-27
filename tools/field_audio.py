@@ -1,0 +1,256 @@
+"""Build positional weapon, animal and vehicle cues from local recordings."""
+
+from __future__ import annotations
+
+import re
+import struct
+from types import SimpleNamespace
+
+
+def stereo_map():
+    """Equal-power mono fold-down, preserving stereo left/right routing."""
+    out = bytearray(struct.pack("<ii", 1, -1))
+    for inputs in (1, 2):
+        matrix = bytearray(struct.pack("<I", 2))
+        for channel in (0, 1):
+            levels = (0.707107, 0) if inputs == 1 else (1 - channel, channel)
+            matrix.extend(struct.pack("<ii2f", channel, inputs, *levels))
+        out.extend((matrix + bytes(64)) * 2)
+    return bytes(out) + b"default\0"
+
+
+def alias(
+    name,
+    pcm,
+    *,
+    offset=0,
+    loop=False,
+    gain=0.7,
+    pitch=(1, 1),
+    near=280,
+    reach=6400,
+    channel=3,
+    channels=1,
+    flags=0,
+    duck=1,
+    lfe=0,
+):
+    """Emit a single IW4 loaded alias with inline data and range curve."""
+    if not re.fullmatch("bw_[a-z0-9_]{1,48}", name):
+        raise ValueError(f"Unrecognized local sound name {name}")
+    if not (
+        isinstance(pcm, bytes)
+        and channels in (1, 2)
+        and 0 < len(pcm) <= 44100 * channels * 32
+        and len(pcm) % (2 * channels) == 0
+    ):
+        raise ValueError("Invalid 22.05 kHz signed 16-bit recording")
+    if not (
+        0 < gain <= 1
+        and 0.5 <= pitch[0] <= pitch[1] <= 2
+        and 0 <= near < reach <= 2500000
+        and 0 <= channel < 64
+        and 0 <= flags < 128
+        and not flags & 1
+        and 0 <= lfe <= 1
+        and 0 <= duck <= 1
+    ):
+        raise ValueError("Invalid sound mix")
+    label = name.encode("ascii") + b"\0"
+    top = struct.pack("<iii", -1, -1, 1) + label
+    fields = struct.pack(
+        "<7i7fi4fii3fi",
+        0x30000001 + offset,
+        0,
+        0,
+        0,
+        0,
+        -1,
+        0,
+        gain,
+        gain,
+        *pitch,
+        near,
+        reach,
+        0,
+        (channel << 9) | 0x80 | int(loop) | flags,
+        duck,
+        1,
+        lfe,
+        0,
+        0,
+        -2,
+        0,
+        0,
+        0,
+        -1,
+    )
+    sound = struct.pack("<iii", 0x101, -2, 0)
+    width = 2 * channels
+    sample = struct.pack("<11i", -1, 1, 0, len(pcm), 22050, 16, channels, len(pcm) // width, width, 0, -2)
+    knots = (0.0, 1.0, 0.12, 0.84, 0.32, 0.52, 0.62, 0.22, 0.92, 0.026, 1.0, 0.0)
+    curve = struct.pack("<ii12f", -1, 6, *knots) + bytes(80) + b"bw_field\0"
+    return top + fields + sound + sample + label[:-1] + b".wav\0" + pcm + curve + stereo_map()
+
+
+def fixture(sounds):
+    import field_local
+
+    if not sounds:
+        raise ValueError("An empty sound zone cannot be linked")
+
+    # Reuse the list's label for its single alias. Virtual strings and
+    # pointer fixups share block 3. Sample bodies reside in the temp block.
+    def pad(n):
+        return (n + 3) & ~3
+
+    entries = []
+    cursor = 4 + len(sounds) * 8
+    for name, (pcm, mix) in sounds.items():
+        offset = cursor + 4
+        entries.append((11, alias(name, pcm, offset=offset, **mix)))
+        end = pad(offset + len(name) + 1) + 100 + 12 + 4
+        curve = pad(end + len(name) + 5) + 4 + 4
+        cursor = pad(curve + 9) + 408 + 8
+    # Samples are TEMP data in IW4. Include the largest uncompressed
+    # recording and room for the alias header and curve in the test input.
+    return field_local.native_fixture(
+        SimpleNamespace(slots=[""]), entries, temp=max(len(block) for _, block in entries) + 1024
+    )
+
+
+# Only unambiguous owner cues. No global replacement of a mounted alias.
+AWARD_MW = {
+    "ims": "ims",
+    "strafe": "straferun",
+    "overwatch": "lbguard",
+    "assaultdrone": "talon",
+    "jugger": "juggernaut",
+    "reconarmor": "juggernaut",
+    "osprey": "osprey",
+    "vest": "vest",
+    "recon": "recondrone",
+    "advanced": "advuav",
+    "remote": "remoteturret",
+    "reaper": "reaper",
+}
+AWARD_BO = {
+    "rcxd": 47,
+    "hunter": 42,
+    "swarm": 51,
+    "dogs": 39,
+    "mortar": 45,
+    "deathmachine": 44,
+    "stealthhelo": 41,
+}
+SHARED = {
+    "escort": "mp_killstreak_airdrop",
+    "trap": "mp_killstreak_carepackage",
+    "moab": "mp_killstreak_nuclearstrike",
+    "sam": "mp_killstreak_sentrygun",
+    "gunship": "mp_killstreak_choppergunner",
+    "napalm": "mp_killstreak_jet",
+    "guardian": "mp_killstreak_sentrygun",
+    "warmachine": "mp_killstreak_hellfire",
+    "hellstorm": "mp_killstreak_hellfire",
+    "valkyrie": "mp_killstreak_hellfire",
+    "dragonfire": "mp_killstreak_heli",
+}
+
+
+def issued(key):
+    if key in AWARD_MW:
+        return "bw_ready_" + AWARD_MW[key]
+    if key in AWARD_BO:
+        return "bw_ready_" + key
+    return SHARED[key]
+
+
+def apply_reward(w, rotary):
+    """Use the exact compact-zone keys for first and third person events."""
+    if rotary:
+        w.update(
+            loopFireSound="bw_roll_world",
+            loopFireSoundPlayer="bw_roll_owner",
+            stopFireSound="bw_tail_world",
+            stopFireSoundPlayer="bw_tail_owner",
+            raiseSound="bw_roll_up",
+            raiseSoundPlayer="bw_roll_up",
+        )
+        fire = "bw_shot"
+    else:
+        w.update(
+            reloadSound="bw_drum_reload",
+            reloadEmptySound="bw_drum_reload",
+            notetrackSoundMap="\n".join(
+                f"weap_m79_{source}_plr bw_drum_{cue}"
+                for source, cue in (
+                    ("open", "open"),
+                    ("clipout", "eject"),
+                    ("clipin", "load"),
+                    ("chamber", "close"),
+                )
+            ),
+        )
+        fire = "bw_drum"
+    w.update(
+        fireSound=fire + "_world",
+        fireSoundPlayer=fire + "_owner",
+        lastShotSound=fire + "_world",
+        lastShotSoundPlayer=fire + "_owner",
+    )
+
+
+# Exact supplied effects, keyed by the custom weapon identifier. Each entry
+# names one fire event only, never a prerecorded burst. The weapon's fire
+# type decides how many times the event is heard.
+# Values are ordinary, suppressed and third-person unsuppressed indices in
+# the pinned cmn_root.all.sabl directory. A missing event stays mounted.
+FIRE = {
+    "an94": (1385, None, None),
+    "m27": (1409, 1408, None),
+    "pdw57": (1410, None, None),
+    "falauto": (1416, None, None),
+    "smr": (1417, None, None),
+    "scar30": (1418, None, None),
+    "swat556": (1419, None, None),
+    "tavorcqb": (1421, None, None),
+    "type25": (1422, None, None),
+    "m8a1": (1423, None, None),
+    "hamr": (1599, None, None),
+    "lsat": (1602, 1601, None),
+    "mk48": (1642, None, None),
+    "qbb": (1643, None, None),
+    "b23r": (1702, None, None),
+    "fiveseven": (1711, 1710, None),
+    "tac45": (1712, None, None),
+    "executioner": (1716, None, None),
+    "r870": (1753, None, None),
+    "evo": (1778, None, None),
+    "kap40": (1780, None, None),
+    "mp7": (1794, None, None),
+    "msmc": (1796, 1795, None),
+    "chicom": (1797, None, None),
+    "vectorfast": (1801, None, None),
+    "as50": (1802, None, None),
+    "ballista": (1804, 1803, None),
+    "dsr50": (1811, None, 1808),
+}
+
+
+def firearm(key, slot):
+    if FIRE[key][slot] is not None:
+        return "bw_w_" + key + ("_player", "_quiet", "_world")[slot]
+    return None
+
+
+def apply_shot(fields, key, attachments):
+    if key not in FIRE:
+        return
+    silenced = "silencer" in attachments
+    player = firearm(key, int(silenced))
+    if player:
+        fields.update(fireSoundPlayer=player, lastShotSoundPlayer=player)
+    outside = firearm(key, 2)
+    if outside and not silenced:
+        fields.update(fireSound=outside, lastShotSound=outside)

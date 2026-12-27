@@ -901,3 +901,57 @@ ließ die gültige Auswahl bestehen. In GTNW auf Shipment Long übernahm
 das Spiel die eigene Klasse mit SCAR 5.56 beim Beitritt und die
 Standardklasse mit FAMAS beim nächsten Spawn. Das gemeinsame Specialist-Paket
 blieb aktiv.
+
+## Elf weitere leichte Maschinengewehre und Originalgeräusche
+
+Die [Messwerte](validation/light_machine_guns.json) umfassen je Server
+121 Freischaltgrenzen, 1.652 Katalogeinträge, alle 672 aktiven
+Konfigurationen und 154 Klassen mit 308 Nachladevorgängen. Die Bots
+zogen auf der höchsten Stufe alle 80 Zusatzwaffen. Bei der Ausgabe
+wurde die Munition 1.344-mal mit und ohne Plünderer Pro geprüft.
+
+Bei 76 Waffen prüfte der Server den Zeitpunkt, zu dem sich die
+Magazinfüllung ändert. Die vier Fälle waren ein teilweise gefülltes
+und ein leeres Magazin, jeweils mit und ohne Fingerfertigkeit. Alle
+304 Zeiten stimmten auf beiden Servern bis auf den Spieltakt von
+50 Millisekunden. Das Einlegen einzelner Patronen wurde separat geprüft.
+
+Der isolierte Spielclient bestätigte 374 Schritte bei 1280 × 720 und
+1024 × 768. Dazu gehörten gesperrte Waffen, Auswahl bis zum letzten
+Eintrag, Speichern und Rückkehr. In zwei GTNW-Partien auf Shipment Long
+mit 3440 × 1440 funktionierten die linke Seite der Team- und Klassenzeilen,
+der Weg über die Waffengattung zur HAMR, die Wüstentarnung und der
+Klassenwechsel während des Spiels. Beim nächsten Spawn blieb das
+Support-Paket des Spielers erhalten.
+
+Für alle elf Waffen gab es Schuss- und Nachladeversuche mit offener
+Visierung sowie mit Rotpunkt und erweitertem Magazin. Geprüft wurden
+auch die abgelegten und von Bots getragenen Waffen mit und ohne Optik
+sowie acht normale und drei finale Killcams. Die Kimme der HK21 verdeckte
+anfangs zu viel vom Bild. Die M60 erhielt ein eigenes Klappvisier.
+Bei der PKP gab der versetzte Tragegriff den Blick auf das Korn frei.
+Für die drei geänderten Waffen folgten weitere Spielszenen und sechs
+Wiederholungen. Die LSAT hat ein festes Display. Die HAMR hat bei den
+ersten sieben Schüssen weniger Rückstoß und eine feste Feuerrate.
+Der abschließende Vergleich mit allen Vorbildern bleibt offen.
+
+Mit dem ersten Satz Visierungen luden alle 85 Karten. Nach dem Laden
+belegte Paris 3.607 von 4.096 Materialplätzen und Nightshift 1.926 von
+2.400 Waffenplätzen. Auf beiden Servern gelang der Wechsel mit
+`devmap` von Yemen nach Rust. Beim letzten Durchgang mit überarbeiteten
+Visierungen bestätigte der verbundene Client 672 Zusatzvarianten und
+111 MW2-Varianten. Die Dragunov und die AK-47 Classic behielten beim
+Ablegen und Aufheben ihre Munition. Mit den regulären Spielskripten
+und 16 Bots gelangen der Beitritt auf Resistance und der Kartenwechsel
+nach Underground.
+
+Das optionale lokale Paket enthält 114 Geräusche aus den bereitgestellten
+Dateien. Zwei Aufnahmen auf Rust enthalten die Type 25, HAMR, QBB LSW und
+LSAT. Die vier BO2-Schussgeräusche ließen sich in der Ausgabe des
+isolierten Spielclients nachweisen. Beim Nachladen waren die zu den
+MW2-Handbewegungen gehörenden Magazin- und Gurtgeräusche hörbar.
+In aufeinanderfolgenden Testbildern sank die Reserve von 60 auf 57,
+150 auf 148, 150 auf 147 und 100 auf 96 Schuss. Der Mitschnitt meldete
+keine Tonaussetzer. Geprüft wurde die Perspektive des Schützen bei
+diesen vier Waffen. Eine vollständige Hörprüfung aller Geräte, Entfernungen
+und Abbruchfälle steht noch aus.

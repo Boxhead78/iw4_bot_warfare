@@ -179,9 +179,11 @@ start( id )
 	else if ( id == "dragonfire" )
 	{
 		unit scriptmodelplayanim( "bw_dragon_spin" );
-		unit.bw_loop = "bw_rotors";
-		unit playloopsound( unit.bw_loop );
+		if ( !level.bw_localAudio )
+			unit maps\mp\bots\_bw_sound::motor( "bw_rotors" );
 	}
+	if ( level.bw_localAudio )
+		unit maps\mp\bots\_bw_sound::remote( id );
 	session = spawnstruct();
 	session.unit = unit;
 	session.user = self;
@@ -417,12 +419,13 @@ wheels( throttle )
 	cue = "bw_rc_idle";
 	if ( throttle )
 		cue = "bw_rc_motor";
-	if ( isdefined( self.bw_loop ) && self.bw_loop == cue )
-		return;
-	if ( isdefined( self.bw_loop ) )
-		self stoploopsound( self.bw_loop );
-	self.bw_loop = cue;
-	self playloopsound( cue );
+	if ( level.bw_localAudio )
+	{
+		cue = "bw_m_rc_idle";
+		if ( throttle )
+			cue = "bw_m_rc_run";
+	}
+	self maps\mp\bots\_bw_sound::motor( cue );
 }
 
 // The player remains vulnerable below. The camera follows the helicopter

@@ -24,6 +24,8 @@ arm( s, angles )
 	s.course = anglestoforward( s.heading );
 	s.unit.angles = s.heading;
 	s.unit.bw_loop = "bw_glide";
+	if ( level.bw_localAudio )
+		s.unit.bw_loop = "bw_m_cruise";
 	s.unit playloopsound( s.unit.bw_loop );
 	s.nextFire = s.launched + 375;
 }
@@ -59,6 +61,12 @@ step( s, now )
 	// Limit the turn rate and accelerate away from the muzzle.
 	s.course = vectornormalize( s.course * 0.79 + look * 0.21 );
 	ms = now - s.launched;
+	if ( level.bw_localAudio && !isdefined( s.bw_incoming ) && s.id == "hellstorm" && ms > 300 &&
+		!bullettracepassed( unit.origin, unit.origin + s.course * 810, false, unit ) )
+	{
+		s.bw_incoming = true;
+		unit playsound( "bw_f_incoming" );
+	}
 	speed = min( 61, 17 + ms * 0.036 );
 	if ( s.id == "hellstorm" )
 		speed = min( 64, 18 + ms * 0.022 );

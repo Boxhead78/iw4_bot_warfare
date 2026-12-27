@@ -289,6 +289,22 @@ class ClassPreview(unittest.TestCase):
                         self.assertGreaterEqual(spec["playerDamage"]*spec["locHead"], 100)
                         self.assertEqual(spec["playerDamage"]*spec["locTorsoUpper"] >= 100,
                                          "silencer" not in mounts)
+                elif key in {"rpk", "hk21", "stoner63", "qbb", "mg36", "hamr", "mk48", "lsat", "m60", "pkp", "mk46"}:
+                    belt = key in {"mk48", "lsat", "m60", "pkp", "mk46"}
+                    self.assertEqual(spec["weaponClass"], "mg")
+                    self.assertEqual(spec["playerAnimType"], "mg")
+                    self.assertEqual(spec["ammoCounterClip"], "Beltfed" if belt else "ShortMagazine")
+                    self.assertEqual(spec["fireType"], "Full Auto")
+                    tags = set(spec["hideTags"].splitlines())
+                    self.assertEqual("tag_red_dot" in tags, "reflex" not in mounts)
+                    self.assertEqual("tag_sight_on" in tags, "reflex" in mounts)
+                    self.assertEqual("tag_xmags" in tags, "xmags" not in mounts)
+                    self.assertEqual("tag_box_feed" in tags, "xmags" in mounts and not belt and key != "stoner63")
+                    self.assertEqual(spec["reloadAnim"], "viewmodel_" + info.animation + "_" +
+                                     {"rpd": "attachment_reload", "sa80lmg": "reload_empty"}.get(info.animation, "reload"))
+                    self.assertEqual("reflex" in spec["adsUpAnim"], "reflex" in mounts)
+                    if key == "hamr":
+                        self.assertEqual(spec["adsGunKickReducedKickBullets"], 7)
                 elif key in {"m60e4", "m249saw"}:
                     self.assertEqual((spec["weaponClass"], spec["ammoCounterClip"]), ("mg", "Beltfed"))
                     self.assertEqual(spec["clipSize"], 150 if "xmags" in mounts else 100)

@@ -111,6 +111,17 @@ base( id )
 		case "tavorcqb": return "tavor";
 		case "mp932": return "tmp";
 		case "service": return "usp";
+		case "hamr": return "sa80";
+		case "stoner63": return "sa80";
+		case "lsat": return "m240";
+		case "mk46": return "m240";
+		case "pkp": return "rpd";
+		case "m60": return "rpd";
+		case "mg36": return "sa80";
+		case "qbb": return "sa80";
+		case "mk48": return "rpd";
+		case "rpk": return "sa80";
+		case "hk21": return "sa80";
 		case "xpr50": return "barrett";
 		case "dsr50": return "cheytac";
 		case "rsass": return "barrett";
@@ -190,6 +201,17 @@ profileLevel( id )
 		case "tavorcqb": return 76;
 		case "mp932": return 88;
 		case "service": return 9;
+		case "hamr": return 94;
+		case "stoner63": return 86;
+		case "lsat": return 76;
+		case "mk46": return 70;
+		case "pkp": return 58;
+		case "m60": return 52;
+		case "mg36": return 44;
+		case "qbb": return 38;
+		case "mk48": return 28;
+		case "rpk": return 20;
+		case "hk21": return 8;
 		case "xpr50": return 96;
 		case "dsr50": return 84;
 		case "rsass": return 74;
@@ -315,7 +337,7 @@ promotions()
 
 ids()
 {
-	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,xpr50,dsr50,rsass,msr,svuas,as50,ballista,psg1,g11,an94,m8a1,smr,cm901,galil,type95,fad,swat556,type25,enfield,m27,fmg9,kap40,b23r,executioner,mp412,python,tac45,fiveseven,p99,cz75,makarov,asp,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,hamr,stoner63,lsat,mk46,pkp,m60,mg36,qbb,mk48,rpk,hk21,xpr50,dsr50,rsass,msr,svuas,as50,ballista,psg1,g11,an94,m8a1,smr,cm901,galil,type95,fad,swat556,type25,enfield,m27,fmg9,kap40,b23r,executioner,mp412,python,tac45,fiveseven,p99,cz75,makarov,asp,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,g3", "," );
 }
 
 // Class weapons built with dedicated view and world art share their
@@ -325,6 +347,17 @@ authored( id )
 	switch ( id )
 	{
 		case "service":
+		case "hamr":
+		case "stoner63":
+		case "lsat":
+		case "mk46":
+		case "pkp":
+		case "m60":
+		case "mg36":
+		case "qbb":
+		case "mk48":
+		case "rpk":
+		case "hk21":
 		case "xpr50":
 		case "dsr50":
 		case "rsass":

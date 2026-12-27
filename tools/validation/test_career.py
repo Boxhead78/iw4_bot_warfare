@@ -57,8 +57,8 @@ class CareerTests(unittest.TestCase):
 
     def test_base_schedule_and_additional_steps_keep_parent_first(self):
         self.assertEqual(len(career.NATIVE), 48)
-        self.assertEqual(len(career.LEVELS), 117)
-        self.assertEqual(sorted(career.LEVELS.values()), [1] * 12 + sorted([9, 45, 96, 84, 74, 60, 48, 34, 24, 12, 99, 95, 91, 89, 83, 77, 75, 71, 53, 33, 29, 7, 81, 65, 53, 85, 57, 37, 25, 49, 17, 63, 13, 5, 43, 31, 41, 35, 27, 19, 11, 69, 59, 51, 73, 93, 55, 47, 23, 15, 87, 67, 79, 61, 39, 97, 21, *range(6, 101, 2)]))
+        self.assertEqual(len(career.LEVELS), 128)
+        self.assertEqual(sorted(career.LEVELS.values()), [1] * 12 + sorted([9, 45, 94, 86, 76, 70, 58, 52, 44, 38, 28, 20, 8, 96, 84, 74, 60, 48, 34, 24, 12, 99, 95, 91, 89, 83, 77, 75, 71, 53, 33, 29, 7, 81, 65, 53, 85, 57, 37, 25, 49, 17, 63, 13, 5, 43, 31, 41, 35, 27, 19, 11, 69, 59, 51, 73, 93, 55, 47, 23, 15, 87, 67, 79, 61, 39, 97, 21, *range(6, 101, 2)]))
         self.assertEqual(career.LEVELS["ak47"], 100)
         for ref, definition in arsenal_profiles.PROFILES.items():
             self.assertGreater(career.LEVELS[ref], career.NATIVE[definition.platform])

@@ -197,7 +197,17 @@ alert( now )
 {
 	if ( now < self.bw_barkTime )
 		return;
-	if ( !isdefined( level.bw_callUntil ) || now >= level.bw_callUntil )
+	if ( level.bw_localAudio )
+	{
+		if ( !isdefined( level.bw_callUntil ) || now >= level.bw_callUntil )
+		{
+			self maps\mp\bots\_bw_sound::voice( "bark", 4 );
+			level.bw_callUntil = now + 1200;
+		}
+		else
+			self maps\mp\bots\_bw_sound::voice( "growl", 4 );
+	}
+	else if ( !isdefined( level.bw_callUntil ) || now >= level.bw_callUntil )
 	{
 		index = randomint( 3 );
 		if ( isdefined( level.bw_callIndex ) && index == level.bw_callIndex )
@@ -253,6 +263,8 @@ down()
 	actor = self.bw_rig;
 	actor unlink();
 	self.bw_parts = [];
+	if ( level.bw_localAudio )
+		self maps\mp\bots\_bw_sound::voice( "down", 3 );
 	actor scriptmodelplayanim( level.bw_dogMotion + "death_front" );
 	actor thread removeBody();
 }
@@ -360,7 +372,10 @@ bite( other, now )
 		return false;
 	self.bw_biteTime = now + 870;
 	self motion( "bark" );
-	self cue( "bw_k9_snap" );
+	if ( level.bw_localAudio )
+		self maps\mp\bots\_bw_sound::voice( "attack", 6 );
+	else
+		self cue( "bw_k9_snap" );
 	self.bw_barkTime = now + 2600;
 	// Give the victim a short dodge or melee window. The trace is checked
 	// again at contact so a dog cannot bite through cover or a closed gate.
@@ -481,7 +496,15 @@ advance( dest, sprint )
 		self motion( "run" );
 	if ( gettime() >= self.bw_footTime )
 	{
-		self cue( "bw_k9_paws" );
+		if ( level.bw_localAudio )
+		{
+			if ( randomint( 3 ) )
+				self maps\mp\bots\_bw_sound::voice( "run", 7 );
+			else
+				self maps\mp\bots\_bw_sound::voice( "collar", 5 );
+		}
+		else
+			self cue( "bw_k9_paws" );
 		self.bw_footTime = gettime() + randomintrange( 1110, 1350 );
 	}
 	self moveto( goal, 0.05 );

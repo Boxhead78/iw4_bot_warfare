@@ -49,7 +49,7 @@ def sound(key: str) -> str:
     return "mp_killstreak_jet"
 
 
-def files(base: bytes | None) -> dict[str, bytes]:
+def files(base: bytes | None, *, recordings=False) -> dict[str, bytes]:
     if base is None:
         return {}
     rows = [line.split(b",") for line in base.splitlines()]
@@ -72,7 +72,13 @@ def files(base: bytes | None) -> dict[str, bytes]:
         strings.extend([f'REFERENCE "{detail}"', f'LANG_ENGLISH "{reward.name} ready."'])
         # The killstreak renderer looks up a stock reward ID for the icon.
         # The ordinary award renderer takes this material from the row.
-        lines.append([name, "BW_REWARD_N", detail, badge, 2.5, 0.25, 0.75, 0.25, 1, sound(key), "", "splash"])
+        if recordings:
+            from field_audio import issued
+
+            cue = issued(key)
+        else:
+            cue = sound(key)
+        lines.append([name, "BW_REWARD_N", detail, badge, 2.5, 0.25, 0.75, 0.25, 1, cue, "", "splash"])
     separator = b"" if base.endswith(b"\n") else b"\n"
     return {TABLE: base + separator + career.table(lines),
             STRINGS: ("\n".join([*strings, "ENDMARKER"]) + "\n").encode("ascii")}

@@ -111,6 +111,11 @@ exercise()
 			self fieldTrial();
 		return;
 	}
+	if ( getdvarint( "bw_arsenal_test" ) == 31 )
+	{
+		self magazineTrial();
+		return;
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 29 )
 	{
 		self segmentTrial();
@@ -1234,6 +1239,68 @@ protection()
 	}
 }
 
+// Read the first actual ammo change at 20 Hz. Do not equate animation end
+// with magazine insertion. Single-round actions use segmentTrial instead.
+magazineTrial()
+{
+	self waittill( "spawned_player" );
+	self endon( "death" );
+	self maps\mp\bots\_bot_utility::BotFreezeControls( true );
+	while ( gettime() < 8500 )
+		wait 0.1;
+	idx = self getentitynumber();
+	total = getdvarint( "bots_manage_fill" );
+	position = 0;
+	foreach ( id in maps\mp\bots\_bw_profiles::ids() )
+	{
+		base = maps\mp\bots\_bw_profiles::base( id );
+		if ( base == "spas12" || id == "r700" )
+			continue;
+		if ( position % total == idx )
+		{
+			name = maps\mp\bots\_bw_profiles::weapon( id, base + "_mp" );
+			self takeallweapons();
+			self giveweapon( name );
+			self switchtoweapon( name );
+			wait 1.65;
+			for ( fast = 0; fast < 2; fast++ )
+			{
+				if ( fast )
+					self maps\mp\_utility::_setPerk( "specialty_fastreload" );
+				else
+					self maps\mp\_utility::_unsetPerk( "specialty_fastreload" );
+				self checkMagazine( name, fast, 1 );
+				self checkMagazine( name, fast, 0 );
+			}
+		}
+		position++;
+	}
+	self audit( "magazine_done", position );
+}
+
+checkMagazine( name, fast, before )
+{
+	clip = weaponclipsize( name );
+	self setweaponammostock( name, clip );
+	self setweaponammoclip( name, before );
+	start = gettime();
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "+reload" );
+	wait 0.2;
+	self maps\mp\bots\_bot_utility::BotBuiltinBotAction( "-reload" );
+	while ( self getweaponammoclip( name ) == before && gettime() < start + 8500 )
+		wait 0.05;
+	elapsed = gettime() - start;
+	ok = self getcurrentweapon() == name && weaponinheritsperks( name ) &&
+		self maps\mp\_utility::_hasPerk( "specialty_fastreload" ) == fast;
+	self audit( "magazine", name + "|" + fast + "|" + before + "|" + ok + "|" +
+		self getweaponammoclip( name ) + "|" + self getweaponammostock( name ) + "|" + elapsed );
+	// The bolt or feed cover can still be moving after the HUD changed.
+	if ( weaponclass( name ) == "mg" )
+		wait 3.25;
+	else
+		wait 2.25;
+}
+
 // Check individual inserts in live weapon state. Reading at every server
 // tick catches a magazine refill disguised as a sequence of shell animations.
 segmentTrial()
@@ -1592,6 +1659,20 @@ cycleProfile( gun, id, first, second )
 		{
 			if ( maps\mp\bots\_bw_profiles::supports( id, tag ) && first != tag && second != tag )
 				baseHidden[baseHidden.size] = "tag_" + tag;
+		}
+		// Extended feeds replace the complete standard box or drum.
+		if ( first == "xmags" || second == "xmags" )
+		{
+			switch ( id )
+			{
+				case "rpk":
+				case "hk21":
+				case "hamr":
+				case "qbb":
+				case "mg36":
+					baseHidden[baseHidden.size] = "tag_box_feed";
+					break;
+			}
 		}
 	}
 	else
