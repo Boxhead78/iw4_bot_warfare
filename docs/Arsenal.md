@@ -4,8 +4,10 @@ Choose one strike package for your player. It applies to every MW2 class,
 including the defaults. Weapons, attachments, finishes and ordinary perks
 still belong to the individual class. The original weapon setups, challenges,
 bindings and MW2 killstreak array remain in the IW4x profile. IW4x tracks
-progress for each mod separately. Select **mp_bots** under **Mods** to edit
-its profile in the lobby.
+progress for each mod separately. With the [local menu](Front_end.md)
+installed, starting `iw4x.exe` opens **mp_bots** directly. Use **Mods**
+to change the active mod or unload it. Without this option, select
+**mp_bots** under **Mods** to edit its profile in the lobby.
 
 ## Using the class editor
 

@@ -17,7 +17,20 @@ init()
 
 	replacefunc( maps\mp\gametypes\_damage::doFinalKillcam, ::nativeRequest );
 	level.bw_replay_open = true;
+	level thread resetReplayFlag();
 	level thread roundReplay();
+}
+
+// A client that left during playback may still have the private display
+// flag. Clear it on the next connection, before any regular killcam.
+resetReplayFlag()
+{
+	for ( ;; )
+	{
+		level waittill( "connected", player );
+		if ( !player istestclient() )
+			player setclientdvar( "bw_final_view", 0 );
+	}
 }
 
 durationMs()
@@ -298,7 +311,7 @@ prepareViewer( shot, offset, duration )
 	// The stock menu closes itself after setting a client-local timestamp.
 	// Reset that state using the matching menu, then set the real attacker.
 	self openmenu( "killedby_card_hide" );
-	self setclientdvars( "ui_opensummary", 0, "cg_drawSpectatorMessages", 0 );
+	self setclientdvars( "ui_opensummary", 0, "cg_drawSpectatorMessages", 0, "bw_final_view", 1 );
 	self visionsetnakedforplayer( getdvar( "mapname" ), 0 );
 	self setdepthoffield( 0, 0, 512, 512, 4, 0 );
 
@@ -321,6 +334,8 @@ prepareViewer( shot, offset, duration )
 	self.psoffsettime = shot.offset;
 	self.killcam = true;
 	self setcarddisplayslot( shot.attacker, 7 );
+	// A team picker left open at the buzzer can bring up the modal score header.
+	self closemenu( "scoreboard" );
 	self openmenu( "killedby_card_display" );
 	self allowspectateteam( "allies", true );
 	self allowspectateteam( "axis", true );
@@ -353,6 +368,7 @@ clearLateOutcome()
 finishViewer( special )
 {
 	self.bw_replay = undefined;
+	self setclientdvar( "bw_final_view", 0 );
 	if ( isdefined( self.kc_timer ) )
 		self.kc_timer.alpha = 0;
 	self.killcam = undefined;

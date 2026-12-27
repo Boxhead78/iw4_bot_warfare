@@ -80,6 +80,80 @@ class InstallTest(unittest.TestCase):
         self.addCleanup(context.stop)
         return module
 
+    def local_assets(self):
+        media = {}
+        for rel in deploy.frontend_local.FILES:
+            p = self.staging / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_bytes(("local media " + rel).encode())
+            media[rel] = deploy.digest(p)
+        switch = patch.object(deploy.frontend_local, "FILES", media)
+        switch.start()
+        self.addCleanup(switch.stop)
+        return media
+
+    def test_theme_upgrades_the_pair_and_restores_without_game_assets(self):
+        module = self.fake_inventory()
+        media = self.local_assets()
+        inv = deploy.inventory
+        for root in self.roots:
+            (root / inv.MODULE).write_bytes(b"earlier private inventory")
+        old = deploy.digest(self.client / inv.MODULE)
+        with patch.object(inv, "PREVIOUS", old):
+            roots = dict(client=self.client, server=self.server)
+            current = deploy.inventory_plan(roots, None)
+            self.assertEqual(current, {"client": old, "server": old})
+            with self.assertRaisesRegex(ValueError, "qualified menu"):
+                deploy.menu_assets(roots, self.staging, current, old)
+            before = self.contents()
+            deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True,
+                           inventory_module=module, local_menu=self.staging)
+            self.assertEqual(self.contents(), before)
+            for rel in media:
+                (self.staging / rel).unlink()
+            for op in ("apply", "check", "apply"):
+                deploy.change(self.recovery, op)
+            for rel, expected in media.items():
+                self.assertEqual(deploy.digest(self.client / rel), expected)
+                self.assertFalse((self.server / rel).exists())
+            for op in ("restore", "restore"):
+                deploy.change(self.recovery, op)
+            self.assertEqual(self.contents(), before)
+
+    def test_theme_rejects_missing_changed_or_repurposed_files(self):
+        self.fake_inventory()
+        media = self.local_assets()
+        roots = dict(client=self.client, server=self.server)
+        target = deploy.inventory.RELEASE
+        current = dict.fromkeys(roots, target)
+        entries = deploy.menu_assets(roots, self.staging, current, target)
+        self.assertEqual(len(entries), len(media))
+        modules = [dict(role=role, file=deploy.inventory.MODULE, before=target, after=target) for role in roots]
+        items = [dict(role=role, file=rel, before=None, after=expected) for role, rel, _, expected in entries]
+        deploy.check_menu_set(modules + items)
+        for forbidden in (items, modules + items[:-1], modules + items * 2,
+                          modules + [dict(r, role="server") for r in items],
+                          modules + [dict(r, after="changed") for r in items]):
+            with self.assertRaises(ValueError):
+                deploy.check_menu_set(forbidden)
+        for rel in media:
+            with self.assertRaises(ValueError):
+                deploy.check_target("server", rel)
+        rel = next(iter(media))
+        other = self.client / rel
+        other.parent.mkdir(parents=True)
+        other.write_bytes(b"my own theme")
+        with self.assertRaisesRegex(ValueError, "unrelated"):
+            deploy.menu_assets(roots, self.staging, current, target)
+        self.assertEqual(other.read_bytes(), b"my own theme")
+        other.unlink()
+        (self.staging / rel).write_bytes(b"unrecognized")
+        with self.assertRaisesRegex(ValueError, "Unverified"):
+            deploy.menu_assets(roots, self.staging, current, target)
+        (self.staging / rel).unlink()
+        with self.assertRaisesRegex(ValueError, "Unverified"):
+            deploy.menu_assets(roots, self.staging, current, target)
+
     def test_inventory_pair_and_expanded_menu_are_reversible(self):
         module = self.fake_inventory()
         deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True, inventory_module=module)

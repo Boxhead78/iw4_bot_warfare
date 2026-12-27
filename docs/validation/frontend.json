@@ -1,0 +1,524 @@
+{
+  "geography": {
+    "width": 4096,
+    "height": 2048,
+    "cities": 139106,
+    "source_records": 172548,
+    "time_zones": 380,
+    "schedules": 76,
+    "changes": 1879,
+    "tzdata": "2026f",
+    "checked_zones": [
+      "America/Havana",
+      "America/Vancouver",
+      "Europe/Berlin",
+      "Asia/Tokyo",
+      "Asia/Kolkata",
+      "America/New_York",
+      "Australia/Sydney",
+      "Asia/Kathmandu",
+      "Africa/Lagos",
+      "Pacific/Auckland",
+      "America/Sao_Paulo",
+      "Pacific/Honolulu"
+    ],
+    "utc_offsets_hours": {
+      "2026-03-29T00:59": [
+        -4.0,
+        -7.0,
+        1.0,
+        9.0,
+        5.5,
+        -4.0,
+        11.0,
+        5.75,
+        1.0,
+        13.0,
+        -3.0,
+        -10.0
+      ],
+      "2026-03-29T01:00": [
+        -4.0,
+        -7.0,
+        2.0,
+        9.0,
+        5.5,
+        -4.0,
+        11.0,
+        5.75,
+        1.0,
+        13.0,
+        -3.0,
+        -10.0
+      ],
+      "2026-07-04T20:45": [
+        -4.0,
+        -7.0,
+        2.0,
+        9.0,
+        5.5,
+        -4.0,
+        10.0,
+        5.75,
+        1.0,
+        12.0,
+        -3.0,
+        -10.0
+      ],
+      "2026-12-25T02:11": [
+        -4.0,
+        -7.0,
+        1.0,
+        9.0,
+        5.5,
+        -5.0,
+        11.0,
+        5.75,
+        1.0,
+        13.0,
+        -3.0,
+        -10.0
+      ]
+    },
+    "calendar": "2020-2050"
+  },
+  "isolated_music": {
+    "length_s": 120.0,
+    "boundary_s": 113.0317,
+    "measured_offset_s": 2.63168,
+    "windows": 25,
+    "correlations": {
+      "0.078": 0.91887,
+      "0.22": 0.9427,
+      "0.52": 0.95076,
+      "1.0": 0.94941
+    },
+    "minimum_match": 0.815
+  },
+  "reference": {
+    "original_id": "0x245126bc",
+    "user_reference_sha256": "a7a31a1904e26dcc5b065720aee6861ee3b676e1846f3b26f69c5a4afeb40939",
+    "source_rate": 48000,
+    "source_channels": 2,
+    "source_frames": 5299201,
+    "loop_frames": 5299200,
+    "loop_duration_s": 110.4,
+    "edge_fade_frames": 72,
+    "comparison": "4 s mono at 6 kHz, high pass 110 Hz",
+    "samples": [
+      {
+        "start_s": 1,
+        "offset_s": 0.35017,
+        "correlation": 0.93838
+      },
+      {
+        "start_s": 31,
+        "offset_s": 0.35017,
+        "correlation": 0.97941
+      },
+      {
+        "start_s": 53,
+        "offset_s": 0.35017,
+        "correlation": 0.98391
+      },
+      {
+        "start_s": 81,
+        "offset_s": 0.35017,
+        "correlation": 0.98499
+      },
+      {
+        "start_s": 104,
+        "offset_s": 0.35017,
+        "correlation": 0.98441
+      }
+    ]
+  },
+  "media": {
+    "userraw/briefing/operators.bgra": "0475a7b0412d0cbb89660f5dd6183089e5ad924f34f58fa8cd100ad3869825b6",
+    "userraw/briefing/earth.dat": "2a75d17f0a955ee35b749774cf1a8b9db099e62a3fdb13b2b01b649a38c0d228",
+    "userraw/sound/music/bw_frontend.wav": "839ff31801c7a5c27ba3ab12b48e7a43973136a4b81dbb292cec0b85d99d6f5a",
+    "userraw/briefing/Credits.txt": "e677d59812da090b22d15bf1d8ac09bd88e42734926ae273615754fb134d72ad",
+    "userraw/briefing/start.txt": "cbf588705ebb2459ce290a997f5c0da27ac17eedbc0c2e734533f326607679da"
+  },
+  "plate": {
+    "size": [
+      1935,
+      812
+    ],
+    "reference_size": [
+      512,
+      288
+    ],
+    "source": "User images and a frame of the supplied video, restored with OpenAI image generation",
+    "uncompressed_bytes": 6284880
+  },
+  "isolated_navigation": {
+    "default": {
+      "automatic_selection": 1,
+      "profiles": [
+        "mp_bots"
+      ],
+      "observed_menus": [
+        "main_text",
+        "popup_callsign",
+        "bw_loadouts",
+        "bw_assault",
+        "bw_loadouts"
+      ],
+      "activations": [
+        [
+          "click",
+          "popup_callsign",
+          "settings_change_title"
+        ],
+        [
+          "click",
+          "bw_loadouts",
+          "bw_set_assault"
+        ],
+        [
+          "click",
+          "bw_assault",
+          "bw_offer_uav"
+        ]
+      ],
+      "graphics_restarts": 0,
+      "theme_choices": 2,
+      "nuke_focused": true
+    },
+    "unload": {
+      "automatic_selection": 1,
+      "profiles": [
+        "mp_bots",
+        "base"
+      ],
+      "observed_menus": [
+        "main_text",
+        "mods_menu",
+        "main_text",
+        "mods_menu"
+      ],
+      "activations": [
+        [
+          "click",
+          "mods_menu",
+          "modlist"
+        ],
+        [
+          "click",
+          "mods_menu",
+          "unloadMod"
+        ],
+        [
+          "click",
+          "mods_menu",
+          "modlist"
+        ]
+      ],
+      "graphics_restarts": 1,
+      "theme_choices": 3,
+      "nuke_focused": false
+    },
+    "run_another": {
+      "automatic_selection": 1,
+      "profiles": [
+        "mp_bots",
+        "test_mod"
+      ],
+      "observed_menus": [
+        "main_text",
+        "mods_menu",
+        "main_text"
+      ],
+      "activations": [
+        [
+          "click",
+          "mods_menu",
+          "modlist"
+        ],
+        [
+          "click",
+          "mods_menu",
+          "modlist"
+        ],
+        [
+          "click",
+          "mods_menu",
+          "loadMod"
+        ]
+      ],
+      "graphics_restarts": 1,
+      "theme_choices": 2,
+      "nuke_focused": false
+    },
+    "enter_another": {
+      "automatic_selection": 1,
+      "profiles": [
+        "mp_bots",
+        "test_mod"
+      ],
+      "observed_menus": [
+        "main_text",
+        "mods_menu",
+        "main_text"
+      ],
+      "activations": [
+        [
+          "click",
+          "mods_menu",
+          "modlist"
+        ],
+        [
+          "click",
+          "mods_menu",
+          "modlist"
+        ],
+        [
+          "enter",
+          "mods_menu",
+          "modlist"
+        ]
+      ],
+      "graphics_restarts": 1,
+      "theme_choices": 2,
+      "nuke_focused": false
+    },
+    "explicit_empty": {
+      "automatic_selection": 0,
+      "profiles": [
+        "base"
+      ],
+      "observed_menus": [
+        "main_text",
+        "menu_xboxlive_privatelobby"
+      ],
+      "activations": [
+        [
+          "click",
+          "menu_xboxlive_privatelobby",
+          "private_lobby_invite"
+        ]
+      ],
+      "graphics_restarts": 0,
+      "theme_choices": 1,
+      "nuke_focused": false
+    },
+    "explicit_other": {
+      "automatic_selection": 0,
+      "profiles": [
+        "test_mod"
+      ],
+      "observed_menus": [
+        "main_text",
+        "menu_xboxlive_privatelobby"
+      ],
+      "activations": [
+        [
+          "click",
+          "menu_xboxlive_privatelobby",
+          "private_lobby_invite"
+        ]
+      ],
+      "graphics_restarts": 0,
+      "theme_choices": 0,
+      "nuke_focused": false
+    },
+    "video_restart": {
+      "automatic_selection": 0,
+      "profiles": [],
+      "observed_menus": [
+        "main_text",
+        "menu_xboxlive_privatelobby"
+      ],
+      "activations": [
+        [
+          "click",
+          "menu_xboxlive_privatelobby",
+          "private_lobby_invite"
+        ]
+      ],
+      "graphics_restarts": 1,
+      "theme_choices": 2,
+      "nuke_focused": false
+    },
+    "classes": {
+      "automatic_selection": 0,
+      "profiles": [],
+      "observed_menus": [
+        "main_text",
+        "cac_popup",
+        "menu_cac_assault",
+        "cac_popup"
+      ],
+      "activations": [
+        [
+          "click",
+          "cac_popup",
+          "cac_customclass1"
+        ],
+        [
+          "click",
+          "menu_cac_assault",
+          "cac_primary"
+        ]
+      ],
+      "graphics_restarts": 0,
+      "theme_choices": 2,
+      "nuke_focused": false
+    }
+  },
+  "qualified_build": {
+    "revision": "269806c267a97e4cf45728ab478a4d39e63f0f44",
+    "protocol": 17051,
+    "capacity": 3072,
+    "sha256": "f2658233e936617c5ffabb6a55ea870c766311be884686d22c43ea6dbd3314c7",
+    "sources": {
+      "Components/Modules/Party.cpp": [
+        "5647c6f20815a7f1f031b9fce275c8ca1293ba1173063cc47319fa7377f44648",
+        "c74877076fed26ca88e933d28cfd7f5aa60088503f1884ff0acb6efe66ea7164"
+      ],
+      "Components/Modules/Debug.cpp": [
+        "61b51606685c088f2918ace3659623ac48b6ad916ade40cd0ec6ab1bdc56ff22",
+        "640677d6bbbfbf9fd9ad871d25a2b44b97514b44c761b5656b0982c45c4c01a3"
+      ],
+      "Components/Modules/FileSystem.cpp": [
+        "9c7cb9222e383a0ac2bea873090204d85756fe7979c762634d6e8f373ad05a9f",
+        "10a9e86e33878847e3c68333ec28e25e8e53d2960092eed0027957811f18ec62"
+      ],
+      "Components/Modules/Menus.cpp": [
+        "79a592ec9ee81eb3cce1a4082126c98096123d236ae2e97fc45dc665cdfc9400",
+        "0a688e948b1453110046e514f801f0e8cbdf76589a9e6e5a3a468f621f97e42d"
+      ],
+      "Components/Modules/Weapon.cpp": [
+        "1419d12371d4b452032f8eee4b07a45d6c098ee2556e20f94de5ca9c685ae7cd",
+        "0ac7b53f608ca1b7b265872c33daa726f93cb5b6b8afca41a5eca53927726944"
+      ],
+      "Components/Modules/Weapon.hpp": [
+        "d447253c78ac9e8f881acec79529ea8d6cd95bf971f28cad67c1855409aa95cc",
+        "6fe7134dcd737883d6d8c37456d9de9f9dc2c489eba0f8733d070e390dd406e1"
+      ],
+      "Game/Structs.hpp": [
+        "8859d716ff282f8a993a67e86571bd5dad3078b2885ef45f8a4aac5bb1e172e8",
+        "aa95d215813cd789e839e643070ca08953661d07577ccd3199596ecb17b60000"
+      ]
+    },
+    "program": "5b784a1ad525a4e16f514792246b910fdab4a2712f6038108f0c779cff0396ad",
+    "compiler": "Windows SDK 10.0.26100.0 x64 fxc ps_3_0",
+    "input_line_endings": [
+      "LF",
+      "CRLF"
+    ],
+    "diagnostic_strings_found": 0
+  },
+  "release_join": {
+    "mp_paris": {
+      "first": 33.0,
+      "last": 87.1,
+      "replies": 97,
+      "peak": 17
+    },
+    "mp_underground": {
+      "first": 110.8,
+      "last": 184.2,
+      "replies": 131,
+      "peak": 17
+    }
+  },
+  "release_start": {
+    "files": "Paired release modules, verified local theme, no input helper",
+    "command": "No fs_game or menu trigger, isolated LAN profile",
+    "reviewed": "MW2 logo, restored plate, mp_bots label and Create a Class visible",
+    "image_sha256": "88ef2faef5f2152cd44c4e94bb634d01c6b4e6c99950b22fe2909f1692f9be0a",
+    "size": [
+      1280,
+      720
+    ],
+    "menus": 52,
+    "items": 3573,
+    "release_only": true
+  },
+  "after_spawn": {
+    "replayLandingA": {
+      "weapon_order": [
+        "spas12_none_none_bwksg_mp",
+        "tavor_none_none_bwtype25_mp",
+        "m1014_none_none_bwhs10_mp"
+      ],
+      "regular_cameras": [
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        },
+        {
+          "archived_seconds": 6.55,
+          "duration_ms": 6950
+        }
+      ],
+      "last_kill": {
+        "weapon": "m1014_none_none_bwhs10_mp",
+        "archived_seconds": 9.9
+      },
+      "diagnostic": "Fixed target, 16 health, synthetic bot attacks. The observer checked the shooter during playback and respawn between kills."
+    }
+  },
+  "cold_connect": [
+    {
+      "request_ms": 940,
+      "menu_ms": 12206,
+      "stats_ms": 12212
+    },
+    {
+      "request_ms": 2064,
+      "menu_ms": 13437,
+      "stats_ms": 13440
+    }
+  ],
+  "spectator_issue": "Queued startup read timed out. The pre-fix replay while awaiting team selection was also covered by both the scoreboard menu and the score rows.",
+  "installed_candidate": {
+    "client": {
+      "mods/mp_bots/z_svr_bots.iwd": "c1c427a6a9c3bbcd40e3542bfbe57c531399abe1d7fb353048496da446022aab",
+      "mods/mp_bots/bw_arsenal.iwd": "a42caf88e77d0fa975c61293c95c4822d94f0f4f6a30881b1e68ac985fb8db0b",
+      "mods/mp_bots/mod.ff": "a17314f4e6a233bf175a68e77d0fd22358cb05dc0b87843cd63ccc44945f8b00",
+      "mods/mp_bots/bw_assets.iwd": "4d075e750142095a90c658195e3a083f1672eca26bb71eeb10caa66d6ba57c7b",
+      "iw4x.dll": "f2658233e936617c5ffabb6a55ea870c766311be884686d22c43ea6dbd3314c7"
+    },
+    "server": {
+      "mods/mp_bots/z_svr_bots.iwd": "6d371e5ba341b687e7d9281e011968656c1c156c3449e4e2d2113091b18eedd2",
+      "mods/mp_bots/bw_arsenal.iwd": "a42caf88e77d0fa975c61293c95c4822d94f0f4f6a30881b1e68ac985fb8db0b",
+      "mods/mp_bots/mod.ff": "a17314f4e6a233bf175a68e77d0fd22358cb05dc0b87843cd63ccc44945f8b00",
+      "mods/mp_bots/bw_assets.iwd": "4d075e750142095a90c658195e3a083f1672eca26bb71eeb10caa66d6ba57c7b",
+      "iw4x.dll": "f2658233e936617c5ffabb6a55ea870c766311be884686d22c43ea6dbd3314c7"
+    }
+  },
+  "spectator_compare": [
+    {
+      "map": "mp_paris",
+      "round_kills": 17,
+      "last": "famas_fmj_mp",
+      "cause": "MOD_RIFLE_BULLET",
+      "posthumous": false,
+      "before": 2352,
+      "first": 2361,
+      "last_frame": 2640,
+      "after": 2649,
+      "checked_frames": 32,
+      "title_white_min": 3251,
+      "score_green_max": 0
+    },
+    {
+      "map": "mp_underground",
+      "round_kills": 24,
+      "last": "m79_mp",
+      "cause": "MOD_GRENADE_SPLASH",
+      "posthumous": true,
+      "before": 6289,
+      "first": 6302,
+      "last_frame": 6562,
+      "after": 6575,
+      "checked_frames": 21,
+      "title_white_min": 3251,
+      "score_green_max": 0
+    }
+  ],
+  "spectator_method": "Without joining a team. Sampled client frames at 1280x720. Checked bright title text, green connection bars in the scoreboard column, and the transition in both directions. Reviewed the game images and the final two entries in each game log."
+}

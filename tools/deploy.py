@@ -17,6 +17,7 @@ import build
 import career
 import field_maps
 import field_local
+import frontend_local
 import iw4x_inventory as inventory
 import strike_assets
 from port_adapters import PORTS, make_local_adapter
@@ -148,20 +149,21 @@ def verify_port(src: Path, row):
 def inventory_plan(roots, source):
     """Expand only with one qualified module on both sides of the connection."""
     current = {role: version(protected(root, inventory.MODULE)) for role, root in roots.items()}
-    active = [value == inventory.RELEASE for value in current.values()]
+    active = [value in (inventory.RELEASE, inventory.PREVIOUS) for value in current.values()]
     if source is None and not any(active):
         return {}
-    if source is None and not all(active):
+    if source is None and (not all(active) or len(set(current.values())) != 1):
         raise ValueError("Both IW4x installations must use the same inventory protocol")
     if source is not None and (is_link(source) or version(source) != inventory.RELEASE):
         raise ValueError("Unqualified inventory module")
     for role, root in roots.items():
-        check_inventory_version(root, current[role], inventory.RELEASE)
+        check_inventory_version(root, current[role], inventory.RELEASE if source else current[role])
     return current
 
 
 def check_inventory_version(root, before, after):
-    if (after != inventory.RELEASE or before not in inventory.ORIGINALS | {inventory.RELEASE}
+    if (after not in (inventory.RELEASE, inventory.PREVIOUS)
+            or before not in inventory.ORIGINALS | {inventory.RELEASE, inventory.PREVIOUS}
             or version(protected(root, "iw4x.exe")) != inventory.EXECUTABLE):
         raise ValueError("Unexpected IW4x executable or inventory module")
 
@@ -174,12 +176,45 @@ def check_inventory_pair(roots, records):
         raise ValueError("Incomplete inventory module transaction")
     for row in modules:
         check_inventory_version(roots[row["role"]], row["before"], row["after"])
+    if len({r["after"] for r in modules}) != 1:
+        raise ValueError("Unexpected IW4x module pair")
+
+
+def menu_assets(roots, source, modules, target):
+    """Plan a complete, verified local theme. Leave unrecognized files untouched."""
+    if source is None:
+        return []
+    if not modules or target != inventory.RELEASE:
+        raise ValueError("Select the qualified menu module for the local theme")
+    if is_link(source) or not source.is_dir():
+        raise ValueError("Provide a direct local menu staging directory")
+    items = []
+    for rel, expected in frontend_local.FILES.items():
+        src = protected(source.resolve(strict=True), rel)
+        if version(src) != expected:
+            raise ValueError(f"Unverified menu source: {rel}")
+        old = version(protected(roots["client"], rel, writable=True))
+        if old is not None and old != expected:
+            raise ValueError(f"Refusing to overwrite an unrelated local file: {rel}")
+        items.append(("client", rel, src, expected))
+    return items
+
+
+def check_menu_set(records):
+    media = [row for row in records if row["file"] in frontend_local.FILES]
+    if not media:
+        return
+    if (len(media) != len(frontend_local.FILES) or {r["file"] for r in media} != set(frontend_local.FILES)
+            or any(r["role"] != "client" or r["after"] != frontend_local.FILES[r["file"]]
+                   or r["before"] not in (None, r["after"]) for r in media)
+            or sum(r["file"] == inventory.MODULE and r["after"] == inventory.RELEASE for r in records) != 2):
+        raise ValueError("Unexpected local menu transaction")
 
 
 def check_target(role, rel, *, inventory_pair=False):
     if inventory_pair and role in ("client", "server") and rel == inventory.MODULE:
         return
-    if role == "client" and rel == FRONTEND:
+    if role == "client" and (rel == FRONTEND or rel in frontend_local.FILES):
         return
     if role == "server" and rel in SERVER_FILES:
         return
@@ -218,7 +253,7 @@ def prepare_hounds(roots, staging, work, entries, *, compact=False):
 
 
 def prepare(client, server, staging, work, baseline=None, *, packages_only=False, native_hounds=False,
-            local_field=None, inventory_module=None):
+            local_field=None, inventory_module=None, local_menu=None):
     compact = local_field is not None
     recordings = False
     if compact:
@@ -232,6 +267,8 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
     roots = dict(client=client.resolve(strict=True), server=server.resolve(strict=True))
     ensure_idle(roots)
     modules = inventory_plan(roots, inventory_module)
+    target_module = inventory.RELEASE if inventory_module else modules.get("client")
+    local_items = menu_assets(roots, local_menu, modules, target_module)
     if staging is not None:
         staging = staging.resolve(strict=True)
     work = work.resolve()
@@ -395,7 +432,11 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
             copy_checked(inventory_module, new_module, inventory.RELEASE)
         for role, root in roots.items():
             src = new_module if inventory_module is not None else root / inventory.MODULE
-            entries.append((role, inventory.MODULE, src, inventory.RELEASE))
+            entries.append((role, inventory.MODULE, src, target_module))
+    for role, rel, src, expected in local_items:
+        copy = protected(work, "packages/" + rel)
+        copy_checked(src, copy, expected)
+        entries.append((role, rel, copy, expected))
     records = []
     needed = Counter()
     seen = set()
@@ -406,6 +447,8 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         seen.add((role, rel.lower()))
         target = protected(roots[role], rel, writable=True)
         old = version(target)
+        if rel in frontend_local.FILES and old not in (None, sha):
+            raise ValueError("Menu file changed during preparation")
         if rel == inventory.MODULE and modules[role] != old:
             raise ValueError("IW4x module changed during preparation")
         if baseline and initial.get((role, rel)) != old:
@@ -443,6 +486,7 @@ def change(work, action):
         ensure_idle(roots)
     records = doc["files"]
     check_inventory_pair(roots, records)
+    check_menu_set(records)
     ready = []
     for item in records:
         role, rel, before, after = (item[k] for k in ("role", "file", "before", "after"))
@@ -529,6 +573,7 @@ def main():
     parser.add_argument("--packages-only", action="store_true", help="Update mod packages and migrate the old loose class menu")
     parser.add_argument("--inventory-module", type=Path,
                         help="Back up both supported IW4x modules and install the matching private release")
+    parser.add_argument("--local-menu", type=Path, help="Client-only media prepared with frontend_local.py")
     parser.add_argument("--local-field", type=Path, help="Local mod.ff built with field_local.py")
     parser.add_argument("--native-hounds", action="store_true",
                         help="Use the local shepherd and back up shared port arena files before adding dependencies")
@@ -540,7 +585,7 @@ def main():
             parser.error("Provide --client, --server and either --staging or --packages-only")
         prepare(args.client, args.server, args.staging, args.work, args.baseline,
                 packages_only=args.packages_only, native_hounds=args.native_hounds, local_field=args.local_field,
-                inventory_module=args.inventory_module)
+                inventory_module=args.inventory_module, local_menu=args.local_menu)
     else:
         change(args.work, args.action)
 

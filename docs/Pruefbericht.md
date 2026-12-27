@@ -1112,3 +1112,56 @@ Schüsse, Munition und Nachladen überein. Zwei Kartenwechsel nach
 Rundenende benötigten ebenfalls mehr Zeit. Beide Wiederholungen mit
 längerem Zeitfenster zum Laden liefen durch. Die Zeitwerte für Schüsse
 und Nachladen blieben bei den Wiederholungen unverändert.
+
+## Startseite, Multiplayer und Mod-Auswahl
+
+Die [Prüfdaten](validation/frontend.json) trennen den Menütest mit
+simulierten Eingaben vom Start der fertigen Spielversion.
+
+* Ein direkter Start von `iw4x.exe` lädt `mp_bots`. Das Bearbeiten von
+  Klassen und Abschussserien ist vor dem ersten Beitritt möglich. Unter
+  „Mods“ wechselt ein Klick oder die Eingabetaste zur markierten Mod.
+  „Entladen“ öffnet das normale Profil. Ein Grafikneustart aktiviert die
+  Bot-Mod anschließend nicht erneut. Die beiden Profilstände bleiben
+  getrennt. Der normale Server startet weiterhin über `Start-Server.ps1`.
+* Die Startseite verwendet den vorhandenen MW2-Schriftzug. Das Bild der
+  Soldaten entstand aus der zugesandten Vorlage und einem Einzelbild des
+  Videos. Die überarbeitete Bilddatei hat 1935 × 812 Pixel. Die Darstellung
+  im Spiel wurde auch in 3440 × 1440 geprüft. Die Datei ist eine
+  Rekonstruktion. Das hochaufgelöste Originalbild aus BO2 fehlt.
+* Für die Musik stimmen fünf verglichene Abschnitte der MP4 mit dem
+  FLAC-Titel aus der bereitgestellten BO2-Soundbank überein. Das Spiel
+  verwendet die 48-kHz-Stereoaufnahme. Der Übergang nach 110,4 Sekunden
+  liegt in der isolierten Testaufnahme. Alle 25 Messfenster vor und nach
+  dem Übergang ergaben denselben Zeitversatz.
+* Die Erde dreht sich alle zwei Minuten einmal. Die Beleuchtung schätzt
+  aus 139.106 Orten, Bevölkerungsgröße und Ortszeit, wo viele Menschen
+  wach sein dürften. 48 Vergleiche der Zeitverschiebung an zwölf Orten
+  einschließlich Sommerzeitwechsel stimmen. Die Simulation läuft offline.
+  Sie misst weder Schlaf noch Spielerzahlen. Die aktuelle Zeittabelle
+  reicht bis 2050. Neue Beschlüsse zur Ortszeit erfordern eine Aktualisierung.
+* Die Prüfung im Spiel umfasste 4∶3, 16∶9 und 3440 × 1440. In der Lobby
+  und bei der Klassenauswahl rückt die Erde aus dem Textbereich. Nach
+  einem Grafikneustart blieb sie sichtbar. Andere Mods behalten ihre
+  eigene Menügestaltung.
+
+[Bedienung, Datenquellen und Bildauftrag](Front_end.md)
+
+### Direktbeitritt und Final Killcam als Zuschauer
+
+* Bei zwei Kaltstarts lag zwischen dem Verbindungsbefehl und dem Laden
+  des Menüs jeweils mehr als elf Sekunden. Dadurch konnte die Frist für
+  die Profilprüfung vor dem ersten Zugriff ablaufen. Der Direktbeitritt
+  wartet jetzt auf das Menü. Die reguläre Profilprüfung bleibt aktiv.
+* Im isolierten Spiel trat der Client per Startbefehl ohne Modangabe bei.
+  Auf Paris und Underground spielten jeweils 16 Bots. Der Zuschauer blieb
+  bis zum Rundenende in der Teamauswahl. Zuvor lagen die Überschrift und
+  die Spielerzeilen über der Wiederholung. In 32 geprüften Bildern auf
+  Paris und 21 auf Underground blieb die Tabelle ausgeblendet. Vor und
+  nach beiden Wiederholungen war sie sichtbar. Der letzte Treffer auf
+  Underground kam von einer M79-Granate nach dem Tod des Schützen.
+* Auf Rust prüfte ein weiterer Test mit einem beigetretenen Spieler die
+  gewöhnlichen Wiederholungen nach KSG- und Type-25-Treffern und die
+  abschließende HS10-Wiederholung. 263 automatische Tests bestanden.
+
+[Messwerte zu Start, Musik, Menüs und Killcams](validation/frontend.json)

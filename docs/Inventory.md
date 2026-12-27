@@ -9,9 +9,11 @@ Do not place a diagnostic build or a multiplayer executable in this repository.
 
 Start from [IW4x r5562](https://github.com/iw4x/iw4x-client/tree/269806c267a97e4cf45728ab478a4d39e63f0f44).
 Use a separate clean checkout with its original submodules. With Python 3
-run `python tools/iw4x_inventory.py <iw4x-client-checkout>` from this
-repository. It checks all three source files before writing. Review
-`git diff` and compile the upstream Release x64 configuration. The changes
+run `python tools/iw4x_inventory.py <iw4x-client-checkout> --fxc <path-to-fxc.exe>`
+from this repository. Use the Windows SDK shader compiler. The script checks
+all seven original source files, compiles two Shader Model 3 programs and
+verifies the resulting `Briefing.inc` before writing. Review `git diff` and
+the new include. Compile the upstream Release x64 configuration. The changes
 belong to the GPL-3.0 IW4x component. This repository distributes source
 changes only. The local build includes neither the menu input fixture
 nor the test renderer.
@@ -23,6 +25,12 @@ available. Twelve bits cover the entire pool. Both sides use protocol
 names, widths and addresses in [inventory.inc](../tools/inventory.inc)
 apply only to the pinned x64 release. Requalify another revision independently.
 Save older demos and the corresponding unmodified modules separately.
+
+The [local front end](Front_end.md) shares this build. It requires separate
+client media. Without those files, the start page, music and mod selection
+remain as supplied by IW4x. Dedicated hosts do not load the optional media.
+A pair of the previous expanded inventory modules can continue using the
+expanded list. To add the local menu, upgrade the pair in the same transaction.
 
 ## Local installation and rollback
 

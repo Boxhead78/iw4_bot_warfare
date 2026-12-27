@@ -1,0 +1,217 @@
+"""Build the two menu shaders and the runtime include for private IW4x."""
+
+from __future__ import annotations
+
+from hashlib import sha256
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import tempfile
+
+HEADER = "Components/Modules/Briefing.inc"
+SHA = "5b784a1ad525a4e16f514792246b910fdab4a2712f6038108f0c779cff0396ad"
+STAGES = {
+    "start": ("LandingProgram", "d365dc85dec477eb4acc4a7c40056cdb50c3fdc0f21751faf366fcacb72628df"),
+    "orbit": ("OrbitProgram", "b01a6d12d7f5b1c9b87316f993b5ecc278d50fac699a161a55e7a34d69a50e69"),
+}
+
+
+def embed(entry, data):
+    label, expected = STAGES[entry]
+    if (
+        len(data) % 4
+        or data[:4] != b"\x00\x03\xff\xff"
+        or data[-4:] != b"\xff\xff\x00\x00"
+        or sha256(data).hexdigest() != expected
+    ):
+        raise ValueError(f"Different {entry} shader output. Check compiler and sources.")
+    values = struct.unpack(f"<{len(data) // 4}I", data)
+    lines = ["static unsigned int " + label + "[] = {"]
+    for i in range(0, len(values), 10):
+        lines.append("  " + ", ".join("0x%08xu" % w for w in values[i : i + 10]) + ",")
+    return "\n".join(lines) + "\n};\n"
+
+
+def compile_header(parent, fxc=None):
+    if fxc is None:
+        fxc = shutil.which("fxc.exe")
+    if not fxc or not Path(fxc).is_file():
+        raise ValueError("Provide the path to the Windows SDK shader compiler with --fxc")
+    fxc = Path(fxc).resolve(strict=True)
+    source = Path(__file__).with_name("frontend.hlsl").resolve(strict=True)
+    code = Path(__file__).with_name("frontend.inc").read_bytes().replace(b"\r\n", b"\n")
+    programs = []
+    with tempfile.TemporaryDirectory(prefix="menu-shaders-", dir=parent) as tmp:
+        for entry in STAGES:
+            out = Path(tmp) / (entry + ".bin")
+            subprocess.run(
+                [fxc, "/nologo", "/T", "ps_3_0", "/E", entry, "/O3", "/Fo", out, source], cwd=tmp, check=True
+            )
+            programs.append(embed(entry, out.read_bytes()))
+    data = ("".join(programs) + "\n").encode("ascii") + code
+    if sha256(data).hexdigest() != SHA:
+        raise ValueError("Unexpected client menu implementation")
+    return data
+
+
+def menu(data):
+    for before, after in [
+        ['#include "OAT/Shim.hpp"', '#include "OAT/Shim.hpp"\n#include "Briefing.inc"'],
+        [
+            "    if (Dedicated::IsEnabled()) return;",
+            "    if (Dedicated::IsEnabled()) return;\n    FrontEnd::init();",
+        ],
+        [
+            "      return std::move(f.getBuffer());",
+            "      FrontEnd::adapt(file, f.getBuffer());\n      return std::move(f.getBuffer());",
+        ],
+        [
+            "      return Game::DB_FindXAssetHeader(Game::ASSET_TYPE_MATERIAL, name.data()).material;",
+            "      if (auto* material = FrontEnd::find(name)) return material;\n      return Game::DB_FindXAssetHeader(Game::ASSET_TYPE_MATERIAL, name.data()).material;",
+        ],
+        ["    CheckMenus();", "    FrontEnd::walk();\n    CheckMenus();"],
+    ]:
+        if data.count(before.encode("ascii")) != 1:
+            raise ValueError("Unrecognized IW4x menu integration point")
+        data = data.replace(before.encode("ascii"), after.encode("ascii"))
+    return data
+
+
+STARTUP = r"""    // A +set fs_game "" can have no registered dvar at this point.
+    // Read the same startup commands as Com_StartupVariable, including
+    // an empty token, and leave the actual setting to the native code.
+    const auto explicitMod = []()
+    {
+      for (int i = 0; i < *Game::com_numConsoleLines; ++i)
+      {
+        Game::Cmd_TokenizeString(Game::com_consoleLines[i]);
+        Command::ClientParams args;
+        const bool chosen = args.size() >= 2 && !_stricmp(args[1], "fs_game")
+          && (!_stricmp(args[0], "set") || !_stricmp(args[0], "seta"));
+        Game::Cmd_EndTokenizedString();
+        if (chosen) return true;
+      }
+      return false;
+    };
+
+    // Client-only initial default. Never reassert a mod during a filesystem
+    // restart. Respect every command-line fs_game, including an empty one.
+    static bool initial = true;
+    if (std::exchange(initial, false) && !Dedicated::IsEnabled()
+        && !Flags::HasFlag("iw4x_legacydemo") && !Game::Dvar_FindVar("fs_game")
+        && !Game::Dvar_FindVar("fs_basepath") && !Game::Dvar_FindVar("fs_homepath")
+        && !explicitMod())
+    {
+      std::ifstream file("userraw/briefing/start.txt");
+      std::string mode;
+      std::error_code ec;
+      if (std::getline(file, mode) && mode == "mods/mp_bots"
+          && std::filesystem::is_regular_file("mods/mp_bots/z_svr_bots.iwd", ec)
+          && std::filesystem::is_regular_file("mods/mp_bots/bw_arsenal.iwd", ec)
+          && std::filesystem::is_regular_file("mods/mp_bots/bw_assets.iwd", ec)
+          && std::filesystem::is_regular_file("mods/mp_bots/mod.ff", ec))
+        Game::Dvar_SetCommand("fs_game", "mods/mp_bots");
+    }
+"""
+
+
+def startup(data):
+    marker = b'    Com_StartupVariable("fs_game");'
+    if data.count(marker) != 1 or b"userraw/briefing/start.txt" in data:
+        raise ValueError("Unrecognized IW4x initial mod selection")
+    return data.replace(marker, marker + b"\n\n" + STARTUP.encode("ascii"))
+
+
+CONNECT_WAIT = r"""    // With +connect the ten-second storage request can expire before
+    // IW4 has loaded the mod that owns the requested profile. Delay the
+    // connection, leaving the existing read, timeout and validation intact.
+    static std::optional<std::pair<Network::Address, bool>> opening;
+    const auto botProfile = []()
+    {
+      const auto* variable = *Game::fs_gameDirVar;
+      const auto* game = variable ? variable->current.string : nullptr;
+      return game && (!_stricmp(game, "mods/mp_bots") || !_stricmp(game, "mods\\mp_bots"));
+    };
+    const auto loaded = []()
+    {
+      return FastFiles::Ready() && FastFiles::ModZoneIndex() >= 0 &&
+             Game::uiContext && Game::uiContext->openMenuCount > 0;
+    };
+    if (opening)
+    {
+      opening = std::make_pair(target, downloadOnly);
+      return;
+    }
+    if (botProfile() && !Game::LiveStorage_DoWeHaveStats(0) && !loaded())
+    {
+      opening = std::make_pair(target, downloadOnly);
+      Scheduler::Schedule([botProfile, loaded, start = unsigned(Game::Sys_Milliseconds())]
+      {
+        if (!botProfile())
+        {
+          opening.reset();
+          return true;
+        }
+        if (!loaded())
+        {
+          if (unsigned(Game::Sys_Milliseconds()) - start <= 60'000u)
+            return false;
+          opening.reset();
+          ConnectError("Unable to read your stats.");
+          return true;
+        }
+        const auto choice = *opening;
+        opening.reset();
+        Connect(choice.first, choice.second);
+        return true;
+      }, Scheduler::Pipeline::MAIN);
+      return;
+    }
+
+"""
+
+REPLAY_DISPLAY = r"""    // A spectator can still have IW4's team scoreboard over the last
+    // shot. Suppress both the painted rows and the separate modal header
+    // only during archived playback with the summary explicitly closed.
+    const auto* cg = Game::cgArray;
+    const auto* variable = *Game::fs_gameDirVar;
+    const auto* game = variable ? variable->current.string : nullptr;
+    if (cg && cg->predictedPlayerState.deltaTime > 0 &&
+        (cg->predictedPlayerState.otherFlags & Game::POF_FOLLOW) &&
+        unsigned(cg->predictedPlayerState.killCamClientNum) < 18 &&
+        game && (!_stricmp(game, "mods/mp_bots") || !_stricmp(game, "mods\\mp_bots")))
+    {
+      const auto* playing = Game::Dvar_GetVariantString("bw_final_view");
+      const bool finalView = playing && !_stricmp(playing, "1");
+      const auto* summary = Game::Dvar_GetVariantString("ui_opensummary");
+      if (finalView && summary && !_stricmp(summary, "0"))
+      {
+        if (auto* ui = Game::uiContext; ui && ui->openMenuCount > 0 && ui->openMenuCount <= 16)
+        {
+          auto* menu = ui->menuStack[ui->openMenuCount - 1];
+          if (menu && menu->window.name && !_stricmp(menu->window.name, "scoreboard"))
+          {
+            Game::Menus_CloseRequest(ui, menu);
+          }
+        }
+        ScoreboardDrawn = false;
+        return 0;
+      }
+    }
+"""
+
+
+def insert_before(data, marker, extra):
+    code = extra.encode("ascii")
+    if data.count(marker) != 1 or code in data:
+        raise ValueError("Unrecognized or already updated IW4x client source")
+    return data.replace(marker, code + marker)
+
+
+def connect(data):
+    return insert_before(data, b"    // We send our stats to the server while connecting", CONNECT_WAIT)
+
+
+def scoreboard(data):
+    return insert_before(data, b"    const auto r = Utils::Hook::Call<int(int)>(0x1400E3F20)(localClientNum);", REPLAY_DISPLAY)
