@@ -237,9 +237,53 @@ class InstallTest(unittest.TestCase):
             deploy.change(self.recovery, "restore")
         self.assertEqual(self.contents(), snapshot)
 
+    def test_expanded_model_tables_require_matching_upgrade_and_retain_saved_rollback(self):
+        module = self.fake_inventory()
+        inv = deploy.inventory
+        roots = dict(client=self.client, server=self.server)
+        for root in self.roots:
+            (root / inv.MODULE).write_bytes(b"previous equipment release")
+        before = deploy.digest(self.client / inv.MODULE)
+        snapshot = self.contents()
+        with patch.object(inv, "MOTION", before):
+            for prior in (inv.PREVIOUS, inv.FRONTEND, inv.MOTION):
+                records = [dict(role=role, file=inv.MODULE, before=prior, after=before) for role in roots]
+                deploy.check_inventory_pair(roots, records)
+            with self.assertRaisesRegex(ValueError, "extended model table"):
+                deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True)
+            self.assertFalse(self.recovery.exists())
+            self.assertEqual(self.contents(), snapshot)
+            deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True, inventory_module=module)
+            for op in ("apply", "check"):
+                deploy.change(self.recovery, op)
+            for root in self.roots:
+                self.assertEqual(deploy.digest(root / inv.MODULE), inv.RELEASE)
+            deploy.change(self.recovery, "restore")
+        self.assertEqual(self.contents(), snapshot)
+
+    def test_private_model_and_weapon_indexes_have_disjoint_configstrings(self):
+        inv = deploy.inventory
+        self.assertEqual(inv.MODEL_CAPACITY, 2304)
+        self.assertEqual((inv.MODEL_CAPACITY - 1).bit_length(), 12)
+        # r5562 x64 has 512 native model slots and 1200 lower weapon indexes.
+        # The remaining ranges must fit in the gamestate's 13-bit field.
+        first = 4139 + inv.CAPACITY - 1200
+        models = [1125 + i if i < 512 else first + i - 512 for i in range(inv.MODEL_CAPACITY)]
+        self.assertEqual(models[511:513], [1636, 6011])
+        self.assertEqual(models[1023:1025], [6522, 6523])
+        self.assertEqual(models[-1], 7802)
+        rumbles = range(models[-1] + 1, models[-1] + 33)
+        indexes = [*range(4139, first), *models, *rumbles]
+        self.assertEqual(len(set(indexes)), len(indexes))
+        self.assertEqual(max(indexes), 7834)
+        self.assertLess(max(indexes), 1 << 13)
+        for source in ("ModelCache.hpp", "ModelCache.cpp", "ConfigStrings.hpp", "ConfigStrings.cpp"):
+            self.assertIn("Components/Modules/" + source, inv.SOURCES)
+        self.assertNotEqual(inv.MOTION, inv.RELEASE)
+
     def test_inventory_build_is_bounded_and_excludes_menu_instrumentation(self):
         inv = deploy.inventory
-        self.assertEqual(inv.PROTOCOL, 17051)
+        self.assertEqual(inv.PROTOCOL, 17052)
         self.assertEqual(inv.CAPACITY, 3072)
         self.assertNotIn(inv.RELEASE, inv.ORIGINALS)
         source = Path(inv.__file__).with_name("inventory.inc").read_text()

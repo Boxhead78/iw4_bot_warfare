@@ -157,7 +157,7 @@ def verify_port(src: Path, row):
 def inventory_plan(roots, source):
     """Expand only with one qualified module on both sides of the connection."""
     current = {role: version(protected(root, inventory.MODULE)) for role, root in roots.items()}
-    active = [value in (inventory.RELEASE, inventory.FRONTEND, inventory.PREVIOUS) for value in current.values()]
+    active = [value in (inventory.RELEASE, inventory.MOTION, inventory.FRONTEND, inventory.PREVIOUS) for value in current.values()]
     if source is None and not any(active):
         return {}
     if source is None and (not all(active) or len(set(current.values())) != 1):
@@ -170,8 +170,8 @@ def inventory_plan(roots, source):
 
 
 def check_inventory_version(root, before, after):
-    if (after not in (inventory.RELEASE, inventory.FRONTEND, inventory.PREVIOUS)
-            or before not in inventory.ORIGINALS | {inventory.RELEASE, inventory.FRONTEND, inventory.PREVIOUS}
+    if (after not in (inventory.RELEASE, inventory.MOTION, inventory.FRONTEND, inventory.PREVIOUS)
+            or before not in inventory.ORIGINALS | {inventory.RELEASE, inventory.MOTION, inventory.FRONTEND, inventory.PREVIOUS}
             or version(protected(root, "iw4x.exe")) != inventory.EXECUTABLE):
         raise ValueError("Unexpected IW4x executable or inventory module")
 
@@ -215,7 +215,7 @@ def check_menu_set(records):
     if (len(media) != len(frontend_local.FILES) or {r["file"] for r in media} != set(frontend_local.FILES)
             or any(r["role"] != "client" or r["after"] != frontend_local.FILES[r["file"]]
                    or r["before"] not in (None, r["after"]) for r in media)
-            or sum(r["file"] == inventory.MODULE and r["after"] in (inventory.RELEASE, inventory.FRONTEND)
+            or sum(r["file"] == inventory.MODULE and r["after"] in (inventory.RELEASE, inventory.MOTION, inventory.FRONTEND)
                    for r in records) != 2):
         raise ValueError("Unexpected local menu transaction")
 
@@ -277,6 +277,8 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
     ensure_idle(roots)
     modules = inventory_plan(roots, inventory_module)
     target_module = inventory.RELEASE if inventory_module else modules.get("client")
+    if modules and target_module != inventory.RELEASE:
+        raise ValueError("This arsenal needs the extended model table on both sides. Supply --inventory-module.")
     local_items = menu_assets(roots, local_menu, modules, target_module)
     if staging is not None:
         staging = staging.resolve(strict=True)

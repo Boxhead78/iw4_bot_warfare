@@ -22,11 +22,28 @@ ORIGINALS = frozenset({
 # qualification. Never admit a test build with input simulation.
 PREVIOUS = "1f53b53e54ed4ce35569d4d45c9e8111aa23c6457626477b237b03fa2e9ae1a0"
 FRONTEND = "f2658233e936617c5ffabb6a55ea870c766311be884686d22c43ea6dbd3314c7"
-RELEASE = "8af21f89a4cff58d1abcc1061b3dcec70b4420efdcb9d55bc62dcf98fdc4e817"
-PROTOCOL = 0x429B
+MOTION = "8af21f89a4cff58d1abcc1061b3dcec70b4420efdcb9d55bc62dcf98fdc4e817"
+RELEASE = "a63a488a7864bfb7dc6c96ab4b494174629a46caa89355e1e714f9ffc89b8f17"
+PROTOCOL = 0x429C
 CAPACITY = 3072
 MODULE = "iw4x.dll"
 SOURCES = {
+    "Components/Modules/ModelCache.hpp": (
+        "a8b16b49f17949d291c665a2d8ccf7ac8b382a630284a51fd24d5043d9475e8f",
+        "181f6c1ef7bcd0388954a629e7f4bc47614b265947dd27083284af6e1ad5e237",
+    ),
+    "Components/Modules/ModelCache.cpp": (
+        "b77651dfffbd6bd3a3a7daa7ef2f38bb90301d1b652f2fc54f7f67829f891e47",
+        "7782919cc2f44e813afad27f4788b5140079d84f4dc72d298396f05029952ce9",
+    ),
+    "Components/Modules/ConfigStrings.hpp": (
+        "41ae220cbf2d5ad24a98a6d2d65650215e5fe2368b2ee3a7e33b271a43c19181",
+        "530a41f77849b063411fc6881a0157143260e8ad8024a9ec015edfa45ba1dd5e",
+    ),
+    "Components/Modules/ConfigStrings.cpp": (
+        "756539035b8b8a3d7536c50e118f9d7362497794131552cd9364c1202d95e5ca",
+        "a6302a44af18d5f8dd62f8980d845bdb7ba78b766174de12a9e24e51cd9188a9",
+    ),
     "Components/Modules/Party.cpp": (
         "5647c6f20815a7f1f031b9fce275c8ca1293ba1173063cc47319fa7377f44648",
         "c74877076fed26ca88e933d28cfd7f5aa60088503f1884ff0acb6efe66ea7164",
@@ -45,7 +62,7 @@ SOURCES = {
     ),
     "Components/Modules/Weapon.cpp": (
         "1419d12371d4b452032f8eee4b07a45d6c098ee2556e20f94de5ca9c685ae7cd",
-        "0ac7b53f608ca1b7b265872c33daa726f93cb5b6b8afca41a5eca53927726944",
+        "de9d2b907748219c11f531d8fc19ff663837fae5816c79b0b1602fc51740863e",
     ),
     "Components/Modules/Weapon.hpp": (
         "d447253c78ac9e8f881acec79529ea8d6cd95bf971f28cad67c1855409aa95cc",
@@ -53,9 +70,57 @@ SOURCES = {
     ),
     "Game/Structs.hpp": (
         "8859d716ff282f8a993a67e86571bd5dad3078b2885ef45f8a4aac5bb1e172e8",
-        "aa95d215813cd789e839e643070ca08953661d07577ccd3199596ecb17b60000",
+        "6488abb73976712b9b0fa9e59411a1b40bec5c9fd96fcac38115e5966768d698",
     ),
 }
+
+
+MODEL_CAPACITY = 2304
+
+
+def model_tables(name: str, data: bytes) -> bytes:
+    """Give each possible model exactly one configstring in the paired build."""
+    if name.endswith("ModelCache.hpp"):
+        a = data.index(b"    // Double the limit")
+        b = data.index(b"    static_assert(std::bit_width", a)
+        return data[:a] + (
+            b"    // The model search must stop at the end of the transmitted slots.\n"
+            b"    // The independent weapon slots belong to a different index space.\n"
+            b"    static const int G_MODELINDEX_LIMIT = " + str(MODEL_CAPACITY).encode("ascii") + b";\n"
+            b"    static const int ADDITIONAL_GMODELS = G_MODELINDEX_LIMIT - BASE_GMODEL_COUNT;\n\n"
+        ) + data[b:]
+    if name.endswith("ModelCache.cpp"):
+        a = data.index(b" Note that the loop that registers")
+        b = data.index(b"    for (const Reference& r", a)
+        data = data[:a] + (
+            b" Both registration loops must reach the high slots on\n"
+            b"    // initial connect as well as after a level change.\n"
+        ) + data[b:]
+        for base in (b"CachedModels", b"GameModels"):
+            tail = base[:1].lower() + base[1:] + b" + (r.target - " + base + b")"
+            data = data.replace(tail, tail + b" +\n"
+                                b"                            (r.target == " + base +
+                                b" + BaseModelsSize ? ADDITIONAL_GMODELS * sizeof(Game::XModel*) : 0)")
+        return data
+    if name.endswith("ConfigStrings.hpp"):
+        a = data.index(b"    // Our configstrings")
+        b = data.index(b"    static const int BASEGAME_MAX_CONFIGSTRINGS", a)
+        data = data[:a] + b"    // Private paired protocol. Ranges below have inclusive last indexes.\n" + data[b:]
+        data = data.replace(b"EXTRA_MODELCACHE_FIRST + ModelCache::ADDITIONAL_GMODELS;",
+                            b"EXTRA_MODELCACHE_FIRST + ModelCache::ADDITIONAL_GMODELS - 1;")
+        marker = b"    static_assert(EXTRA_WEAPONS_LAST >"
+        return data.replace(marker, (
+            b"    static_assert(Game::CS_MODELS_LAST - Game::CS_MODELS + 1 == ModelCache::BASE_GMODEL_COUNT);\n"
+            b"    static_assert(EXTRA_MODELCACHE_LAST - EXTRA_MODELCACHE_FIRST + 1 + ModelCache::BASE_GMODEL_COUNT\n"
+            b"                  == ModelCache::G_MODELINDEX_LIMIT);\n"
+            b"    static_assert(RUMBLE_LAST + 1 == MAX_CONFIGSTRINGS);\n"
+            + marker
+        ))
+    if name.endswith("ConfigStrings.cpp"):
+        a = data.index(b"    // Note that RUMBLE_LAST")
+        b = data.index(b"\n  }", a)
+        return data[:a] + b"    return index >= 0 && index < RUMBLE_CONFIGSTRINGS_COUNT;" + data[b:]
+    raise ValueError(f"Unknown table source: {name}")
 
 
 def render(name: str, original: bytes) -> bytes:
@@ -64,7 +129,9 @@ def render(name: str, original: bytes) -> bytes:
     data = original.replace(b"\r\n", b"\n")
     if sha256(data).hexdigest() != before:
         raise ValueError(f"Unexpected IW4x source revision in {name}")
-    if name.endswith("FileSystem.cpp"):
+    if name.endswith(("ModelCache.cpp", "ModelCache.hpp", "ConfigStrings.cpp", "ConfigStrings.hpp")):
+        data = model_tables(name, data)
+    elif name.endswith("FileSystem.cpp"):
         data = iw4x_frontend.startup(data)
     elif name.endswith("Party.cpp"):
         data = iw4x_frontend.connect(data)

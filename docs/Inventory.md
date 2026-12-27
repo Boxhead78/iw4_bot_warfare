@@ -11,7 +11,7 @@ Start from [IW4x r5562](https://github.com/iw4x/iw4x-client/tree/269806c267a97e4
 Use a separate clean checkout with its original submodules. With Python 3
 run `python tools/iw4x_inventory.py <iw4x-client-checkout> --fxc <path-to-fxc.exe>`
 from this repository. Use the Windows SDK shader compiler. The script checks
-all seven original source files, compiles two Shader Model 3 programs and
+all eleven original source files, compiles two Shader Model 3 programs and
 verifies the resulting `Briefing.inc` before writing. Review `git diff` and
 the new include. Compile the upstream Release x64 configuration. The changes
 belong to the GPL-3.0 IW4x component. This repository distributes source
@@ -21,7 +21,7 @@ nor the test renderer.
 The module increases the weapon pool to 3,072. The game used 11 bits
 for commands and several snapshot indexes even with 2,400 definitions
 available. Twelve bits cover the entire pool. Both sides use protocol
-17051. The game executable stays unchanged. The data layout, network field
+17052. The game executable stays unchanged. The data layout, network field
 names, widths and addresses in [inventory.inc](../tools/inventory.inc)
 apply only to the pinned x64 release. Requalify another revision independently.
 Save older demos and the corresponding unmodified modules separately.
@@ -29,8 +29,26 @@ Save older demos and the corresponding unmodified modules separately.
 The [local front end](Front_end.md) shares this build. It requires separate
 client media. Without those files, the start page, music and mod selection
 remain as supplied by IW4x. Dedicated hosts do not load the optional media.
-A pair of the previous expanded inventory modules can continue using the
-expanded list. To add the local menu, upgrade the pair in the same transaction.
+Use the current pair for this arsenal. Older releases remain recognized
+for migration and rollback. Installing this arsenal over an earlier pair
+requires a matching upgrade of the two modules.
+
+## Model registration on busy maps
+
+The prior pair allowed the server to search 2,896 model indexes, although
+only 512 native and 512 extra model configstrings were assigned. The larger
+set of world models and finishes exposed the discrepancy on maps including
+Paris and Terminal. The final script initialization message in the log
+preceded a failure in the engine's model lookup. Restricting the number of
+bots would still leave the level's precache step unchanged.
+
+Protocol 17052 provides 2,304 model slots. Its 512 native slots keep their
+indexes. The remaining 1,792 follow the extended weapons at configstrings
+6,011 through 7,802. The last 32 entries belong to rumbles. The model
+lookup, server and client caches, initial registration loops and live
+updates now agree on the same last model. The weapon limit stays at 3,072.
+Both the 12-bit model index and the 13-bit configstring index still fit.
+Older paired modules use a different assignment and cannot join this one.
 
 ## External equipment motion
 
