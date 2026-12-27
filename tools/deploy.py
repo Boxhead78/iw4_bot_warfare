@@ -17,6 +17,7 @@ import build
 import career
 import field_maps
 import field_local
+import iw4x_inventory as inventory
 import strike_assets
 from port_adapters import PORTS, make_local_adapter
 from stage_ports import ROOT, SUFFIXES, digest, is_link, read_catalog, rotation
@@ -141,7 +142,40 @@ def verify_port(src: Path, row):
     return hashes
 
 
-def check_target(role, rel):
+def inventory_plan(roots, source):
+    """Expand only with one qualified module on both sides of the connection."""
+    current = {role: version(protected(root, inventory.MODULE)) for role, root in roots.items()}
+    active = [value == inventory.RELEASE for value in current.values()]
+    if source is None and not any(active):
+        return {}
+    if source is None and not all(active):
+        raise ValueError("Both IW4x installations must use the same inventory protocol")
+    if source is not None and (is_link(source) or version(source) != inventory.RELEASE):
+        raise ValueError("Unqualified inventory module")
+    for role, root in roots.items():
+        check_inventory_version(root, current[role], inventory.RELEASE)
+    return current
+
+
+def check_inventory_version(root, before, after):
+    if (after != inventory.RELEASE or before not in inventory.ORIGINALS | {inventory.RELEASE}
+            or version(protected(root, "iw4x.exe")) != inventory.EXECUTABLE):
+        raise ValueError("Unexpected IW4x executable or inventory module")
+
+
+def check_inventory_pair(roots, records):
+    modules = [r for r in records if r["file"].lower() == inventory.MODULE]
+    if not modules:
+        return
+    if len(modules) != 2 or {r["role"] for r in modules} != set(roots):
+        raise ValueError("Incomplete inventory module transaction")
+    for row in modules:
+        check_inventory_version(roots[row["role"]], row["before"], row["after"])
+
+
+def check_target(role, rel, *, inventory_pair=False):
+    if inventory_pair and role in ("client", "server") and rel == inventory.MODULE:
+        return
     if role == "client" and rel == FRONTEND:
         return
     if role == "server" and rel in SERVER_FILES:
@@ -181,7 +215,7 @@ def prepare_hounds(roots, staging, work, entries, *, compact=False):
 
 
 def prepare(client, server, staging, work, baseline=None, *, packages_only=False, native_hounds=False,
-            local_field=None):
+            local_field=None, inventory_module=None):
     compact = local_field is not None
     recordings = False
     if compact:
@@ -194,6 +228,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         raise ValueError("Use direct installation and staging directories")
     roots = dict(client=client.resolve(strict=True), server=server.resolve(strict=True))
     ensure_idle(roots)
+    modules = inventory_plan(roots, inventory_module)
     if staging is not None:
         staging = staging.resolve(strict=True)
     work = work.resolve()
@@ -279,7 +314,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                 if private_previews.intersection(k.lower() for k in current.namelist()):
                     raise ValueError("A private mod already supplies class previews")
     menu_sha = build.build_menu(menu, career.matching(unlock_tables), base_maps=maps, damage=damage,
-                                previews=previews, compact=compact, recordings=recordings,
+                                previews=previews, compact=compact, recordings=recordings, extended=bool(modules),
                                 splashes=build.strike_notifications.matching(splash_tables))
     front = protected(roots["client"], FRONTEND, writable=True)
     # IW4 loads the class menus from the mounted mod. Retire only a byte-for-
@@ -348,16 +383,28 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
     for rel in (() if packages_only else SERVER_FILES):
         src = ROOT / "server" / Path(rel).name
         entries.append(("server", rel, src, digest(src)))
+    if modules:
+        # Keep a private copy of the exact approved module in this transaction.
+        # Subsequent releases pin it without replacing it. The original copies
+        # stay in the first transaction alongside the corresponding mod files.
+        new_module = work / "packages" / inventory.MODULE
+        if inventory_module is not None:
+            copy_checked(inventory_module, new_module, inventory.RELEASE)
+        for role, root in roots.items():
+            src = new_module if inventory_module is not None else root / inventory.MODULE
+            entries.append((role, inventory.MODULE, src, inventory.RELEASE))
     records = []
     needed = Counter()
     seen = set()
     for role, rel, source, sha in entries:
-        check_target(role, rel)
+        check_target(role, rel, inventory_pair=bool(modules))
         if (role, rel.lower()) in seen:
             raise ValueError(f"Duplicate destination {rel}")
         seen.add((role, rel.lower()))
         target = protected(roots[role], rel, writable=True)
         old = version(target)
+        if rel == inventory.MODULE and modules[role] != old:
+            raise ValueError("IW4x module changed during preparation")
         if baseline and initial.get((role, rel)) != old:
             raise ValueError(f"Destination changed since baseline: {role}/{rel}")
         if old == sha:
@@ -392,10 +439,11 @@ def change(work, action):
     if action != "check":
         ensure_idle(roots)
     records = doc["files"]
+    check_inventory_pair(roots, records)
     ready = []
     for item in records:
         role, rel, before, after = (item[k] for k in ("role", "file", "before", "after"))
-        check_target(role, rel)
+        check_target(role, rel, inventory_pair=True)
         dest = protected(roots[role], rel, writable=True)
         live = version(dest)
         if action == "check" or before == after:
@@ -476,6 +524,8 @@ def main():
     parser.add_argument("action", choices=("prepare", "apply", "check", "restore"))
     parser.add_argument("work", type=Path)
     parser.add_argument("--packages-only", action="store_true", help="Update mod packages and migrate the old loose class menu")
+    parser.add_argument("--inventory-module", type=Path,
+                        help="Back up both supported IW4x modules and install the matching private release")
     parser.add_argument("--local-field", type=Path, help="Local mod.ff built with field_local.py")
     parser.add_argument("--native-hounds", action="store_true",
                         help="Use the local shepherd and back up shared port arena files before adding dependencies")
@@ -486,7 +536,8 @@ def main():
         if not all((args.client, args.server)) or bool(args.staging) == args.packages_only:
             parser.error("Provide --client, --server and either --staging or --packages-only")
         prepare(args.client, args.server, args.staging, args.work, args.baseline,
-                packages_only=args.packages_only, native_hounds=args.native_hounds, local_field=args.local_field)
+                packages_only=args.packages_only, native_hounds=args.native_hounds, local_field=args.local_field,
+                inventory_module=args.inventory_module)
     else:
         change(args.work, args.action)
 

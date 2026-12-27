@@ -1,0 +1,699 @@
+{
+  "network": {
+    "expanded": {
+      "weapons": 80,
+      "single_attachments": 334,
+      "pairs": 578,
+      "configurations": 992,
+      "standard_configurations": 672,
+      "controllers_first": true,
+      "network": 17051
+    },
+    "native_sample": {
+      "count": 111,
+      "confirmed": 111,
+      "worst_ms": 600,
+      "regression_indices": {
+        "dragunov_mp": 1165,
+        "ak47classic_silencer_xmags_mp": 1164,
+        "aug_fmj_thermal_mp": 1112
+      }
+    },
+    "live_weapons": {
+      "measurement": "clip and reserve rounds",
+      "player": "r5562 inventory",
+      "server": "r5562 inventory",
+      "tests": {
+        "dragunov_mp": {
+          "loaded": [
+            10,
+            20
+          ],
+          "fired": [
+            9,
+            20
+          ],
+          "refilled": [
+            10,
+            19
+          ],
+          "dropped": [
+            0,
+            0
+          ],
+          "recovered": [
+            10,
+            19
+          ]
+        },
+        "ak47classic_silencer_xmags_mp": {
+          "loaded": [
+            45,
+            45
+          ],
+          "fired": [
+            42,
+            45
+          ],
+          "refilled": [
+            45,
+            42
+          ],
+          "dropped": [
+            0,
+            0
+          ],
+          "recovered": [
+            45,
+            42
+          ]
+        }
+      },
+      "respawns": 2
+    },
+    "client_variants": {
+      "server": "r5562",
+      "client": "r5562",
+      "protocol": 17051,
+      "weapon_limit": 3072,
+      "remote": true,
+      "unique_weapons": 992,
+      "acknowledged": 992,
+      "matching_clips": 992,
+      "max_equip_ms": 650,
+      "min_equip_probe_ms": 500,
+      "checked_camouflage_indices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "menu_sha256": "6803ae81d20121e658823eec439c22756657684d093e9a82a472079d042cb58b"
+    }
+  },
+  "release_join": {
+    "mp_paris": {
+      "first": 40.4,
+      "last": 87.1,
+      "replies": 84,
+      "peak": 17
+    },
+    "mp_underground": {
+      "first": 114.9,
+      "last": 189.0,
+      "replies": 118,
+      "peak": 17
+    }
+  },
+  "above_previous_engine_limit": {
+    "map": "mp_rust",
+    "capacity": 3072,
+    "registered": 2564,
+    "additional_test_entries": 320,
+    "experiment": "Additional definitions in the isolated test only. Clip and reserve in a connected client session.",
+    "actions": {
+      "dragunov_mp": {
+        "loaded": [
+          10,
+          20
+        ],
+        "fired": [
+          9,
+          20
+        ],
+        "refilled": [
+          10,
+          19
+        ],
+        "dropped": [
+          0,
+          0
+        ],
+        "recovered": [
+          10,
+          19
+        ]
+      },
+      "ak47classic_silencer_xmags_mp": {
+        "loaded": [
+          45,
+          45
+        ],
+        "fired": [
+          42,
+          45
+        ],
+        "refilled": [
+          45,
+          42
+        ],
+        "dropped": [
+          0,
+          0
+        ],
+        "recovered": [
+          45,
+          42
+        ]
+      }
+    },
+    "respawns": 2
+  },
+  "initial_pickup": {
+    "location": "mp_rust, inside the container",
+    "weapon": "ak47classic_silencer_xmags_mp",
+    "observed": "No pickup prompt in the captured frames. The use input was sent, but the weapon stayed on the ground.",
+    "frames": [
+      2312,
+      2341,
+      2370,
+      2399,
+      2428,
+      2457
+    ],
+    "result": "failed",
+    "follow_up": "Repeated the two-weapon test on open ground with the same modules."
+  },
+  "class_editor_readback": {
+    "profile": "Synthetic prestige 10, previously edited in the isolated menu",
+    "client": "r5562 x64 inventory, isolated UI harness at the class menu",
+    "release_startup": "Release returned all expected names on the first main menu event. Prestige did not match at this early event. Rechecked separately after opening the class menu.",
+    "comparison": "The client's nonempty name lookup includes the IW4x prefix.",
+    "class12": "* Frost",
+    "class13": "",
+    "class14": "",
+    "class15": "* Custom Class 15",
+    "checks": {
+      "newslot": true,
+      "savedslot": true,
+      "stillblank": true,
+      "kepttier": true
+    }
+  },
+  "container_controls": {
+    "observation": "Moved dropped items to the same test point inside the Rust container. The game could relocate the item again in some early trials. The observed client behavior was identical in the two final paired runs. These are diagnostic results, not a successful pickup test.",
+    "expanded_protocol": 17051,
+    "stock_protocol": 153,
+    "stock_menu_sha256": "9e564ab615fa6773c42523aa37342cdb50e2d8350faecb3ce3e3d75ac1b6db45",
+    "samples": {
+      "quick": [
+        {
+          "id": "dragunov_mp",
+          "source": [
+            10,
+            20
+          ],
+          "tries": [
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1463.77,
+                910.776,
+                -223.418
+              ],
+              "acquired": true
+            }
+          ]
+        },
+        {
+          "id": "ak47classic_silencer_xmags_mp",
+          "source": [
+            45,
+            45
+          ],
+          "tries": [
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1463.77,
+                910.776,
+                -223.418
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1504.0,
+                897.756,
+                -231.0
+              ],
+              "acquired": false
+            }
+          ]
+        }
+      ],
+      "alternate_order": [
+        {
+          "id": "ak47classic_silencer_xmags_mp",
+          "source": [
+            45,
+            45
+          ],
+          "tries": [
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1463.77,
+                910.776,
+                -223.418
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1504.0,
+                897.747,
+                -231.0
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1512.53,
+                1274.33,
+                -234.917
+              ],
+              "player": [
+                1503.99,
+                1260.0,
+                -235.948
+              ],
+              "acquired": true
+            }
+          ]
+        },
+        {
+          "id": "dragunov_mp",
+          "source": [
+            10,
+            20
+          ],
+          "tries": [
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1463.77,
+                910.776,
+                -223.418
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1504.0,
+                897.751,
+                -231.0
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1512.53,
+                1274.33,
+                -234.917
+              ],
+              "player": [
+                1503.99,
+                1260.0,
+                -235.948
+              ],
+              "acquired": false
+            }
+          ]
+        },
+        {
+          "id": "dragunov_mp",
+          "source": [
+            10,
+            20
+          ],
+          "tries": [
+            {
+              "item": [
+                1469.41,
+                1179.66,
+                -235.801
+              ],
+              "player": [
+                1463.77,
+                910.776,
+                -223.418
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1469.41,
+                1179.66,
+                -235.801
+              ],
+              "player": [
+                1504.0,
+                897.75,
+                -231.0
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1512.53,
+                1274.33,
+                -234.917
+              ],
+              "player": [
+                1503.99,
+                1260.01,
+                -235.948
+              ],
+              "acquired": true
+            }
+          ]
+        },
+        {
+          "id": "ak47classic_silencer_xmags_mp",
+          "source": [
+            45,
+            45
+          ],
+          "tries": [
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1463.77,
+                910.776,
+                -223.418
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1504.0,
+                897.746,
+                -231.0
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1512.53,
+                1274.33,
+                -234.917
+              ],
+              "player": [
+                1504.0,
+                1260.0,
+                -235.948
+              ],
+              "acquired": true
+            }
+          ]
+        }
+      ],
+      "expanded": [
+        {
+          "id": "ak47classic_silencer_xmags_mp",
+          "source": [
+            45,
+            45
+          ],
+          "tries": [
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1463.77,
+                910.776,
+                -223.418
+              ],
+              "acquired": true
+            }
+          ]
+        },
+        {
+          "id": "dragunov_mp",
+          "source": [
+            10,
+            20
+          ],
+          "tries": [
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1463.77,
+                910.776,
+                -223.418
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1504.0,
+                897.75,
+                -231.0
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1512.53,
+                1274.33,
+                -234.917
+              ],
+              "player": [
+                1503.99,
+                1260.01,
+                -235.948
+              ],
+              "acquired": false
+            }
+          ]
+        }
+      ],
+      "stock": [
+        {
+          "id": "ak47classic_silencer_xmags_mp",
+          "source": [
+            45,
+            45
+          ],
+          "tries": [
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1463.77,
+                910.776,
+                -223.418
+              ],
+              "acquired": true
+            }
+          ]
+        },
+        {
+          "id": "dragunov_mp",
+          "source": [
+            10,
+            20
+          ],
+          "tries": [
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1463.77,
+                910.776,
+                -223.418
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1481.77,
+                910.776,
+                -228.418
+              ],
+              "player": [
+                1504.0,
+                897.748,
+                -231.0
+              ],
+              "acquired": false
+            },
+            {
+              "item": [
+                1512.53,
+                1274.33,
+                -234.917
+              ],
+              "player": [
+                1504.0,
+                1260.0,
+                -235.948
+              ],
+              "acquired": false
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "unmoved_drops": {
+    "observation": "The server left each dropped weapon where it landed for the entire pickup test. Two inside the Rust container, then two outside. The player received the same clip and reserve on the first input.",
+    "protocol": 17051,
+    "attempts": 4,
+    "confirmed": 4,
+    "samples": [
+      {
+        "id": "ak47classic_silencer_xmags_mp",
+        "source": [
+          45,
+          45
+        ],
+        "tries": [
+          {
+            "item": [
+              1474.79,
+              825.844,
+              -230.875
+            ],
+            "player": [
+              1504.0,
+              811.844,
+              -231.819
+            ],
+            "acquired": true
+          }
+        ]
+      },
+      {
+        "id": "dragunov_mp",
+        "source": [
+          10,
+          20
+        ],
+        "tries": [
+          {
+            "item": [
+              1508.81,
+              877.588,
+              -225.753
+            ],
+            "player": [
+              1504.0,
+              863.588,
+              -231.0
+            ],
+            "acquired": true
+          }
+        ]
+      },
+      {
+        "id": "dragunov_mp",
+        "source": [
+          10,
+          20
+        ],
+        "tries": [
+          {
+            "item": [
+              1487.28,
+              1196.98,
+              -235.803
+            ],
+            "player": [
+              1504.0,
+              1182.98,
+              -233.664
+            ],
+            "acquired": true
+          }
+        ]
+      },
+      {
+        "id": "ak47classic_silencer_xmags_mp",
+        "source": [
+          45,
+          45
+        ],
+        "tries": [
+          {
+            "item": [
+              1501.11,
+              1173.92,
+              -232.554
+            ],
+            "player": [
+              1503.95,
+              1159.9,
+              -233.766
+            ],
+            "acquired": true
+          }
+        ]
+      }
+    ]
+  }
+}

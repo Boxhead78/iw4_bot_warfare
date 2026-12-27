@@ -65,6 +65,84 @@ class InstallTest(unittest.TestCase):
     def prepare(self, baseline=None):
         deploy.prepare(self.client, self.server, self.staging, self.recovery, baseline)
 
+    def fake_inventory(self):
+        inv = deploy.inventory
+        module = self.staging / inv.MODULE
+        module.write_bytes(b"synthetic release")
+        for root in self.roots:
+            (root / inv.MODULE).write_bytes(root.name.encode())
+        self.originals = self.contents()
+        context = patch.multiple(
+            inv, EXECUTABLE=deploy.digest(self.client / "iw4x.exe"), RELEASE=deploy.digest(module),
+            ORIGINALS={deploy.digest(root / inv.MODULE) for root in self.roots},
+        )
+        context.start()
+        self.addCleanup(context.stop)
+        return module
+
+    def test_inventory_pair_and_expanded_menu_are_reversible(self):
+        module = self.fake_inventory()
+        deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True, inventory_module=module)
+        self.assertEqual(self.originals, self.contents())
+        module.unlink()
+        for op in ("apply", "check", "apply"):
+            deploy.change(self.recovery, op)
+        inv = deploy.inventory
+        self.assertEqual(deploy.inventory_plan(dict(client=self.client, server=self.server), None),
+                         {"client": inv.RELEASE, "server": inv.RELEASE})
+        for root in self.roots:
+            self.assertEqual((root / inv.MODULE).read_bytes(), b"synthetic release")
+            with zipfile.ZipFile(root / deploy.MENU_PACKAGE) as package:
+                guns = deploy.build.arsenal_profiles
+                self.assertEqual(package.read(guns.PAIR_TABLE), guns.pairing_table(extended=True))
+                self.assertTrue(set(guns.weapon_files(extended=True)) <= set(package.namelist()))
+        for op in ("restore", "restore"):
+            deploy.change(self.recovery, op)
+        self.assertEqual(self.originals, self.contents())
+
+    def test_inventory_partial_or_foreign_changes_are_refused(self):
+        module = self.fake_inventory()
+        inv = deploy.inventory
+        roots = dict(client=self.client, server=self.server)
+        with self.assertRaises(ValueError):
+            deploy.check_target("server", inv.MODULE)
+        with self.assertRaises(ValueError):
+            deploy.inventory_plan(roots, self.client / inv.MODULE)
+        (self.client / inv.MODULE).write_bytes(module.read_bytes())
+        with self.assertRaisesRegex(ValueError, "same inventory"):
+            deploy.inventory_plan(roots, None)
+        (self.client / inv.MODULE).write_bytes(b"unexpected module")
+        with self.assertRaisesRegex(ValueError, "Unexpected IW4x"):
+            deploy.inventory_plan(roots, module)
+        (self.client / inv.MODULE).write_bytes(b"client")
+        deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True, inventory_module=module)
+        plan = self.recovery / "plan.json"
+        records = json.loads(plan.read_text())
+        record = next(r for r in records["files"] if r["file"] == inv.MODULE)
+        record["after"] = "0" * 64
+        plan.write_text(json.dumps(records))
+        with self.assertRaisesRegex(ValueError, "Unexpected IW4x"):
+            deploy.change(self.recovery, "apply")
+        records["files"].remove(record)
+        plan.write_text(json.dumps(records))
+        with self.assertRaisesRegex(ValueError, "Incomplete inventory"):
+            deploy.change(self.recovery, "apply")
+        self.assertEqual(self.originals, self.contents())
+
+    def test_inventory_build_is_bounded_and_excludes_menu_instrumentation(self):
+        inv = deploy.inventory
+        self.assertEqual(inv.PROTOCOL, 17051)
+        self.assertEqual(inv.CAPACITY, 3072)
+        self.assertNotIn(inv.RELEASE, inv.ORIGINALS)
+        source = Path(inv.__file__).with_name("inventory.inc").read_text()
+        self.assertIn(f"PROTOCOL == 0x{inv.PROTOCOL:X}", source)
+        self.assertIn("Weapon::WEAPON_LIMIT - 1", source)
+        self.assertIn("bits = 12", source)
+        self.assertNotIn("bwTestUI", source)
+        for target in inv.SOURCES:
+            with self.assertRaisesRegex(ValueError, "revision"):
+                inv.render(target, b"wrong revision")
+
     def test_apply_and_restore_are_repeatable(self):
         self.prepare()
         self.assertEqual(self.originals, self.contents())

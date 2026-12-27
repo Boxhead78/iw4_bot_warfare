@@ -1001,3 +1001,52 @@ Beim erneuten Start waren der neue Titel für Platz 15 und der eigene
 Name auf Platz 12 gespeichert. Platz 13 und 14 waren weiterhin unbenannt.
 Auch in der Ein-Mann-Armee erschien die letzte Klasse. Abbrechen ließ
 die aktive Ausrüstung unverändert. Alle Versuche liefen in Testprofilen.
+
+## Mehr Platz für Waffen und Aufsatzkombinationen
+
+Der optionale [gemeinsame IW4x-Stand](Inventory.md) erhöht die Grenze
+von 2.400 auf 3.072 Waffeneinträge und überträgt die Waffennummer mit
+zwölf Bit. Der bisherige Übertragungsweg konnte trotz des größeren
+Speichers nur die Nummern 0 bis 2.047 darstellen. Das neue Protokoll
+17051 verlangt dieselbe Version auf beiden Seiten. Ein normaler IW4x-Client
+und ein solcher Server sind untereinander inkompatibel.
+
+Für einen [Belastungstest](validation/inventory.json) lagen auf Rust
+2.564 Definitionen im Speicher. Die zusätzlichen 320 Testeinträge wurden
+danach wieder entfernt. Die Dragunov hatte nach Schießen, Nachladen,
+Ablegen und Aufheben zehn Schuss im Magazin und 19 in Reserve. Die AK-47
+Classic mit Schalldämpfer und erweitertem Magazin hatte 45 und 42.
+Beide Male kam nach dem Tod wieder die vorgesehene FAMAS zum Einsatz.
+
+Mit dem normalen Waffenbestand bestätigte der verbundene Testclient
+992 Konfigurationen. Dabei stimmte die Magazingröße in jedem Fall.
+Zu den 80 Grundvarianten kommen 334 einzelne Aufsätze und 578
+Aufsatzpaare. Alle 111 geprüften MW2-Kombinationen ließen sich auswählen,
+auch die AUG mit Vollmantelgeschossen und Wärmebildvisier, an der der
+frühere Test gescheitert war. Ein verbundener Client und 16 Bots
+wechselten ohne Testskripte von Resistance nach Underground. Mit 17
+belegten Plätzen kamen 84 bzw. 118 Serverantworten an.
+
+Bei einem Zusatzversuch auf Rust fehlte zunächst der Hinweis zum
+Aufheben der AK-47 Classic im Container. Auf freier Fläche gelangen
+beide Aufnahmen. Das Versetzen eines abgelegten Gegenstands per
+Testskript ergab wechselnde Resultate. Die direkte Gegenprobe im
+unveränderten IW4x r5562 und im erweiterten IW4x verlief gleich.
+Die versetzte AK konnte der Spieler aufnehmen, die anschließend
+versetzte Dragunov an keiner der beiden Positionen und auch nach
+dem Versetzen nach draußen nicht. Damit ist für diesen Fall kein
+Unterschied der beiden Versionen belegt.
+
+In der Abschlussprobe blieben beide Waffen dort liegen, wo sie aufkamen.
+Im Container und draußen gelangen alle vier Aufnahmen auf Anhieb.
+Magazin und Reserve blieben erhalten. Warum der erste Hinweis fehlte,
+ist offen. Das Spiel hebt die Waffe weiterhin nur auf Anforderung auf.
+
+Der zweite Namenstest berücksichtigt das IW4x-Präfix
+`* ` vor belegten Namen. Bereits das erste Hauptmenü des normalen
+Testclients lieferte beide Namen und die beiden leeren Werte. Die
+Prestige-Abfrage ergab dort noch keine 10. Im geladenen Klassenmenü
+bestätigte der Eingabetest am selben Testprofil auch die Prestige-Stufe.
+Auf Platz 12 blieb „Frost“ stehen, 13 und 14 blieben leer und auf 15
+stand „Custom Class 15“. Das Spiel trägt den lokalisierten Standardnamen
+nur beim Öffnen einer leeren Klasse zum Bearbeiten ein.

@@ -338,6 +338,13 @@ keep their existing options. A player with an older unavailable pair keeps
 the first eligible attachment in play. The stored selection stays intact
 until the player saves a new choice.
 
+With the optional [matching inventory build](Inventory.md), both endpoints
+use a separate protocol. The same 80 weapons and 334 single attachments
+are available with all 578 compatible pairs, for 992 configurations.
+This setting requires the private x64 module on the client and the server.
+The installer selects the corresponding menu after it verifies the two
+modules. The class format, progression and unlock requirements are shared.
+
 The lobby shows the original IW4x
 stat bars for the mounted weapons. For each new choice it shows the same five
 comparison bars, the weapon preview, the rank requirement while locked

@@ -1242,3 +1242,51 @@ so those comparisons failed. The client confirmed that slots 13 and 14
 were still empty. The
 One Man Army panel also showed the last row. Cancelling preserved the
 current slot. The tests used synthetic profiles and in-engine input.
+
+## Matched x64 inventory builds
+
+The [optional inventory release](Inventory.md) uses protocol 17051 and a
+pool of 3,072 entries. [The runtime results](validation/inventory.json)
+include both a release client and a release dedicated server. The first
+test added 320 temporary definitions on both ends to take the Rust pool
+to 2,564 entries, over the earlier 2,400 limit. After firing, reloading,
+dropping and retrieving the weapon, the Dragunov held ten rounds with 19
+in reserve. The AK-47 Classic with Silencer and Extended Mags held 45 with
+42 in reserve. The player received the expected FAMAS after both respawns.
+The artificial definitions were removed from both ends.
+
+After removing the test entries, the connected client acknowledged 992
+unique configurations across all 80 additions, including 334 single
+attachments and 578 Bling pairs. Magazine capacities matched the generated
+definitions for every entry. The run covered all nine finish indices.
+All 111 sampled stock configurations became ready. These included the
+AUG with FMJ and Thermal at the previous failure point. With no test
+scripts in the archives, a connected client and 16 bots passed from
+Resistance to Underground. The LAN observer recorded 84 and 118 replies
+respectively with all 17 slots in use. The harness ended that session
+after the observation window.
+
+A separate pickup control on Rust did expose a limitation. An AK-47
+Classic dropped inside the container showed no use prompt on the first
+run. The two open-ground checks succeeded with both weapons. Moving a
+dropped item by script to a fixed point produced inconsistent results.
+In the last paired comparison the unchanged r5562 pair with protocol
+153 and the new pair with protocol 17051 had the same outcome. The AK
+showed a prompt and could be picked up inside. The subsequent Dragunov
+did not show a prompt and could not be collected at either player
+position or after repositioning it outside. The comparison gives no
+evidence of a difference between the two protocols for this case.
+
+In the follow-up, weapons stayed where they landed. The client took the
+AK-47 Classic and Dragunov inside the container, then the Dragunov and
+AK outside, each on the first attempt with unchanged ammunition. The
+first missing prompt remains unexplained. No automatic pickup or extra
+input was added to the release.
+
+A second class name readback now includes IW4x's displayed prefix on
+nonempty values. The uninstrumented client returned both expected names
+and both empty names on the first main menu event. Prestige did not yet
+report 10 there. The isolated UI test using the identical saved profile
+confirmed all four checks inside the class menu. The result was
+`* Frost` on 12, blank on 13 and 14, and `* Custom Class 15` on 15.
+Only opening an unnamed slot for editing supplies its localized title.
