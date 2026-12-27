@@ -16,6 +16,15 @@ import strike_weapons
 
 
 class FieldAssets(unittest.TestCase):
+    def test_loose_model_is_not_a_valid_atlas_binding(self):
+        names = [b"mc/" + page.encode("ascii") + b"\0" for page in media.PAGES]
+        sample = b"".join(names)
+        media.check_page_bindings(sample)
+        with self.assertRaisesRegex(ValueError, "bw_galil"):
+            media.check_page_bindings(sample + b"mc/bw_galil\0")
+        with self.assertRaisesRegex(ValueError, "Missing material sheets"):
+            media.check_page_bindings(b"".join(names[1:]))
+
     def test_first_person_and_player_meshes_match_hand_clips_and_badges(self):
         for belt, rig, cue, badge in (
             (True, "bw_rotary", "viewmodel_m240_hb_", "deathmachine"),
@@ -65,6 +74,7 @@ class FieldAssets(unittest.TestCase):
         # makes a moving magazine stay in the well on the local client.
         import re
         payload = zlib.decompress(media.distribution.read(media.RUNTIME, "mod.ff")[21:])
+        media.check_page_bindings(payload)
         expected = {"viewmodel_" + arm for arm in media.ARM_MODELS}
         expected.update(("bw_plate_carrier", "bw_recon_carrier"))
         expected.update(f"viewmodel_{arm}_{finish}" for arm in media.arsenal_finishes.COAT

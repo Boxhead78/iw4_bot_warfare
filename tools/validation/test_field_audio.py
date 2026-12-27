@@ -41,6 +41,28 @@ class LocalRecordings(unittest.TestCase):
             self.assertEqual(fields[3:9], (len(sample), 22050, 16, channels, 6, 2 * channels))
             self.assertEqual(body[clip + 12 : clip + 12 + len(sample)], sample)
 
+    def test_native_variations_use_distinct_recordings_and_correct_rates(self):
+        takes = tuple(struct.pack("<h", i) * (16 + 2 * i) for i in range(5))
+        body = sound.alias("bw_test", takes, channels=2, rate=44100)
+        self.assertEqual(struct.unpack_from("<iii", body), (-1, -1, 5))
+        for i, take in enumerate(takes):
+            token = ("bw_test" + (f"_{i}" if i else "") + ".wav\0").encode("ascii")
+            pos = body.index(token)
+            self.assertEqual(body.count(token), 1)
+            fields = struct.unpack_from("<11i", body, pos - 44)
+            self.assertEqual(fields[3:9], (len(take), 44100, 16, 2, 8 + i, 4))
+            self.assertEqual(body[pos + len(token):pos + len(token) + len(take)], take)
+        zone = loc.payload(sound.fixture({"bw_a": (takes, {}), "bw_b": (takes, dict(rate=48000))}))
+        self.assertEqual(struct.unpack_from("<11i", zone, zone.index(b"bw_b_4.wav\0") - 44)[4], 48000)
+        with self.assertRaisesRegex(ValueError, "Duplicate"):
+            sound.fixture({"bw_a": (takes, {}), "bw_a_1": (bytes(8), {})})
+        for invalid in ((), takes * 2, (b"\x00",), (None,), (bytes(4), bytes(0))):
+            with self.assertRaises(ValueError):
+                sound.alias("bw_test", invalid)
+        for rate in (0, 96000, 48000.0):
+            with self.assertRaises(ValueError):
+                sound.alias("bw_test", takes, rate=rate)
+
     def test_large_stereo_event_does_not_inherit_the_animation_limit(self):
         sample = b"\x3c\x06\x09\xfa" * 46000
         bank = {"bw_first": (sample, dict(channels=2)), "bw_end": (bytes(64), {})}

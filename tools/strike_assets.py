@@ -369,12 +369,30 @@ def manifest(runtime):
     }
 
 
+def check_page_bindings(payload):
+    """Reject loose rifle materials after their textures moved into sheets.
+
+    A dedicated server can load the same zone even when a client cannot
+    locate a loose texture. Check the linked material names, not the list
+    of images that happened to be included in the archive.
+    """
+    import re
+    bound = {m[1].decode("ascii") for m in re.finditer(rb"mc/(bw_[a-z0-9_]{1,60})\0", payload)}
+    loose = {model for page in PAGES.values() for model in page} & bound
+    if loose:
+        raise ValueError(f"Unpacked model materials: {sorted(loose)}")
+    if missing := set(PAGES) - bound:
+        raise ValueError(f"Missing material sheets: {sorted(missing)}")
+
+
 def package(dest):
     """Package the linked field models, unit identification artwork and credit."""
     folder = dest / "runtime"
     zone = (dest / "zone_out/mod/mod.ff").read_bytes()
     if zone[:12] != b"IWffu100" + struct.pack("<I", 276):
         raise ValueError("Unsupported linker version")
+    import zlib
+    check_page_bindings(zlib.decompress(zone[21:]))
     # OAT writes the wall clock in the language-independent IW4 time
     # field. Pin only that field so identical sprites have identical builds.
     save(folder / "mod.ff", zone[:13] + bytes(8) + zone[21:])

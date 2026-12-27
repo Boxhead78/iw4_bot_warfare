@@ -34,17 +34,20 @@ def alias(
     flags=0,
     duck=1,
     lfe=0,
+    rate=22050,
 ):
-    """Emit a single IW4 loaded alias with inline data and range curve."""
+    """Emit an IW4 alias list with one or more inline local recordings."""
     if not re.fullmatch("bw_[a-z0-9_]{1,48}", name):
         raise ValueError(f"Unrecognized local sound name {name}")
+    variants = pcm if isinstance(pcm, tuple) else (pcm,)
     if not (
-        isinstance(pcm, bytes)
-        and channels in (1, 2)
-        and 0 < len(pcm) <= 44100 * channels * 32
-        and len(pcm) % (2 * channels) == 0
+        type(rate) is int and rate in (22050, 44100, 48000)
+        and type(channels) is int and channels in (1, 2)
+        and 1 <= len(variants) <= 8
+        and all(isinstance(take, bytes) and 0 < len(take) <= rate * 2 * channels * 32
+                and len(take) % (2 * channels) == 0 for take in variants)
     ):
-        raise ValueError("Invalid 22.05 kHz signed 16-bit recording")
+        raise ValueError("Invalid signed 16-bit recording or sample rate")
     if not (
         0 < gain <= 1
         and 0.5 <= pitch[0] <= pitch[1] <= 2
@@ -57,7 +60,7 @@ def alias(
     ):
         raise ValueError("Invalid sound mix")
     label = name.encode("ascii") + b"\0"
-    top = struct.pack("<iii", -1, -1, 1) + label
+    top = struct.pack("<iii", -1, -1, len(variants)) + label
     fields = struct.pack(
         "<7i7fi4fii3fi",
         0x30000001 + offset,
@@ -87,10 +90,18 @@ def alias(
     )
     sound = struct.pack("<iii", 0x101, -2, 0)
     width = 2 * channels
-    sample = struct.pack("<11i", -1, 1, 0, len(pcm), 22050, 16, channels, len(pcm) // width, width, 0, -2)
     knots = (0.0, 1.0, 0.12, 0.84, 0.32, 0.52, 0.62, 0.22, 0.92, 0.026, 1.0, 0.0)
     curve = struct.pack("<ii12f", -1, 6, *knots) + bytes(80) + b"bw_field\0"
-    return top + fields + sound + sample + label[:-1] + b".wav\0" + pcm + curve + stereo_map()
+    children = []
+    for i, take in enumerate(variants):
+        sample = struct.pack("<11i", -1, 1, 0, len(take), rate, 16, channels, len(take) // width, width, 0, -2)
+        children.extend((sound, sample, _sample_name(name, i), take, curve, stereo_map()))
+    return top + fields * len(variants) + b"".join(children)
+
+
+def _sample_name(name, index):
+    suffix = f"_{index}" if index else ""
+    return (name + suffix + ".wav\0").encode("ascii")
 
 
 def fixture(sounds):
@@ -99,19 +110,27 @@ def fixture(sounds):
     if not sounds:
         raise ValueError("An empty sound zone cannot be linked")
 
-    # Reuse the list's label for its single alias. Virtual strings and
+    # Reuse the list's label for every take. Virtual strings and
     # pointer fixups share block 3. Sample bodies reside in the temp block.
     def pad(n):
         return (n + 3) & ~3
 
     entries = []
+    labels = set()
     cursor = 4 + len(sounds) * 8
     for name, (pcm, mix) in sounds.items():
         offset = cursor + 4
         entries.append((11, alias(name, pcm, offset=offset, **mix)))
-        end = pad(offset + len(name) + 1) + 100 + 12 + 4
-        curve = pad(end + len(name) + 5) + 4 + 4
-        cursor = pad(curve + 9) + 408 + 8
+        count = len(pcm) if isinstance(pcm, tuple) else 1
+        cursor = pad(offset + len(name) + 1) + 100 * count
+        for i in range(count):
+            end = cursor + 12 + 4
+            sample = _sample_name(name, i)
+            if sample in labels:
+                raise ValueError(f"Duplicate loaded sound for {name}")
+            labels.add(sample)
+            curve = pad(end + len(sample)) + 4 + 4
+            cursor = pad(curve + 9) + 408 + 8
     # Samples are TEMP data in IW4. Include the largest uncompressed
     # recording and room for the alias header and curve in the test input.
     return field_local.native_fixture(

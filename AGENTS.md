@@ -76,3 +76,10 @@ rewards, notifications, HUD, spectator views and replays.
   to the sound and HUD. Test in the isolated game and record the coverage
   and remaining differences per weapon. Keep supplied recordings, animation
   data and private packages out of the public distribution.
+
+## Local lobby drafts
+
+* Preserve the selected rewards when the client restarts. A purchase
+  awaiting a server response requires fresh confirmation after a restart.
+  Never persist a pending purchase command. The server validates ownership,
+  remaining points, rank and prestige before granting the selected rewards.

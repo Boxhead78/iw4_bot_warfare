@@ -358,3 +358,20 @@ the original map catalog and restores only the known dependency edit in
 each approved custom arena file, with backups. Unrecognized edits stop
 preparation. Keep the local build, source files, captures and installation
 recovery directories outside Git.
+
+### Checks for shared textures and loaded sounds
+
+The packaging step checks the material names in the linked zone before
+writing the runtime files. A mesh still bound to a loose rifle texture
+can pass a dedicated server test and fail during client loading. The
+regression fixture models this case with the Galil. Both a missing sheet
+and a stale standalone material fail the check.
+
+A local sound event can use one recording or a tuple of up to eight takes.
+The converter accepts signed PCM16, mono or stereo, at 22,050, 44,100 or
+48,000 Hz. Every take has its own sample name. A duplicate loaded sample
+name fails the build. Existing single-take events keep the same layout
+and default sample rate. The native linker round trip retained 94 samples
+in 62 events for a four-weapon test, including five normal and suppressed
+takes for both Commando and Galil in each perspective. That test used a
+private development package. No source recordings ship in this repository.
