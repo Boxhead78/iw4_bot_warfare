@@ -59,6 +59,24 @@ class MapTest(unittest.TestCase):
 
 
 class LandingTest(unittest.TestCase):
+    def test_preview_schema_excludes_command_keys_and_uses_the_installed_catalogue(self):
+        import arsenal_menu
+        source = rendering.preview_schema()
+        for key in ("bwu_", "playerdata", "bw_sync", "scriptMenuResponse", "DVAR_ARCHIVE", "bwDeferred"):
+            self.assertNotIn(key, source)
+        for marker in ("PRIMARY", "SECONDARY", "PART", "REWARD", "PAID", "EXPERT"):
+            self.assertNotIn(f"@{marker}@", source)
+        for name in set(arsenal_menu.catalog()[1]) | set(arsenal_menu.catalog()[4]):
+            self.assertIn(f'"{name}"', source)
+        self.assertIn("CREATE_NEW", source)
+        self.assertIn("FILE_ATTRIBUTE_REPARSE_POINT", source)
+        self.assertIn("hard_link_count", source)
+        self.assertIn('value("bwh_ready") != "1"', source)
+        self.assertIn('value("bwg_dirty") == "1"', source)
+        with patch.object(arsenal_menu, "PAID", {"unsafe key"}):
+            with self.assertRaisesRegex(ValueError, "lobby key"):
+                rendering.preview_schema()
+
     def test_release_excludes_debug_input_and_clock_overrides(self):
         file = Path(rendering.__file__)
         driver = file.with_name("frontend.inc").read_text(encoding="ascii")

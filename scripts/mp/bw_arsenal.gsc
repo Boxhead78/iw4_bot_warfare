@@ -33,7 +33,7 @@ connections()
 		player thread maps\mp\bots\_bw_profiles::promotions();
 		player thread watchInput();
 		player thread watchResponses();
-		player setclientdvars( "bwa_connected", "1", "bwa_playing", "0" );
+		player setclientdvars( "bwa_connected", "1", "bwa_playing", "0", "bwh_ready", "0" );
 		player thread classStatus();
 		player thread maps\mp\bots\_bw_classlink::restore();
 		player thread watchExit( "death" );
@@ -173,7 +173,7 @@ closeAll()
 	{
 		player closeArsenal();
 		if ( !player istestclient() )
-			player setclientdvars( "bwa_connected", "0", "bwa_playing", "0" );
+			player setclientdvars( "bwa_connected", "0", "bwa_playing", "0", "bwh_ready", "0" );
 	}
 }
 

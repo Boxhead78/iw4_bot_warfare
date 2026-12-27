@@ -237,6 +237,28 @@ class InstallTest(unittest.TestCase):
             deploy.change(self.recovery, "restore")
         self.assertEqual(self.contents(), snapshot)
 
+    def test_lobby_update_keeps_the_model_table_pair_available_for_rollback(self):
+        module = self.fake_inventory()
+        inv = deploy.inventory
+        roots = dict(client=self.client, server=self.server)
+        for root in self.roots:
+            (root / inv.MODULE).write_bytes(b"model tables without lobby preview")
+        before = deploy.digest(self.client / inv.MODULE)
+        snapshot = self.contents()
+        with patch.object(inv, "MODEL_TABLES", before):
+            self.assertEqual(deploy.inventory_plan(roots, None), dict.fromkeys(roots, before))
+            with self.assertRaisesRegex(ValueError, "lobby preview module"):
+                deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True)
+            self.assertFalse(self.recovery.exists())
+            self.assertEqual(self.contents(), snapshot)
+            deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True, inventory_module=module)
+            for op in ("apply", "check"):
+                deploy.change(self.recovery, op)
+            for root in self.roots:
+                self.assertEqual(deploy.digest(root / inv.MODULE), inv.RELEASE)
+            deploy.change(self.recovery, "restore")
+            self.assertEqual(self.contents(), snapshot)
+
     def test_expanded_model_tables_require_matching_upgrade_and_retain_saved_rollback(self):
         module = self.fake_inventory()
         inv = deploy.inventory

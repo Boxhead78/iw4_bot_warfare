@@ -33,6 +33,27 @@ Use the current pair for this arsenal. Older releases remain recognized
 for migration and rollback. Installing this arsenal over an earlier pair
 requires a matching upgrade of the two modules.
 
+## Client restart and lobby preview
+
+The paired client renders [lobby.inc](../tools/lobby.inc) with the current
+weapon, attachment and reward catalogue. It keeps a small client-only
+snapshot under `players/mods/mp_bots/loadouts.dat`. A full initial server
+publication marks classes, package, ownership and headshots ready together.
+The snapshot also holds unsent class and package selections. Only keys
+and identifiers from the catalogue can be restored. The client never
+persists purchase requests, point balances, menu commands, names or GUIDs.
+A server still validates every purchase and loadout. A damaged or linked
+file, an existing temporary file or a concurrent change prevents overwriting
+the local data. The ordinary server profile remains available on connection.
+
+To check the native reader and writer, generate `lobby.generated.inc` with
+`iw4x_frontend.preview_schema()` in a separate build directory, add that
+directory to the compiler include path and compile
+[test_lobby.cpp](../tools/validation/test_lobby.cpp) as C++20 with assertions
+enabled. Run the test in its own empty working directory. It exercises
+restarts, truncated input, a pending class, mixed prestige, a confirmed
+choice, interrupted writes and a second file link.
+
 ## Model registration on busy maps
 
 The prior pair allowed the server to search 2,896 model indexes, although

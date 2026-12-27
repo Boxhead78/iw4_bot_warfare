@@ -1353,3 +1353,33 @@ Die Wechsel wurden nach 50,7 und 91,8 Sekunden beobachtet. Auf jeder
 Karte antwortete der Server mit 16 Bots. Die automatisierten Prüfungen
 bestanden in 282 von 282 Fällen. Längere Spielsitzungen können weitere
 Fehler zeigen, die diese Durchläufe nicht erfasst haben.
+
+## Serien nach einem Neustart am 27. Dezember
+
+Ein Testprofil mit neun offenen Punkten und den drei bestätigten Serien
+Hellstorm, Dragonfire und Reaper wurde vor dem ersten Beitritt in 16∶9
+geöffnet. Nach der Wahl von I.M.S. für einen Platz, einer Freischaltung
+im Hauptmenü und dem Schließen des Spiels vor dem Beitritt enthielt die
+4∶3-Vorschau weiterhin die neue Auswahl. Die Anzeige stand wieder bei
+neun Punkten. I.M.S. musste erneut bestätigt werden. Abbrechen, Esc und
+ein Beitritt änderten weder Kaufdatei noch aktives Paket.
+
+Bei erneuter Bestätigung in der isolierten Partie kam genau I.M.S. hinzu.
+Der nächste Beitritt mit diesem Teststand behielt das geänderte Paket und
+acht Punkte. Die Dateien für Käufe, Paket und Tarnung blieben bei diesem
+Beitritt bytegleich. Die Testkopie wurde danach auf den vorherigen Stand
+zurückgesetzt. Keiner dieser Testkäufe gilt im normalen Spiel.
+
+Mit dem Auslieferungsmodul in 3440 × 1440 zeigte die Partie die drei
+ursprünglich bestätigten Serien und neun Punkte. Neun kontrollierte
+Punktereignisse lösten Hellstorm bei sechs, Dragonfire bei acht und
+Reaper bei neun aus. Ein getrennter Serverlauf ohne Testskripte erreichte
+mit 16 Bots nacheinander Toujane (S&D), Highrise (Herrschaft), Paris
+(Sprengkommando) und wieder Toujane. Beim ersten Anlauf überschritt der
+Start die kurze Prüffrist. Mit längerer Startfrist wurden die vier Karten
+nach 0, 50,8, 101,3 und 145,1 Sekunden ab der ersten Serverantwort gemessen.
+
+287 automatische Prüfungen und der native Lese- und Schreibtest bestanden.
+Der getrennte Test prüfte unter anderem abgeschnittene Dateien, doppelte
+Schlüssel, unterschiedliche Prestige-Werte, eine unvollständige Klasse,
+einen belegten temporären Dateinamen und eine zweite Dateiverknüpfung.

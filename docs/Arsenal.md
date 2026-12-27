@@ -92,8 +92,8 @@ They never write a file. Real players use a separate record per server
 and prestige in the private class directory. Existing class files without
 a finish remain valid. Prestiging starts a new counter set. An ineligible
 finish falls back to Standard on restore. The server also rechecks the
-choice before issuing the weapon. Join the server once after a fresh
-client launch to load saved progress and class selections.
+choice before issuing the weapon. A fresh installation gets its first
+confirmed class and finish preview from a compatible server.
 
 The progression uses the installed IW4x damage adapter described in
 [Field assets](Field_assets.md). Without a matching local damage script,
@@ -101,9 +101,18 @@ independent headshot credit is unavailable. Menu data cannot supply it.
 
 ### Saving and rejoining
 
-A lobby save stays pending in the running client. **Join a compatible
-server before quitting.** The server receives pending purchases and the
-player's package even if the player spectates. It also checks pending
+The paired client keeps a local preview of the last accepted package,
+class cards, reward ownership and finish progress. It also remembers a
+complete edited trio separately from that preview. Leaving the lobby and
+quitting the game keeps the selection. If a purchase was never sent to the
+server, the next launch restores the point and requires another confirmation.
+Open a locked selection and choose **Unlock** again to submit that purchase.
+Backing out of the dialog, browsing other rows or joining the server cannot
+authorize spending. A draft with a locked slot stays visible. The match uses
+the last accepted trio until all three selections are available and accepted.
+
+The server receives purchases confirmed in this session and the player's
+eligible package even if the player spectates. It also checks pending
 classes one at a time. Only the selected class equips. If a class stays
 pending, check its level and attachments and save it again in the match.
 
@@ -125,8 +134,10 @@ a fresh preview from that server, including classes that use the MW2 defaults.
 Unsaved lobby choices retain priority until the server confirms the save.
 A rank or perk change can disable a saved attachment, weapon or package.
 The server keeps the other valid choices. Loading a class never rewrites
-its preference file. The lobby cannot read an offline server's preferences
-at startup. The mod never writes the player's MW2 experience, saved classes,
+its preference file. Until the next connection the preview describes the
+last server, so remote changes can make the displayed balance stale.
+Connection refreshes the preview even if the server uses different classes.
+The local preview file does not change MW2 experience, saved stock classes,
 unlock tokens or bindings.
 
 ### In-match shortcuts and earned rewards

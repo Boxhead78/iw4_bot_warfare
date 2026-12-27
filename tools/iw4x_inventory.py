@@ -23,7 +23,8 @@ ORIGINALS = frozenset({
 PREVIOUS = "1f53b53e54ed4ce35569d4d45c9e8111aa23c6457626477b237b03fa2e9ae1a0"
 FRONTEND = "f2658233e936617c5ffabb6a55ea870c766311be884686d22c43ea6dbd3314c7"
 MOTION = "8af21f89a4cff58d1abcc1061b3dcec70b4420efdcb9d55bc62dcf98fdc4e817"
-RELEASE = "a63a488a7864bfb7dc6c96ab4b494174629a46caa89355e1e714f9ffc89b8f17"
+MODEL_TABLES = "a63a488a7864bfb7dc6c96ab4b494174629a46caa89355e1e714f9ffc89b8f17"
+RELEASE = "27bd464dcb4bca83000b4ecfa2493697f5a4e855f5ae1cd54de81365e3b2eb99"
 PROTOCOL = 0x429C
 CAPACITY = 3072
 MODULE = "iw4x.dll"
@@ -58,7 +59,7 @@ SOURCES = {
     ),
     "Components/Modules/Menus.cpp": (
         "79a592ec9ee81eb3cce1a4082126c98096123d236ae2e97fc45dc665cdfc9400",
-        "0a688e948b1453110046e514f801f0e8cbdf76589a9e6e5a3a468f621f97e42d",
+        "bbe2e1124d7eb4ad7deede3e0e107ebfca21b002ba67a7bb2fc5d1434a3d5201",
     ),
     "Components/Modules/Weapon.cpp": (
         "1419d12371d4b452032f8eee4b07a45d6c098ee2556e20f94de5ca9c685ae7cd",

@@ -55,12 +55,37 @@ def compile_header(parent, fxc=None):
     return data
 
 
+
+def preview_schema():
+    """Only copy menu keys and server-approved identifiers. No free text."""
+    import arsenal_menu
+    _, weapons, parts, ranks, series, _ = arsenal_menu.catalog()
+    groups = {
+        "PRIMARY": sorted(set(weapons) - arsenal_menu.SECONDARY),
+        "SECONDARY": sorted(arsenal_menu.SECONDARY),
+        "PART": sorted(set(parts) - {"none"}),
+        "REWARD": sorted(series),
+        "PAID": sorted(arsenal_menu.PAID),
+        "EXPERT": sorted(set(ranks) - arsenal_menu.SECONDARY),
+    }
+    source = Path(__file__).with_name("lobby.inc").read_bytes().replace(b"\r\n", b"\n").decode("ascii")
+    for group, names in groups.items():
+        if not names or not all(n.isascii() and n.replace("_", "").isalnum() and len(n) <= 32 for n in names):
+            raise ValueError(f"Unknown lobby key in {group}")
+        token = f"@{group}@"
+        if source.count(token) != 1:
+            raise ValueError(f"Missing lobby group {group}")
+        source = source.replace(token, ", ".join(f'"{key}"' for key in names))
+    return source.strip()
+
+
+
 def menu(data):
     for before, after in [
-        ['#include "OAT/Shim.hpp"', '#include "OAT/Shim.hpp"\n#include "Briefing.inc"'],
+        ['#include "OAT/Shim.hpp"', '#include "OAT/Shim.hpp"\n#include "Briefing.inc"\n\n' + preview_schema()],
         [
             "    if (Dedicated::IsEnabled()) return;",
-            "    if (Dedicated::IsEnabled()) return;\n    FrontEnd::init();",
+            "    if (Dedicated::IsEnabled()) return;\n    FrontEnd::init();\n    LobbyCards::init();",
         ],
         [
             "      return std::move(f.getBuffer());",

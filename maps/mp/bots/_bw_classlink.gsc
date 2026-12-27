@@ -656,6 +656,8 @@ restore()
 		// a snapshot must never acknowledge or overwrite a pending draft.
 		self publish( i, self record( i ), true );
 	}
+	// The client may now mirror a complete set for its next offline start.
+	self setclientdvar( "bwh_ready", "1" );
 	// A lobby purchase or class edit is saved on joining, including when
 	// the player chooses to spectate. Never change that player's team.
 	wait 1;

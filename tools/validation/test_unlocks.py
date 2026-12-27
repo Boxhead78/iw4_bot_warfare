@@ -82,6 +82,23 @@ class UnlockTests(unittest.TestCase):
         for key, price in (("hellstorm", 6), ("dragonfire", 8), ("reaper", 9)):
             self.assertEqual((choices[key].kind, choices[key].cost), ("assault", price))
 
+    def test_prejoin_reward_preview_never_replays_a_purchase_after_restart(self):
+        packet = UI[ui.PACKET].decode()
+        live = ui.package_actions()
+        self.assertIn('open "bw_balance";', live)
+        self.assertIn('open "bw_balance";', packet)
+        start = packet.index('scriptMenuResponse "package"')
+        self.assertLess(packet.index(ui.ready_package()), start)
+        self.assertLess(packet.index('scriptMenuResponse "buy_ims"'), start)
+        self.assertIn('dvarint("bwu_prestige") == getplayerdata("prestige")', packet)
+        self.assertLess(LINK.index("::publish();"), LINK.index('"bwh_ready", "1"'))
+        choices, defaults = ui.catalog()[4:]
+        for kind in ("assault", "support", "specialist"):
+            scene = ui.package(kind, choices, defaults[kind])
+            self.assertIn("Unlock selected rewards", scene)
+            self.assertIn('localvarbool("bwCanUse")', scene.split('onEsc { ', 1)[1].split('close "self";', 1)[0])
+            self.assertIn(ui.package_draft(), scene)
+
     def test_single_balance_includes_native_purchases(self):
         points, products, native = re.findall(r'return strtok\( "([^"]+)", "," \);', WALLET)
         self.assertEqual(list(map(int, points.split(","))), list(career.POINTS))
@@ -170,5 +187,5 @@ class UnlockTests(unittest.TestCase):
             self.assertTrue(all(int(y) + int(h) <= 344 for _, y, _, h in entries))
             for key, *_ in entries:
                 self.assertIn(ui.choose_reward(key, choices), scene)
-            self.assertIn('disabled when ( localvarint("bwCount") != 3 )', scene)
+            self.assertIn('disabled when ( localvarint("bwCount") != 3 || !localvarbool("bwCanUse") )', scene)
             self.assertNotIn("BOT WARFARE", scene)

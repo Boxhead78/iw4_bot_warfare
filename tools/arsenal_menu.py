@@ -381,6 +381,15 @@ def package_draft():
     return f'dvarint("bwg_dirty") && dvarint("bwg_tier") == {PRESTIGE}'
 
 
+def purchased_slots(fields):
+    """Use only the current menu balance, including this session's explicit confirmations."""
+    return " && ".join(f'localvarbool("bwOwn_" + {field})' for field in fields)
+
+
+def ready_package():
+    return purchased_slots(f'dvarstring("bwg_{key}")' for key in "xyz")
+
+
 def package_actions():
     """Never use the class staging area or its selected slot for a package."""
     load = "".join(put(f, "none") for f in "xyz")
@@ -424,12 +433,15 @@ def package_picker(choices):
                      align=5, expr=True, color=mw.DIM),
         ]
     pending = package_draft()
+    ready = ready_package()
     body += [
         mw.words(-306, 130, 290, "All classes", anchor=3, align=5, color=mw.DIM, show=f"!( {pending} )"),
         mw.words(-306, 130, 290, "Applies on next spawn", anchor=3, align=5, color=mw.DIM,
-                 show=f"{pending} && ( {MATCHED} )"),
+                 show=f"{pending} && ( {ready} ) && ( {MATCHED} )"),
         mw.words(-306, 130, 290, "Join the server to save", anchor=3, align=5,
-                 color=mw.GOLD, show=f"{pending} && !( {MATCHED} )"),
+                 color=mw.GOLD, show=f"{pending} && ( {ready} ) && !( {MATCHED} )"),
+        mw.words(-306, 130, 290, "Unlock selected rewards to apply", anchor=3, align=5,
+                 color=mw.GOLD, show=f"{pending} && !( {ready} )"),
         mw.back(188),
     ]
     children = " && ".join(f'!menuisopen("bw_{page}")' for page in ("assault", "support", "specialist", "unlock"))
@@ -853,6 +865,7 @@ def refresh(choices):
             caption = f"{reward.cost} Pts" if reward.cost else f"{2*(i+1)} Pts"
             action += branch(f'{selected} == "{key}"', f'setLocalVarString bwAward{i} ( {reward.art} ); '
                              f'setLocalVarString bwPrice{i} "{caption}";')
+    action += f'setLocalVarBool bwCanUse ( {purchased_slots(SELECTED)} ); '
     return child("bw_refresh", action)
 
 
@@ -860,8 +873,9 @@ def confirm_purchase(choices):
     buy = ""
     for key in PAID:
         r = choices[key]
-        action = (f'setDvar "bwu_{key}" 1; ' +
-                  branch(MATCHED, put("live", "buy_" + key) + 'open "bw_live"; '))
+        send = branch(package_draft(), put("global", 1) + 'open "bw_sync"; ',
+                      put("live", "buy_" + key) + 'open "bw_live"; ')
+        action = f'setDvar "bwu_{key}" 1; ' + branch(MATCHED, send)
         buy += branch(f'dvarstring("bwe_buy") == "{key}" && !( {eligible(key, r)} )', action)
     accept = ('open "bw_refresh"; ' + branch(f"{POINTS} > 0", buy) +
               'open "bw_refresh"; close "self";')
@@ -1021,11 +1035,14 @@ def package(kind, choices, defaults):
     starter = "".join(put("r" + str(i), key) for i, key in enumerate(starter_lists()[kind]))
     preferred = "".join(put("r" + str(i), key) for i, key in enumerate(defaults))
     initial = branch(" && ".join(owned(k) for k in defaults), preferred, starter)
-    # A reset or a new prestige must never turn a stale selection into a purchase.
+    # Retain a same-prestige draft even when a pending purchase needs
+    # fresh confirmation after reboot. Never purchase a highlighted row.
+    sanitize = ""
     for expr in SELECTED:
         for key, reward in options:
             if key in PAID or reward.unlock > 4:
-                load += branch(f'{expr} == "{key}" && !{owned(key)}', starter)
+                sanitize += branch(f'{expr} == "{key}" && !{owned(key)}', starter)
+    load += branch(f"!( {package_draft()} )", sanitize)
     clear = "".join(put(f"r{i}", "none") for i in range(3)) + 'open "bw_refresh"; '
     opening = arsenal_scroll.RESET + 'setLocalVarInt bwTop 0; open "bw_balance"; ' + branch(current, load + 'open "bw_refresh"; ', clear)
     help_text = {
@@ -1103,12 +1120,16 @@ def package(kind, choices, defaults):
     # not submit on entry, an incomplete choice, a canceled purchase
     # or an unrelated close (round end, disconnect, map change).
     changed = " || ".join(f'{SELECTED[i]} != {KEYS[f]}' for i, f in enumerate("xyz"))
-    leave = branch(f'{COUNT} == 3 && ( {changed} )', save) + 'close "self";'
+    ready = 'localvarbool("bwCanUse")'
+    leave = branch(f'{COUNT} == 3 && {ready} && ( {changed} )', save) + 'close "self";'
     body += [
         mw.words(-314, 244, 306, f'string({COUNT}) + "/3 SELECTED"', anchor=3,
-                 font=9, align=5, scale=".49", h=30, color=".88 .88 .88", expr=True),
+                 font=9, align=5, scale=".49", h=30, color=".88 .88 .88", expr=True,
+                 show=f"{COUNT} != 3 || {ready}"),
+        mw.words(-314, 244, 306, "Unlock selected rewards", anchor=3, align=5, color=mw.GOLD,
+                 h=30, show=f"{COUNT} == 3 && !{ready}"),
         mw.row("bw_use", 282, "Apply Package", save + 'close "self";', x=-286, width=250, anchor=3,
-               align=5, bar="popup_button_selection_bar", disabled=f'{COUNT} != 3'),
+               align=5, bar="popup_button_selection_bar", disabled=f'{COUNT} != 3 || !{ready}'),
         mw.row("bw_defaults", 305, "Suggested Rewards", initial + 'open "bw_refresh";',
                x=-286, width=250, anchor=3, align=5, bar="popup_button_selection_bar", color=mw.DIM),
         mw.back(348, action=leave),
@@ -1170,7 +1191,7 @@ def packet(labels, attachments, choices):
     for f in "xyz":
         series += "".join(branch(f'dvarstring("bwg_{f}") == "{key}"', f'scriptMenuResponse "{f}_{key}";')
                           for key in choices)
-    pending_package = branch(package_draft(), series)
+    pending_package = branch(package_draft(), 'open "bw_balance"; ' + branch(ready_package(), series))
     pending_buy = branch(f'dvarint("bwu_prestige") == {PRESTIGE}', buys)
     return child("bw_packet", 'setLocalVarInt bwPacketSlot ( dvarint("bwa_pull") ); ' + address +
                  branch('dvarint("bwa_scan")', pending) + pending_buy + pending_package +
