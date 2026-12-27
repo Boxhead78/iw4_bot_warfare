@@ -29,7 +29,7 @@ FIELDS = {
     "pair_done": 6, "pair_ready": 12, "pair_reload": 12,
     "insert": 16, "insert_done": 6,
     "paint_secondary": 7, "paint_slot": 16, "paint_done": 8,
-    "bot_profile": 10, "draw_retry": 7, "profile_trigger": 10, "profile_burst": 7, "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
+    "issue_ammo": 10, "bot_profile": 10, "draw_retry": 7, "profile_trigger": 10, "profile_burst": 7, "profile_cycle": 12, "profile_done": 6, "bw_profile": 6, "boundary": 14,
     "level_done": 6, "bad_level": 6, "editor": 10, "class_spawn": 8, "recall": 17, "draw": 11,
     "packet_start": 6, "packet": 9, "stat_variant": 10, "bw_stat_weapon": 7,
     "point_level": 9, "point_tier": 8, "point_checks": 7,
@@ -226,6 +226,18 @@ def check_exercise(probe, bots, rows, failures):
         original = Counter(r[4] for r in rows["restored"] if r[5] == "1" and r[6] == r[7])
         if len(rows["restored"]) != bots or original != Counter(map(str, range(bots))):
             failures["quick_restore"] += 1
+    elif probe == 30:
+        from arsenal_profiles import PROFILES, definition, variants, weapon_name
+        supplies = []
+        for key, spec in PROFILES.items():
+            for attachments in variants(spec):
+                name = weapon_name(key, attachments)
+                weapon = definition(spec, attachments)
+                loaded = weapon["clipSize"]
+                supplies.append((name, 0, 1, loaded, weapon["startAmmo"] - loaded))
+                supplies.append((name, 1, 1, loaded, weapon["maxAmmo"]))
+        fixed("profile_done", bots, len(supplies) // 2)
+        expect("issue_ammo", supplies, 5)
     elif probe == 29:
         from arsenal_profiles import PROFILES, definition
         sizes = {(key, option): definition(info, () if option == "none" else (option,))["clipSize"]
@@ -880,6 +892,7 @@ def summarize(run, audit, *, require_match=False):
         "stat_variants": len(rows["stat_variant"]), "profile_kills": len(rows["bw_stat_weapon"]),
         "profiles": labels("bw_profile"), "handling": len(rows["profile_cycle"]),
         "burst_modes": len(rows["profile_burst"]), "trigger_modes": len(rows["profile_trigger"]), "bot_choices": len(rows["bot_profile"]),
+        "issue_ammo": len(rows["issue_ammo"]),
         "camo_models": len(rows["paint_slot"]),
         "reload_sequences": len(rows["insert"]),
         "level_boundaries": len(rows["boundary"]), "class_editor": len(rows["editor"]),

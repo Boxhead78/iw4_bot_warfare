@@ -188,7 +188,7 @@ def build_menu(output: Path, unlock_table: bytes, *, base_maps: bytes | None = N
     data = {MENU: (ROOT / MENU).read_bytes().replace(b"\r\n", b"\n")}
     data.update(arsenal_menu.files())
     data[arsenal_menu.FRONT] = arsenal_preview.menu(data[arsenal_menu.FRONT], previews)
-    data.update(arsenal_profiles.weapon_files())
+    data.update(arsenal_profiles.weapon_files(compact=compact))
     data.update(strike_weapons.files(compact=compact))
     data.update(career.files(unlock_table))
     data[MENU] = arsenal_preview.layers(data[MENU], previews)

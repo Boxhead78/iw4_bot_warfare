@@ -43,6 +43,7 @@ class LocalFieldTests(unittest.TestCase):
         self.assertEqual(len(set(expanded)), len(expanded))
         extra = set(expanded) - set(normal)
         self.assertEqual([e for e in expanded if e not in extra], normal)
+        self.assertIn("xanim,viewmodel_bw_bolt_reload_empty", extra)
         self.assertIn("xmodel,bw_patrol_shepherd", extra)
         self.assertIn("xmodel,body_complete_sp_juggernaut", extra)
         for clip in local.DOG_MOVES:
@@ -60,6 +61,51 @@ class LocalFieldTests(unittest.TestCase):
                 local.payload(bad)
         with self.assertRaises(ValueError):
             local.Block(b"raw").take(4)
+
+    def test_bolt_issue_uses_optional_empty_reload_and_only_on_the_right_platform(self):
+        import arsenal_profiles as guns
+
+        stock = guns.weapon_files()
+        local_files = guns.weapon_files(compact=True)
+        changed = {key for key, body in stock.items() if local_files[key] != body}
+        expected = set()
+        for key in ("l118a", "l96a1", "ballista", "msr"):
+            for options in guns.variants(guns.PROFILES[key]):
+                expected.add("weapons/mp/" + guns.weapon_name(key, options))
+        self.assertEqual(changed, expected)
+        for key in changed:
+            normal = b"\\reloadEmptyAnim\\viewmodel_cheytac_reload_empty"
+            local_clip = b"\\reloadEmptyAnim\\viewmodel_bw_bolt_reload_empty"
+            self.assertEqual(stock[key], local_files[key].replace(local_clip, normal))
+
+    def test_bolt_actions_preserve_clip_and_bolt_and_only_one_end_marker(self):
+        import field_bolt as motion
+
+        zone = object.__new__(local.Zone)
+        zone.slots = ["", "tag_clip", "j_bolt", "hand", "clipin", "bolt_open", "end"]
+        still = (0, 0, 0, 32767)
+        origin = (0., 0., 0.)
+        closed = [(0, still)]
+        home = [(0, origin)]
+        mag = motion.Clip(bytes(88), 68, [(4, 47/68), (6, 1)],
+                          {1: closed, 2: None, 3: closed},
+                          {1: [*home, (31, (0., 0., -5.)), (68, origin)], 2: None, 3: home})
+        bolt = motion.Clip(bytes(88), 28, [(5, 7/28), (6, 1)],
+                           {1: None, 2: [(0, still), (7, (2350, 0, 0, 32683)), (28, still)],
+                            3: [(0, (0, 0, 0, -32767))]},
+                           {1: None, 2: [*home, (7, (1., 0., 0.)), (28, origin)], 3: home})
+        total = motion.compose(zone, mag, bolt)
+        self.assertEqual([(k, round(t*116)) for k, t in total.notes], [(4, 47), (5, 88), (6, 116)])
+        self.assertEqual(total.rotations[3], closed)
+        self.assertEqual(dict(total.positions[1])[31], (0., 0., -5.))
+        self.assertEqual(dict(total.positions[2])[88], (1., 0., 0.))
+        packed = motion.pack(total)
+        self.assertEqual(packed[17:27], bytes((0, 0, 1, 0, 2, 1, 1, 1, 0, 3)))
+        self.assertIn(b"viewmodel_bw_bolt_reload_empty\0", packed)
+        self.assertEqual(struct.unpack_from("<H", packed, 14), (116,))
+        bolt.frames += 1
+        with self.assertRaises(ValueError):
+            motion.compose(zone, mag, bolt)
 
     def test_motion_keeps_old_tracks_and_their_translation_indices(self):
         # One animated orientation, one static translation, 141 stationary tracks.

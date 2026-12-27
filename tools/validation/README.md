@@ -217,6 +217,14 @@ either installation. The deployment neither opens nor rewrites player saves.
 | 27 | Bot profile eligibility, stable draws, attachment retention, issue and launcher exclusion |
 | 28 | Primary finishes, exact headshot gates, class transfer, model identity, revalidation, secondary exclusion and private record parsing |
 | 29 | Per-cartridge reload, reserve conservation, interrupted reload and shot with the standard and extended capacities |
+| 30 | Ammunition after a native-to-custom weapon exchange with and without Scavenger Pro |
+
+For probe 30 use 12 bots and allow two minutes at normal game speed.
+Each standard, single and double attachment configuration is issued twice
+to a test client. The first pass checks loaded and spare rounds. The second
+pass enables the extra ammo perk through the game and expects full reserve
+without changing the magazine. Both passes check that class weapons inherit
+perks in the engine. Never enable equipment tests on a live server.
 
 For probe 29 use four bots and allow a full minute on a small map. Each
 bot runs a subset of the weapons using individual inserts. For each

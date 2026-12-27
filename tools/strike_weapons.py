@@ -21,7 +21,7 @@ def definition(belt: bool) -> dict:
     else:
         info = replace(base, label="War Machine", animation="m79", icon="m79", sound="m79",
                        magazine=6, interval=385, near=120, far=110, range_start=650, range_end=1560,
-                       ads=305, speed=0.89, reload=2400, empty=2400, refill=1850, kick=1.38)
+                       ads=305, speed=0.89, reload=2400, empty=2400, kick=1.38)
     common = profiles.definition(info, ())
     w = {k: v for k, v in common.items() if not re.fullmatch(r"(gun|world)Model\d+", k)}
     family = "m240" if belt else "m79"
@@ -35,7 +35,7 @@ def definition(belt: bool) -> dict:
              hudIconRatio="1:1", ammoCounterIconRatio="1:1", killIconRatio="1:1",
              firstRaiseAnim=w["raiseAnim"], reloadEmptyAnim=w["reloadAnim"],
              adsUpAnim=f"viewmodel_{family}_ads_up", adsDownAnim=f"viewmodel_{family}_ads_down",
-             noAmmoPickup=1, dropAmmoMin=0, dropAmmoMax=0, ammoDropClipPercentMin=0,
+             inheritsPerks=0, noAmmoPickup=1, dropAmmoMin=0, dropAmmoMax=0, ammoDropClipPercentMin=0,
              ammoDropClipPercentMax=0, fireRumble="heavygun_fire")
     if belt:
         w.update(weaponClass="mg", ammoCounterClip="Beltfed", startAmmo=150, maxAmmo=150,

@@ -20,7 +20,7 @@ import zlib
 import strike_assets
 
 PUBLIC_SHA = "2937d31112545da5abad75996adc204aab43bae001e6b46f07b39b06491b6d33"
-LOCAL_SHA = "80a01650894284ccd798775c30cb05c4e6cc041fa35b9a81ff002c9e6e989f09"
+LOCAL_SHA = "75829069f4b692898c1a33a918aa62edccd1e055020c8ffca3c802d133827af1"
 LINKER = "f71224a2da2a54f13f9159a2d454e12c7a619fd881f43bdc8ac18262637aaf4c"
 SOURCES = (
     ("zone/iw4x/stage/dlc/mp_nuked.ff", "c6b73c194a100fbd719c31aa832cda8f727345e8bf04d6f03c3ce88a6511373d"),
@@ -435,6 +435,7 @@ def local_order():
     models = ["xmodel,bw_patrol_shepherd", "xmodel,body_complete_sp_juggernaut"]
     clips = ["xanim,bw_patrol_" + n for n in DOG_MOVES]
     clips.extend(["xanim,viewmodel_bw_rotary_fire", "xanim,viewmodel_bw_rotary_ads_fire"])
+    clips.append("xanim,viewmodel_bw_bolt_reload_empty")
     pos = next(i for i, s in enumerate(entries) if s.startswith("xanim,"))
     entries[pos:pos] = models + clips
     return entries
@@ -465,7 +466,11 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
         body.write_bytes(dog_pack(Zone(dog)))
         actions = cache / "motion.ff"
         common = Zone(weapon)
-        actions.write_bytes(native_fixture(common, [(2, rotor_fire(common, aim)) for aim in (False, True)]))
+        import field_bolt
+
+        tracks = [(2, rotor_fire(common, aim)) for aim in (False, True)]
+        tracks.append((2, field_bolt.empty(common)))
+        actions.write_bytes(native_fixture(common, tracks))
         del common
         updated = link(program, cache / "local", local_order(), [public, body, actions, suit])
     with (out / "mod.ff").open("xb") as dest:

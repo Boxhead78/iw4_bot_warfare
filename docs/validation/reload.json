@@ -1,0 +1,792 @@
+{
+  "format": 1,
+  "scope": "Isolated IW4x r5510 server, r5562 source client, mp_rust",
+  "stock_controls": 79,
+  "comparisons_changed": 116,
+  "comparisons_added": 16,
+  "spare_units": "Rounds in reserve, excluding the loaded magazine",
+  "equipment": [
+    {
+      "probe": 24,
+      "bots": 12,
+      "paired_loadouts": 132,
+      "paired_reloads": 264,
+      "failures": {}
+    },
+    {
+      "probe": 29,
+      "bots": 8,
+      "reload_sequences": 16,
+      "failures": {}
+    },
+    {
+      "probe": 30,
+      "bots": 12,
+      "issue_ammo": 1742,
+      "failures": {}
+    }
+  ],
+  "after_issue": {
+    "aug_none_none_bwaugrifle_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "aug_xmags_none_bwaugrifle_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "barrett_none_none_bwas50_mp": {
+      "loaded": 5,
+      "spare": 15,
+      "maximum_spare": 40
+    },
+    "barrett_none_none_bwpsg1_mp": {
+      "loaded": 5,
+      "spare": 15,
+      "maximum_spare": 40
+    },
+    "barrett_none_none_bwrsass_mp": {
+      "loaded": 20,
+      "spare": 40,
+      "maximum_spare": 120
+    },
+    "barrett_none_none_bwxpr50_mp": {
+      "loaded": 8,
+      "spare": 24,
+      "maximum_spare": 64
+    },
+    "barrett_xmags_none_bwas50_mp": {
+      "loaded": 10,
+      "spare": 10,
+      "maximum_spare": 40
+    },
+    "barrett_xmags_none_bwpsg1_mp": {
+      "loaded": 10,
+      "spare": 10,
+      "maximum_spare": 40
+    },
+    "barrett_xmags_none_bwrsass_mp": {
+      "loaded": 30,
+      "spare": 30,
+      "maximum_spare": 120
+    },
+    "barrett_xmags_none_bwxpr50_mp": {
+      "loaded": 12,
+      "spare": 20,
+      "maximum_spare": 64
+    },
+    "beretta393_none_none_bwb23r_mp": {
+      "loaded": 15,
+      "spare": 30,
+      "maximum_spare": 90
+    },
+    "beretta393_xmags_none_bwb23r_mp": {
+      "loaded": 21,
+      "spare": 24,
+      "maximum_spare": 90
+    },
+    "beretta_none_none_bwcz75_mp": {
+      "loaded": 12,
+      "spare": 24,
+      "maximum_spare": 72
+    },
+    "beretta_xmags_none_bwcz75_mp": {
+      "loaded": 18,
+      "spare": 18,
+      "maximum_spare": 72
+    },
+    "cheytac_none_none_bwballista_mp": {
+      "loaded": 7,
+      "spare": 21,
+      "maximum_spare": 56
+    },
+    "cheytac_none_none_bwdsr50_mp": {
+      "loaded": 5,
+      "spare": 15,
+      "maximum_spare": 40
+    },
+    "cheytac_none_none_bwl118a_mp": {
+      "loaded": 5,
+      "spare": 15,
+      "maximum_spare": 40
+    },
+    "cheytac_none_none_bwl96a1_mp": {
+      "loaded": 5,
+      "spare": 15,
+      "maximum_spare": 40
+    },
+    "cheytac_none_none_bwmsr_mp": {
+      "loaded": 5,
+      "spare": 15,
+      "maximum_spare": 40
+    },
+    "cheytac_none_none_bwr700_mp": {
+      "loaded": 4,
+      "spare": 12,
+      "maximum_spare": 36
+    },
+    "cheytac_xmags_none_bwballista_mp": {
+      "loaded": 10,
+      "spare": 18,
+      "maximum_spare": 56
+    },
+    "cheytac_xmags_none_bwdsr50_mp": {
+      "loaded": 7,
+      "spare": 13,
+      "maximum_spare": 40
+    },
+    "cheytac_xmags_none_bwl118a_mp": {
+      "loaded": 7,
+      "spare": 13,
+      "maximum_spare": 40
+    },
+    "cheytac_xmags_none_bwl96a1_mp": {
+      "loaded": 10,
+      "spare": 10,
+      "maximum_spare": 40
+    },
+    "cheytac_xmags_none_bwmsr_mp": {
+      "loaded": 10,
+      "spare": 10,
+      "maximum_spare": 40
+    },
+    "cheytac_xmags_none_bwr700_mp": {
+      "loaded": 6,
+      "spare": 10,
+      "maximum_spare": 36
+    },
+    "coltanaconda_none_none_bwexecutioner_mp": {
+      "loaded": 5,
+      "spare": 10,
+      "maximum_spare": 30
+    },
+    "coltanaconda_none_none_bwmp412_mp": {
+      "loaded": 6,
+      "spare": 12,
+      "maximum_spare": 36
+    },
+    "coltanaconda_none_none_bwpython_mp": {
+      "loaded": 6,
+      "spare": 12,
+      "maximum_spare": 36
+    },
+    "fal_none_none_bwfalauto_mp": {
+      "loaded": 20,
+      "spare": 40,
+      "maximum_spare": 120
+    },
+    "fal_none_none_bwg3_mp": {
+      "loaded": 20,
+      "spare": 40,
+      "maximum_spare": 120
+    },
+    "fal_none_none_bwmp44_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "fal_xmags_none_bwfalauto_mp": {
+      "loaded": 30,
+      "spare": 30,
+      "maximum_spare": 120
+    },
+    "fal_xmags_none_bwg3_mp": {
+      "loaded": 30,
+      "spare": 30,
+      "maximum_spare": 120
+    },
+    "fal_xmags_none_bwmp44_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "famas_none_none_bwfamasauto_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "famas_none_none_bwtype95_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "famas_xmags_none_bwfamasauto_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "famas_xmags_none_bwtype95_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "glock_none_none_bwfmg9_mp": {
+      "loaded": 36,
+      "spare": 72,
+      "maximum_spare": 216
+    },
+    "glock_none_none_bwkap40_mp": {
+      "loaded": 15,
+      "spare": 30,
+      "maximum_spare": 90
+    },
+    "glock_xmags_none_bwfmg9_mp": {
+      "loaded": 54,
+      "spare": 54,
+      "maximum_spare": 216
+    },
+    "glock_xmags_none_bwkap40_mp": {
+      "loaded": 20,
+      "spare": 25,
+      "maximum_spare": 90
+    },
+    "kriss_none_none_bwvectorfast_mp": {
+      "loaded": 36,
+      "spare": 72,
+      "maximum_spare": 216
+    },
+    "kriss_xmags_none_bwvectorfast_mp": {
+      "loaded": 54,
+      "spare": 54,
+      "maximum_spare": 216
+    },
+    "m21_none_none_bwm14ebr_mp": {
+      "loaded": 20,
+      "spare": 40,
+      "maximum_spare": 120
+    },
+    "m21_xmags_none_bwm14ebr_mp": {
+      "loaded": 30,
+      "spare": 30,
+      "maximum_spare": 120
+    },
+    "m240_none_none_bwm249saw_mp": {
+      "loaded": 100,
+      "spare": 100,
+      "maximum_spare": 300
+    },
+    "m240_xmags_none_bwm249saw_mp": {
+      "loaded": 150,
+      "spare": 50,
+      "maximum_spare": 300
+    },
+    "m4_none_none_bwg36c_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "m4_none_none_bwm27_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "m4_none_none_bwm4commando_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "m4_none_none_bwm8a1_mp": {
+      "loaded": 32,
+      "spare": 64,
+      "maximum_spare": 192
+    },
+    "m4_none_none_bwswat556_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "m4_xmags_none_bwg36c_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "m4_xmags_none_bwm27_mp": {
+      "loaded": 40,
+      "spare": 50,
+      "maximum_spare": 180
+    },
+    "m4_xmags_none_bwm4commando_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "m4_xmags_none_bwm8a1_mp": {
+      "loaded": 40,
+      "spare": 56,
+      "maximum_spare": 192
+    },
+    "m4_xmags_none_bwswat556_mp": {
+      "loaded": 39,
+      "spare": 51,
+      "maximum_spare": 180
+    },
+    "masada_none_none_bwacr68_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "masada_xmags_none_bwacr68_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "mp5k_none_none_bwchicom_mp": {
+      "loaded": 36,
+      "spare": 72,
+      "maximum_spare": 216
+    },
+    "mp5k_none_none_bwevo_mp": {
+      "loaded": 32,
+      "spare": 64,
+      "maximum_spare": 192
+    },
+    "mp5k_none_none_bwkiparis_mp": {
+      "loaded": 20,
+      "spare": 40,
+      "maximum_spare": 120
+    },
+    "mp5k_none_none_bwmp5compact_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "mp5k_none_none_bwmpl_mp": {
+      "loaded": 32,
+      "spare": 64,
+      "maximum_spare": 192
+    },
+    "mp5k_none_none_bwpp90m1_mp": {
+      "loaded": 36,
+      "spare": 72,
+      "maximum_spare": 216
+    },
+    "mp5k_none_none_bwskorpion_mp": {
+      "loaded": 20,
+      "spare": 40,
+      "maximum_spare": 120
+    },
+    "mp5k_none_none_bwspectre_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "mp5k_xmags_none_bwchicom_mp": {
+      "loaded": 48,
+      "spare": 60,
+      "maximum_spare": 216
+    },
+    "mp5k_xmags_none_bwevo_mp": {
+      "loaded": 42,
+      "spare": 54,
+      "maximum_spare": 192
+    },
+    "mp5k_xmags_none_bwkiparis_mp": {
+      "loaded": 30,
+      "spare": 30,
+      "maximum_spare": 120
+    },
+    "mp5k_xmags_none_bwmp5compact_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "mp5k_xmags_none_bwmpl_mp": {
+      "loaded": 48,
+      "spare": 48,
+      "maximum_spare": 192
+    },
+    "mp5k_xmags_none_bwpp90m1_mp": {
+      "loaded": 54,
+      "spare": 54,
+      "maximum_spare": 216
+    },
+    "mp5k_xmags_none_bwskorpion_mp": {
+      "loaded": 30,
+      "spare": 30,
+      "maximum_spare": 120
+    },
+    "mp5k_xmags_none_bwspectre_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "p90_none_none_bwpdw57_mp": {
+      "loaded": 50,
+      "spare": 100,
+      "maximum_spare": 300
+    },
+    "p90_xmags_none_bwpdw57_mp": {
+      "loaded": 65,
+      "spare": 85,
+      "maximum_spare": 300
+    },
+    "rpd_none_none_bwm60e4_mp": {
+      "loaded": 100,
+      "spare": 100,
+      "maximum_spare": 300
+    },
+    "rpd_xmags_none_bwm60e4_mp": {
+      "loaded": 150,
+      "spare": 50,
+      "maximum_spare": 300
+    },
+    "scar_none_none_bwan94_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "scar_none_none_bwcm901_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "scar_none_none_bwgalil_mp": {
+      "loaded": 35,
+      "spare": 70,
+      "maximum_spare": 210
+    },
+    "scar_none_none_bwscar30_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "scar_none_none_bwscar556_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "scar_xmags_none_bwan94_mp": {
+      "loaded": 40,
+      "spare": 50,
+      "maximum_spare": 180
+    },
+    "scar_xmags_none_bwcm901_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "scar_xmags_none_bwgalil_mp": {
+      "loaded": 50,
+      "spare": 55,
+      "maximum_spare": 210
+    },
+    "scar_xmags_none_bwscar30_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "scar_xmags_none_bwscar556_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "spas12_none_none_bwr870_mp": {
+      "loaded": 8,
+      "spare": 24,
+      "maximum_spare": 64
+    },
+    "spas12_none_none_bwstakeout_mp": {
+      "loaded": 4,
+      "spare": 12,
+      "maximum_spare": 32
+    },
+    "spas12_none_none_bww1200_mp": {
+      "loaded": 7,
+      "spare": 21,
+      "maximum_spare": 56
+    },
+    "spas12_xmags_none_bwr870_mp": {
+      "loaded": 11,
+      "spare": 21,
+      "maximum_spare": 64
+    },
+    "spas12_xmags_none_bwstakeout_mp": {
+      "loaded": 6,
+      "spare": 10,
+      "maximum_spare": 32
+    },
+    "spas12_xmags_none_bww1200_mp": {
+      "loaded": 10,
+      "spare": 18,
+      "maximum_spare": 56
+    },
+    "tavor_none_none_bwenfield_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "tavor_none_none_bwfad_mp": {
+      "loaded": 40,
+      "spare": 80,
+      "maximum_spare": 240
+    },
+    "tavor_none_none_bwg11_mp": {
+      "loaded": 48,
+      "spare": 96,
+      "maximum_spare": 288
+    },
+    "tavor_none_none_bwsmr_mp": {
+      "loaded": 20,
+      "spare": 40,
+      "maximum_spare": 120
+    },
+    "tavor_none_none_bwtavorcqb_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "tavor_none_none_bwtype25_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "tavor_xmags_none_bwenfield_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "tavor_xmags_none_bwfad_mp": {
+      "loaded": 60,
+      "spare": 60,
+      "maximum_spare": 240
+    },
+    "tavor_xmags_none_bwsmr_mp": {
+      "loaded": 26,
+      "spare": 34,
+      "maximum_spare": 120
+    },
+    "tavor_xmags_none_bwtavorcqb_mp": {
+      "loaded": 45,
+      "spare": 45,
+      "maximum_spare": 180
+    },
+    "tavor_xmags_none_bwtype25_mp": {
+      "loaded": 40,
+      "spare": 50,
+      "maximum_spare": 180
+    },
+    "tmp_none_none_bwmp932_mp": {
+      "loaded": 32,
+      "spare": 64,
+      "maximum_spare": 192
+    },
+    "tmp_xmags_none_bwmp932_mp": {
+      "loaded": 48,
+      "spare": 48,
+      "maximum_spare": 192
+    },
+    "usp_none_none_bwasp_mp": {
+      "loaded": 7,
+      "spare": 14,
+      "maximum_spare": 42
+    },
+    "usp_none_none_bwfiveseven_mp": {
+      "loaded": 20,
+      "spare": 40,
+      "maximum_spare": 120
+    },
+    "usp_none_none_bwmakarov_mp": {
+      "loaded": 8,
+      "spare": 16,
+      "maximum_spare": 48
+    },
+    "usp_none_none_bwp99_mp": {
+      "loaded": 12,
+      "spare": 24,
+      "maximum_spare": 72
+    },
+    "usp_none_none_bwservice_mp": {
+      "loaded": 7,
+      "spare": 14,
+      "maximum_spare": 42
+    },
+    "usp_none_none_bwtac45_mp": {
+      "loaded": 10,
+      "spare": 20,
+      "maximum_spare": 60
+    },
+    "usp_xmags_none_bwasp_mp": {
+      "loaded": 10,
+      "spare": 11,
+      "maximum_spare": 42
+    },
+    "usp_xmags_none_bwfiveseven_mp": {
+      "loaded": 30,
+      "spare": 30,
+      "maximum_spare": 120
+    },
+    "usp_xmags_none_bwmakarov_mp": {
+      "loaded": 12,
+      "spare": 12,
+      "maximum_spare": 48
+    },
+    "usp_xmags_none_bwp99_mp": {
+      "loaded": 18,
+      "spare": 18,
+      "maximum_spare": 72
+    },
+    "usp_xmags_none_bwservice_mp": {
+      "loaded": 10,
+      "spare": 11,
+      "maximum_spare": 42
+    },
+    "usp_xmags_none_bwtac45_mp": {
+      "loaded": 14,
+      "spare": 16,
+      "maximum_spare": 60
+    },
+    "uzi_none_none_bwmac11_mp": {
+      "loaded": 20,
+      "spare": 40,
+      "maximum_spare": 120
+    },
+    "uzi_none_none_bwmp7_mp": {
+      "loaded": 40,
+      "spare": 80,
+      "maximum_spare": 240
+    },
+    "uzi_none_none_bwmsmc_mp": {
+      "loaded": 30,
+      "spare": 60,
+      "maximum_spare": 180
+    },
+    "uzi_none_none_bwpm63_mp": {
+      "loaded": 20,
+      "spare": 40,
+      "maximum_spare": 120
+    },
+    "uzi_none_none_bwpm9_mp": {
+      "loaded": 36,
+      "spare": 72,
+      "maximum_spare": 216
+    },
+    "uzi_xmags_none_bwmac11_mp": {
+      "loaded": 30,
+      "spare": 30,
+      "maximum_spare": 120
+    },
+    "uzi_xmags_none_bwmp7_mp": {
+      "loaded": 60,
+      "spare": 60,
+      "maximum_spare": 240
+    },
+    "uzi_xmags_none_bwmsmc_mp": {
+      "loaded": 40,
+      "spare": 50,
+      "maximum_spare": 180
+    },
+    "uzi_xmags_none_bwpm63_mp": {
+      "loaded": 30,
+      "spare": 30,
+      "maximum_spare": 120
+    },
+    "uzi_xmags_none_bwpm9_mp": {
+      "loaded": 54,
+      "spare": 54,
+      "maximum_spare": 216
+    },
+    "wa2000_none_none_bwsvuas_mp": {
+      "loaded": 12,
+      "spare": 24,
+      "maximum_spare": 72
+    },
+    "wa2000_xmags_none_bwsvuas_mp": {
+      "loaded": 18,
+      "spare": 18,
+      "maximum_spare": 72
+    }
+  },
+  "rewards": {
+    "m240_none_none_bwdeathmachine_mp": {
+      "loaded": 150,
+      "spare": 0
+    },
+    "m79_none_none_bwwarmachine_mp": {
+      "loaded": 6,
+      "spare": 6
+    }
+  },
+  "sound": {
+    "player_aliases_in_both_languages": 108,
+    "isolated_client_recording": [
+      "type25",
+      "g36c",
+      "service"
+    ],
+    "clip_fix": "Use the notes of the MP hand action for these three reloads."
+  },
+  "local_bolt": {
+    "profiles": [
+      "ballista",
+      "l118a",
+      "msr",
+      "l96a1"
+    ],
+    "identical_rebuilds": 2,
+    "private_zone_sha256": "75829069f4b692898c1a33a918aa62edccd1e055020c8ffca3c802d133827af1",
+    "clip_in": 47,
+    "empty_frames": 116,
+    "tactical_frames": 68,
+    "empty_hud_review": "l118a"
+  },
+  "interrupt_type25": {
+    "runs": 2,
+    "at_start": [
+      1,
+      60
+    ],
+    "before_transfer": [
+      1,
+      60
+    ],
+    "after_transfer": [
+      30,
+      31
+    ]
+  },
+  "perk_control": {
+    "timing_ms": [
+      "normal",
+      "sleight_of_hand"
+    ],
+    "before": {
+      "tavor_mp": [
+        1750,
+        900
+      ],
+      "tavor_none_none_bwtype25_mp": [
+        1500,
+        1500
+      ],
+      "m4_mp": [
+        1150,
+        600
+      ],
+      "m4_none_none_bwg36c_mp": [
+        1350,
+        1350
+      ]
+    },
+    "after": {
+      "tavor_mp": [
+        1750,
+        900
+      ],
+      "tavor_none_none_bwtype25_mp": [
+        1500,
+        800
+      ],
+      "m4_mp": [
+        1150,
+        600
+      ],
+      "m4_none_none_bwg36c_mp": [
+        1350,
+        700
+      ]
+    },
+    "server_frame_ms": 50
+  }
+}

@@ -176,7 +176,8 @@ exercise()
 		self levelTrial();
 		return;
 	}
-	if ( getdvarint( "bw_arsenal_test" ) == 14 || getdvarint( "bw_arsenal_test" ) == 27 )
+	if ( getdvarint( "bw_arsenal_test" ) == 14 || getdvarint( "bw_arsenal_test" ) == 27 ||
+		getdvarint( "bw_arsenal_test" ) == 30 )
 	{
 		self profileTrial();
 		return;
@@ -1424,7 +1425,7 @@ profileTrial()
 	total = getdvarint( "bots_manage_fill" );
 	position = 0;
 	index = -1;
-	drawing = getdvarint( "bw_arsenal_test" ) == 27;
+	drawing = getdvarint( "bw_arsenal_test" ) == 27 || getdvarint( "bw_arsenal_test" ) == 30;
 	if ( drawing )
 	{
 		index = self scripts\mp\bw_arsenal::activeClass();
@@ -1497,6 +1498,15 @@ auditBotProfile( index, id, first, second )
 	}
 	if ( pick >= 0 )
 		self.pers[key] = pick;
+	if ( getdvarint( "bw_arsenal_test" ) == 30 )
+	{
+		// Issue through the same verified exchange used at a normal spawn.
+		// The second pass must grant the maximum loose reserve exactly once.
+		self auditIssue( index, slot, old, name, false );
+		self auditIssue( index, slot, old, name, true );
+		self maps\mp\_utility::_unsetPerk( "specialty_extraammo" );
+		return;
+	}
 	self takeallweapons();
 	self giveweapon( old );
 	// Start with an incorrect primary flag. A secondary must leave it alone.
@@ -1513,6 +1523,23 @@ auditBotProfile( index, id, first, second )
 	self audit( "bot_profile", name + "|" + locked + "|" + label + "|" + available.size +
 		"|" + issued + "|" + blocked );
 	wait 0.15;
+}
+
+auditIssue( index, slot, old, name, full )
+{
+	if ( !self istestclient() || !getdvarint( "sv_lanonly" ) )
+		return;
+	self takeallweapons();
+	if ( full )
+		self maps\mp\_utility::_setPerk( "specialty_extraammo" );
+	else
+		self maps\mp\_utility::_unsetPerk( "specialty_extraammo" );
+	self giveweapon( old );
+	self maps\mp\bots\_bw_profiles::issueSlot( index, slot, old, 0 );
+	wait 0.1;
+	ok = self hasweapon( name ) && !self hasweapon( old ) && weaponinheritsperks( name );
+	self audit( "issue_ammo", name + "|" + full + "|" + ok + "|" +
+		self getweaponammoclip( name ) + "|" + self getweaponammostock( name ) );
 }
 
 cycleProfile( gun, id, first, second )

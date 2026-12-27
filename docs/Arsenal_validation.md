@@ -1055,3 +1055,44 @@ The interactive checks used the installed weapon roster with staged menu
 and script changes. The dedicated equipment checks used the expanded
 69-profile build. These tests do not establish inventory compatibility of
 the expanded client with a standard server.
+
+## Magazine timing, sounds and ammunition
+
+The [reload measurements](validation/reload.json) cover 79 unchanged
+stock controls, 134 new class configurations with stock or extended
+magazines and both temporary weapons. The starter grant is the total
+number of rounds, including the loaded magazine. The cap applies to
+spare ammunition only. Extended magazines move existing rounds from
+reserve into the weapon. They do not multiply either allowance.
+Probe 30 exercised all 871 configurations twice on a dedicated r5510
+test server, through the actual bot weapon exchange. It checked the
+magazine and reserve with and without the extra ammo perk. Probe 24
+tested 132 two-weapon loadouts. All 264 reloads conserved rounds and
+left the other weapon unchanged. Probe 29 passed 16 complete and
+interrupted single-round sequences.
+
+The first-person sound events use the multiplayer hand clip's own
+names. Alternate G36 and M1911 alias names were present in localized
+data but failed an audible comparison. The M4 and USP actions sound
+correctly with their own notes. Isolated process recordings confirmed
+the change for these and the Type 25 on Rust. Availability checks of
+other event names do not constitute an audible test of each gun.
+
+The engine exposes one ammunition transfer time per weapon. Magazine
+seating is measured across tactical and empty clips. Belt-fed guns keep
+their existing box until the feed cover closes. Pumps and the R700
+retain per-round commits and separate start and end sounds. Four bolt
+rifles use an additional local-only empty action. Both reload clips
+seat the magazine at frame 47. The empty one then works the bolt and
+finishes at frame 116. Two local builds produced identical files.
+The public build only references the mounted clips, whose empty action
+opens the bolt first. Its magazine event runs later than the HUD.
+
+The new class definitions had omitted the engine's perk inheritance flag.
+With Sleight of Hand the Type 25 now reached magazine transfer in 800 ms
+instead of 1,500 ms. The G36C changed from 1,350 ms to 700 ms. The TAR-21
+and M4 controls were unchanged. Probe 30 also checks the engine's perk flag
+for each variant. Both finite streak weapons keep their separate rules.
+Two controlled Type 25 switches confirmed that interrupting before contact
+keeps one round and sixty spare. After contact the result was thirty and
+thirty-one. No ammunition was added or lost.

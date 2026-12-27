@@ -171,6 +171,27 @@ class AuditTests(unittest.TestCase):
             row[pos] = value
             self.assertEqual(check(["|".join(row), *cases[1:]]), {"bot_selection": 1})
 
+    def test_ammo_counts_require_both_perk_states_and_exact_reserves(self):
+        from arsenal_profiles import weapon_files
+        cases = []
+        weapons = weapon_files()
+        for path, data in weapons.items():
+            name = path.split("/")[-1]
+            parts = data.decode("ascii").split("\\")
+            fields = dict(zip(parts[1::2], parts[2::2]))
+            clip = int(fields["clipSize"])
+            cases.append(f'issue_ammo|0|{name}|0|1|{clip}|{int(fields["startAmmo"])-clip}')
+            cases.append(f'issue_ammo|0|{name}|1|1|{clip}|{fields["maxAmmo"]}')
+
+        def check(events):
+            lines = [MATCH[0], f"profile_done|0|{len(weapons)}", *events]
+            return summarize(dict(RUN, equipment=30), ["mp_rust|war|1300|" + r
+                             for r in lines], require_match=False)["failures"]
+
+        self.assertFalse(check(cases))
+        for bad in (cases[1:], [cases[1], *cases[1:]], [*cases[:-1], cases[-1].rsplit("|", 1)[0] + "|0"]):
+            self.assertEqual(check(bad), {"issue_ammo_result": 1})
+
     def test_specialty_checks_detection_cover_expiry_and_death(self):
         rows = ["specialty_team|0|1|0", "specialty_read|0|1|1", "specialty_gate|0|1|0", "specialty_paint|0|0|3500|1|0",
                 "specialty_marksman|0|0|1|1|0|0|0", "specialty_expiry|0|1|1", "specialty_clean|0|0|0|0"]

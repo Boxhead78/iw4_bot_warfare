@@ -842,3 +842,35 @@ Breitbildhintergrund liegen zusätzlich Bilder bei 1024 × 768 und
 1280 × 720 vor. Die [Testdaten](validation/player_packages.json) trennen
 die Prüfungen im Menü und auf dem Server. Der Test allein belegt keine
 Installation in den regulären Spielordnern.
+
+## Nachladen und Munition
+
+Die Type 25 erhielt im ersten Versuch trotz vorhandener Tondateien
+keine hörbaren Magazinwechsel. Die Verknüpfungen zu den einzelnen
+Ereignissen der Handbewegung fehlten. Im isolierten Spiel sind jetzt
+Herausziehen und Einsetzen hörbar. Bei der G36C und M1911 bestätigte
+die Gegenprobe, dass die zu den MW2-Handbewegungen gehörenden
+Geräusche der M4 und USP funktionieren. Bei den übrigen Waffen wurden
+die Verknüpfungen technisch geprüft. Das ersetzt keine vollständige
+Hörprüfung jeder Variante.
+
+Die Type 25 startet mit 30 Schuss und 60 in Reserve. Mit erweitertem
+Magazin sind es 40 und 50. Plünderer Pro füllt bei beiden die Reserve
+auf 180. Die maximalen Vorräte hängen von der jeweiligen Waffe und
+ihrem Standardmagazin ab. Die Prüfung umfasst 1.742 Waffenausgaben
+an Bots sowie 264 Nachladevorgänge mit Kontrolle der jeweils anderen
+Waffe. Alle 79 gemessenen Originalvarianten blieben unverändert.
+
+Bei L118A, L96A1, MSR und Ballista wird lokal nach dem letzten Schuss
+zuerst das Magazin gewechselt, dann der Verschluss betätigt. Bei der
+L118A stimmen im Testbild die Handbewegung und der Wechsel der Anzeige
+überein. Das lokale Paket benötigt die bereitgestellte MW2-Datei.
+Ohne sie bleibt in der öffentlichen Fassung ein früherer Munitionswechsel
+bei diesen vier leeren Waffen. [Messwerte](validation/reload.json)
+
+Vor der Korrektur ignorierten die Zusatzwaffen die schnellere
+Nachladebewegung von Fingerfertigkeit. Jetzt erhält die Type 25 die
+Munition mit diesem Perk nach 0,80 statt 1,50 Sekunden, die G36C nach 0,70
+statt 1,35 Sekunden. Die beiden MW2-Kontrollwaffen blieben unverändert.
+Beim Abbruch vor dem Einsetzen blieben ein Schuss im Magazin und 60 in
+Reserve. Nach dem Einsetzen waren es 30 und 31.
