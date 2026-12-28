@@ -161,6 +161,27 @@ class Intermission(unittest.TestCase):
         self.assertNotIn("snd_volume", body)
         self.assertNotIn("bw_lab_", body)
 
+    def test_transition_wait_only_follows_humans_to_the_winning_destination(self):
+        gsc = (briefings.ROOT / "maps/mp/bots/_bw_match.gsc").read_text(encoding="ascii")
+        tickets = gsc.split("\nprepareTravelers()\n", 1)[1].split("\n}\n", 1)[0]
+        self.assertLess(tickets.index('setdvar( "bwl_travelers", 0 )'), tickets.index("destination !="))
+        self.assertLess(tickets.index("destination !="), tickets.index("replacefunc("))
+        self.assertIn("::matchStartTimerPC, ::waitForTravelers", tickets)
+        gate = gsc.split("\nwaitForTravelers()\n", 1)[1].split("\n}\n", 1)[0]
+        self.assertIn("!player istestclient()", gate)
+        self.assertIn('player.sessionstate == "playing" && isalive( player )', gate)
+        self.assertIn("ready >= level.bw_travelers", gate)
+        self.assertIn("gettime() < deadline", gate)
+        self.assertIn('::matchStartTimer( "match_starting_in", countdown )', gate)
+
+    def test_stock_titles_also_resolve_on_a_user_map(self):
+        runtime = (briefings.ROOT / "tools/matchroom.inc").read_text(encoding="ascii")
+        self.assertIn('FileSystem::File stock("mp/basemaps.arena")', runtime)
+        self.assertIn("if (declared == map) return name;", runtime)
+        self.assertIn("translatedTitle(arenaName(rows, map))", runtime)
+        self.assertIn('{"mp_complex", "Bailout"}', runtime)
+        self.assertNotIn("return map;", runtime.split("std::string title(", 1)[1].split("\n    }", 1)[0])
+
     def test_native_intermission_input_and_clock(self):
         menu = match_menu.build()
         self.assertEqual(menu.count('soundLoop "music_mainmenu_mp"'), 1)

@@ -21,7 +21,7 @@ nor the test renderer.
 The module increases the weapon pool to 3,072. The game used 11 bits
 for commands and several snapshot indexes even with 2,400 definitions
 available. Twelve bits cover the entire pool. Both sides use protocol
-17052. The game executable stays unchanged. The data layout, network field
+17053. The game executable stays unchanged. The data layout, network field
 names, widths and addresses in [inventory.inc](../tools/inventory.inc)
 apply only to the pinned x64 release. Requalify another revision independently.
 Save older demos and the corresponding unmodified modules separately.
@@ -63,13 +63,43 @@ Paris and Terminal. The final script initialization message in the log
 preceded a failure in the engine's model lookup. Restricting the number of
 bots would still leave the level's precache step unchanged.
 
-Protocol 17052 provides 2,304 model slots. Its 512 native slots keep their
+Protocol 17053 retains the 2,304 model slots. Its 512 native slots keep their
 indexes. The remaining 1,792 follow the extended weapons at configstrings
 6,011 through 7,802. The last 32 entries belong to rumbles. The model
 lookup, server and client caches, initial registration loops and live
 updates now agree on the same last model. The weapon limit stays at 3,072.
 Both the 12-bit model index and the 13-bit configstring index still fit.
-Older paired modules use a different assignment and cannot join this one.
+Previous builds cannot join this pair. Keep the matching 17052 modules
+with previous recordings. A 17052 snapshot and a 17053 snapshot use
+different field widths.
+
+### Scripted props
+
+The original client-state change covered players and attached equipment.
+A scripted object on the ground uses a separate field in the entity
+snapshot, `lerp.u.scriptMover.xModelIndex`. On Matmata the One Flag
+objective occupied slot 1058. Sending that value in nine bits left slot
+34, a Hunter drone. The separate attachment in slot 1059 survived pickup.
+The paired build checks the field's name, offset and original width,
+then gives it the same twelve bits as player attachments. It leaves
+entity numbers, animation indexes and unrelated snapshot fields alone.
+The existing legacy demo paths still skip the table change.
+
+Two connected checks used a separate LAN server and a diagnostic client.
+On Matmata, One Flag showed the correct pole in slot 1058 at both
+approaches to the objective. The carrier showed slot 1059 after pickup.
+On Bog the AC-130 uses a hidden animation rig, a visible airframe and
+one stock compass contact. The previous network format resolved the
+wrong model for the rig and left the contact near the rig origin, about
+6,181 game units from the aircraft. A temporary script that moved the
+contact in world space was removed after testing the native link.
+
+With the wider field, all 358 live contact samples had a matching
+airframe. At a tenth of a unit resolution, 357 positions coincided.
+The last sample before contact removal differed by 9.39 units. The
+largest angular difference after the model's 90-degree axis adjustment
+was 0.1 degrees. The stock icon still meets the border when the aircraft
+is outside the minimap extent. This check covers position and heading.
 
 ## External equipment motion
 
@@ -134,7 +164,7 @@ used by the weapon cache. Repeated loads of the same handle across maps
 and variants reuse it. Only canonical `bw_cf_` identifiers with three
 digits or four digits without a leading zero qualify. The bounded table
 is process-local. Existing game strings keep their normal ownership.
-The wire protocol stays at 17052. Supply the reviewed module on both
+The cue change itself uses no new wire fields. Supply the reviewed module on both
 sides for the first upgrade with `--handling`. The previous lobby build
 is recognized for rollback.
 

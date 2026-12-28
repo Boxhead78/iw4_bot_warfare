@@ -68,9 +68,11 @@ class UnlockTests(unittest.TestCase):
         for kind in ("assault", "support", "specialist"):
             scene = ui.package(kind, choices, defaults[kind])
             self.assertNotIn("onClose", scene)
-            self.assertEqual(scene.count('open "bw_store_package";'), 3)
+            handlers = 2 if kind == "specialist" else 1
+            self.assertEqual(scene.count('open "bw_store_package";'), 1 + 2 * handlers)
             escape = scene.split("onEsc { ", 1)[1].split('close "self";', 1)[0]
-            back = scene.split('name "bw_back"', 1)[1].split('play "mouse_click"; ', 1)[1]
+            back_key = "bw_key_bw_back" if kind == "specialist" else "bw_back"
+            back = scene.split(f'name "{back_key}"', 1)[1].split('play "mouse_click"; ', 1)[1]
             self.assertEqual(escape, back.split('close "self";', 1)[0])
             self.assertIn(f"{ui.COUNT} == 3 &&", escape)
             for i, key in enumerate("xyz"):
@@ -81,6 +83,23 @@ class UnlockTests(unittest.TestCase):
             self.assertEqual(escape.count('open "bw_store_package";'), 1)
         for key, price in (("hellstorm", 6), ("dragonfire", 8), ("reaper", 9)):
             self.assertEqual((choices[key].kind, choices[key].cost), ("assault", price))
+
+    def test_lobby_latches_a_complete_deliberate_trio_before_the_next_map(self):
+        choices, defaults = ui.catalog()[4:]
+        front = UI[ui.FRONT].decode("ascii")
+        commit = front.split('menuDef { name "bw_room_trio"', 1)[1].split("menuDef", 1)[0]
+        self.assertIn(ui.accept_trio(), commit)
+        self.assertNotIn("buy_", commit)
+        self.assertIn(ui.match_menu.EDITING, ui.chosen_trio())
+        self.assertIn('open "bw_room_trio"', ui.chosen_trio())
+        self.assertNotIn("bw_room_trio", ui.refresh(choices))
+        self.assertNotIn("bw_room_trio", ui.confirm_purchase(choices))
+        for kind, trio in defaults.items():
+            scene = ui.package(kind, choices, trio)
+            self.assertNotIn("bw_room_trio", scene.split("itemDef", 1)[0])
+            offers = sum(r.kind == kind for r in choices.values())
+            # Both types of list have separate pointer and keyboard actions.
+            self.assertEqual(scene.count('open "bw_room_trio";'), (2 if kind == "specialist" else 1) + 2 * offers)
 
     def test_prejoin_reward_preview_never_replays_a_purchase_after_restart(self):
         packet = UI[ui.PACKET].decode()

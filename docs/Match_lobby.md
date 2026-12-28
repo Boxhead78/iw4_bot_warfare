@@ -64,7 +64,40 @@ continue to take priority after the bot roster settles.
 A map which has not been mounted yet may have no localized title in the
 current arena list. The client then looks up the matching local arena's
 quoted `longname`. The identifiers used for voting do not depend on these
-display strings. Castle and U-Turn are two examples.
+display strings. Castle and U-Turn are two examples. Stock and DLC labels
+use the translated arena name, local base arena or the known map title
+before considering a readable fallback. For example, `mp_complex` is Bailout.
+
+A short popup uses native list focus for the mouse wheel. Its click
+handler checks IW4's current hit flags because a popup can open under
+a stationary cursor before its local variables are initialized. Long
+lists retain their own viewport and scroll arrows. A complete class
+choice saves immediately. A partial selection can be backed out of
+without changing the original weapon.
+
+During a real map change the server keeps the number of human team
+members and the expected map and mode for that transition. The first
+round waits for that many active human players before starting the
+normal countdown. Bots cannot satisfy this check. A missing player
+blocks the countdown for at most 50 seconds with the default settings.
+A longer configured match-start wait takes precedence. The next restart
+and side switch consume no further ticket.
+
+### Connected transition check
+
+In a 1280 by 720 isolated match, a test player edited the third custom
+class on Rust. Wheel input navigated the menus. The test clicked down
+four times and up once in the weapon list, finished the M27 selection
+without attachments or paint, then backed out with Escape. Scrolling
+past Osprey Gunner reached the Nuke. The player replaced Reaper with
+UAV in the Assault package, returned to the vote and chose Underground.
+
+The next server reported a 23.3 second interval before the player
+arrived. The round started 3.05 seconds after that arrival. The player
+spawned with the selected M27 and the package contained Hellstorm,
+Dragonfire and UAV. In the baseline run the player arrived after the
+round had started. This check covers the initial wait, not faster map
+loading. A separate client trace resolved all 85 pool titles.
 
 ## Rotation pool
 

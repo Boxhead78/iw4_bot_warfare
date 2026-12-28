@@ -32,7 +32,7 @@ def event(source, kind):
     raise ValueError(f"Unclosed IW4 handler {kind}")
 
 
-def split(row, name, key, index, enabled, show):
+def split(row, name, key, index, enabled, show, *, compact=False):
     """Move the original handlers together. The visible item keeps its style."""
     action, rest = event(row, "action")
     focus, rest = event(rest, "onFocus")
@@ -44,29 +44,66 @@ def split(row, name, key, index, enabled, show):
     if not rest.rstrip().endswith("}"):
         raise ValueError("Invalid IW4 button")
     rest = rest.rstrip()[:-1].rstrip()
-    # Wider native selection textures extend into the scroll column.
-    # Keep text aligned, ending the hit zone one unit before that column.
-    rest = rest.replace(" 336 20 1 1 ", " 266 20 1 1 ")
-    rest = rest.replace(" 270 20 1 1 ", " 266 20 1 1 ").replace("textalignx -18 ", "textalignx -14 ")
+    if compact:
+        # A previous button may receive mouseExit after the new button
+        # received mouseEnter. Do not clear the new pointer owner.
+        over = 'localvarint("bwShortPointer")'
+        enter = f"setLocalVarInt bwShortPointer {index + 1};"
+        exit_row = f"if ( {over} == {index + 1} ) {{ setLocalVarInt bwShortPointer 0; }}"
+        pointer = f"{over} > 0"
+    else:
+        # Wider native selection textures extend into the scroll column.
+        # Keep text aligned, ending the hit zone one unit before that column.
+        rest = rest.replace(" 336 20 1 1 ", " 266 20 1 1 ")
+        rest = rest.replace(" 270 20 1 1 ", " 266 20 1 1 ").replace("textalignx -18 ", "textalignx -14 ")
+        enter = f"setLocalVarInt bwListTarget {index};"
+        pointer = f"{HOVER} == {index}"
+        exit_row = f"if ( {pointer} ) {{ setLocalVarInt bwListTarget -1; }}"
     visual = (
-        f"{rest} mouseEnter {{ setLocalVarInt bwListTarget {index}; }} "
-        f"mouseExit {{ if ( {HOVER} == {index} ) {{ setLocalVarInt bwListTarget -1; }} }} "
+        f"{rest} mouseEnter {{ {enter} }} "
+        f"mouseExit {{ {exit_row} }} "
         f"onFocus {{ setFocus {key}; }} }}"
     )
     sound = 'play "mouse_over";'
-    focus = focus.replace(sound, f"if ( {ROW} != {index} ) {{ {sound} }}")
+    remember = "" if compact else f" setLocalVarInt bwListRow {index};"
+    if not compact:
+        focus = focus.replace(sound, f"if ( {ROW} != {index} ) {{ {sound} }}")
     focus = focus.replace("setItemColor self ", f"setItemColor {name} ")
     leave = leave.replace("setItemColor self ", f"setItemColor {name} ")
     click = f"if ( {enabled} ) {{ {action} }}" if enabled else action
+    refresh = 'execNow "bwCheckRowHit"; ' if compact else ""
     proxy = (
         f"itemDef {{ name {key} rect -512 -512 16 16 0 0 type 6 feeder 0 "
         f"elementWidth 16 elementHeight 16 notSelectable noScrollBars {show} "
-        f"onFocus {{ {focus} setLocalVarInt bwListRow {index}; }} "
+        f"onFocus {{ {focus}{remember} }} "
         f"leaveFocus {{ {leave} }} {shortcuts}"
-        f"execKeyInt 200 {{ if ( {HOVER} == {index} ) {{ {click} }} }} "
+        f"execKeyInt 200 {{ {refresh}if ( {pointer} ) {{ {click} }} }} "
         f"action {{ {click} }} }}"
     )
     return visual, proxy
+
+
+def compact_navigation(items):
+    """Use IW4 list navigation without changing the visible button style."""
+    controls = []
+    for i, item in enumerate(items):
+        match = re.match(r'itemDef \{ name "(\w+)" ', item)
+        if not match or "type 1 " not in item or "onFocus {" not in item:
+            continue
+        name = match[1]
+        shown = re.search(r" (visible (?:1|when \( .*? \)))(?= +(?:disabled |textfont ))", item)
+        if not shown:
+            raise ValueError(f"No visibility condition for {name}")
+        locked = re.search(r" disabled when \( (.*?) \) textfont ", item)
+        enabled = f"!( {locked[1]} )" if locked else ""
+        visible, proxy = split(
+            item, f'"{name}"', f'"bw_key_{name}"', len(controls), enabled, shown[1] + (locked[0].split(" textfont")[0] if locked else ""), compact=True
+        )
+        items[i] = visible
+        controls.append(proxy)
+    position = next((i for i, s in enumerate(items) if s == "#undef setPlayerData"), len(items))
+    items[position:position] = controls
+    return len(controls)
 
 
 def route(items, targets, var, rows):

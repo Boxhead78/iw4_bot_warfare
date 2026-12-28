@@ -18,7 +18,7 @@ the mod profile keep their existing saves. There is no copy or merge step.
   `iw4x.exe +set fs_game mods/<name>` gives an explicit mod priority.
   Startup with an explicit base path, home path, the legacy demo flag or a
   dedicated server also bypasses this default.
-* The expanded inventory uses [protocol 17052](Inventory.md) regardless of
+* The expanded inventory uses [protocol 17053](Inventory.md) regardless of
   which profile is selected. Unloading the mod does not change the protocol.
   An updater may replace the paired module. Check the installed hashes
   before using an updated client with this private server.

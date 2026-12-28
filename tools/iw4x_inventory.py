@@ -28,8 +28,9 @@ PROFILE_CACHE = "27bd464dcb4bca83000b4ecfa2493697f5a4e855f5ae1cd54de81365e3b2eb9
 MATCH_LOBBY = "53928aba792175dc127e0bf5cbba133588a8ca7f4368b1bb62634f77edf8fdc0"
 WEAPON_CUES = "975d81ea77574b8006da11bb460ab17f9eca3d0b8b73b69b19bcad5be1d9711c"
 ROTATION = "3ab38a641ee048bc6d09beb304f94a7bd0dd7a5a9cc44fc59fabb2de6baa8601"
-RELEASE = "e97925d2e74b1ea9cf296b0048f019d2a6d6d0b45cd6a1558aaf9f016a20e5fd"
-PROTOCOL = 0x429C
+SERVICE_RECORD = "e97925d2e74b1ea9cf296b0048f019d2a6d6d0b45cd6a1558aaf9f016a20e5fd"
+RELEASE = "3245b6c7e09af5a3bf9748134309db072396c7ec14006ebe0a1cc402e969cc72"
+PROTOCOL = 0x429D
 CAPACITY = 3072
 MODULE = "iw4x.dll"
 SOURCES = {
@@ -39,7 +40,7 @@ SOURCES = {
     ),
     "Components/Modules/ModelCache.cpp": (
         "b77651dfffbd6bd3a3a7daa7ef2f38bb90301d1b652f2fc54f7f67829f891e47",
-        "7782919cc2f44e813afad27f4788b5140079d84f4dc72d298396f05029952ce9",
+        "552b6a08c4d9f7ceb39859e5b6e32156b163c576107ea6c68ee1a002af235481",
     ),
     "Components/Modules/ConfigStrings.hpp": (
         "41ae220cbf2d5ad24a98a6d2d65650215e5fe2368b2ee3a7e33b271a43c19181",
@@ -75,11 +76,11 @@ SOURCES = {
     ),
     "Components/Modules/Menus.cpp": (
         "79a592ec9ee81eb3cce1a4082126c98096123d236ae2e97fc45dc665cdfc9400",
-        "6a4c47a178deb25bb0df6a46d5717e5a1ccd6051c98888655e3aab1c3495e53a",
+        "ca3368d8a1b6e2e8c1bf77059abac98ad080d342629c67e8445d5aaa500423c5",
     ),
     "Components/Modules/Weapon.cpp": (
         "1419d12371d4b452032f8eee4b07a45d6c098ee2556e20f94de5ca9c685ae7cd",
-        "41bf987215115fa848fcee475310e09c3b27a594ccdcc4ec39d552d4f9eb6631",
+        "0ca2f15429a195b4a1416470085259276c441b5fdadef667e6ebbac0811afa75",
     ),
     "Components/Modules/Weapon.hpp": (
         "d447253c78ac9e8f881acec79529ea8d6cd95bf971f28cad67c1855409aa95cc",
@@ -87,7 +88,7 @@ SOURCES = {
     ),
     "Game/Structs.hpp": (
         "8859d716ff282f8a993a67e86571bd5dad3078b2885ef45f8a4aac5bb1e172e8",
-        "6488abb73976712b9b0fa9e59411a1b40bec5c9fd96fcac38115e5966768d698",
+        "d42ff96f31feec529b2e976ec6624a4ccd20ba9774563e2074cad4efa611001b",
     ),
 }
 
@@ -118,6 +119,21 @@ def model_tables(name: str, data: bytes) -> bytes:
             data = data.replace(tail, tail + b" +\n"
                                 b"                            (r.target == " + base +
                                 b" + BaseModelsSize ? ADDITIONAL_GMODELS * sizeof(Game::XModel*) : 0)")
+        # Scripted props have their own model field outside clientState.
+        # Both endpoints must use the same width, including high indexes on
+        # a level change. Keep the upstream legacy/demo early returns.
+        marker = b"      static const std::unordered_set<std::string> fieldsToUpdate = {"
+        if data.count(marker) != 1:
+            raise ValueError("Unexpected client-state model table")
+        data = data.replace(marker, (
+            b"      static_assert(PROTOCOL == 0x429D);\n"
+            b"      static_assert(offsetof(Game::entityState_s, lerp) + offsetof(Game::LerpEntityState, u) + 4 == 0x58);\n"
+            b"      auto* mover = reinterpret_cast<Game::NetField*>(0x140393868);\n"
+            b"      if (mover->offset != 0x58 || mover->bits != oldBitLength || !mover->name ||\n"
+            b'          std::string_view(mover->name) != "lerp.u.scriptMover.xModelIndex")\n'
+            b'        throw std::runtime_error("Unexpected IW4x script model field");\n'
+            b"      Utils::Hook::Set(&mover->bits, newBitLength);\n\n" + marker
+        ))
         return data
     if name.endswith("ConfigStrings.hpp"):
         a = data.index(b"    // Our configstrings")

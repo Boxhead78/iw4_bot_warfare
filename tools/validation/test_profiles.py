@@ -215,8 +215,10 @@ class ProfileTests(unittest.TestCase):
                 self.assertEqual([values["adsZoom" + edge + "Frac"] for edge in ("In", "Out")], ["0", "0"])
                 self.assertGreater(float(values["adsTransInTime"]), info.ads / 1000)
                 self.assertLess(float(values["adsZoomFov"]), 33)
-            self.assertEqual(float(values["adsGunKickPitchMax"]) < round(info.kick * 67, 2), "grip" in chosen)
-            self.assertEqual(float(values["adsGunKickPitchMax"]) > round(info.kick * 67, 2), "rof" in chosen)
+            baseline = guns.definition(info, ())["adsViewKickPitchMax"]
+            vertical = float(values["adsViewKickPitchMax"])
+            self.assertEqual(vertical < baseline, "grip" in chosen)
+            self.assertEqual(vertical > baseline, "rof" in chosen)
             self.assertGreater(float(values["reloadTime"]), float(values["reloadAddTime"]))
             extended = {"l96a1": 10, "r870": 11, "msmc": 40, "evo": 42, "pdw57": 65, "chicom": 48,
                         "tac45": 14, "kap40": 20, "b23r": 21, "m27": 40, "type25": 40, "swat556": 39,
@@ -381,6 +383,18 @@ class ProfileTests(unittest.TestCase):
 
 
 class MenuTests(unittest.TestCase):
+    def test_short_menus_navigate_rows_without_rebinding_scrolling_viewports(self):
+        front = UI[ui.FRONT].decode("ascii")
+        for key in ("class_editor", "editor", "primary", "secondary", "paint", "loadouts"):
+            menu = front.split(f'menuDef {{ name "bw_{key}"', 1)[1].split("onOpen", 1)[0]
+            self.assertIn('execKeyInt 205 { execNow "bwNextRow"; }', menu, key)
+            self.assertIn('execKeyInt 206 { execNow "bwPrevRow"; }', menu, key)
+        for key in ("list_assault_primary", "assault"):
+            menu = front.split(f'menuDef {{ name "bw_{key}"', 1)[1].split("onOpen", 1)[0]
+            self.assertEqual(menu.count("execKeyInt 205 "), 1)
+            self.assertEqual(menu.count("execKeyInt 206 "), 1)
+            self.assertNotIn("bwNextRow", menu)
+
     def test_packages_refresh_during_matches_and_no_ancestor_leaks_through(self):
         front = UI[ui.FRONT].decode("ascii")
         for key in ("assault", "support", "specialist"):
@@ -579,6 +593,44 @@ class MenuTests(unittest.TestCase):
             self.assertIn('localvarstring("ui_selected_ref") == localvarstring("bwViewKey")', panel)
             self.assertIn('localvarint("bwViewLevel") - 1, 17)', panel)
 
+    def test_completed_weapon_saves_once_without_explicit_save_or_class_switch(self):
+        front = UI[ui.FRONT].decode("ascii")
+
+        def menu(name):
+            return front.split(f'menuDef {{ name "{name}"', 1)[1].split('menuDef {', 1)[0]
+
+        edit = menu("bw_editor")
+        self.assertNotIn('name "bw_save"', front)
+        self.assertNotIn("Save Class", front)
+        self.assertIn('text "Select Class"', edit)
+        self.assertIn(ui.accept_class(), edit.split('name "bw_key_bw_original"', 1)[1].split("itemDef", 1)[0])
+        self.assertIn(ui.put("select", 0), ui.accept_class())
+        self.assertEqual(ui.accept_class().count('open "bw_write";'), 1)
+        self.assertIn(ui.stage(True), menu("bw_write"))
+        for slot, picker in (("p", "bw_primary"), ("s", "bw_secondary")):
+            restore = menu(picker).split('name "bw_key_bw_restore"', 1)[1].split('itemDef', 1)[0]
+            self.assertEqual(restore.count(ui.accept_class()), 2)
+            self.assertIn("execKeyInt 200", restore)
+            self.assertEqual(menu(picker).count(ui.accept_class()), restore.count(ui.accept_class()))
+            self.assertIn(ui.accept_class(), ui.finish_slot(slot))
+            self.assertNotIn('bw_write', menu("bw_list_" + next(iter(ui.match_families(slot)))))
+        for key in guns.PROFILES:
+            actions = ui.transfer(key, "none", "none")
+            if key in ui.SECONDARY:
+                self.assertIn(ui.finish_slot("s"), actions)
+            else:
+                self.assertIn('open "bw_paint";', actions)
+                self.assertNotIn("bw_write", actions)
+        paint = [row for row in menu("bw_paint").splitlines() if ui.finish_slot("p") in row]
+        self.assertEqual(len(paint), 9)
+        for row in paint:
+            click, rest = ui.arsenal_scroll.event(row, "execKeyInt 200")
+            action, _ = ui.arsenal_scroll.event(rest, "action")
+            self.assertEqual(click.count(ui.finish_slot("p")), 1)
+            self.assertEqual(action.count(ui.finish_slot("p")), 1)
+            self.assertIn(action, click)
+        self.assertNotIn("bw_write", menu("bw_stage"))
+
     def test_in_match_weapon_families_fit_and_reach_every_profile(self):
         front = UI[ui.FRONT].decode("ascii")
 
@@ -628,7 +680,10 @@ class MenuTests(unittest.TestCase):
             self.assertIn('max(1, localvarint("bwGoal"))', block)
             self.assertEqual(block.count('text "Conflict"'), len(parts))
             for part in parts:
-                row, = [line for line in block.splitlines() if f'name "bw_fit_{part}"' in line]
+                label, = [line for line in block.splitlines() if f'name "bw_fit_{part}"' in line]
+                self.assertIn(f'setFocus "bw_key_bw_fit_{part}";', label)
+                row, = [line for line in block.splitlines() if f'name "bw_key_bw_fit_{part}"' in line]
+                self.assertIn("execKeyInt 200", row)
                 for gun in group:
                     # Some mounted IW4x additions have no tier table.
                     task = ui.mount_task(gun, part)
@@ -695,7 +750,17 @@ class MenuTests(unittest.TestCase):
             self.assertFalse(any(token in data.lower() for token in (
                 b"giveweapon", b"setperk", b"bw_arsenal_test", b"bind ", b"vstr ")))
             for command in re.findall(r'exec(?:now)? "([^"]+)"', data.decode("ascii"), re.I):
-                if key == ui.match_menu.PATH:
+                if command in ("bwNextRow", "bwPrevRow"):
+                    self.assertIn(key, (ui.FRONT, ui.match_menu.PATH))
+                    wheel = 205 if command == "bwNextRow" else 206
+                    label = f'execNow "{command}"'
+                    binding = f'execKeyInt {wheel} {{ {label}; }}'
+                    self.assertEqual(data.count(label.encode()), data.count(binding.encode()))
+                elif command == "bwCheckRowHit":
+                    self.assertEqual(key, ui.FRONT)
+                    label = b'execNow "bwCheckRowHit";'
+                    self.assertEqual(data.count(label), data.count(b'execKeyInt 200 { ' + label))
+                elif key == ui.match_menu.PATH:
                     self.assertRegex(command, r"^cmd bwballot [012]$")
                 else:
                     self.assertRegex(command, r"^setfromdvar bw[a-z]_\w+ bw[a-z]_\w+$")

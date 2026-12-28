@@ -649,6 +649,74 @@ def long_gun(w, info, quiet):
             w.update(playerDamage=51, damage=51, minPlayerDamage=51, minDamage=51)
 
 
+def recoil_envelope(info: Profile, family: str, position: str):
+    """Separate aim drift from local gun movement, both in IW4 units.
+
+    Each family has a centre, half-range, lateral limit and recovery speed.
+    Automatic fire can settle between shots. Sustained aim is balanced for
+    the cyclic rate and is independent of the hip-fire model movement.
+    """
+    ads = position == "ads"
+    # Pattern centres are measured per round. Keep rapid bursts compact
+    # without erasing the individual weapon's kick or attachment effects.
+    cadence = max(0.76, min(1.14, (info.interval / 74) ** 0.5))
+    if info.animation == "m79":
+        aim = (44, 26, 19, 1700)
+        motion = (-21, -13, 12) if ads else (-10, -5, 11)
+    elif info.platform == "aug" and info.animation == "m240_hb":
+        aim = (10, 44, 54, 1700)
+        motion = (5, 14, 8)
+    elif family == "smg":
+        # A fast SMG can fire the next round before the sights have settled.
+        control = min(1.0, cadence)
+        aim = (15 * cadence * control, 44 * control, 54 * control, 1680)
+        motion = (5, 15, 8) if ads else (26, 35, 21)
+    elif family == "mg":
+        aim = (17 * cadence, 40, 54, 1660)
+        motion = (4, 13, 7) if ads else (5, 16, 8)
+    elif family == "sniper":
+        if info.platform == "cheytac":
+            aim = (29 if ads else 42, 14, 37, 550)
+        else:
+            aim = (26, 11, 33, 860)
+        motion = (0, 0, 0) if ads else (35, 40, 17)
+    elif family == "spread" or info.platform == "spas12":
+        if info.platform == "aa12":
+            aim = (43, 6, 32, 1100)
+            motion = (-16, -10, 15) if ads else (17, 26, 17)
+        else:
+            aim = (48, 5, 28, 1020)
+            motion = (20, 26, 14) if ads else (28, 34, 17)
+    elif family == "pistol":
+        aim = (35, 9, 36, 920)
+        motion = (0, 0, 0)
+    elif family == "rifle":
+        if info.single:
+            aim = (16, 26, 32, 1350)
+        else:
+            aim = ((13 if info.burst else 12) * cadence, 39, 43, 1520)
+        motion = (5, 14, 7) if ads else (-9, 5, 6)
+    else:
+        raise ValueError(f"No recoil profile for {info.label} ({family})")
+
+    pitch, radius, yaw, centre = aim
+    low, high, side = motion
+    movement = (790, 1800, 33, 35) if ads else (840, 1350, 35, 28)
+    if not ads and family in {"smg", "spread", "sniper"}:
+        movement = (980, 1250, 90, 85)
+    if ads and family == "smg":
+        movement = (730, 1800, 36, 14)
+    if ads and family == "spread":
+        movement = (295, 680, 46, 12)
+    return {
+        "GunKickPitchMin": low, "GunKickPitchMax": high, "GunKickYawMin": -side, "GunKickYawMax": side,
+        "GunKickAccel": movement[0], "GunKickSpeedMax": movement[1],
+        "GunKickSpeedDecay": movement[2], "GunKickStaticDecay": movement[3],
+        "ViewKickPitchMin": pitch - radius, "ViewKickPitchMax": pitch + radius,
+        "ViewKickYawMin": -yaw, "ViewKickYawMax": yaw, "ViewKickCenterSpeed": centre,
+    }
+
+
 def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     """Materialize one complete profile. Keep optic, timing and audio changes together."""
     gun = info.platform
@@ -799,7 +867,7 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
     if "grip" in attachments:
         w.update(adsIdleAmount=2.3, adsSwayMaxAngle=1.9)
         kick *= 0.76
-    for position, scale in (("ads", 1), ("hip", 1.3)):
+    for position in ("ads", "hip"):
         if info.view == "bw_hamr":
             w[position + "GunKickReducedKickBullets"] = 7
             w[position + "GunKickReducedKickPercent"] = 23
@@ -807,14 +875,9 @@ def definition(info: Profile, attachments: tuple[str, ...]) -> dict:
             # IW4 exposes an initial recoil window, but keeps a fixed cyclic rate.
             w[position + "GunKickReducedKickBullets"] = 2
             w[position + "GunKickReducedKickPercent"] = 46
-        for field, magnitude in {
-            "GunKickPitchMin": 35, "GunKickPitchMax": 67, "GunKickYawMin": -34, "GunKickYawMax": 38,
-            "GunKickAccel": 865, "GunKickSpeedMax": 115, "GunKickSpeedDecay": 29, "GunKickStaticDecay": 22,
-            "ViewKickPitchMin": 28, "ViewKickPitchMax": 55, "ViewKickYawMin": -38, "ViewKickYawMax": 42,
-            "ViewKickCenterSpeed": 1670,
-        }.items():
+        for field, magnitude in recoil_envelope(info, w["weaponClass"], position).items():
             factor = kick if "Yaw" in field or "Pitch" in field else 1
-            w[position + field] = round(magnitude * scale * factor, 2)
+            w[position + field] = round(magnitude * factor, 2)
     locations = ["None", "Helmet", "Head", "Neck", "TorsoUpper", "TorsoLower", "Gun"]
     for side in ("Left", "Right"):
         locations.extend(side + part for part in ("ArmUpper", "ArmLower", "Hand", "LegUpper", "LegLower", "Foot"))

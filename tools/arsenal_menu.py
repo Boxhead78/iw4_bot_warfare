@@ -456,22 +456,25 @@ def package_picker(choices):
                     closing=match_menu.LEAVE)
 
 
+def accept_class():
+    """Publish a complete choice, leaving the active class alone."""
+    return put("select", 0) + 'open "bw_write";'
+
+
 def editor(labels, choices):
     body = mw.section("WEAPONS", 0)
     body += [
         mw.row("bw_primary", 24, "Primary Weapon", 'open "bw_primary";', width=336, inset=-60),
         mw.row("bw_secondary", 44, "Secondary Weapon", 'open "bw_secondary";', width=336, inset=-60,
                disabled=blocked("s")),
-        mw.row("bw_original", 64, "Restore Class Weapons", "".join(put(f, "none") for f in "pabscdv"),
+        mw.row("bw_original", 64, "Restore Class Weapons", "".join(put(f, "none") for f in "pabscdv") + accept_class(),
                width=336, inset=-60),
     ]
     body += loadout_preview(labels, choices, True)
     body += [
-        mw.row("bw_save", 102, "Save Class", put("select", 0) + 'open "bw_write"; close "self";',
-               width=336, inset=-60),
-        mw.row("bw_equip", 122, "Save & Select", put("select", 1) + 'open "bw_write"; close "self";',
+        mw.row("bw_equip", 102, "Select Class", put("select", 1) + 'open "bw_write"; close "self";',
                show=MATCHED, width=336, inset=-60),
-        mw.back(144, label="CANCEL"),
+        mw.back(144),
     ]
     return mw.panel("bw_editor", body, 8, arsenal_preview.class_defaults() + ' open "bw_stage";',
                     top=100, focus='setFocus "bw_primary";', hidden=above_weapons())
@@ -496,14 +499,14 @@ def match_families(field):
 def finish_slot(field):
     """Only close the editing path when accepting a weapon, never on Back."""
     close = "".join(f'close "bw_list_{key}"; ' for key in match_families(field))
-    return close + ('close "bw_secondary";' if field == "s" else 'close "bw_primary";')
+    return accept_class() + close + ('close "bw_secondary";' if field == "s" else 'close "bw_primary";')
 
 
 def variants(field, labels, levels):
     """Use the same weapon families as Create-a-Class when editing in play."""
     fields = "pabv" if field == "p" else "scd"
     name = "bw_primary" if field == "p" else "bw_secondary"
-    restore = "".join(put(f, "none") for f in fields) + 'close "self";'
+    restore = "".join(put(f, "none") for f in fields) + accept_class() + 'close "self";'
     row = dict(width=336, align=4, inset=68, bar="popup_button_selection_bar_short")
     body = [mw.row("bw_restore", 4, "Class Weapon", restore,
                    'setLocalVarString ui_selected_ref "none";', **row)]
@@ -555,7 +558,7 @@ def transfer(gun, mount1, mount2):
     if gun in arsenal_profiles.PROFILES and gun not in SECONDARY:
         first = copy_field("bwe_nextA", "bwe_first") if mount1 is None else put("nextA", mount1)
         return first + put("nextB", mount2) + 'open "bw_paint";'
-    # A package edit keeps all its changes cancellable until Save Class.
+    # A secondary has no camouflage page, so this is its last step.
     f, a, b = "scd" if gun in SECONDARY else "pab"
     apply = (copy_field("bwe_" + f, "bwe_gun") +
              (copy_field("bwe_" + a, "bwe_first") if mount1 is None else put(a, mount1)) +
@@ -571,7 +574,7 @@ def transfers(labels):
     out += child("bw_write", stage(True) + branch(MATCHED, 'open "bw_sync";'))
     for f, fields, slot in (("p", "pabv", "primary"), ("s", "scd", "secondary")):
         reset = "".join(put(k, "none") for k in fields)
-        save = put("select", 0) + 'open "bw_write";'
+        save = accept_class()
         out += child("bw_reset_" + f, reset + save)
         close = "".join(f'close "popup_cac_{key}"; ' for key in CATEGORIES if key.endswith(slot))
         close += f'close "popup_cac_weapon_{slot}"; '
@@ -927,6 +930,22 @@ def confirm_purchase(choices):
     return mw.panel("bw_unlock", body, 8, 'open "bw_refresh";', top=122, focus='setFocus "bw_cancel";')
 
 
+def store_trio():
+    return "".join(copy_field("bwe_" + f, "bwe_r" + str(i)) for i, f in enumerate("xyz")) + 'open "bw_store_package";'
+
+
+def accept_trio():
+    changed = " || ".join(f'{SELECTED[i]} != {KEYS[f]}' for i, f in enumerate("xyz"))
+    return branch(f'{COUNT} == 3 && localvarbool("bwCanUse") && ( {changed} )', store_trio())
+
+
+def chosen_trio():
+    # The countdown may close the room before Back. Only a deliberate
+    # selection can change the pending trio. Opening a page, hovering,
+    # cancelling an unlock and receiving a refresh must remain read-only.
+    return 'open "bw_refresh"; ' + branch(match_menu.EDITING, 'open "bw_room_trio";')
+
+
 def choose_reward(key, choices):
     reward = choices[key]
     # The same entry toggles off. A different reward at the same cost
@@ -942,7 +961,7 @@ def choose_reward(key, choices):
                 result = branch(member(SELECTED[j], siblings), put(f"r{j}", key), result)
     for j in reversed(range(3)):
         result = branch(f'{SELECTED[j]} == "{key}"', remove_reward(j), result)
-    return result + 'open "bw_refresh";'
+    return result + chosen_trio()
 
 
 def remove_reward(j):
@@ -1146,13 +1165,9 @@ def package(kind, choices, defaults):
             mw.row(f"bw_slot_{i}", 168, "", remove_reward(i) + 'open "bw_refresh";',
                    x=x, width=74, height=74, anchor=3, bar="gradient_inset_rect", show=active),
         ]
-    save = "".join(copy_field("bwe_" + f, "bwe_r" + str(i)) for i, f in enumerate("xyz")) + 'open "bw_store_package";'
-    # Back and Escape accept a completed choice, just like Apply. Do
-    # not submit on entry, an incomplete choice, a canceled purchase
-    # or an unrelated close (round end, disconnect, map change).
-    changed = " || ".join(f'{SELECTED[i]} != {KEYS[f]}' for i, f in enumerate("xyz"))
+    save = store_trio()
     ready = 'localvarbool("bwCanUse")'
-    leave = branch(f'{COUNT} == 3 && {ready} && ( {changed} )', save) + 'close "self";'
+    leave = accept_trio() + 'close "self";'
     body += [
         mw.words(-314, 244, 306, f'string({COUNT}) + "/3 SELECTED"', anchor=3,
                  font=9, align=5, scale=".49", h=30, color=".88 .88 .88", expr=True,
@@ -1161,7 +1176,7 @@ def package(kind, choices, defaults):
                  h=30, show=f"{COUNT} == 3 && !{ready}"),
         mw.row("bw_use", 282, "Apply Package", save + 'close "self";', x=-286, width=250, anchor=3,
                align=5, bar="popup_button_selection_bar", disabled=f'{COUNT} != 3 || !{ready}'),
-        mw.row("bw_defaults", 305, "Suggested Rewards", initial + 'open "bw_refresh";',
+        mw.row("bw_defaults", 305, "Suggested Rewards", initial + chosen_trio(),
                x=-286, width=250, anchor=3, align=5, bar="popup_button_selection_bar", color=mw.DIM),
         mw.back(348, action=leave),
     ]
@@ -1697,7 +1712,7 @@ def files():
     _, names, att, levels, choices, defaults = catalog()
     front = transfers(names) + inherited(choices) + child("bw_badges", preview_badges(choices))
     front += child("menu_cas_popup", 'open "bw_loadouts";')
-    front += package_actions() + package_picker(choices)
+    front += package_actions() + child("bw_room_trio", accept_trio()) + package_picker(choices)
     front += class_picker(names, choices) + editor(names, choices)
     front += variants("p", names, levels) + variants("s", names, levels)
     for name, keys, options in mount_groups():

@@ -5,6 +5,8 @@ Ordinary labels use the game font. Section headings use the native title font.
 """
 from __future__ import annotations
 
+import arsenal_scroll
+
 WHITE = "1 1 1"
 DIM = ".74 .74 .74"
 GOLD = "1 .79 .25"
@@ -49,6 +51,14 @@ def row(key, y, label, action, focus="", *, x=-64, width=280, height=20, inset=0
 def panel(key, body, rows, opening="", *, top=80, escape='close "self";', closing="",
           focus="focusFirst;", extra="", position="", hidden="", background=True, bounds=True, wallpaper=False,
           menu_music=False):
+    # A short list never moves its viewport. The native menu handler
+    # already knows which buttons can take focus at the current prestige.
+    if key.startswith("bw_") and key not in {"bw_intermission", "bw_unlock"} and "execKeyInt 205 " not in extra:
+        body = list(body)
+        if not arsenal_scroll.compact_navigation(body):
+            raise ValueError(f"{key} has no navigable rows")
+        opening = 'setLocalVarInt bwShortPointer 0; ' + opening
+        extra += ' execKeyInt 205 { execNow "bwNextRow"; } execKeyInt 206 { execNow "bwPrevRow"; }'
     # Non-dismissable package panels place Back four units below the list.
     height = 4 + 20 * rows + (0 if bounds else 24)
     parts = ""

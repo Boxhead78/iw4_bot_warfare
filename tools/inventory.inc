@@ -3,7 +3,7 @@
   static void ExtendInventoryFormat()
   {
     constexpr uint32_t bits = 12;
-    static_assert(PROTOCOL == 0x429C);
+    static_assert(PROTOCOL == 0x429D);
     static_assert(Weapon::WEAPON_LIMIT == 3072 && Weapon::WEAPON_LIMIT <= (1 << bits));
     static_assert(offsetof(Game::playerState_s, weaponsEquipped) == 0x220);
     static_assert(offsetof(Game::playerState_s, weapCommon) == 0x2A8);

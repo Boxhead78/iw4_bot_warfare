@@ -240,6 +240,65 @@ selectMap( room )
 }
 
 
+// The first two test clients already satisfy the PC team check. Carry a
+// count, never identities, across this transition only. A map restart,
+// halftime or S&D side switch cannot consume it twice.
+rememberTravelers()
+{
+	count = 0;
+	foreach ( player in level.players )
+	{
+		if ( isdefined( player ) && !player istestclient() && isdefined( player.team ) &&
+			( player.team == "allies" || player.team == "axis" ) )
+			count++;
+	}
+	setdvar( "bwl_travelers", count );
+}
+
+// The PC team check can be waiting already when the bots finish their
+// first-frame initialization. Install the one-map wait before that check.
+prepareTravelers()
+{
+	count = getdvarint( "bwl_travelers" );
+	if ( count <= 0 )
+		return;
+	setdvar( "bwl_travelers", 0 );
+	destination = getdvar( "bwl_members_for" );
+	if ( destination != getdvar( "mapname" ) + "/" + getdvar( "g_gametype" ) ||
+		!getdvarint( "bots_matchmaking" ) || getdvarint( "sv_randomMapRotation" ) ||
+		getdvarint( "party_host" ) || getdvar( "bots_main" ) == "0" )
+		return;
+	level.bw_travelers = min( 18, count );
+	replacefunc( maps\mp\gametypes\_gamelogic::matchStartTimerPC, ::waitForTravelers );
+}
+
+waitForTravelers()
+{
+	seconds = max( level.prematchPeriod, 50 );
+	countdown = max( level.prematchPeriodEnd, 3 );
+	thread maps\mp\gametypes\_gamelogic::matchStartTimer( "waiting_for_teams", seconds + countdown );
+	deadline = gettime() + seconds * 1000;
+	while ( !level.gameEnded && gettime() < deadline )
+	{
+		ready = 0;
+		foreach ( player in level.players )
+		{
+			if ( isdefined( player ) && !player istestclient() && isdefined( player.sessionstate ) &&
+				player.sessionstate == "playing" && isalive( player ) )
+				ready++;
+		}
+		if ( ready >= level.bw_travelers )
+			break;
+		wait 0.1;
+	}
+	if ( level.gameEnded )
+		return;
+	left = ( deadline - gettime() ) / 1000.0;
+	if ( left > 0.2 )
+		maps\mp\gametypes\_gamelogic::waitForPlayers( left );
+	maps\mp\gametypes\_gamelogic::matchStartTimer( "match_starting_in", countdown );
+}
+
 // Private, one-transition tickets carry only test client settings. The
 // native name list remains the sole authority for the displayed identity.
 loadMembers( room )
@@ -321,6 +380,7 @@ storeMembers( room )
 	}
 	for ( i = n; i < 18; i++ )
 		setdvar( "bwl_member" + i, "" );
+	rememberTravelers();
 	setdvar( "bwl_members_for", room.winner.name + "/" + room.winner.mode );
 }
 
@@ -697,5 +757,7 @@ intermission( room, duration )
 		refresh( room );
 		wait 1;
 	}
+	if ( isdefined( room.winner ) )
+		rememberTravelers();
 	room.active = false;
 }

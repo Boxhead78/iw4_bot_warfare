@@ -29,8 +29,15 @@ class PrimaryCamouflage(unittest.TestCase):
         rows = ui.paint_picker().splitlines()
         controls = [r for r in rows if 'name "bw_camo_' in r]
         self.assertEqual(len(controls), 9)
-        for i, row in zip(paint.ORDER, controls):
-            self.assertIn(f'name "bw_camo_{names[i]}"', row)
+        actions = [r for r in rows if 'name "bw_key_bw_camo_' in r]
+        self.assertEqual(len(actions), len(controls))
+        for i, control, row in zip(paint.ORDER, controls, actions):
+            self.assertIn(f'name "bw_camo_{names[i]}"', control)
+            self.assertIn(f'setFocus "bw_key_bw_camo_{names[i]}";', control)
+            self.assertIn(f'name "bw_key_bw_camo_{names[i]}"', row)
+            self.assertIn('execKeyInt 200 { execNow "bwCheckRowHit";', row)
+            self.assertEqual(row.count(f'setDvar "bwe_v" "{i or "none"}"'), 2)
+            self.assertIn('open "bw_write";', row)
             self.assertIn(f'setDvar "bwe_v" "{i or "none"}"', row)
             self.assertIn(f'localvarint("bwHeadshots") >= {paint.TARGETS[i]}', row)
             self.assertIn(f'setLocalVarInt bwGoal {paint.TARGETS[i]};', row)

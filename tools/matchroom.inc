@@ -19,34 +19,88 @@ namespace Components::MatchRoom
       if (read(key) != text) Game::Dvar_SetFromStringByName(key.c_str(), text.c_str());
     }
 
-    std::string title(const std::string& map)
+    std::string arenaName(std::istream& source, const std::string& map)
     {
-      const auto* label = Localization::LocalizeMapName(map.c_str());
-      if (label && label[0] && label[1] && map != label) return label;
-
-      // A port not mounted yet may have no entry in UI_LoadArenas.
-      // Read only its local title. Preserve punctuation such as U-Turn.
-      std::ifstream input(Maps::GetArenaPath(map), std::ios::binary | std::ios::ate);
-      if (!input || input.tellg() > 262144) return map;
-      input.seekg(0);
       std::string line, name, declared;
-      while (std::getline(input, line))
+      while (std::getline(source, line))
       {
         std::istringstream row(line);
         std::string key, value;
-        if (!(row >> key >> std::quoted(value))) continue;
-        if (key == "map") declared = value;
-        else if (key == "longname") name = value;
+        if (!(row >> std::quoted(key))) continue;
+        if (key == "}")
+        {
+          if (declared == map) return name;
+          name.clear();
+          declared.clear();
+        }
+        else if (key == "{")
+        {
+          name.clear();
+          declared.clear();
+        }
+        else if (row >> std::quoted(value))
+        {
+          if (key == "map") declared = value;
+          if (key == "longname") name = value;
+        }
       }
-      if (declared != map || name.empty() || name.size() > 63 ||
-          std::any_of(name.begin(), name.end(), [](unsigned char ch){ return ch < 32 || ch == 127; }))
-        return map;
-      if (name.starts_with("MPUI_") || name.starts_with("PATCH_"))
+      return declared == map ? name : std::string{};
+    }
+
+    bool titleKey(const std::string& value)
+    {
+      return value.starts_with("MPUI_") || value.starts_with("PATCH_");
+    }
+
+    std::string translatedTitle(std::string value)
+    {
+      if (titleKey(value))
       {
-        const auto* translated = Localization::Get(name.c_str());
-        if (translated && *translated) return translated;
+        const auto* translated = Localization::Get(value.c_str());
+        if (!translated || !*translated) return {};
+        value = std::string(translated);
       }
-      return name;
+      if (value.size() < 2 || value.size() > 63 || titleKey(value) || value.starts_with("mp_") ||
+          std::any_of(value.begin(), value.end(), [](unsigned char ch){ return ch < 32 || ch == 127; }))
+        return {};
+      return value;
+    }
+
+    std::string title(const std::string& map)
+    {
+      if (const auto* label = Localization::LocalizeMapName(map.c_str()))
+      {
+        if (auto result = translatedTitle(label); !result.empty()) return result;
+      }
+
+      // On a port, UI_LoadArenas can contain only the mounted map.
+      // Resolve both unmounted ports and stock candidates from the
+      // installed files without opening their fastfiles or changing maps.
+      std::ifstream input(Maps::GetArenaPath(map), std::ios::binary | std::ios::ate);
+      if (input && input.tellg() >= 0 && input.tellg() <= 262144)
+      {
+        input.seekg(0);
+        if (auto result = translatedTitle(arenaName(input, map)); !result.empty()) return result;
+      }
+      FileSystem::File stock("mp/basemaps.arena");
+      if (stock.exists())
+      {
+        std::istringstream rows(stock.getBuffer());
+        if (auto result = translatedTitle(arenaName(rows, map)); !result.empty()) return result;
+      }
+      // DLC localization can be unavailable until the zone loads.
+      // Match the native English display names when no translation exists.
+      static const std::map<std::string, std::string> dlc{
+        {"mp_abandon", "Carnival"}, {"mp_compact", "Salvage"}, {"mp_complex", "Bailout"},
+        {"mp_fuel2", "Fuel"}, {"mp_storm", "Storm"}, {"mp_strike", "Strike"},
+        {"mp_trailerpark", "Trailer Park"}, {"mp_vacant", "Vacant"}
+      };
+      if (const auto found = dlc.find(map); found != dlc.end()) return found->second;
+      auto readable = map.substr(3);
+      std::replace(readable.begin(), readable.end(), '_', ' ');
+      if (!readable.empty() && readable.front() >= 'a' && readable.front() <= 'z')
+        readable.front() = static_cast<char>(readable.front() - 'a' + 'A');
+      return readable;
     }
 
     std::map<std::string, std::pair<std::string, std::string>> titles;
@@ -118,6 +172,51 @@ namespace Components::MatchRoom
       ++retries;
     }
 
+    // Opening a popup under the cursor can run mouseEnter before its
+    // onOpen reset. Use the actual hit flag for this click. Keep menu
+    // actions, eligibility and focus with IW4's own handler.
+    void checkRowHit()
+    {
+      auto* ui = Game::uiContext;
+      if (!ui || ui->openMenuCount < 1 || ui->openMenuCount > 16 || !LobbyCards::active()) return;
+      const auto* menu = Game::Menu_GetFocused(ui);
+      if (!menu || !menu->window.name || !std::string_view(menu->window.name).starts_with("bw_")) return;
+      constexpr int mouseOver = 1;
+      constexpr int visible = 4;
+      bool hit = false;
+      for (int i = 0; ui->isCursorVisible && i < menu->itemCount; ++i)
+      {
+        const auto* item = menu->items[i];
+        if (!item || item->type != 1 || !item->window.name ||
+            !std::string_view(item->window.name).starts_with("bw_")) continue;
+        if ((item->window.dynamicFlags[0] & (mouseOver | visible)) == (mouseOver | visible))
+        {
+          hit = true;
+          break;
+        }
+      }
+      for (auto& var : ui->localVars.table)
+      {
+        if (var.type == Game::UILOCALVAR_INT && var.name && std::string_view(var.name) == "bwShortPointer")
+        {
+          var.u.integer = hit ? 1 : 0;
+          return;
+        }
+      }
+    }
+
+    // Short lists have no viewport to move. Advance the focused menu's
+    // own cursor so hidden rows, focus actions and previews stay in sync.
+    void moveRow(Game::keyNum_t key)
+    {
+      auto* ui = Game::uiContext;
+      if (!ui || ui->openMenuCount < 1 || ui->openMenuCount > 16 || !LobbyCards::active()) return;
+      auto* menu = Game::Menu_GetFocused(ui);
+      if (!menu || !menu->window.name || !std::string_view(menu->window.name).starts_with("bw_")) return;
+      if (key == Game::K_DOWNARROW) Game::Menu_SetNextCursorItem(ui, menu, 0);
+      else Game::Menu_SetPrevCursorItem(ui, menu, 0);
+    }
+
     void frame()
     {
       static bool wasOpen = false;
@@ -170,7 +269,9 @@ namespace Components::MatchRoom
             ui->cursor.x = 320.f;
             ui->cursor.y = 240.f;
           }
-          ui->cursor.lastMoveTime = ui->realTime;
+          // Mouse events and IW4's idle test use the system tick. The UI
+          // clock can be several seconds behind after loading a zone.
+          ui->cursor.lastMoveTime = Game::Sys_Milliseconds();
         }
         ui->isCursorVisible = 1;
       }
@@ -244,6 +345,9 @@ namespace Components::MatchRoom
 
   void init()
   {
+    Command::Add("bwCheckRowHit", [](const Command::Params*) { checkRowHit(); });
+    Command::Add("bwNextRow", [](const Command::Params*) { moveRow(Game::K_DOWNARROW); });
+    Command::Add("bwPrevRow", [](const Command::Params*) { moveRow(Game::K_UPARROW); });
     Scheduler::Loop(frame, Scheduler::Pipeline::MAIN);
   }
 }

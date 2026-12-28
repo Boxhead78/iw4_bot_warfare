@@ -45,8 +45,10 @@ to change the active mod or unload it. Without this option, select
   or **Secondary Weapon**. Choose a weapon category and then a weapon.
   Back returns through that category without replacing the equipped weapon.
   **Restore Class Weapons** clears both overrides.
-  **Save Class** leaves the current class selected. **Save & Select** also
-  requests a switch when the mode allows it. Changing weapons does not
+  Completing the attachment and camouflage choices saves the weapon immediately.
+  Backing out before the last choice discards that partial edit. Lobby changes
+  follow the player into the next match. **Select Class** requests a switch
+  during play when the mode allows it. Changing weapons does not
   spend a point or change your strike package. The class picker and One
   Man Army show the effective weapons in the normal loadout preview.
 * Bling permits a second compatible attachment. **Keep first attachment**

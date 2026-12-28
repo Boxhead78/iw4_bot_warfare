@@ -378,9 +378,29 @@ class InstallTest(unittest.TestCase):
             self.assertIn("Components/Modules/" + source, inv.SOURCES)
         self.assertNotEqual(inv.MOTION, inv.RELEASE)
 
+    def test_scripted_models_use_the_same_width_as_player_attachments(self):
+        inv = deploy.inventory
+        text = (
+            b"// Note that the loop that registers models stops here\n"
+            b"    for (const Reference& r : references) {}\n"
+            b"      static const std::unordered_set<std::string> fieldsToUpdate = {"
+        )
+        model = inv.model_tables("ModelCache.cpp", text)
+        self.assertIn(b"lerp.u.scriptMover.xModelIndex", model)
+        self.assertIn(b"mover->bits != oldBitLength", model)
+        self.assertIn(b"Set(&mover->bits, newBitLength)", model)
+        self.assertIn(f"PROTOCOL == 0x{inv.PROTOCOL:X}".encode(), model)
+        self.assertEqual((inv.MODEL_CAPACITY - 1).bit_length(), 12)
+        # One Flag on Matmata formerly sent the low nine bits of the flag ID.
+        self.assertEqual(1058 & 511, 34)
+        for slot in (34, 511, 512, 1024, 1058, 2048, inv.MODEL_CAPACITY - 1):
+            self.assertEqual(slot & ((1 << (inv.MODEL_CAPACITY - 1).bit_length()) - 1), slot)
+        with self.assertRaisesRegex(ValueError, "model table"):
+            inv.model_tables("ModelCache.cpp", text.replace(b"fieldsToUpdate", b"otherFields"))
+
     def test_inventory_build_is_bounded_and_excludes_menu_instrumentation(self):
         inv = deploy.inventory
-        self.assertEqual(inv.PROTOCOL, 17052)
+        self.assertEqual(inv.PROTOCOL, 17053)
         self.assertEqual(inv.CAPACITY, 3072)
         self.assertNotIn(inv.RELEASE, inv.ORIGINALS)
         source = Path(inv.__file__).with_name("inventory.inc").read_text()

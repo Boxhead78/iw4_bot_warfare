@@ -173,8 +173,9 @@ def verify_port(src: Path, row):
 
 def menu_versions():
     """Recognize previous installed pairs for backup verification and rollback."""
-    return {inventory.RELEASE, inventory.ROTATION, inventory.WEAPON_CUES, inventory.MATCH_LOBBY, inventory.PROFILE_CACHE,
-            inventory.MODEL_TABLES, inventory.MOTION, inventory.FRONTEND}
+    return {inventory.RELEASE, inventory.SERVICE_RECORD, inventory.ROTATION, inventory.WEAPON_CUES,
+            inventory.MATCH_LOBBY, inventory.PROFILE_CACHE, inventory.MODEL_TABLES, inventory.MOTION,
+            inventory.FRONTEND}
 
 
 def inventory_versions():
@@ -239,7 +240,8 @@ def menu_assets(roots, source, modules, target, *, maps=False):
 def check_menu_set(records):
     check_media(records, frontend_local.FILES, menu_versions())
     if any(row["file"].startswith(briefings.BASE) for row in records):
-        check_media(records, briefings.files(), {inventory.RELEASE, inventory.ROTATION, inventory.WEAPON_CUES, inventory.MATCH_LOBBY})
+        check_media(records, briefings.files(), {inventory.RELEASE, inventory.SERVICE_RECORD, inventory.ROTATION,
+                                                 inventory.WEAPON_CUES, inventory.MATCH_LOBBY})
 
 
 def check_media(records, files, versions):
