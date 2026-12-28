@@ -319,6 +319,9 @@ For 20 choose one of the following with `--exercise`.
   own targets and fire one to twelve missiles. The number of impacts must
   agree with the number of launches. The actor teams, pilot, perks, sight
   tests and ammunition rules still apply.
+* `emergency` uses the real marker for the four-crate drop. Each distinct
+  crate must transition from flight to a landed package with its original
+  cargo. Opening all four crates is a separate gameplay check.
 * `airdrop`, `sentry` or `airdrop,sentry` tests the real native marker and
   tracks each crate through flight, landing and capture. The frozen thrower
   tries the bot's usual sky and cover search. If there is no candidate it

@@ -135,7 +135,7 @@ def equipment_settings(test, ids="", chance=None):
     if test not in range(1, 33):
         raise ValueError("Choose an equipment probe from 1 to 32")
     if test == 20 and ids not in ("scan", "heli", "pave", "osprey", "airdrop", "sentry", "airdrop,sentry",
-                                  "escort,reaper"):
+                                  "emergency", "escort,reaper"):
         raise ValueError("Choose scan, one helicopter, a native delivery test or escort,reaper")
     if test == 23 and ids not in ("heli", "pave"):
         raise ValueError("Choose heli or pave to check owner credit and the final replay")

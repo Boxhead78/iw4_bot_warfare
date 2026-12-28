@@ -238,8 +238,6 @@ exercise()
 		return;
 
 	self thread scripts\mp\bw_arsenal::watchResponses();
-	old = self getplayerdata( "customClasses", index, "weaponSetups", 0, "weapon" );
-	oldAtt = self getplayerdata( "customClasses", index, "weaponSetups", 0, "attachment", 0 );
 	self scripts\mp\bw_arsenal::openArsenal( false );
 	if ( !isdefined( self.bw_panel ) )
 		return;
@@ -253,23 +251,41 @@ exercise()
 	if ( !isdefined( self.bw_panel ) || self.bw_panel.page != "weapons" )
 		return;
 	list = scripts\mp\bw_arsenal::weaponList( self.bw_panel.title );
-	foreach ( gun in list )
-		self audit( "library", self.bw_panel.title + "|" + gun + "|" + scripts\mp\bw_arsenal::weaponSlot( gun ) + "|" + self scripts\mp\bw_arsenal::canEquip( gun ) );
-	self notify( "menuresponse", "bw_arsenal", "bw_pick0" );
+	// Sorting by rank can put a secondary first. Respect the current
+	// class restrictions and test the slot the player actually edited.
+	pick = -1;
+	for ( i = 0; i < list.size; i++ )
+	{
+		gun = list[i];
+		enabled = self scripts\mp\bw_arsenal::canEquip( gun );
+		self audit( "library", self.bw_panel.title + "|" + gun + "|" + scripts\mp\bw_arsenal::weaponSlot( gun ) + "|" + enabled );
+		if ( pick < 0 && enabled && i < 8 )
+			pick = i;
+	}
+	if ( pick < 0 )
+		return;
+	slot = scripts\mp\bw_arsenal::weaponSlot( list[pick] );
+	old = self getplayerdata( "customClasses", index, "weaponSetups", slot, "weapon" );
+	oldAtt = self getplayerdata( "customClasses", index, "weaponSetups", slot, "attachment", 0 );
+	self notify( "menuresponse", "bw_arsenal", "bw_pick" + pick );
 	wait 0.1;
 	if ( !isdefined( self.bw_panel ) || self.bw_panel.page != "attachment" )
 		return;
 	self notify( "menuresponse", "bw_arsenal", "bw_pick0" );
 	wait 0.1;
-	read = self maps\mp\gametypes\_class::cac_getWeapon( index, 0 );
-	first = self maps\mp\gametypes\_class::cac_getWeaponAttachment( index, 0 );
-	second = self maps\mp\gametypes\_class::cac_getWeaponAttachmentTwo( index, 0 );
-	self audit( "selected", list[0] + "|" + read + "|" + first + "|" + second );
+	read = self maps\mp\gametypes\_class::cac_getWeapon( index, slot );
+	first = self maps\mp\gametypes\_class::cac_getWeaponAttachment( index, slot );
+	second = self maps\mp\gametypes\_class::cac_getWeaponAttachmentTwo( index, slot );
+	active = self scripts\mp\bw_arsenal::selection( index, slot );
+	if ( !isdefined( active ) )
+		return;
+	self audit( "quick_profile", slot + "|" + active.gun + "|" + read );
+	self audit( "selected", list[pick] + "|" + active.gun + "|" + first + "|" + second );
 	self scripts\mp\bw_arsenal::closeArsenal();
-	same = ( old == self getplayerdata( "customClasses", index, "weaponSetups", 0, "weapon" ) &&
-		oldAtt == self getplayerdata( "customClasses", index, "weaponSetups", 0, "attachment", 0 ) );
+	same = ( old == self getplayerdata( "customClasses", index, "weaponSetups", slot, "weapon" ) &&
+		oldAtt == self getplayerdata( "customClasses", index, "weaponSetups", slot, "attachment", 0 ) );
 	self.pers["bw_arm_" + index] = undefined;
-	self audit( "restored", same + "|" + old + "|" + self maps\mp\gametypes\_class::cac_getWeapon( index, 0 ) );
+	self audit( "restored", same + "|" + old + "|" + self maps\mp\gametypes\_class::cac_getWeapon( index, slot ) );
 }
 
 devices()
@@ -363,7 +379,7 @@ nativeTrial( id )
 
 	// An idle frozen actor otherwise throws horizontally, often onto an
 	// inaccessible roof. Use the same nearby sky and cover search as a bot.
-	if ( getdvarint( "bw_arsenal_test" ) == 20 && ( id == "airdrop" || id == "sentry" ) )
+	if ( getdvarint( "bw_arsenal_test" ) == 20 && ( id == "airdrop" || id == "sentry" || id == "emergency" ) )
 	{
 		aim = undefined;
 		for ( move = 0; move < 4; move++ )
@@ -402,7 +418,7 @@ nativeTrial( id )
 				break;
 			}
 		}
-		if ( ( id == "airdrop" || id == "sentry" ) && ( i == 17 || i == 47 ) )
+		if ( ( id == "airdrop" || id == "sentry" || id == "emergency" ) && ( i == 17 || i == 47 ) )
 			self thread maps\mp\bots\_bot_utility::BotPressAttack( 0.4 );
 	}
 	self audit( "native", id + "|" + name + "|" + i + "|" + self.pers["killstreaks"].size );
@@ -2410,6 +2426,10 @@ followCrate()
 	while ( !isdefined( self.mode ) )
 		wait 0.1;
 	scripts\mp\bw_observer::emit( "crate_landed", info );
+	// The multi-drop check measures four distinct landings. Do not send
+	// the same actor to four simultaneous pickup locations.
+	if ( self.dropType == "airdrop_mega" )
+		return;
 	if ( isdefined( self.owner ) && isalive( self.owner ) )
 		self.owner thread claimDelivery( self );
 	self waittill( "captured", player );

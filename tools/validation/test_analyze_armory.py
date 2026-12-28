@@ -319,16 +319,21 @@ class AuditTests(unittest.TestCase):
                 "restored|0|1|m4|m4"]
         rows += [f"library|0|{title}|{gun}|{int(gun in SECONDARY)}|1" for gun in items]
 
+        from arsenal_profiles import PROFILES
+        self.assertIn(items[0], PROFILES)
+        rows.insert(4, f"quick_profile|0|0|{items[0]}|{PROFILES[items[0]].platform}")
+
         def quick():
             return summarize(dict(RUN, equipment=2), ["mp_rust|war|100|" + r for r in rows])["failures"]
         self.assertEqual(quick(), {})
         rows[1] = "reject|0|weapons"
         rows[2] = "selected|0|none|none|none|none"
         rows[3] = "restored|0|1|m4|scar"
-        rows[4] = rows[4][:-3] + "2|1"
+        rows[4] = "quick_profile|0|1|s12|aa12"
+        rows[5] = rows[5][:-3] + "2|1"
         rows.pop()
         self.assertEqual(quick(), {key: 1 for key in ("reject_result", "selected_result", "quick_restore",
-                                                     "quick_slot", "quick_library")})
+                                                     "quick_slot", "quick_library", "quick_profile_result")})
 
     def test_specialist_requires_every_active_perk_and_a_clean_new_class(self):
         # The second slot already has Sleight of Hand and earns the next perk at one.
@@ -607,6 +612,23 @@ class AuditTests(unittest.TestCase):
             self.assertIn("crate_delivery", drop())
         rows.pop()
         self.assertIn("crate_delivery", drop())
+
+    def test_emergency_requires_four_distinct_boxes_to_land_after_release(self):
+        rows = [MATCH[0], f"services|0|{OFFERS}|0|1|1|1|1|", f"services|1|{OFFERS}|0|1|1|1|1|",
+                "calling|0|emergency", "native|0|emergency|airdrop_mega|21|0"]
+        cargo = [f"airdrop_mega|uav|{n}" for n in range(120, 124)]
+
+        def flight(arrivals, time=300):
+            log = ["mp_rust|war|100|" + r for r in rows]
+            log += ["mp_rust|war|200|crate_flight|" + r for r in cargo]
+            log += [f"mp_rust|war|{time}|crate_landed|" + r for r in arrivals]
+            return summarize(dict(RUN, equipment=20, exercise=["emergency"]), log)["failures"]
+
+        self.assertEqual(flight(cargo[::-1]), {})
+        for landing in (cargo[:3], cargo + cargo[:1], cargo[:3] + cargo[:1],
+                        cargo[:3] + ["airdrop_mega|emp|123"]):
+            self.assertIn("emergency_delivery", flight(landing))
+        self.assertIn("emergency_delivery", flight(cargo, 150))
 
     def test_ammo_refill_requires_the_same_empty_weapon_owner_and_crate(self):
         rows = [MATCH[0], f"services|0|{OFFERS}|0|1|1|1|1|", f"services|1|{OFFERS}|0|1|1|1|1|",

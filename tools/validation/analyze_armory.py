@@ -44,7 +44,7 @@ FIELDS = {
     "airspace": 14, "airspace_done": 6, "open_site": 6,
     "services": 12, "crate_empty": 6, "crate_flight": 7, "crate_landed": 7, "crate_claimed": 9, "flight": 11,
     "perk_start": 8, "perk_step": 9, "perk_return": 12,
-    "library": 9, "reject": 6, "selected": 9, "restored": 8,
+    "library": 9, "reject": 6, "selected": 9, "restored": 8, "quick_profile": 8,
 }
 
 
@@ -119,6 +119,17 @@ def check_air_support(rows, exercise, failures, require_route=False, walk=False)
                 any(Counter(tuple(r[4:7]) for r in rows[event]) != bodies
                     for event in ("crate_flight", "crate_landed"))):
             failures["crate_delivery"] += 1
+        return
+    if exercise == ["emergency"]:
+        falling = {r[6]: r for r in rows["crate_flight"]}
+        landed = {r[6]: r for r in rows["crate_landed"]}
+        if (len(falling) != 4 or falling.keys() != landed.keys()
+                or len(rows["crate_flight"]) != 4 or len(rows["crate_landed"]) != 4
+                or any(not item.isdigit() or flight[4] != NATIVE["emergency"]
+                       or not KEY.fullmatch(flight[5]) or flight[5] == "none"
+                       or landed[item][4:] != flight[4:] or int(flight[2]) >= int(landed[item][2])
+                       for item, flight in falling.items())):
+            failures["emergency_delivery"] += 1
         return
     if exercise == ["escort", "reaper"]:
         places = [r[4] for r in rows["open_site"] if r[5].isdigit()]
@@ -241,8 +252,16 @@ def check_exercise(probe, bots, rows, failures, *, extended=True, field_sha256=N
             if r[7] != str(int(r[6] in SECONDARY)) or r[8] not in ("0", "1"):
                 failures["quick_slot"] += 1
         fixed("reject", bots, "home")
-        primary = [groups[i % len(groups)][1][0] for i in range(bots)]
-        expect("selected", ((i, gun, gun, "none", "none") for i, gun in enumerate(primary)))
+        from arsenal_profiles import PROFILES
+        allowed = {(r[4], r[6]) for r in rows["library"] if r[8] == "1"}
+        picks = [next((g for g in groups[i % len(groups)][1][:8] if (str(i), g) in allowed), "")
+                 for i in range(bots)]
+        if not all(picks):
+            failures["quick_eligible"] += 1
+        expect("selected", ((i, gun, gun, "none", "none") for i, gun in enumerate(picks)))
+        expect("quick_profile", ((i, int(gun in SECONDARY), gun,
+                                  PROFILES[gun].platform if gun in PROFILES else gun)
+                                 for i, gun in enumerate(picks)))
         original = Counter(r[4] for r in rows["restored"] if r[5] == "1" and r[6] == r[7])
         if len(rows["restored"]) != bots or original != Counter(map(str, range(bots))):
             failures["quick_restore"] += 1
