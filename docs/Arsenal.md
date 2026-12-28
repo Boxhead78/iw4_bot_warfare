@@ -52,9 +52,8 @@ to change the active mod or unload it. Without this option, select
 * Bling permits a second compatible attachment. **Keep first attachment**
   allows a single attachment on a Bling class. Secondary Bling requires its
   normal unlock. One Man Army reserves the secondary slot. Removing Bling
-  keeps the first attachment if still eligible. The weapon's original
-  challenges supply attachment progress. Additional primary weapons track
-  their own camouflage.
+  keeps the first attachment if still eligible. Each added weapon tracks its own
+  attachment progress. Additional primary weapons also track camouflage.
 
 ### Primary weapon camouflage
 
@@ -77,8 +76,8 @@ locked row shows the weapon's own headshot total and target.
 All added primary weapons and handling variants have their own counters.
 All attachments on the same weapon contribute to that weapon. For example,
 the G36C, Commando and original M4A1 have three separate Expert tracks.
-A headshot with any G36C setup counts toward the G36C alone. A kill can
-still contribute to the platform's Marksman and attachment challenges.
+A headshot with any G36C setup counts toward the G36C alone. The same
+rule applies to Marksman and attachment objectives.
 Kills made before the counter was installed cannot be attributed reliably.
 The two free finishes are immediately available. There is no Gold reward
 or extra weapon XP. Handguns, machine pistols and shotguns are
@@ -99,10 +98,41 @@ The progression uses the installed IW4x damage adapter described in
 [Field assets](Field_assets.md). Without a matching local damage script,
 independent headshot credit is unavailable. Menu data cannot supply it.
 
+### Independent weapon challenges
+
+The name in the in-game award belongs to the weapon that delivered
+the fatal hit. Each of the 92 added weapons tracks its own Marksman,
+Expert and attachment requirements. Attachments and Bling combinations
+on one weapon contribute to the same counters. For example, a kill with
+the KAP-40 cannot earn an optic on the G18. The class editor shows the
+progress and lock state for the selected weapon. The server verifies both
+slots again before issue.
+
+On the first connection after upgrading, the server records the
+attachments that the player could already use. It retains existing
+primary headshot counts and camouflage. Old shared kill counts cannot
+be assigned to a specific weapon, so the new kill and attachment
+objectives start at zero. The import pays no XP. It leaves MW2 challenge
+counters, classes, ranks and earned rewards intact.
+
+The platform names below identify the source of the thresholds and XP.
+On the 68 weapons with a Mastery challenge, earning the last available
+attachment completes Mastery once. A challenge whose stock reward is
+unavailable can still award XP, but never advertises an unusable part.
+For the MK14 the standard scope qualifies for Thermal after Marksman II.
+The player then needs 20 aimed kills without a thermal optic.
+
+Prestige resets regular weapon and attachment progress. Veteran and
+Master begin with the first prestige and carry forward. The private
+class directory holds seven small weapon records per player and prestige.
+The client stores an independent preview. A damaged or changed record
+cannot enable a new attachment or grant XP. Back up these files together
+with the classes when moving a server.
+
 ### Saving and rejoining
 
 The paired client keeps a local preview of the last accepted package,
-class cards, reward ownership and finish progress. It also remembers a
+class cards, reward ownership, attachment and finish progress. It also remembers a
 complete edited trio separately from that preview. Leaving the lobby and
 quitting the game keeps the selection. If a purchase was never sent to the
 server, the next launch restores the point and requires another confirmation.
@@ -182,7 +212,7 @@ weapons and maps every available option to its measured level.
 The five green class bars use the same positions and labels as the stock
 cards. For the added weapons they are comparative ratings calculated from
 recoil, damage, falloff, shot timing and movement. A bar is not a literal
-damage or accuracy percentage. Weapon challenges still follow the parent.
+damage or accuracy percentage.
 
 The installer appends display-only references to the local weapon table.
 These have no numeric weapon index. It checks the stock button macros on
@@ -199,11 +229,10 @@ A new model uses the same picture as its class entry. A large rank jump produces
 one summary. The weapon menu uses
 your one-based MW2 level. The server checks its experience
 threshold, the original weapon and every selected attachment again. The parent
-weapon supplies attachment unlocks and base compatibility. When a player
-selects two attachments on an extra weapon, the server also checks that
-the pair is present in the active inventory. Profile kills use the underlying
-gun and its actual attachments for stock challenges except the weapon-specific
-Expert headshot track. The Bling challenge requires two attachments. A rank reset
+weapon supplies base compatibility. When a player selects two attachments
+on an extra weapon, the server checks that the pair is present in the active
+inventory. General challenges still see the actual attachments. The Bling
+challenge requires two attachments. A rank reset
 can make a previous choice unavailable. The class then
 uses its regular loadout. Unlocks on a modified server cannot precede the
 corresponding MW2 platform.
@@ -313,17 +342,17 @@ the schedule below. All other base items use the same [local generator](../tools
 | 98 | M1216 | New view and world models, AA-12 hand animations |
 | 99 | G11 | New view and world models, P90 hand animations |
 
-These 90 configurations have their own definitions for damage falloff,
+These 92 configurations have their own definitions for damage falloff,
 rate of fire, recoil, handling, clip size and reload timing. All support
 FMJ. Except for revolvers, the Olympia and the G11 they can also use Silencer and Extended Mags
 after the appropriate weapon challenges.
 
 * The M1911 has seven rounds, or ten with Extended Mags. It uses iron sights
-  and a fixed finish. Its kills advance the USP challenge track.
+  and a fixed finish. It follows the USP thresholds.
 * The G36C uses 30 or 45 rounds. Red Dot replaces the aperture and post.
-  Its default finish is charcoal. It shares the M4A1 attachment track.
-* The Skorpion uses 20 or 30 rounds. It shares the MP5K attachment track.
-  The MP44 uses 30 or 45 rounds and shares the FAL attachment track.
+  Its default finish is charcoal. It uses M4A1 attachment thresholds.
+* The Skorpion uses 20 or 30 rounds. It uses MP5K attachment thresholds.
+  The MP44 uses 30 or 45 rounds and uses FAL attachment thresholds.
   Both accept a Red Dot in place of iron sights.
 * The M60E4 uses the RPD attachment track. The faster M249 SAW uses
   the M240 track. Both carry 100 rounds or 150 with Extended Mags.
@@ -336,13 +365,13 @@ after the appropriate weapon challenges.
   the reload as soon as the action can close on a live round.
 * The [Stakeout](https://www.youtube.com/watch?v=b1VX9-6f0AY) carries four or
   six shells and aims quickly. The [Remington 870 MCS](https://www.youtube.com/watch?v=3RR0K8D7w-0)
-  has a closer pattern and holds eight or eleven. Both share the SPAS-12
-  attachment challenges with the W1200 and reload one shell at a time.
+  has a closer pattern and holds eight or eleven. Both use SPAS-12 attachment
+  thresholds and reload one shell at a time.
 * The [L96A1](https://www.youtube.com/watch?v=arkEGdZQ0r0) and
   [L118A](https://callofduty.neoseeker.com/wiki/L118A) use five-round
   magazines. Extended Mags raises capacity to ten and seven respectively.
-  Their fixed scopes, bolt actions, separate Expert records and shared
-  Intervention attachment challenges follow MW2 rules. The links describe
+  Their fixed scopes, bolt actions, separate Expert records and
+  Intervention attachment thresholds follow MW2 rules. The links describe
   the reference weapons. The exact handling and unlocks here are local.
 * The semi-automatic G3 uses 20 or 30 rounds. Red Dot replaces both iron
   sights. Its default finish is olive. It shares the FAL attachment track.
@@ -426,8 +455,8 @@ sizes below describe this mod. The same MP7 and progress serve both games.
 | 93 | 4,684,100 | [MP7](https://callofduty.jp/mw3/weapons/submachine_gun/mp7.html) | 40 | 60 | Mini-Uzi |
 
 The Chicom CQB fires three rounds per trigger press with a full magazine.
-It uses MP5K attachment challenges. The other eleven weapons fire automatically
-and use the attachment track of the listed platform. The PP90M1 has a helical
+It uses MP5K attachment thresholds. The other eleven weapons fire automatically
+and follow the listed platform's thresholds. The PP90M1 has a helical
 magazine, the PDW-57 feeds from the top and the Chicom loads behind the grip.
 The Skorpion and the Skorpion EVO are separate selections.
 
@@ -483,7 +512,7 @@ damage and unlocks are tuned for this installation.
 | 95 | 4,917,200 | [AN-94](https://www.youtube.com/watch?v=d15iGAktS_E) | Automatic | 30 | 40 | AK-47 |
 | 99 | 5,401,400 | [G11](https://www.youtube.com/watch?v=Ig6qcCZMabA) | 3-round burst | 48 | - | P90 |
 
-The Galil and AN-94 share SCAR-H challenges. The AN-94 reduces the
+The Galil and AN-94 follow SCAR-H thresholds. The AN-94 reduces the
 initial kick for two rounds. It has a fixed cyclic rate. The G11 uses
 the TAR-21 challenges and P90 top-feed animation. Its standard tube is
 an unpowered sight. Red Dot and FMJ are its only optional mounts. For
@@ -509,7 +538,7 @@ unlocks. Capacity, shot intervals and damage use local tuning.
 | 84 | 3,709,400 | [DSR-50](https://www.youtube.com/watch?v=UV7gpktclnM) | Bolt action | 5 | 7 | WA2000 / Intervention |
 | 96 | 5,036,000 | [XPR-50](https://www.youtube.com/watch?v=wibzCCfwQkI) | Semi-auto | 8 | 12 | Barrett |
 
-The PSG1, AS50, RSASS and XPR-50 share Barrett attachment challenges.
+The PSG1, AS50, RSASS and XPR-50 use Barrett attachment thresholds.
 The SVU-AS uses the WA2000 track. The Ballista, MSR and DSR-50 use
 Intervention challenges. The DSR-50 combines a rear magazine and a
 separate bolt cycle. Its forward box is a spare. All eight use the

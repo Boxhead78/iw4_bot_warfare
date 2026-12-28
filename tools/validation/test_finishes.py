@@ -93,8 +93,10 @@ class PrimaryCamouflage(unittest.TestCase):
         self.assertIn('data.time == hit.at', PAINT)
         self.assertIn('hit.stat == data.sWeapon', PAINT)
         self.assertIn('::isFriendlyFire( victim, self )', PAINT)
-        self.assertIn('player.challengeData[expert] = a;', PAINT)
-        self.assertIn('player.challengeData[veteran] = b;', PAINT)
+        for prefix in ("ch_expert_", "pr_expert_", "ch_marksman_", "pr_marksman_"):
+            self.assertIn('"' + prefix + '" + platform;', PAINT)
+        self.assertLess(PAINT.index('player.challengeData[key] = 0;'), PAINT.index('thread maps\\mp\\gametypes\\_missions::ch_kills( data );'))
+        self.assertIn('player.challengeData[key] = saved[key];', PAINT)
         self.assertIn('book.key = "paint_" + prestige;', PAINT)
         self.assertIn('fileread( book.file ) != book.previous', PAINT)
         self.assertIn('split.size != 12 || split[0] != "bw1"', LINK)

@@ -14,6 +14,7 @@ init()
 	precachemenu( "bw_packet" );
 	level thread maps\mp\bots\_bw_classlink::install();
 	precachemenu( "bw_live" );
+	precachemenu( "bw_marks" );
 	replacefunc( maps\mp\gametypes\_class::cac_getWeapon, ::readWeapon );
 	replacefunc( maps\mp\gametypes\_class::cac_getWeaponAttachment, ::readFirst );
 	replacefunc( maps\mp\gametypes\_class::cac_getWeaponAttachmentTwo, ::readSecond );
@@ -775,7 +776,7 @@ attachmentList( gun, first )
 		if ( isdefined( first ) && ( first == option || !maps\mp\bots\_bot_script::isValidAttachmentCombo( first, option ) ||
 			!maps\mp\bots\_bw_profiles::registered( gun, first, option ) ) )
 			continue;
-		if ( option != "none" && maps\mp\gametypes\_class::isValidAttachment( option ) && self isitemunlocked( parent + " " + option ) )
+		if ( option != "none" && maps\mp\gametypes\_class::isValidAttachment( option ) && self maps\mp\bots\_bw_challenges::eligible( gun, option ) )
 			result[result.size] = option;
 	}
 	return result;
@@ -883,13 +884,12 @@ baseSlot( index, slot )
 // with their original values, including the full pair compatibility check.
 savedMounts( index, gun, first, second )
 {
-	parent = maps\mp\bots\_bw_profiles::base( gun );
-	if ( first != "none" && !self isitemunlocked( parent + " " + first ) )
+	if ( first != "none" && !self maps\mp\bots\_bw_challenges::eligible( gun, first ) )
 	{
 		first = "none";
 		second = "none";
 	}
-	if ( second != "none" && ( !self canBling( index, gun ) || !self isitemunlocked( parent + " " + second ) ||
+	if ( second != "none" && ( !self canBling( index, gun ) || !self maps\mp\bots\_bw_challenges::eligible( gun, second ) ||
 		!maps\mp\bots\_bw_profiles::registered( gun, first, second ) ) )
 		second = "none";
 	result = [];

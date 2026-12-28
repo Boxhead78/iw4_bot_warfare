@@ -24,12 +24,12 @@ announce( victim, attacker, source, weapon, cause )
 	fatal = victim.bw_fatal;
 	victim.bw_fatal = undefined;
 	victim.bw_blastAt = undefined;
-	if ( cause == "MOD_HEAD_SHOT" && isdefined( fatal ) && isdefined( id ) &&
+	if ( isdefined( fatal ) && isdefined( id ) &&
 		id == fatal.id && fatal.actor == attacker && fatal.at == gettime() && fatal.stat == weapon )
 	{
-		if ( maps\mp\bots\_bw_paint::primary( id ) )
-			victim.bw_mastery = fatal;
-		attacker maps\mp\bots\_bw_paint::headshot( victim, id );
+		victim.bw_mastery = fatal;
+		if ( cause == "MOD_HEAD_SHOT" )
+			attacker maps\mp\bots\_bw_paint::headshot( victim, id );
 	}
 	if ( isdefined( id ) && isdefined( level.bw_feed[id] ) )
 	{

@@ -27,7 +27,8 @@ MODEL_TABLES = "a63a488a7864bfb7dc6c96ab4b494174629a46caa89355e1e714f9ffc89b8f17
 PROFILE_CACHE = "27bd464dcb4bca83000b4ecfa2493697f5a4e855f5ae1cd54de81365e3b2eb99"
 MATCH_LOBBY = "53928aba792175dc127e0bf5cbba133588a8ca7f4368b1bb62634f77edf8fdc0"
 WEAPON_CUES = "975d81ea77574b8006da11bb460ab17f9eca3d0b8b73b69b19bcad5be1d9711c"
-RELEASE = "3ab38a641ee048bc6d09beb304f94a7bd0dd7a5a9cc44fc59fabb2de6baa8601"
+ROTATION = "3ab38a641ee048bc6d09beb304f94a7bd0dd7a5a9cc44fc59fabb2de6baa8601"
+RELEASE = "e97925d2e74b1ea9cf296b0048f019d2a6d6d0b45cd6a1558aaf9f016a20e5fd"
 PROTOCOL = 0x429C
 CAPACITY = 3072
 MODULE = "iw4x.dll"
@@ -74,7 +75,7 @@ SOURCES = {
     ),
     "Components/Modules/Menus.cpp": (
         "79a592ec9ee81eb3cce1a4082126c98096123d236ae2e97fc45dc665cdfc9400",
-        "70f0771cf319d140997ff5bbf3edff8d61225417899e63a4fdeaa7bca40b9f52",
+        "6a4c47a178deb25bb0df6a46d5717e5a1ccd6051c98888655e3aab1c3495e53a",
     ),
     "Components/Modules/Weapon.cpp": (
         "1419d12371d4b452032f8eee4b07a45d6c098ee2556e20f94de5ca9c685ae7cd",

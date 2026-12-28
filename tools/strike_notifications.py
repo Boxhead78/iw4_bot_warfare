@@ -9,10 +9,11 @@ import zipfile
 import arsenal_menu as menu
 import career
 import strike_assets
+import weapon_awards
 
 TABLE = "mp/splashtable.csv"
 STRINGS = "localizedstrings/bw_strikes.str"
-FILES = {TABLE, STRINGS}
+FILES = {TABLE, STRINGS, weapon_awards.TABLE}
 
 
 def read(archives: list[Path]) -> bytes | None:
@@ -55,7 +56,7 @@ def files(base: bytes | None, *, recordings=False) -> dict[str, bytes]:
     rows = [line.split(b",") for line in base.splitlines()]
     names = {row[0].lower() for row in rows}
     if not {b"uav", b"nuke", b"helicopter_minigun"} <= names or any(
-        len(row) != 12 or row[0].lower().startswith((b"bw_earned_", b"bw_used_", b"bw_destroyed_")) for row in rows
+        len(row) != 12 or row[0].lower().startswith((b"bw_earned_", b"bw_used_", b"bw_destroyed_", b"bwgun_")) for row in rows
     ):
         raise ValueError("Unexpected or already extended IW4x notification settings")
     choices = menu.catalog()[4]
@@ -86,5 +87,12 @@ def files(base: bytes | None, *, recordings=False) -> dict[str, bytes]:
         strings.extend([f'REFERENCE "{name}"', f'LANG_ENGLISH "{label}"'])
         lines.append([ref, name, name, "", 4, 1, 1, 1, 1, "null", "", "playercard_splash"])
     separator = b"" if base.endswith(b"\n") else b"\n"
-    return {TABLE: base + separator + career.table(lines),
+    for part, title in weapon_awards.BONUS.items():
+        strings.extend([f'REFERENCE "BW_TASK_{part.upper()}"', f'LANG_ENGLISH ": {title}"'])
+    for part, (en, de) in weapon_awards.GOALS.items():
+        strings.extend([f'REFERENCE "BW_GOAL_{part}"', f'LANG_ENGLISH "{en}"',
+                        f'REFERENCE "BW_DE_{part}"', f'LANG_ENGLISH "{de}"'])
+    strings.extend(['REFERENCE "BW_WEAPON_MASTERY"', 'LANG_ENGLISH ": Mastery"'])
+    challenges = weapon_awards.extend(lines, rows)
+    return {TABLE: base + separator + career.table(lines), weapon_awards.TABLE: challenges,
             STRINGS: ("\n".join([*strings, "ENDMARKER"]) + "\n").encode("ascii")}

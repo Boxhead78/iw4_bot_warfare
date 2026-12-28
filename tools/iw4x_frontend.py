@@ -67,6 +67,7 @@ def preview_schema():
         "REWARD": sorted(series),
         "PAID": sorted(arsenal_menu.PAID),
         "EXPERT": sorted(set(ranks) - arsenal_menu.SECONDARY),
+        "FIREARMS": sorted(ranks),
     }
     source = Path(__file__).with_name("lobby.inc").read_bytes().replace(b"\r\n", b"\n").decode("ascii")
     for group, names in groups.items():
@@ -127,6 +128,20 @@ def menu(data):
     unload = "    Game::menuDef_t* replacement = isRemoval ? nullptr : OverridenMenus[name];"
     return patch_client(data, [
         ['#include "OAT/Shim.hpp"', headers],
+        [
+            "      if (std::strcmp(menu->window.name, name) == 0)\n      {\n        return menu;",
+            "      if (std::strcmp(menu->window.name, name) == 0)\n      {\n"
+            "        // The text menu loader stores decodeEffect times but omits the enable flag.\n"
+            "        if (std::strcmp(name, \"bw_marks\") == 0 && menu->itemCount == 2 && menu->items)\n"
+            "        {\n"
+            "          for (int line = 0; line < menu->itemCount; ++line)\n"
+            "          {\n"
+            "            auto* item = menu->items[line];\n"
+            "            if (item && item->textExp && item->fxLetterTime > 0) item->decayActive = true;\n"
+            "          }\n"
+            "        }\n"
+            "        return menu;",
+        ],
         [
             "    if (Dedicated::IsEnabled()) return;",
             "    if (Dedicated::IsEnabled()) return;\n    FrontEnd::init();\n    LobbyCards::init();"

@@ -636,7 +636,11 @@ class MenuTests(unittest.TestCase):
                         self.assertEqual(task, ui.mount_task(group[0], part))
                         self.assertIn('tablelookup("mp/unlocktable.csv", 0,', row)
                         self.assertIn('tablelookup("mp/allChallengesTable.csv", 0,', row)
-                        self.assertIn('getplayerdata("challengeProgress",', row)
+                        self.assertNotIn('getplayerdata("challengeProgress",', row)
+                        self.assertIn('dvarint("bwd_prestige") == getplayerdata("prestige")', row)
+                        self.assertIn('dvarint("bwd_" + dvarstring("bwe_gun"))', row)
+                        if task[0] != "marksman":
+                            self.assertIn('dvarint("bwq_" + dvarstring("bwe_gun"))', row)
                         self.assertIn(task[2], row)
                 self.assertIn("isitemunlocked(", row)
                 self.assertIn("mp/attachmentCombos.csv", row)

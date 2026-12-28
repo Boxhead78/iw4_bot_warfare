@@ -2109,3 +2109,50 @@ sichtbar, wo das Spiel sie einblendet. Alle vier Anzeigewerte kehrten
 nach dem Menü und jeder der vier Wiederholungen zurück. Beim absichtlichen
 Verbindungsabbruch während einer finalen Killcam setzte der Client die
 Anzeigewerte ebenfalls zurück.
+
+## 28. Dezember 2026 – Waffenherausforderungen im laufenden Spiel
+
+Auf Rust stiegen beim Abschuss mit KAP-40, AN-94 und MP5 die
+Marksman-Zähler von G18, SCAR-H beziehungsweise MP5K von neun auf zehn.
+Die Einblendung zeigte jeweils die zugrunde liegende MW2-Waffe. Auch die
+gespeicherten Werte waren betroffen. Ein bestimmter Wechsel von der MP5
+direkt zur G18 ließ sich nicht nachstellen.
+
+Jetzt ordnet der Server den tödlichen Treffer über Spieler, Opfer, Waffe
+und Zeitpunkt zu. Die 92 zusätzlichen Waffen nutzen die Zielwerte und EP
+der geladenen Mehrspielertabelle. Jede führt eigene Zähler für Abschüsse,
+Kopftreffer und die verfügbaren Aufsätze. Die Meisterschaft gilt für die
+68 Waffen, deren MW2-Vorlage diese Aufgabe vorsieht. Maßgeblich sind alle
+tatsächlich angebotenen Aufsätze. Die regulären Waffen behalten ihre
+ursprüngliche Verarbeitung. Vorhandene Aufsätze und eigene Kopftreffer
+werden beim ersten Beitritt übernommen. Frühere gemeinsame Abschüsse sind
+nicht nachträglich aufteilbar. Dafür werden keine EP nachgezahlt.
+
+* Ein isolierter Spieltest rief die Zielstufen und die Aufsatzbedingungen
+  direkt auf. 2.270 Einträge und 378 verfügbare Aufsätze stimmten mit den
+  Spieltabellen überein. Das ist eine Funktionsprüfung der Zuordnung.
+* Bei echten Abschüssen auf Rust erreichten die drei Zusatzwaffen jeweils
+  Marksman I. Die drei MW2-Zähler blieben auf neun. MP5K und G18 erreichten
+  mit ihren eigenen Abschüssen weiter die nächste Stufe. Die Prüfung mit
+  gesperrter KAP-40 und AN-94 vergab keinen Fortschritt auf der Vorlage.
+* Die KAP-40 erhielt Expert I beim fünften Kopftreffer. Bei der AN-94
+  löste ein einziger Treffer Expert I und Marksman II aus. Die Einträge
+  erschienen nacheinander. In der ersten Fassung blieb nach First Blood
+  oder Headshot eine zweite Zeile stehen. In der geprüften Fassung gehören
+  beide Zeilen dem gleichen Anzeigefenster und verschwinden gemeinsam.
+* Mit der MP5 löste der 60. gezielte Abschuss mit Rotpunktvisier das
+  Hologrammvisier und die letzte noch offene Meisterschaft aus. Die nächste
+  Aufgabe vergab nur ihre eigenen EP und die regulären Abschusspunkte.
+  Die Schnellfeuer-Meldung versprach kein unbenutzbares Akimbo.
+* Die ältere Menüvorschau ohne M14 und M21 ließ sich zunächst nicht mehr
+  aktualisieren. Der Client erkennt dieses vollständige frühere Format.
+  Der Test mit zwei Beitritten erhielt alle bisherigen Vorschauwerte,
+  Dateien der Klassen und Pakete sowie die Statistikdatei. Die zweite
+  eigene Klasse startete mit der richtigen Waffe. Die neuen Aufsatzwerte
+  stimmten bei beiden Beitritten mit dem Server überein.
+* Abgeschnittene oder widersprüchliche Datensätze, doppelte Waffen und
+  ungültige Werte wurden im Test zurückgewiesen. Bei einem simulierten
+  Schreibkonflikt änderte sich der gespeicherte MP5-Zähler nicht.
+
+Die Aufnahmen und Testprofile bleiben lokal. Nicht jede mögliche
+Freischaltung wurde durch eine vollständige Folge von Abschüssen erspielt.

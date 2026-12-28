@@ -59,6 +59,9 @@ int main()
     return unpack(bytes, decoded) && pack(decoded) == bytes;
   };
   assert(accepts(good));
+  assert(valid(Value::Progress, "16777215") && valid(Value::Progress, "0"));
+  for (auto bad : {"-1", "0.5", "00", "16777216", "999999999", "+1", "1;quit"})
+    assert(!valid(Value::Progress, bad));
   assert(valid(Value::Count, "250") && !valid(Value::Count, "251"));
   assert(valid(Value::Tier, "10") && !valid(Value::Tier, "11"));
   assert(valid(Value::Finish, "8") && !valid(Value::Finish, "9"));
@@ -119,6 +122,49 @@ int main()
   assert(bytes.find("bwu_") == std::string::npos && bytes.find("bwg_") == std::string::npos);
   assert(bytes.find("bwk_ims=1\n") != std::string::npos);
   assert(bytes.find("bwa_p14=spectre\n") != std::string::npos);
+  // Existing previews remain valid until the first complete weapon snapshot.
+  const auto legacy = bytes;
+  Cards old;
+  assert(unpack(legacy, old) && complete(old));
+  old.erase("bwc_m14classic");
+  assert(!accepts(pack(old)));
+  old.erase("bwc_m21classic");
+  assert(accepts(pack(old)) && classicPreview(old) && !complete(old));
+  old.erase("bwc_spectre");
+  assert(!accepts(pack(old)));
+  dvars["bwd_prestige"] = "3";
+  dvars["bwd_kap40"] = "10241";
+  Game::now += 250;
+  update();
+  assert(read(bytes) && bytes == legacy);
+  size_t weapons = 0;
+  for (const auto& entry : schema())
+  {
+    const auto& key = entry.first;
+    if (key == "bwd_prestige") continue;
+    if (key.starts_with("bwd_")) ++weapons;
+    if (key.starts_with("bwd_") || key.starts_with("bwq_")) dvars[key] = "0";
+  }
+  assert(weapons >= 92);
+  dvars["bwd_kap40"] = "10241";
+  dvars["bwd_mp5compact"] = "10752";
+  dvars["bwq_mp5compact"] = "40";
+  dvars["bwd_prestige"] = "4";
+  Game::now += 250;
+  update();
+  assert(read(bytes) && bytes == legacy);
+  dvars["bwd_prestige"] = "3";
+  Game::now += 250;
+  update();
+  assert(read(bytes) && bytes != legacy && accepts(bytes));
+  assert(bytes.find("bwd_kap40=10241\n") != std::string::npos);
+  assert(bytes.find("bwd_mp5compact=10752\n") != std::string::npos);
+  assert(bytes.find("bwq_mp5compact=40\n") != std::string::npos);
+  assert(!accepts(bytes + "bwd_glock=1\n"));
+  Cards incomplete;
+  assert(unpack(bytes, incomplete));
+  incomplete.erase("bwq_kap40");
+  assert(!accepts(pack(incomplete)));
   dvars["bwg_dirty"] = "1";
   update();
   assert(read(bytes) && bytes.find("bwg_dirty=1\n") != std::string::npos);

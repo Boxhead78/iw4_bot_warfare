@@ -173,7 +173,7 @@ def verify_port(src: Path, row):
 
 def menu_versions():
     """Recognize previous installed pairs for backup verification and rollback."""
-    return {inventory.RELEASE, inventory.WEAPON_CUES, inventory.MATCH_LOBBY, inventory.PROFILE_CACHE,
+    return {inventory.RELEASE, inventory.ROTATION, inventory.WEAPON_CUES, inventory.MATCH_LOBBY, inventory.PROFILE_CACHE,
             inventory.MODEL_TABLES, inventory.MOTION, inventory.FRONTEND}
 
 
@@ -239,7 +239,7 @@ def menu_assets(roots, source, modules, target, *, maps=False):
 def check_menu_set(records):
     check_media(records, frontend_local.FILES, menu_versions())
     if any(row["file"].startswith(briefings.BASE) for row in records):
-        check_media(records, briefings.files(), {inventory.RELEASE, inventory.WEAPON_CUES, inventory.MATCH_LOBBY})
+        check_media(records, briefings.files(), {inventory.RELEASE, inventory.ROTATION, inventory.WEAPON_CUES, inventory.MATCH_LOBBY})
 
 
 def check_media(records, files, versions):
@@ -460,7 +460,11 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                 with_maps = sorted([*portable, field_maps.BASE])
                 accepted = [[build.MENU], expected, extended, current, portable, with_maps]
                 for files in (portable, with_maps):
-                    accepted.append(sorted([*files, *build.strike_notifications.FILES]))
+                    awards = build.strike_notifications
+                    old = awards.FILES - {awards.weapon_awards.TABLE}
+                    accepted.append(sorted([*files, *old]))
+                    accepted.append(sorted([*files, *old, *build.strike_feed.FILES]))
+                    accepted.append(sorted([*files, *awards.FILES]))
                     accepted.append(sorted([*files, *build.strike_feed.FILES]))
                     accepted.append(sorted([*files, *build.strike_notifications.FILES, *build.strike_feed.FILES]))
                 accepted += [sorted([*files, *build.arsenal_preview.FILES]) for files in accepted if field_maps.TABLE in files]

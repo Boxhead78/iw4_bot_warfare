@@ -18,6 +18,7 @@ import arsenal_style as mw
 import match_menu
 import career
 import strike_assets
+import weapon_awards
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONT = "ui_mp/bw_loadouts.txt"
@@ -654,11 +655,36 @@ def mount_task(gun, att):
             order = steps.split()
             if att in order:
                 return "marksman", order.index(att) + 1, "Kills with this weapon"
+            if gun == "m14ebr" and att == "thermal":
+                return "acog", 1, "Aimed kills with the standard scope"
             if att in TASKS:
                 requirement, description = TASKS[att]
                 return requirement, 1, description
             raise ValueError(f"No challenge for {gun} {att}")
     return None
+
+
+def mount_unlocked(gun, att):
+    stock = f'isitemunlocked(dvarstring("bwe_base") + " {att}")'
+    if gun not in arsenal_profiles.PROFILES:
+        return stock
+    bit = 1 << weapon_awards.PARTS.index(att)
+    # A legacy client preview has no ledger. The first server snapshot
+    # captures only parts already available at the time of migration.
+    return (f'( ( dvarstring("bwd_prestige") == "" && {stock} ) || '
+            f'( dvarint("bwd_prestige") == {PRESTIGE} && '
+            f'( dvarint("bwd_" + dvarstring("bwe_gun")) & {bit} ) != 0 ) )')
+
+
+def mount_count(gun, challenge, trigger):
+    if gun not in arsenal_profiles.PROFILES:
+        return f'int(getplayerdata("challengeProgress", {challenge}))'
+    if trigger == "marksman":
+        value = 'int(dvarint("bwd_" + dvarstring("bwe_gun")) / 1024)'
+    else:
+        divisor = 1 << (6 * weapon_awards.TASKS.index(trigger))
+        value = f'( int(dvarint("bwq_" + dvarstring("bwe_gun")) / {divisor}) & 63 )'
+    return f'( ( dvarint("bwd_prestige") == {PRESTIGE} ) * {value} )'
 
 
 def mount_focus(gun, att, caption, compatible):
@@ -678,9 +704,9 @@ def mount_focus(gun, att, caption, compatible):
         limit = f'tablelookup("mp/allChallengesTable.csv", 0, {challenge}, {6 + (tier - 1) * 2})'
         read = branch(f'{required} == ( {challenge}{suffix} ) && int({limit}) > 0',
                       f'setLocalVarInt bwGoal ( int({limit}) ); '
-                      f'setLocalVarInt bwDone ( int(getplayerdata("challengeProgress", {challenge})) ); '
+                      f'setLocalVarInt bwDone ( {mount_count(gun, challenge, trigger)} ); '
                       f'setLocalVarString bwTask ( "{title}" );')
-    return reset + branch(f'isitemunlocked({item})', active, read)
+    return reset + branch(mount_unlocked(gun, att), active, read)
 
 
 def mount_details():
@@ -718,7 +744,6 @@ def push_title(caption):
 
 def mounts(name, gun, options, attachments):
     first = 'dvarstring("bwe_first")'
-    base = 'dvarstring("bwe_base")'
     bling = PERK + ' == "specialty_bling"'
     if gun in SECONDARY:
         bling += ' && isitemunlocked("specialty_secondarybling")'
@@ -742,7 +767,7 @@ def mounts(name, gun, options, attachments):
             compatible += (f' && tablelookup("{arsenal_profiles.PAIR_TABLE}", 0, '
                            f'dvarstring("bwe_gun") + "_" + {first} + "_{att}", 1) == "1"')
         pair = f'{first} == "none" || ( {compatible} )'
-        unlocked = f'isitemunlocked({base} + " {att}")'
+        unlocked = mount_unlocked(gun, att)
         fits = f'{unlocked} && ( {pair} )'
         choose = branch(first + ' != "none"', transfer(gun, None, att),
                         branch(bling, put("first", att) + 'setFocus "bw_keep";', transfer(gun, att, "none")))
@@ -1683,6 +1708,6 @@ def files():
         front += package(kind, choices, selection)
     front += callsign() + lobby_buttons(names) + categories(names, levels)
     return {path: (HEADER + data).encode("ascii") for path, data in (
-        (FRONT, front), (MATCH, match_buttons(names, choices)), (match_menu.PATH, match_menu.build()),
+        (FRONT, front), (MATCH, match_buttons(names, choices) + "\n" + weapon_awards.menu()), (match_menu.PATH, match_menu.build()),
         (SYNC, sync(names, att, choices)), (PACKET, packet(names, att, choices)), (LIVE, live()),
     )}

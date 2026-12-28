@@ -20,7 +20,11 @@ class Notices(unittest.TestCase):
             rows = files[notes.TABLE].decode("ascii").splitlines()[3:]
             labels = files[notes.STRINGS].decode("ascii")
             self.assertIn('REFERENCE "BW_REWARD_N"', labels)
-            self.assertEqual(len(rows), 32)
+            awards = files[notes.weapon_awards.TABLE].decode("ascii").splitlines()
+            self.assertEqual(len(rows), 32 + len(awards))
+            self.assertTrue(all(s.split(",")[0] == t.split(",")[0] for s, t in zip(rows[32:], awards)))
+            self.assertTrue(all(s.endswith(",bw_marks") for s in rows[32:]))
+            rows = rows[:32]
             cards = [r.split(",") for r in rows[-2:]]
             self.assertEqual([r[0] for r in cards], ["bw_used_osprey", "bw_destroyed_osprey"])
             for fields in cards:

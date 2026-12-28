@@ -1,6 +1,6 @@
 // Client-only mirror of the last accepted class cards and the separate
 // pending lobby selections. Only the server grants weapons and rewards.
-// This file never contains profile names, GUIDs, stats or a point balance.
+// This file never contains profile names, GUIDs, raw stats or a point balance.
 namespace Components::LobbyCards
 {
   namespace
@@ -11,7 +11,7 @@ namespace Components::LobbyCards
     constexpr auto location = L"players\\mods\\mp_bots\\loadouts.dat";
     constexpr auto pending = L"players\\mods\\mp_bots\\loadouts.dat.write";
 
-    enum class Value { Primary, Secondary, Part, Finish, Reward, Flag, Tier, Count };
+    enum class Value { Primary, Secondary, Part, Finish, Reward, Flag, Tier, Count, Progress };
     using Fields = std::map<std::string, Value>;
 
     const Fields& schema()
@@ -20,6 +20,7 @@ namespace Components::LobbyCards
       {
         const Names paid{@PAID@};
         const Names expert{@EXPERT@};
+        const Names firearms{@FIREARMS@};
         Fields keys;
         for (auto prefix : {"bwh_", "bwg_"})
         {
@@ -33,6 +34,12 @@ namespace Components::LobbyCards
         keys["bwk_invalid"] = Value::Flag;
         for (const auto& gun : expert) keys["bwc_" + gun] = Value::Count;
         keys["bwc_prestige"] = Value::Tier;
+        keys["bwd_prestige"] = Value::Tier;
+        for (const auto& gun : firearms)
+        {
+          keys["bwd_" + gun] = Value::Progress;
+          keys["bwq_" + gun] = Value::Progress;
+        }
         for (int i = 0; i < 15; ++i)
         {
           const auto index = std::to_string(i);
@@ -70,6 +77,12 @@ namespace Components::LobbyCards
       case Value::Reward: return allowed(rewards);
       case Value::Flag: return value == "1" || value == "0";
       case Value::Finish: return value == "none" || (value.size() == 1 && value[0] >= '1' && value[0] <= '8');
+      case Value::Progress:
+        // At most four 6-bit task counts. Numbers used in the UI must
+        // survive a round trip through its single-precision expressions.
+        return value.size() <= 8 && (value.size() == 1 || value[0] != '0') &&
+               value.find_first_not_of("0123456789") == std::string::npos &&
+               std::atoi(value.c_str()) <= 0xFFFFFF;
       case Value::Tier:
       case Value::Count:
         if (value.size() > 3 || (value.size() > 1 && value[0] == '0') ||
@@ -81,14 +94,29 @@ namespace Components::LobbyCards
 
     // The preview and drafts are independent. If the file was cut off,
     // a fragment must not hide a stock class or replace a complete trio.
-    bool complete(const Cards& data)
+    // The last preview before the Classic rifle update had 66 camo
+    // counters. Only that exact pair of missing fields may be upgraded.
+    // Always check the rest of the snapshot, including pending selections.
+    bool classicPreview(const Cards& data)
+    {
+      return data.contains("bwh_tier") && !data.contains("bwd_prestige") &&
+             !data.contains("bwc_m14classic") && !data.contains("bwc_m21classic");
+    }
+
+    bool complete(const Cards& data, bool allowOlder = false)
     {
       size_t used = 0;
       if (data.contains("bwh_tier"))
       {
+        const bool legacy = allowOlder && classicPreview(data);
         for (const auto& [key, type] : schema())
         {
-          if (!key.starts_with("bwk_") && !key.starts_with("bwc_")) continue;
+          // Previously saved previews have no weapon ledger. Once a
+          // server publishes one, require every field and the same tier.
+          const bool progress = key.starts_with("bwd_") || key.starts_with("bwq_");
+          if (progress && !data.contains("bwd_prestige")) continue;
+          if (legacy && (key == "bwc_m14classic" || key == "bwc_m21classic")) continue;
+          if (!progress && !key.starts_with("bwk_") && !key.starts_with("bwc_")) continue;
           if (!data.contains(key)) return false;
           if (type == Value::Tier && data.at(key) != data.at("bwh_tier")) return false;
           ++used;
@@ -146,7 +174,7 @@ namespace Components::LobbyCards
         if (it == fields.end() || !valid(it->second, val) || !cards.emplace(key, val).second) return false;
         at = end + 1;
       }
-      return complete(cards);
+      return complete(cards, true);
     }
 
     std::string pack(const Cards& cards)
@@ -258,7 +286,8 @@ namespace Components::LobbyCards
         for (const auto& pair : schema())
         {
           const auto& key = pair.first;
-          if (key.starts_with("bwk_") || key.starts_with("bwc_")) collect(data, key);
+          if (key.starts_with("bwk_") || key.starts_with("bwc_") ||
+              key.starts_with("bwd_") || key.starts_with("bwq_")) collect(data, key);
         }
       }
       if (value("bwg_dirty") == "1")
@@ -302,6 +331,11 @@ namespace Components::LobbyCards
         {
           disabled = true;
           return;
+        }
+        if (classicPreview(restored))
+        {
+          restored.emplace("bwc_m14classic", "0");
+          restored.emplace("bwc_m21classic", "0");
         }
         if (value("bwa_connected") != "1")
           for (const auto& [key, val] : restored)

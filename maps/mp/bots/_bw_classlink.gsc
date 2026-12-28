@@ -666,6 +666,7 @@ restore()
 	}
 	self maps\mp\bots\_bw_unlocks::sync();
 	self maps\mp\bots\_bw_paint::sync();
+	self maps\mp\bots\_bw_challenges::sync();
 	self maps\mp\bots\_bw_package::publish();
 	for ( i = 0; i < 15; i++ )
 	{

@@ -1,5 +1,5 @@
 // Separate Expert progress for each additional primary. IW4's platform
-// still owns the original weapon, its stock attachments and its class data.
+// retains its original challenges, stock attachments and class data.
 // Do not derive a finish from a platform challenge or a client dvar.
 primary( id )
 {
@@ -203,11 +203,9 @@ equipped( index, id, choice )
 	return int( value );
 }
 
-// Keep IW4's own kill, XP, Marksman, attachment and class-wide challenges.
-// Its ordinary stats see the platform name. For a profile headshot, make
-// the two platform-specific Expert challenges ineligible for this one
-// invocation of ch_kills. This is the player's in-memory eligibility
-// cache, never an edit to challengeState, challengeProgress or XP.
+// IW4 must keep receiving a valid base weapon for match data. Keep its
+// general kill, perk and weapon-class challenges, but prevent this one
+// invocation from advancing an unrelated gun's personal challenges.
 install()
 {
 	if ( !isdefined( level.missionCallbacks ) || !isdefined( level.missionCallbacks["playerKilled"] ) )
@@ -216,39 +214,56 @@ install()
 	{
 		if ( level.missionCallbacks["playerKilled"][i] == maps\mp\gametypes\_missions::ch_kills )
 		{
-			level.missionCallbacks["playerKilled"][i] = ::routeExpert;
+			level.missionCallbacks["playerKilled"][i] = ::routeKill;
 			return;
 		}
 	}
 }
 
-routeExpert( data )
+routeKill( data )
 {
-	if ( data.sMeansOfDeath == "MOD_HEAD_SHOT" && isdefined( data.victim ) && isdefined( data.victim.bw_mastery ) )
+	if ( isdefined( data.victim ) && isdefined( data.victim.bw_mastery ) )
 	{
 		hit = data.victim.bw_mastery;
 		if ( isdefined( hit.actor ) && isdefined( data.attacker ) && data.attacker == hit.actor &&
-			hit.stat == data.sWeapon && data.time == hit.at && primary( hit.id ) )
+			hit.stat == data.sWeapon && data.time == hit.at )
 		{
-			player = data.attacker;
 			data.victim.bw_mastery = undefined;
-			platform = maps\mp\bots\_bw_profiles::base( hit.id );
-			expert = "ch_expert_" + platform;
-			veteran = "pr_expert_" + platform;
-			a = player.challengeData[expert];
-			b = player.challengeData[veteran];
-			if ( isdefined( a ) )
-				player.challengeData[expert] = 0;
-			if ( isdefined( b ) )
-				player.challengeData[veteran] = 0;
-			// ch_kills processes Expert synchronously. A separate child
-			// thread ensures restoration before any subsequent frame.
+			player = data.attacker;
+			pieces = strtok( hit.stat, "_" );
+			platform = pieces[0];
+			fields = [];
+			fields[0] = "ch_marksman_" + platform;
+			fields[1] = "pr_marksman_" + platform;
+			fields[2] = "ch_expert_" + platform;
+			fields[3] = "pr_expert_" + platform;
+			for ( i = 1; i < pieces.size - 1; i++ )
+				fields[fields.size] = "ch_" + platform + "_" + pieces[i];
+			saved = [];
+			foreach ( key in fields )
+			{
+				if ( isdefined( player.challengeData[key] ) )
+				{
+					saved[key] = player.challengeData[key];
+					player.challengeData[key] = 0;
+				}
+			}
+			// ch_kills processes these challenges synchronously. A child
+			// thread ensures restoration before the next game frame.
 			thread maps\mp\gametypes\_missions::ch_kills( data );
-			if ( isdefined( a ) )
-				player.challengeData[expert] = a;
-			if ( isdefined( b ) )
-				player.challengeData[veteran] = b;
-			player notify( "bw_expert_routed", hit.id, platform );
+			foreach ( key in fields )
+			{
+				if ( isdefined( saved[key] ) )
+					player.challengeData[key] = saved[key];
+			}
+			// Death Machine and War Machine are rewards, never M240 or
+			// Thumper challenges. Neither has a separate class weapon row.
+			if ( maps\mp\bots\_bw_profiles::profileLevel( hit.id ) > 1 )
+			{
+				player maps\mp\bots\_bw_challenges::advance( hit.id, data );
+				if ( data.sMeansOfDeath == "MOD_HEAD_SHOT" && primary( hit.id ) )
+					player notify( "bw_expert_routed", hit.id, platform );
+			}
 			return;
 		}
 	}
