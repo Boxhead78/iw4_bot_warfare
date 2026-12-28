@@ -127,6 +127,26 @@ class InstallTest(unittest.TestCase):
             deploy.change(self.recovery, "restore")
             self.assertEqual(self.contents(), before)
 
+    def test_existing_lobby_pair_can_upgrade_but_cannot_run_new_cues_alone(self):
+        module = self.fake_inventory()
+        inv = deploy.inventory
+        for root in self.roots:
+            (root / inv.MODULE).write_bytes(b"paired lobby without sound references")
+        old = deploy.digest(self.client / inv.MODULE)
+        field = self.staging / "test-handling.ff"
+        field.write_bytes(b"local weapon cues")
+        before = self.contents()
+        roots = dict(client=self.client, server=self.server)
+        with patch.object(inv, "MATCH_LOBBY", old), patch.object(
+            deploy.field_local, "LOCAL_HANDLING_SHA", deploy.digest(field)
+        ), patch.object(deploy.field_local, "check_release", return_value=True):
+            self.assertEqual(deploy.inventory_plan(roots, module), dict.fromkeys(roots, old))
+            with self.assertRaisesRegex(ValueError, "Local weapon cues"):
+                deploy.prepare(self.client, self.server, None, self.recovery,
+                               packages_only=True, local_field=field)
+            self.assertFalse(self.recovery.exists())
+        self.assertEqual(self.contents(), before)
+
     def test_theme_upgrades_the_pair_and_restores_without_game_assets(self):
         module = self.fake_inventory()
         media = self.local_assets()

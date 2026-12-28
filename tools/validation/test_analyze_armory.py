@@ -237,11 +237,20 @@ class AuditTests(unittest.TestCase):
             self.assertEqual(check([*cases[:-1], "|".join(row)]), {"magazine_" + reason: 1})
 
     def test_paired_release_selects_the_measured_commit_table_before_the_test(self):
+        self.check_measured_commit_table(False)
+        self.check_measured_commit_table(True)
+
+    def check_measured_commit_table(self, handling):
+        import field_handling
         import field_bindings
         import field_local
         from arsenal_profiles import PROFILES, definition, weapon_name
 
         plan = field_bindings.load(PROFILES)
+        expected = field_local.LOCAL_CLASSIC_SHA
+        if handling:
+            plan.update(field_handling.load(PROFILES.keys() - plan.keys())["profiles"])
+            expected = field_local.LOCAL_HANDLING_SHA
         rows = []
         for key, info in PROFILES.items():
             w = definition(info, ())
@@ -258,10 +267,12 @@ class AuditTests(unittest.TestCase):
             events = ["mp_rust|war|1300|" + r for r in prefix + rows]
             return summarize(dict(RUN, equipment=31, field_sha256=stamp), events)["failures"]
 
-        self.assertFalse(check(field_local.LOCAL_CLASSIC_SHA))
+        self.assertFalse(check(expected))
+        if handling:
+            self.assertGreater(check(field_local.LOCAL_CLASSIC_SHA)["magazine_timing"], 0)
         self.assertGreater(check(field_local.LOCAL_AUDIO_SHA)["magazine_timing"], 0)
         rows[-1] = rows[-1].rsplit("|", 1)[0] + "|1"
-        self.assertEqual(check(field_local.LOCAL_CLASSIC_SHA), {"magazine_timing": 1})
+        self.assertEqual(check(expected), {"magazine_timing": 1})
 
     def test_specialty_checks_detection_cover_expiry_and_death(self):
         rows = ["specialty_team|0|1|0", "specialty_read|0|1|1", "specialty_gate|0|1|0", "specialty_paint|0|0|3500|1|0",

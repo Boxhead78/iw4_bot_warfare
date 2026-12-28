@@ -1643,3 +1643,159 @@ Mit der vom Startskript erzeugten Rotation und aktivierter Lobby wechselte
 `guardOwnerRooms54` nach 98,8 Sekunden von Toujane zu Matmata (GTNW).
 201 Statusantworten, zuletzt 16 Bots. Die geprüften Protokolle enthalten
 keine neuen Skript-, Speicher- oder Ladefehler.
+
+Der Stand [1bc4741](https://github.com/Boxhead78/iw4_bot_warfare/commit/1bc4741b4b7522887aa1cc2e73d37cad969f3e21)
+wurde in beiden Installationen eingespielt. Gesichert und ersetzt wurden
+jeweils das Skriptarchiv und das Klassenmenü. Die Nachprüfung bestätigte
+64 Installationsziele, 170 zusätzliche Ladeansichten, alle 48 Kartenadapter,
+die ursprünglichen Arenadateien und elf unveränderte Spielerdateien.
+Der Server blieb ausgeschaltet. Das Startskript blieb unverändert.
+
+`watchGuns54d` wiederholte mit dem eingebauten Paket die elf Waffenwechsel
+nach dem Wechsel in die Zuschauermannschaft bei freier Zuschauerwahl.
+Alle elf Vergleiche nach dem Ziehen stimmten. Fünf einzelne Messungen
+während des Ausrüstens hatten bereits die nächste Waffe im Spielzustand,
+während die vorherige an der Hand entfernt war. Keine dauerhaft falsche
+Zuordnung im unteren HUD in dieser Testfolge.
+
+### Zusätzliche Waffen, Ton und Nachladen
+
+Mit dem vollständigen lokalen Paket bleiben alle 37 direkt aus IW3 und T5
+übertragenen Profile erhalten. Die übrigen 53 haben jetzt auf die jeweilige
+Waffe zugeschnittene IW4-Bewegungen. 556 angepasste Abläufe ergänzen die
+450 übertragenen Abläufe. Der Vergleich erfasst 1.093 Kombinationen der
+90 Zusatzprofile und 29 bestehende Definitionen aus IW4x einschließlich
+GP-25. Die fünf schon vorhandenen Waffen erhalten keinen zweiten Eintrag.
+Das geprüfte IW4x-Archiv bleibt unverändert. Die Bedienung der Waffe und
+die Bewegung für Anbauteile werden beim Paketbau je Kombination auf
+vollständige Zuordnung geprüft.
+
+Für die 53 Profile gibt es 30 einzelne T6-Schüsse mit passender
+Waffenbezeichnung, den KSG-Schuss aus T6 auch für die KSG 12 und
+22 angepasste Mischungen aus T6-Aufnahmen. Die Zuordnung von MP7 und
+AS50 bezeichnet die T6-Aufnahme. Für diese beiden ist die Identität mit
+MW3 nicht nachgewiesen. Für sechs der 51 dämpfbaren Waffen dieses Satzes
+ist eine individuelle gedämpfte Aufnahme vorhanden. Bei den übrigen
+45 verwende ich einen passenden Dämpferschuss und die kurze Mechanik der
+jeweiligen Waffe. Leerklicken, Handhabung, Klingenbewegung und Teile des
+Nachladens verwenden teils gemeinsame Aufnahmen. Wenn kein eigener
+Außenton vorliegt, bildet eine räumliche Abmischung den Ton für andere
+Spieler. Sprint, Anlegen und Wechsel verwenden je nach Funktion eine
+angepasste oder gemeinsame Bewegung. Für MW3 und BO2 sind das keine
+direkt aus diesen Spielen exportierten Bewegungen.
+
+AK-47 Classic, AK-74u, M40A3 und Dragunov nutzen die vorhandenen
+Bewegungen mit Effekten aus dem bereitgestellten MW1-Material. Bei der
+Peacekeeper kommt der Schuss aus der zusätzlich bereitgestellten
+BO2-Patchbank. Magazin und Verschluss sind zeitlich angepasste T6-Effekte.
+Bei der AK-74u fällt der Munitionswechsel auf 1.750 ms, bei der
+Dragunov auf 1.920 ms und bei der Peacekeeper auf 1.220 ms. Die
+Type 25 verwendet 1.487 ms und die MP9 1.242 ms. Teilweises und leeres
+Nachladen müssen in IW4 denselben Zeitpunkt unterstützen. Der Ablauf
+der Hände ist bei den 53 Profilen im Inneren der Bewegung darauf
+abgestimmt. Für W1200, Stakeout und HS10 verwenden beide Felder nach der
+ersten Patrone die passende Einsetzbewegung. Die Drehung bei MP7 und
+MSMC lässt den Blick auf Griff und Magazin frei.
+
+Bei vier Starts mit den neuen Rohdaten und dem alten Verhalten der
+Engine wurden 12 oder 13 Tonverweise beim Laden mit anderen Zeichenketten
+belegt. Die dazugehörigen Tondateien waren vorhanden. Die korrigierte
+Version hält pro lokaler Tonkennung eine zusätzliche Referenz, solange
+die Waffendefinitionen im Speicher bleiben. Wiederholungen und Varianten
+erhöhen die Zahl gehaltener Referenzen für denselben Namen und dieselbe
+Kennung nicht. Der eigenständige C++-Test prüft 10.000 gültige Namen,
+wiederholte Zugriffe, ungültige Namen und den Austausch eines Handles.
+Das Netzwerkformat 17052 bleibt erhalten. Der Installer verlangt bei
+dieser Kombination das geprüfte Modul auf beiden Seiten.
+
+**Prüfung der Darstellung.** Auf Rust wurden mit fünf vorhandenen und
+53 zusätzlichen Waffen Ziehen, Zielen, Teilwechsel und vollständiges
+Nachladen durchgeführt. 116 von 116 Abläufen endeten mit dem erwarteten
+Magazin und Restvorrat. Bei einzeln geladenen Waffen kam jede Patrone
+einzeln hinzu. Beim Bildvergleich habe ich auch den Gurtdeckel,
+Trommeln und Magazinsitz kontrolliert. Für MP7 und MSMC sowie die
+alternativen Felder von W1200, Stakeout und HS10 gab es einen
+Wiederholungstest. Die Stichproben liegen lokal als PNG vor. Die
+Zeitangaben in [der Tabelle](validation/weapon_handling.csv) sind
+Servermessungen einschließlich Eingabe, Schusspause und Abtastung.
+Kein Anspruch auf Bildgenauigkeit bei jedem Einzelbild oder jeder
+Aufsatzkombination.
+
+**Wechsel im Spiel.** In der instrumentierten Testkopie auf Rust,
+Highrise und Toujane wurden pro Karte 1.124 geladene Waffeneinträge
+einschließlich der zwei schweren Serien geprüft. Die 29 vorhandenen
+Definitionen, 1.006 angepassten Animationen und 102 unterschiedlichen
+Gruppen von Ladebewegungen und Geräuschen waren korrekt zugeordnet.
+Alle 1.047 untersuchten Tonverweise waren vorhanden. Beim ersten
+Durchgang fiel die Testfigur auf Highrise mit einer festen Rust-Position
+aus der Karte. Dieser Nachladeversuch zählt nicht. Mit den regulären
+Spawnpunkten waren zwei Ladevorgänge der Dragunov pro Karte und
+beide Kartenwechsel erfolgreich. Die Prüfung der Verweise allein belegt
+weder Hörbarkeit noch akustische Gleichheit.
+
+**Hörprüfung.** Auf Rust wurde jeweils ein Schuss mit anschließendem
+leeren Nachladen der Type 25, Peacekeeper und Dragunov abgehört. Nur die
+Ausgabe des Testprozesses wurde erfasst. Kein Aufnahmeaussetzer im
+jeweils verwendeten Mitschnitt. Bei den drei markanten Magazin- und
+Verschlussgeräuschen der Type 25 lagen die Korrelationsspitzen 2, 12
+und 0 ms vor dem berechneten Zeitpunkt. Bei der Peacekeeper entsprachen
+die Peaks dem lokalen Mix bei 0,43, 1,22 und 1,81 s nach Ladebeginn.
+Der erste Schussversuch der Peacekeeper traf noch auf die Ziehbewegung.
+Der wiederholte Test wartete auf das Ende dieser Bewegung und zählte
+den vollständigen Ladevorgang. Für die Dragunov sind Lift,
+Magazinentnahme, Einsetzen und Verschluss einzeln im aufgenommenen
+Signal nachweisbar. Die lokalen WAV- und MP3-Proben sind Auszüge aus
+dem Spiel, für den Vergleich angehoben. Die übrigen 55 Waffen dieses
+Satzes sind technisch und im Bild geprüft, ohne getrennte Hörabnahme
+jedes einzelnen Geräuschs und jeder Außenperspektive.
+
+**Projektprüfungen.** 315 von 315 Tests aus einem getrennten,
+anschließend entfernten Prüfstand, zusätzlich der eigenständige
+C++-Test für die Lebensdauer der Kennungen. Das vollständige private
+Paket wurde zweimal bytegleich aus den Eingaben erzeugt. Die 1.122
+Waffendefinitionen im Menüpaket stimmen mit der Ausgabe des Paketbaus
+überein. Kein Originalarchiv und keine Aufnahme im Repository.
+
+**Servertests mit dem Auslieferungsmodul.** Die Prüfläufe auf Deutsch
+und Englisch verwenden dieselbe r5562-Bibliothek mit Protokoll 17052.
+Neun Prüfungen je Sprache rotierten bis zum nächsten Kartenstart. Je
+Version waren es 1.093 Kombinationen in der Handhabung, 2.073 Varianten
+einschließlich der vorhandenen Waffen bei der Vergabe und Statistik,
+131 Freischaltgrenzen, 173 Paare mit 346 Nachladevorgängen, 594
+Tarnmodellprüfungen, 2.186 Munitionsausgaben, 332 Magazinprüfungen und
+28 Nachladesequenzen mit einzelnen Patronen. Bei der Type 25 maß der
+Server vom Bot-Befehl bis zur Übernahme 1.550 ms, mit Fingerfertigkeit
+800 ms. Die Zeit vom Beginn der eigentlichen Bewegung bis zum Einsetzen
+des Magazins beträgt bei normaler Geschwindigkeit 1.487 ms.
+
+Bei 1.093 Ziehungen mit maximalem Rang und erzwungener Wahl einer
+Zusatzwaffe kamen auf Deutsch alle 90 Profile vor. Auf Englisch wurden
+zunächst 89 verschiedene Profile gezogen. Die MP412 war für die
+gezielte Vergabe verfügbar. Bei einer erneuten englischen Stichprobe
+von 1.093 Ziehungen traten alle 90 Profile auf, die MP412 zweimal. Die
+gezielte Ausgabe wurde separat für jede der 1.093 Kombinationen geprüft.
+Das belegt die Erreichbarkeit bei passendem Rang. Die Häufigkeit in
+regulären Spielen hängt von der jeweiligen Situation ab.
+
+**Kartenwechsel.** Der Serienstand des Moduls lief in fünf getrennten
+Durchgängen mit der vollständigen privaten Zone. Alle 85 Einträge der
+Serverliste erreichten im Team-Deathmatch vier Bots und bestätigten
+über 1.337 Statusantworten den Kartenwechsel. Bei jedem Eintrag wurden
+auch Wegpunkte, das Laden des Hundes, sein Kopfpunkt und seine
+Ansprechbarkeit als Ziel geprüft. Die zusätzliche Abschlusskarte jedes
+Durchgangs zählt nicht als neue Karte. Keine Lade-, Skript- oder
+Speicherfehler in den beiden untersuchten Protokollen. Das war eine
+Prüfung der Paketverträglichkeit, keine erneute komplette Partie in
+jedem Spielmodus.
+
+Bei 16 Bots und ohne Prüfmenü ging es in 142,5 Sekunden von Toujane
+(Suchen und Zerstören) über Highrise (Herrschaft) und Paris
+(Sprengkommando) zurück nach Toujane. 264 Statusantworten, jedes Mal
+wieder 16 Bots. Mit aktiver 60-Sekunden-Lobby und dem vom Startskript
+erzeugten Rotationsausschnitt folgte auf Toujane nach 94,5 Sekunden
+Gesamtzeit Crossfire (Sprengkommando). Die Besetzung ging zwischenzeitlich
+auf 14 zurück und erreichte wieder 16. In diesem Lauf wurden 192 Antworten
+aufgezeichnet. Beide Server antworteten am Schluss noch, bevor der
+Prüfstand sie planmäßig beendete. Kein Hinweis auf einen Abbruch oder
+einen Skriptfehler. Langzeitstabilität in jeder möglichen Konstellation
+lässt sich aus diesen Kurzläufen nicht ableiten.

@@ -31,7 +31,8 @@ FRONTEND = "userraw/" + build.arsenal_menu.FRONT
 ASSET_PATHS = tuple(MOD + "/" + key for key in strike_assets.FILES)
 # Published release hashes only. A mod.ff from a different mod must survive.
 PREVIOUS_ASSETS = {
-    "mod.ff": {"cf6e9ffe675d4887d2505864c4d847b70ce4df9f4893605217b90f3b42d87c96",
+    "mod.ff": {"808cdf61123751e17d4c3df5bfa1063ec1a39153dd2329453cb1d2f5cc42d153",
+               "cf6e9ffe675d4887d2505864c4d847b70ce4df9f4893605217b90f3b42d87c96",
                "36fa15cb7addbd08e5cf716c586602ad4910b8291e2ace08b3300b9ecc004131",
                "5dde17f7a3e2ae18125ab780941ac1c32b42b5da8b78a58e70b378fb909f2d3c",
                "759cbbebc9d053991d9ed3f191aa155664ab06a276bf690a7a16638dbaab3fda",
@@ -68,6 +69,8 @@ PREVIOUS_ASSETS = {
 }
 # Accept known previous menu packages without replacing unrecognized local edits.
 PREVIOUS_UI = {
+    # Class focus and spawn music, before the full local handling pass.
+    "26c5c97b611a032c43879e7379c4c27ed1e828570aa650f3290a3e9281dff80f",
     # Last two-sided package before the intermission menu was added.
     "a4e33077d59ccbf08e7abd706a88f1a64b70594da68a1ec11d525d822eed9483",
     "f130c94406cf4ee886bb195192dc1cc3e9eb7e4931d1e92e117a3e9b8add3f4b",
@@ -163,7 +166,8 @@ def verify_port(src: Path, row):
 
 def menu_versions():
     """Recognize previous installed pairs for backup verification and rollback."""
-    return {inventory.RELEASE, inventory.PROFILE_CACHE, inventory.MODEL_TABLES, inventory.MOTION, inventory.FRONTEND}
+    return {inventory.RELEASE, inventory.MATCH_LOBBY, inventory.PROFILE_CACHE,
+            inventory.MODEL_TABLES, inventory.MOTION, inventory.FRONTEND}
 
 
 def inventory_versions():
@@ -288,12 +292,14 @@ def prepare_hounds(roots, staging, work, entries, *, compact=False):
 def prepare(client, server, staging, work, baseline=None, *, packages_only=False, native_hounds=False,
             local_field=None, inventory_module=None, local_menu=None, local_briefings=None):
     compact = local_field is not None
-    recordings = classic = False
+    recordings = classic = handling = False
     if compact:
         if native_hounds:
             raise ValueError("Choose either local assets or legacy map dependencies")
         recordings = field_local.check_release(local_field)
-        classic = recordings and digest(local_field) == field_local.LOCAL_CLASSIC_SHA
+        local_digest = digest(local_field)
+        handling = recordings and local_digest == field_local.LOCAL_HANDLING_SHA
+        classic = handling or (recordings and local_digest == field_local.LOCAL_CLASSIC_SHA)
     if (staging is None) != packages_only:
         raise ValueError("Provide either map staging or packages-only mode")
     if any(is_link(p) for p in (client, server, staging, work) if p is not None and p.exists()):
@@ -302,9 +308,11 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
     ensure_idle(roots)
     modules = inventory_plan(roots, inventory_module)
     target_module = inventory.RELEASE if inventory_module else modules.get("client")
+    if handling and target_module != inventory.RELEASE:
+        raise ValueError("Local weapon cues require the reviewed module on client and server.")
     if modules and target_module == inventory.MODEL_TABLES:
         raise ValueError("This menu needs the lobby preview module on both sides. Supply --inventory-module.")
-    if modules and target_module != inventory.RELEASE:
+    if modules and target_module not in {inventory.RELEASE, inventory.MATCH_LOBBY}:
         raise ValueError("This arsenal needs the extended model table on both sides. Supply --inventory-module.")
     local_items = menu_assets(roots, local_menu, modules, target_module)
     local_items.extend(menu_assets(roots, local_briefings, modules, target_module, maps=True))
@@ -394,6 +402,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                     raise ValueError("A private mod already supplies class previews")
     menu_sha = build.build_menu(menu, career.matching(unlock_tables), base_maps=maps, damage=damage,
                                 previews=previews, compact=compact, recordings=recordings, classic=classic,
+                                handling_game=roots["client"] if handling else None,
                                 extended=bool(modules),
                                 splashes=build.strike_notifications.matching(splash_tables))
     front = protected(roots["client"], FRONTEND, writable=True)
@@ -411,7 +420,8 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         entries.append(("client", FRONTEND, None, None))
     media = strike_assets.validate()
     if compact:
-        media["mod.ff"] = (field_local.LOCAL_CLASSIC_SHA if classic else
+        media["mod.ff"] = (field_local.LOCAL_HANDLING_SHA if handling else
+                           field_local.LOCAL_CLASSIC_SHA if classic else
                            field_local.LOCAL_AUDIO_SHA if recordings else field_local.LOCAL_SHA)
     for key, sha in media.items():
         src = local_field if compact and key == "mod.ff" else strike_assets.distribution.sources(strike_assets.RUNTIME, key)

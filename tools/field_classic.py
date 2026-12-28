@@ -81,10 +81,26 @@ def compile_set(inputs, weapon, cache):
     return profiles, sounds, reel
 
 
-def extend(inputs, program, weapon, cache, order, base):
+def extend(inputs, program, weapon, cache, order, base, *, handling=None):
     root = cache / "timelines"
     root.mkdir()
     profiles, sounds, reel = compile_set(inputs, weapon, root)
+    extras = {}
+    if handling is not None:
+        import field_cues
+        import field_handling
+        import field_modern
+        import field_native
+
+        game, bank, bo2 = handling
+        revised = field_modern.assemble(loc.Zone(weapon), reel, sounds, bank)
+        native = field_native.issued(field_cues.Track(bank, sounds), game, bo2)
+        if set(revised).intersection(profiles):
+            raise ValueError("A local handling profile cannot replace an imported motion")
+        expected = field_handling.load(revised)
+        if field_handling.plan(revised, native) != field_handling.plan(expected["profiles"], expected["installed"]):
+            raise ValueError("Private handling differs from the reviewed local plan")
+        extras = {"adjusted.json": revised, "personal.json": native}
     local = root / "validated.ff"
     local.write_bytes(base)
     snd = root / "effects.ff"
@@ -102,4 +118,4 @@ def extend(inputs, program, weapon, cache, order, base):
     }
     if not names <= present:
         raise ValueError("Local linker omitted a requested sound or motion")
-    return data, profiles, sounds.meta
+    return data, profiles, sounds.meta, extras

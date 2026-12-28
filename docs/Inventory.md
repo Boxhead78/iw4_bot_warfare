@@ -87,6 +87,30 @@ time. A weapon change, a lost entity or a backwards time step clears the
 action. The server still determines ammunition and damage. An older
 module can load the weapons, but cannot show these external movements.
 
+## Reload cue lifetime
+
+The private hand tracks add sound names to the script string pool when
+their motions are loaded. Some installed IW4x weapons keep their original
+motion, so the raw weapon definition is the sole reference to a new sound
+name. The engine can release the loader's strings while the raw definition
+is still cached. In a connected client that left perfectly valid clip
+names pointing at unrelated menu text.
+
+`weapon_cues.inc` keeps a separate reference for each local numeric cue
+used by the weapon cache. Repeated loads of the same handle across maps
+and variants reuse it. Only canonical `bw_cf_` identifiers with three
+digits or four digits without a leading zero qualify. The bounded table
+is process-local. Existing game strings keep their normal ownership.
+The wire protocol stays at 17052. Supply the reviewed module on both
+sides for the first upgrade with `--handling`. The previous lobby build
+is recognized for rollback.
+
+Compile `tools/validation/test_weapon_cues.cpp` as a standalone C++20
+check. Verify cold joins and multiple maps in a connected test client.
+Compare the resolved sound names in each animation map to the packaged
+names before checking the recordings. A successful link or a server-only
+load cannot detect reuse of a client string slot.
+
 ## Local installation and rollback
 
 Use the existing installation procedure in a new private transaction

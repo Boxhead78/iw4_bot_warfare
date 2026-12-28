@@ -242,12 +242,18 @@ def check_exercise(probe, bots, rows, failures, *, extended=True, field_sha256=N
         import field_bindings
         import field_local
 
-        local = field_bindings.load(PROFILES) if field_sha256 == field_local.LOCAL_CLASSIC_SHA else {}
+        import field_handling
+
+        handling = field_sha256 == field_local.LOCAL_HANDLING_SHA
+        local = field_bindings.load(PROFILES) if handling or field_sha256 == field_local.LOCAL_CLASSIC_SHA else {}
+        revised = field_handling.load(PROFILES.keys() - local.keys())["profiles"] if handling else {}
         magazines = {}
         for key, spec in PROFILES.items():
             w = definition(spec, ())
             if key in local:
                 field_bindings.apply(w, local[key], ())
+            elif key in revised:
+                w["reloadAddTime"] = revised[key]["main"]["reloadAddTime"]
             if not w.get("segmentedReload"):
                 magazines[weapon_name(key, ())] = (w["clipSize"], round(1000 * w["reloadAddTime"]))
         fixed("magazine_done", bots, len(magazines))

@@ -399,6 +399,54 @@ and retest every compatible attachment. Update the local plan, digests
 and coverage with the same build. Keep each substitution explicit and
 compare the class, hand, world and replay views separately.
 
+### Fitted IW4 actions and installed weapons
+
+Append `--handling` to the complete local command above to extend the
+37 imported profiles with the other 53, including their attachment-only
+actions. This option also requires the reviewed client
+`main/iw4x/stage/iw4x_00.iwd` and the BO2 `mpl_patch.all.sabl` in the
+sound input directory. Build in a new private directory. The old command
+still targets the smaller set. The digest of the local fastfile selects
+the corresponding setup in the server and client packages.
+
+* `field_carry.py` works from the mounted IW4 hand performances. It fits
+  the wrist, clearance and reload contact, then retimes interior joint keys
+  and cues together. The original start and end poses remain compatible
+  with the adjacent actions. Shared idle, sight transition and melee actions
+  stay with the base game. MW3 and BO2 exports were unavailable.
+* `field_cues.py` and `field_modern.py` link 556 actions to the additional
+  53 profiles. Of these, 31 use a single T6 shot, including the BO2 KSG
+  for the MW3 KSG 12. The bank includes MP7 and AS50 identifiers. This
+  identifies the source take, without implying a verified MW3 recording.
+  The other 22 mix related T6 impulses. Six of 51 suppressed pairs use an
+  individual suppressed take. The rest combine a suppressed effect from the
+  same handling family with the action's short mechanical tail. Dry fire,
+  draw, stow, knife and handling sounds can also be shared. World sounds
+  can use a timed mix of local hand events and a filtered owner recording
+  where no separate third-person take exists.
+* `field_native.py` reads only the 29 existing raw weapon definitions
+  in the checked client archive. The overlay includes the AK-47 Classic
+  and its GP-25, AK-74u, M40A3, Dragunov and Peacekeeper. The latter uses
+  the BO2 patch shot with fitted T6 controls. Installed animations, models,
+  unlocks, identifiers, kit and ammo capacity stay in place. The overlay
+  replaces individual sound and transfer fields while preserving duplicate
+  fields and unrelated bytes. The mod never edits the IW4x archive.
+* `assets/weapon_handling.json` contains field bindings and timings.
+  `field_handling.py` checks the digest and exact coverage of profiles
+  outside the imported set. A new profile, a new motion on any supported
+  setup or a missing suppressed pair must be reviewed before deployment.
+  The assembled zone, `personal.json`, `adjusted.json`, `cards.json`,
+  `mix.json`, audio and animation samples remain local. The three
+  segmented shotguns with a single repeated insertion use that action for
+  both slots after the first shell.
+* The simple counter checks in `validation/weapon_handling.csv` run from
+  command or last trigger to the server's first observed transfer. They
+  include command/poll latency and, for the empty case, fire recovery.
+  Tube reloads report time to the last round. The single transfer delay
+  in the weapon definition is measured from the action start.
+  Frame captures and process audio qualify
+  presentation separately.
+
 ### Private deployment
 
 Pass `--local-field <newPrivateDirectory>/mod.ff` to `deploy.py prepare`

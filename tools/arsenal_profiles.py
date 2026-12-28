@@ -891,7 +891,7 @@ def weapon_name(key, attachments):
     return "_".join([*fields, "bw" + key, "mp"])
 
 
-def weapon_files(*, compact=False, extended=True, recordings=False, classic=False):
+def weapon_files(*, compact=False, extended=True, recordings=False, classic=False, handling_game=None):
     motions = {}
     if classic:
         if not (compact and recordings and extended):
@@ -899,6 +899,14 @@ def weapon_files(*, compact=False, extended=True, recordings=False, classic=Fals
         import field_bindings
 
         motions = field_bindings.load(PROFILES)
+    handling = None
+    if handling_game is not None:
+        if not classic:
+            raise ValueError("Additional weapon handling requires the classic weapon set")
+        import field_handling
+        import field_native
+
+        handling = field_handling.load(PROFILES.keys() - motions.keys())
     files = {}
     for key, info in PROFILES.items():
         for attachments in variants(info, extended=extended):
@@ -920,10 +928,19 @@ def weapon_files(*, compact=False, extended=True, recordings=False, classic=Fals
                 apply_shot(fields, key, attachments)
             if key in motions:
                 field_bindings.apply(fields, motions[key], attachments)
+                if handling is not None:
+                    field_handling.align_insert(fields, motions[key])
+            elif handling is not None:
+                field_handling.apply(fields, handling["profiles"][key], attachments)
             if any("\\" in str(value) or "\0" in str(value) for value in fields.values()):
                 raise ValueError(f"Invalid raw field for {weapon}")
             text = "WEAPONFILE" + "".join(f"\\{field}\\{value}" for field, value in fields.items())
             files[path] = text.encode("ascii")
+    if handling is not None:
+        overlays = field_native.files(handling_game, handling["installed"])
+        if overlays.keys() & files.keys():
+            raise ValueError("A local sound overlay must use an existing IW4x slot")
+        files.update(overlays)
     if not extended and len(files) > STANDARD_LIMIT:
         raise ValueError(f"{len(files)} class weapons exceed the tested standard inventory budget")
     return files

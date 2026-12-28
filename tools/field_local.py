@@ -23,6 +23,7 @@ import strike_assets
 PUBLIC_SHA = "c4ad9ba9f0016ba15585b7edb05aa904b1f550c0384e3738434f709a86293507"
 LOCAL_SHA = "cbcac7eb0ef69adfa948d70f3534ff40edc2fb6e67251ef17fcabb639be79767"
 LOCAL_AUDIO_SHA = "715eb7811a95375b007a868ad540cfe47c8a5025ecaa3b5b9404da174e553d67"
+LOCAL_HANDLING_SHA = "b63e81ab17761696ba4664a9a8eb0ac0d41504bf50c95f4d948bf1f41ae4f367"
 LOCAL_CLASSIC_SHA = "808cdf61123751e17d4c3df5bfa1063ec1a39153dd2329453cb1d2f5cc42d153"
 LINKER = "f71224a2da2a54f13f9159a2d454e12c7a619fd881f43bdc8ac18262637aaf4c"
 SOURCES = (
@@ -51,7 +52,7 @@ def check_release(path: Path):
     if path.resolve() != path.absolute() or not path.is_file():
         raise ValueError(f"Unknown or redirected local input: {path.name}")
     stamp = strike_assets.digest(path)
-    if stamp not in (LOCAL_SHA, LOCAL_AUDIO_SHA, LOCAL_CLASSIC_SHA):
+    if stamp not in (LOCAL_SHA, LOCAL_AUDIO_SHA, LOCAL_CLASSIC_SHA, LOCAL_HANDLING_SHA):
         raise ValueError(f"Unknown or redirected local input: {path.name}")
     return stamp != LOCAL_SHA
 
@@ -475,7 +476,7 @@ def local_order():
 
 
 def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_assets.RUNTIME,
-               *, sound_roots=None, classic=None):
+               *, sound_roots=None, classic=None, handling=False):
     """Emit one private fastfile outside the repository and game installation."""
     out = out.absolute()
     game = game.resolve()
@@ -492,6 +493,8 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
             or x.resolve().is_relative_to(root) or out.is_relative_to(x.resolve()) for x in sound_roots
         ):
             raise ValueError("Select both reviewed audio directories outside the project")
+    if handling and classic is None:
+        raise ValueError("Additional weapon handling requires both classic weapon inputs")
     if classic is not None:
         if sound_roots is None:
             raise ValueError("The IW3 and T5 motions require the full sound set")
@@ -526,7 +529,8 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
             from field_recordings import Sources, recordings
             from field_audio import fixture
 
-            pairs = recordings(Sources(*sound_roots))
+            bank = Sources(*sound_roots)
+            pairs = recordings(bank)
             added = ["sound," + cue for cue in pairs]
             if set(order).intersection(added):
                 raise ValueError("Private sound alias shadows an existing cue")
@@ -539,10 +543,13 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
             from field_classic import extend, plan
             import field_bindings
 
-            updated, cards, cues = extend(classic, program, weapon, cache, order, updated)
+            updated, cards, cues, extras = extend(
+                classic, program, weapon, cache, order, updated,
+                handling=(game, bank, sound_roots[1]) if handling else None,
+            )
             if hashlib.sha256(plan(cards)).hexdigest() != field_bindings.PLAN_SHA:
                 raise ValueError("Private animation cues do not match the reviewed weapon bindings")
-            for name, info in (("cards.json", cards), ("mix.json", cues)):
+            for name, info in (("cards.json", cards), ("mix.json", cues), *extras.items()):
                 with (out / name).open("x", encoding="ascii") as f:
                     json.dump(info, f, indent=2)
     with (out / "mod.ff").open("xb") as dest:
@@ -561,6 +568,8 @@ if __name__ == "__main__":
     parser.add_argument("--t5-zone", type=Path)
     parser.add_argument("--unlinker", type=Path)
     parser.add_argument("--viewmodels", type=Path)
+    parser.add_argument("--handling", action="store_true",
+                        help="Also fit the remaining inventory and match existing IW4x weapons")
     args = parser.parse_args()
     roots = (args.mw3_main, args.bo2_sound)
     if any(roots) and not all(roots):
@@ -574,5 +583,5 @@ if __name__ == "__main__":
 
         classic = Inputs(*rig)
     result = make_local(args.game, args.linker, args.output, sound_roots=roots if all(roots) else None,
-                        classic=classic)
+                        classic=classic, handling=args.handling)
     print("Private mod.ff SHA-256", result)
