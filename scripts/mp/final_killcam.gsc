@@ -16,6 +16,7 @@ init()
 		return;
 
 	replacefunc( maps\mp\gametypes\_damage::doFinalKillcam, ::nativeRequest );
+	level.bw_winning_shots = [];
 	level.bw_replay_open = true;
 	level thread resetReplayFlag();
 	level thread roundReplay();
@@ -180,9 +181,13 @@ remember( victim, attacker, weapon, index, birth, offset, at )
 	if ( isdefined( offset ) )
 		shot.offset = offset;
 	shot.at = at;
+	shot.side = "player_" + shot.shooter;
+	if ( level.teambased )
+		shot.side = attacker.team;
+	level.bw_winning_shots[shot.side] = shot;
 	level.bw_last_shot = shot;
 	replayLog( "record", "attacker=" + shot.shooter + ",victim=" + shot.lookAt + ",weapon=" + weapon +
-		",entity=" + index + ",shot_ms=" + at );
+		",entity=" + index + ",shot_ms=" + at + ",side=" + shot.side );
 }
 
 // A request for a stock award supplies the authoritative projectile and
@@ -208,6 +213,32 @@ nativeRequest( delay, victim, attacker, shooter, index, birth, weapon, deathOffs
 	replayLog( "native", "attacker=" + shooter );
 }
 
+// The score notification carries a team name or the FFA winner entity.
+// Keep the side *at the time of the kill*. A late trade or side switch
+// must never turn a losing player's kill into a winning replay.
+winningShot( result )
+{
+	if ( !isdefined( result ) )
+		return level.bw_last_shot;
+
+	if ( isstring( result ) )
+	{
+		if ( level.teambased && ( result == "axis" || result == "allies" ) )
+			return level.bw_winning_shots[result];
+
+		// A draw or an intermediate side switch has no winning side.
+		return level.bw_last_shot;
+	}
+
+	if ( !isplayer( result ) )
+		return undefined;
+
+	shot = level.bw_winning_shots["player_" + result getentitynumber()];
+	if ( !isdefined( shot ) || !isdefined( shot.attacker ) || shot.attacker != result )
+		return undefined;
+	return shot;
+}
+
 // Wait for the game's own score and award phase. Starting during that
 // phase lets later server notifications draw on top of the playback.
 roundReplay()
@@ -230,10 +261,13 @@ roundReplay()
 
 	wait 0.1;
 	level.bw_replay_open = false;
-	shot = level.bw_last_shot;
+	shot = winningShot( result );
 	if ( !isdefined( shot ) )
 	{
-		replayLog( "skipped", "no_valid_kill" );
+		if ( isdefined( level.bw_last_shot ) )
+			replayLog( "skipped", "no_winner_kill" );
+		else
+			replayLog( "skipped", "no_valid_kill" );
 		return;
 	}
 	if ( !isdefined( shot.attacker ) || ( shot.posthumous && !isdefined( shot.victim ) ) )

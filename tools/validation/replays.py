@@ -125,8 +125,16 @@ def summarize(rows, messages, *, strict=True):
         states[state].append((time, details(detail), detail))
 
     expected = int(index["end"][0][4]) if index["end"] else 0
-    shots = index["opponent_kill"]
+    kills = shots = index["opponent_kill"]
     records = states["record"]
+    result = index["winner"][0][4] if index["winner"] else ""
+    # New observers capture the attacker's side at the instant of the kill.
+    # Older captures have neither tag and retain their legacy selection rule.
+    decided = result in ("axis", "allies") or result.startswith("player_")
+    tagged = any(len(r) >= 10 for r in shots) or any("side" in f for _, f, _ in records)
+    if decided and tagged:
+        shots = [r for r in kills if len(r) >= 10 and r[9] == result]
+        records = [r for r in records if r[1].get("side") == result]
     starts = states["started"]
     begin = index["replay_begin"]
     end = index["replay_end"]
@@ -140,19 +148,24 @@ def summarize(rows, messages, *, strict=True):
     reason = ""
     if not expected:
         faults.add("missing_end")
+    if decided and tagged and (any(len(r) < 10 for r in kills)
+                               or any("side" not in f for _, f, _ in states["record"])):
+        faults.add("missing_side")
     if len(starts) > 1 or any(n != 1 for n in viewers.values()):
         faults.add("duplicate")
     if states["skipped"]:
         reason = states["skipped"][0][2].split(",")[0]
         if starts or len(states["skipped"]) != 1:
             faults.add("mixed")
-        if reason == "no_valid_kill" and (shots or records or begin):
+        if reason == "no_valid_kill" and (kills or states["record"] or begin):
+            faults.add("unexplained_skip")
+        if reason == "no_winner_kill" and (not decided or not tagged or shots or records or begin):
             faults.add("unexplained_skip")
         if reason == "outside_buffer":
             fields = states["skipped"][0][1]
             if int(fields.get("archive_ms", "-1")) >= int(fields.get("age_ms", "0")) + 300:
                 faults.add("available")
-        if reason not in ("no_valid_kill", "outside_buffer", "shooter_left"):
+        if reason not in ("no_valid_kill", "no_winner_kill", "outside_buffer", "shooter_left"):
             faults.add("unknown_skip")
     elif not starts:
         faults.add("missing")
@@ -204,8 +217,8 @@ def summarize(rows, messages, *, strict=True):
     if outcomes and (len(outcomes) != len({r[4] for r in outcomes}) or
                      any(r[4] not in viewers for r in outcomes)):
         faults.add("overlay_viewer")
-    return dict(result=index["winner"][0][4] if index["winner"] else "", expected=expected,
-                kills=len(shots), starts=len(starts), viewers=len(viewers), frames=len(frames),
+    return dict(result=result, expected=expected,
+                kills=len(kills), starts=len(starts), viewers=len(viewers), frames=len(frames),
                 humans=sum(r[5] == "0" for r in begin), exits=len(exits),
                 duration_ms=min(durations, default=0), maximum_ms=max(durations, default=0),
                 native_requests=len(states["native"]), limited=len(states["buffer_limited"]),
