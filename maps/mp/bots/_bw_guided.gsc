@@ -176,7 +176,7 @@ observe( s, spot, spread )
 	s.pending = 0;
 	s.finished = gettime() + 1050;
 	s.nextFire = s.finished;
-	back = 260;
+	back = 448;
 	if ( spread )
 		back = 110;
 	eye = bullettrace( spot, spot - s.course * back, false, s.unit )["position"];
@@ -261,6 +261,13 @@ step( s, now )
 	// Limit the turn rate and accelerate away from the muzzle.
 	s.course = vectornormalize( s.course * 0.79 + look * 0.21 );
 	ms = now - s.launched;
+	// Let the remote view settle before enabling IW4's own target boxes.
+	// The engine chooses hostile markers, including perk exclusions.
+	if ( s.id == "hellstorm" && !s.bot && ms >= 150 && !isdefined( s.overlay ) )
+	{
+		s.user ThermalVisionFOFOverlayOn();
+		s.overlay = true;
+	}
 	if ( level.bw_localAudio && !isdefined( s.bw_incoming ) && s.id == "hellstorm" && ms > 300 &&
 		!bullettracepassed( unit.origin, unit.origin + s.course * 810, false, unit ) )
 	{
@@ -330,10 +337,10 @@ step( s, now )
 	// through a soldier, ground brush or roof for a single render frame.
 	if ( s.id == "hellstorm" )
 	{
-		near = bullettrace( impact, impact + s.course * 284, false, unit );
+		near = bullettrace( impact, impact + s.course * 472, false, unit );
 		if ( near["fraction"] < 1 )
 		{
-			ideal = near["position"] - s.course * 260;
+			ideal = near["position"] - s.course * 448;
 			eye = bullettrace( impact, ideal, false, unit )["position"];
 		}
 	}

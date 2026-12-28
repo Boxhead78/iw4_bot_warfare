@@ -36,6 +36,22 @@ stay private. These checks cover one scene, not all maps or every launch
 condition. Menu navigation, earning the reward and map icons have separate
 tests.
 
+The second Carrier pass used the extended model snapshot format.
+The operator saw the engine's hostile target boxes after the initial
+camera switch. A direct approach stayed 448 game units back from the
+impact, subject to a clear trace. The operator view ended 1.10 seconds
+after a direct hit, 1.00 second after the last cluster impact, and
+1.10 seconds after a boosted hit. Each pass returned the original
+FAMAS and cleared remote control.
+
+A separate run from ground level showed the flash, fragments and
+smoke. The observer saw direct impact and splits at 1.85 and 4.25
+seconds. Both splits produced six traced impacts. Each of the six
+controlled attacks across the two runs killed the intended opponent
+once and left the nearby ally at 100 health with friendly fire off.
+The test exercised scripted input timing. Free steering, premature
+death, obstruction and countermeasures require their own checks.
+
 The isolated equipment exercise uses probe 5 with Hellstorm selected.
 The analyzer requires one split, six actual traced impacts and at least
 850 ms after the final hit before release. It reports incomplete coverage

@@ -381,6 +381,7 @@ interface( s )
 	{
 		s.timer = timer;
 		timer settimer( 5.45 );
+		return;
 	}
 	else
 		timer settimer( ( s.unit.bw_expires - gettime() ) / 1000 );
@@ -417,6 +418,8 @@ release( s )
 	if ( isdefined( s.user ) )
 	{
 		player = s.user;
+		if ( isdefined( s.overlay ) )
+			player ThermalVisionFOFOverlayOff();
 		player.bw_remote = undefined;
 		if ( isdefined( s.loan ) && s.loan && player hasweapon( "heli_remote_mp" ) )
 			player takeweapon( "heli_remote_mp" );
