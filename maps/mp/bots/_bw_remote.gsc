@@ -106,6 +106,7 @@ start( id )
 		return false;
 	angles = self getplayerangles();
 	base = self.origin;
+	path = undefined;
 	health = 400;
 	duration = 42;
 	height = 54;
@@ -119,6 +120,10 @@ start( id )
 		base = maps\mp\bots\_bw_air::reaperOrigin( base );
 		if ( id == "hellstorm" )
 		{
+			path = maps\mp\bots\_bw_guided::approach( self.origin, angles );
+			if ( !isdefined( path ) )
+				return false;
+			base = path.start;
 			model = "projectile_stinger_missile";
 			height = 0;
 			duration = 14;
@@ -247,6 +252,8 @@ start( id )
 	session.heading = ( 0, angles[1], 0 );
 	if ( id == "reaper" || id == "gunship" )
 		session.heading = ( 61, angles[1], 0 );
+	if ( id == "hellstorm" )
+		session.path = path;
 	if ( guided( id ) )
 		maps\mp\bots\_bw_guided::arm( session, angles );
 	session.eye = base + ( 0, 0, height );
@@ -261,7 +268,7 @@ start( id )
 	unit.bw_session = session;
 	self.bw_remote = session;
 	// Keep the lens inside its housing. Only the operator should see through it.
-	if ( !session.bot && ( id == "recon" || id == "dragonfire" || id == "assaultdrone" || id == "valkyrie" ) )
+	if ( !session.bot && ( id == "recon" || id == "dragonfire" || id == "assaultdrone" || guided( id ) ) )
 	{
 		session.internal = true;
 		unit hide();
@@ -348,7 +355,7 @@ interface( s )
 	width = 342;
 	if ( mobile( s.id ) )
 		width = 408;
-	if ( s.id == "gunship" )
+	if ( s.id == "gunship" || s.id == "hellstorm" )
 		width = 535;
 	panel setshader( "white", width, 39 );
 	label = self piece( s, 0, -72, "bottom" );
@@ -361,7 +368,7 @@ interface( s )
 	if ( s.id == "rcxd" )
 		keys = "[{+attack}] Detonate";
 	if ( s.id == "hellstorm" )
-		keys = "[{+attack}] Deploy cluster";
+		keys = "[{+attack}] Deploy cluster     [{+toggleads_throw}] Boost";
 	if ( s.id == "valkyrie" )
 		keys = "[{+attack}] Detonate";
 	if ( s.id == "gunship" )
@@ -370,7 +377,13 @@ interface( s )
 		keys += "     [{+forward}] [{+back}] Move";
 	prompt settext( keys + "     [{+melee}] Exit" );
 	timer = self piece( s, 110, -72, "bottom" );
-	timer settimer( ( s.unit.bw_expires - gettime() ) / 1000 );
+	if ( s.id == "hellstorm" )
+	{
+		s.timer = timer;
+		timer settimer( 5.45 );
+	}
+	else
+		timer settimer( ( s.unit.bw_expires - gettime() ) / 1000 );
 	s.status = self piece( s, -110, -72, "bottom" );
 	s.status setvalue( s.unit.bw_hp );
 	if ( s.id == "reaper" || guided( s.id ) )
@@ -436,10 +449,13 @@ control( s )
 	while ( active( s ) )
 	{
 		now = gettime();
-		if ( s.bot )
-			autopilot( s, now );
-		else
-			s.heading = s.user getplayerangles();
+		if ( !isdefined( s.finished ) )
+		{
+			if ( s.bot )
+				autopilot( s, now );
+			else
+				s.heading = s.user getplayerangles();
+		}
 		if ( guided( s.id ) )
 		{
 			if ( !maps\mp\bots\_bw_guided::step( s, now ) )
@@ -471,7 +487,7 @@ control( s )
 			else
 				s.status setvalue( s.unit.bw_hp );
 		}
-		if ( !s.rounds && now >= s.nextFire )
+		if ( !s.rounds && !isdefined( s.finished ) && now >= s.nextFire )
 		{
 			wait 0.05;
 			break;
@@ -1055,6 +1071,9 @@ shoot( s, now )
 		rocket setmodel( "projectile_stinger_missile" );
 		rocket.lifeId = unit.lifeId;
 		rocket.bw_type = s.id;
+		rocket.owner = s.user;
+		rocket.team = s.user.team;
+		thread maps\mp\bots\_bw_guided::trail( rocket );
 		rocket thread guidance( s, forward, cast["position"] );
 		s.rounds--;
 		s.nextFire = now + 2400;
@@ -1131,8 +1150,7 @@ guidance( s, forward, aim )
 		{
 			if ( hit["surfacetype"] != "sky" )
 			{
-				self playsound( "sentry_explode" );
-				maps\mp\bots\_bw_field::blast( owner, impact - forward * 6, 285, 290, self, "remotemissile_projectile_mp" );
+				maps\mp\bots\_bw_guided::blast( self, impact + hit["normal"] * 12, 285, 290, true );
 				owner notify( "bw_remote", "impact", i );
 			}
 			break;

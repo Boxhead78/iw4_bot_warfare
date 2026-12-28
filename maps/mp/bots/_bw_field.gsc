@@ -203,6 +203,8 @@ place( id )
 	pos = self site( outdoors );
 	if ( !isdefined( pos ) )
 	{
+		if ( outdoors && self istestclient() && isdefined( self.bw_using ) )
+			self.bw_using.blocked_outdoors = true;
 		if ( !self istestclient() )
 		{
 			if ( outdoors )
@@ -381,7 +383,7 @@ fireRound( eye, direction, range, weapon, power )
 		weapon, trace["position"], direction, "none", 0 );
 }
 
-blast( owner, origin, range, peak, source, weapon )
+blast( owner, origin, range, peak, source, weapon, effect )
 {
 	if ( !isdefined( owner ) || level.gameEnded )
 		return;
@@ -390,7 +392,9 @@ blast( owner, origin, range, peak, source, weapon )
 		weapon = "sentry_minigun_mp";
 	else
 		cause = "MOD_PROJECTILE_SPLASH";
-	playfx( level._effect["sentry_explode_mp"], origin );
+	if ( !isdefined( effect ) )
+		effect = level._effect["sentry_explode_mp"];
+	playfx( effect, origin );
 	foreach ( enemy in level.players )
 	{
 		if ( !hostile( owner, enemy ) || ( isdefined( enemy.spawntime ) && gettime() - enemy.spawntime < 3000 ) )

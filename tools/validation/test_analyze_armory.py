@@ -1,9 +1,10 @@
 """Guard the equipment audit summary against false passes."""
+from collections import Counter
 import json
 import unittest
 
 from arsenal_menu import catalog
-from analyze_armory import bot_nuke_receipts, nuke_receipts, summarize
+from analyze_armory import bot_nuke_receipts, check_cluster, nuke_receipts, summarize
 
 
 OFFERS = len(catalog()[4])
@@ -24,6 +25,23 @@ def run(rows, match=True, extra=None):
 
 
 class AuditTests(unittest.TestCase):
+    def test_six_impacts_after_camera_release_are_a_failure(self):
+        def sample(exit_ms=6550, times=(5300, 5350, 5350, 5400, 5400, 5550)):
+            def event(t, name, value):
+                return ["mp_test", "war", str(t), "bw_remote", "4", name, value]
+
+            events = [event(500, "start", "hellstorm"), event(4300, "cluster", "6"),
+                      event(exit_ms, "release", "hellstorm")]
+            events.extend(event(t, "bomblet", "20") for t in times)
+            failures = Counter()
+            check_cluster({"bw_remote": events}, {("4", "hellstorm"): 1}, failures)
+            return failures
+
+        self.assertFalse(sample())
+        self.assertTrue(sample(4350)["cluster_timing"])
+        self.assertTrue(sample(5700)["cluster_timing"])
+        self.assertTrue(sample(times=(5350,) * 5)["cluster_coverage"])
+
     def test_native_consumption_requires_matching_earn_handler_and_ticket(self):
         award = ["hardpoint_watch|15", "bw_reward|0|radar|4"]
         offer = "0|radar|uav|10"

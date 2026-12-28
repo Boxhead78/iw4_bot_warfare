@@ -198,6 +198,25 @@ def check_ordnance(rows, failures):
         failures["temporary_weapon"] += 1
 
 
+def check_cluster(rows, calls, failures):
+    """The last simulated impact must be visible before the pilot gets control back."""
+    for (slot, kind), count in calls.items():
+        if kind != "hellstorm":
+            continue
+        events = [r for r in rows["bw_remote"] if r[4] == slot]
+
+        def times(action):
+            return [int(r[2]) for r in events if r[5] == action]
+
+        start, split, impacts, release = map(times, ("start", "cluster", "bomblet", "release"))
+        if (count != 1 or len(start) != 1 or len(split) != 1 or len(impacts) != 6 or len(release) != 1
+                or not all(r[6] == "6" for r in events if r[5] == "cluster")):
+            failures["cluster_coverage"] += 1
+            continue
+        if not (start[0] + 700 <= split[0] < min(impacts) and max(impacts) + 850 <= release[0]):
+            failures["cluster_timing"] += 1
+
+
 def check_exercise(probe, bots, rows, failures, *, extended=True, field_sha256=None):
     """Match the scripted drill's outcomes and slot ownership, even if a thread exits early."""
     packages = ("assault", "support", "specialist")
@@ -489,6 +508,7 @@ def check_exercise(probe, bots, rows, failures, *, extended=True, field_sha256=N
         if not calls or calls != completed:
             failures["deployment_result"] += 1
         if probe == 5:
+            check_cluster(rows, calls, failures)
             keys = Counter((r[4], r[5]) for r in rows["input"] if r[6:8] == ["0", "0"])
             restored = Counter((r[4], r[5]) for r in rows["remote_exit"]
                                if r[6] not in ("", "none") and r[7:10] == ["0", "0", "playing"])

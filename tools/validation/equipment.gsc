@@ -795,8 +795,17 @@ remoteKeys( s, reserved )
 	wait 0.5;
 	if ( !isdefined( s.unit ) )
 		return;
-	// Fast projectiles can reach the ground before the target-placement
-	// exercise. Press through the same command listeners as a driver.
+	// Wait for the missile's fresh-input gate. Exercise a deliberate
+	// mid-flight split through the same command listeners as a driver.
+	if ( s.id == "hellstorm" )
+	{
+		wait 2.45;
+		if ( !isdefined( s.unit ) || isdefined( s.closed ) )
+			return;
+		aim = bullettrace( s.unit.origin, s.unit.origin + s.course * 6200, false, s.unit );
+		self audit( "dive", s.path.start + "|" + s.path.heading + "|" + s.unit.origin + "|" + s.heading + "|" +
+			s.course + "|" + aim["position"] + "|" + aim["surfacetype"] );
+	}
 	if ( s.id == "hellstorm" || s.id == "valkyrie" || s.id == "rcxd" )
 	{
 		if ( s.id == "rcxd" )
