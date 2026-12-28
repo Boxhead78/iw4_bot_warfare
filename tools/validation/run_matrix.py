@@ -280,6 +280,10 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
             if values.get("bw_walk_crates"):
                 report["walk_crates"] = True
         report["arsenal_sha256"] = sha256((mod / "bw_arsenal.iwd").read_bytes()).hexdigest()
+        if report["equipment"] == 31 and (mod / "mod.ff").is_file():
+            # Record the loaded release before any timing measurements.
+            # Clip insertion frames may differ between the two motion sets.
+            report["field_sha256"] = sha256((mod / "mod.ff").read_bytes()).hexdigest()
         with zipfile.ZipFile(mod / "bw_arsenal.iwd") as archive:
             if "mp/bw_bling.csv" in archive.namelist():
                 header = archive.read("mp/bw_bling.csv").splitlines()[0]

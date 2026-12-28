@@ -31,7 +31,10 @@ FRONTEND = "userraw/" + build.arsenal_menu.FRONT
 ASSET_PATHS = tuple(MOD + "/" + key for key in strike_assets.FILES)
 # Published release hashes only. A mod.ff from a different mod must survive.
 PREVIOUS_ASSETS = {
-    "mod.ff": {"759cbbebc9d053991d9ed3f191aa155664ab06a276bf690a7a16638dbaab3fda",
+    "mod.ff": {"cf6e9ffe675d4887d2505864c4d847b70ce4df9f4893605217b90f3b42d87c96",
+               "36fa15cb7addbd08e5cf716c586602ad4910b8291e2ace08b3300b9ecc004131",
+               "5dde17f7a3e2ae18125ab780941ac1c32b42b5da8b78a58e70b378fb909f2d3c",
+               "759cbbebc9d053991d9ed3f191aa155664ab06a276bf690a7a16638dbaab3fda",
                "a17314f4e6a233bf175a68e77d0fd22358cb05dc0b87843cd63ccc44945f8b00",
                "2c38ede8e1b8d96a6eb54992569485dbe09aefe371796b260fb42d6cfccb42b5",
                "75829069f4b692898c1a33a918aa62edccd1e055020c8ffca3c802d133827af1",
@@ -46,7 +49,8 @@ PREVIOUS_ASSETS = {
                "5783f6e49470e204b025b19d3ad2203e808cb42a648e452662a364380c060a4d",
                "bd8a92020e5053f4b4e65a74afee52f16c97aa4f24d0dfaad232a1db8fe32de1",
                "5443ff0c92ca664e03b68239e998791689e8cc41653850176a32c766dbddc0bf"},
-    "bw_assets.iwd": {"31ad0cbe5766fc9a70230325bb57c5fec3614fa64892c1fba3d46b826e9f9bee",
+    "bw_assets.iwd": {"1da377b1323cb062ff18dd620935c99e53dad598cf1a4dbd4e7371bb1084b9c8",
+                      "31ad0cbe5766fc9a70230325bb57c5fec3614fa64892c1fba3d46b826e9f9bee",
                       "4d075e750142095a90c658195e3a083f1672eca26bb71eeb10caa66d6ba57c7b",
                       "eddb1de421ff5a807441af35ae8baf9fd5383c35d6bd572953ac9c43712669ff",
                       "6c42e2e1895ffa9652c4fc7674f40e707509a127e9cde1e0af39e578ae896725",
@@ -284,11 +288,12 @@ def prepare_hounds(roots, staging, work, entries, *, compact=False):
 def prepare(client, server, staging, work, baseline=None, *, packages_only=False, native_hounds=False,
             local_field=None, inventory_module=None, local_menu=None, local_briefings=None):
     compact = local_field is not None
-    recordings = False
+    recordings = classic = False
     if compact:
         if native_hounds:
             raise ValueError("Choose either local assets or legacy map dependencies")
         recordings = field_local.check_release(local_field)
+        classic = recordings and digest(local_field) == field_local.LOCAL_CLASSIC_SHA
     if (staging is None) != packages_only:
         raise ValueError("Provide either map staging or packages-only mode")
     if any(is_link(p) for p in (client, server, staging, work) if p is not None and p.exists()):
@@ -388,7 +393,8 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
                 if private_previews.intersection(k.lower() for k in current.namelist()):
                     raise ValueError("A private mod already supplies class previews")
     menu_sha = build.build_menu(menu, career.matching(unlock_tables), base_maps=maps, damage=damage,
-                                previews=previews, compact=compact, recordings=recordings, extended=bool(modules),
+                                previews=previews, compact=compact, recordings=recordings, classic=classic,
+                                extended=bool(modules),
                                 splashes=build.strike_notifications.matching(splash_tables))
     front = protected(roots["client"], FRONTEND, writable=True)
     # IW4 loads the class menus from the mounted mod. Retire only a byte-for-
@@ -405,7 +411,8 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         entries.append(("client", FRONTEND, None, None))
     media = strike_assets.validate()
     if compact:
-        media["mod.ff"] = field_local.LOCAL_AUDIO_SHA if recordings else field_local.LOCAL_SHA
+        media["mod.ff"] = (field_local.LOCAL_CLASSIC_SHA if classic else
+                           field_local.LOCAL_AUDIO_SHA if recordings else field_local.LOCAL_SHA)
     for key, sha in media.items():
         src = local_field if compact and key == "mod.ff" else strike_assets.distribution.sources(strike_assets.RUNTIME, key)
         copy_checked(src, work / "packages" / key, sha)

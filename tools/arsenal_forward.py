@@ -362,37 +362,120 @@ def osw(out):
 def ar_sights(p, side_knob, arch, original):
     front = arch
     p.bind("tag_sight_on")
-    # Keep both halves of the iron set on a single folding part. The
+    # Keep both ends of each iron set on the same folding joint. The
     # alternate bridge must fully disappear when a glass is selected.
-    p.box((1.977, 0, 3.54), (7.658, 1.411, 0.248), "oxide", 0.067)
+    field = not side_knob
+    commando = field and not original
+    shell = "oxide" if commando else "parker"
+    if side_knob:
+        p.box((1.977, 0, 3.54), (7.658, 1.411, 0.248), "oxide", 0.067)
+    else:
+        p.box((1.977, 0, 3.493), (7.516, 1.172, 0.214), shell, 0.052)
     for s in (-1, 1):
-        p.ribbon((-1.518, 3.626), (-1.183, 4.238), 0.81, 0.354, "parker", s * 0.484)
-        p.ribbon((-1.358, 4.22), (0.671, 4.437), 0.414, 0.236, "parker", s * 0.514)
+        p.ribbon((-1.518, 3.626), (-1.183, 4.238), 0.81, 0.354, shell, s * 0.484)
+        p.ribbon((-1.358, 4.22), (0.671, 4.437), 0.414, 0.236, shell, s * 0.514)
         p.ribbon((5.741, 3.573), (4.447, 4.327), 0.311, 0.204, "oxide", s * 0.449)
         p.ribbon((-0.931, 4.236), (4.433, 4.334), 0.237, 0.147, "oxide", s * 0.507)
-        p.tube((-1.517, s * 0.588, 3.964), (-1.511, s * 0.59, 4.987), 0.208, "parker", 18, 0.154)
+        p.tube((-1.517, s * 0.588, 3.964), (-1.511, s * 0.59, 4.497), 0.177, shell, 18, 0.138)
         if side_knob:
             for j in (1.405, 4.803):
                 turret(p, j, 0.653, 3.661, s, 0.207)
     p.ribbon((-0.846, 4.192), (4.523, 4.237), 0.163, 0.976, "night")
-    p.box((-0.831, 0, 4.411), (2.065, 1.284, 0.291), "parker", 0.088)
-    for s in (-1, 1):
-        p.side(
-            [(-1.809, 4.264), (-1.723, 5.291), (-1.583, 5.461), (-1.116, 5.464), (0.329, 4.53), (0.294, 4.381)],
-            0.158,
-            "parker",
-            s * 0.624,
-        )
-        p.ribbon((-1.78, 4.467), (-1.666, 5.294), 0.101, 0.09, "steel_blue", 0.604 * s)
-        if not original:
-            p.box((-1.841, s * 0.6, 5.059), (0.046, 0.095, 0.089), "paint_dot", 0.027)
-    x = -0.982 if original else -0.734
+    if side_knob:
+        # Detachable bridge, stepped elevation drum, separate moving saddle.
+        p.box((-1.055, 0, 4.038), (1.953, 1.69, 0.251), "oxide", 0.048)
+        p.tube((-1.156, 0, 4.141), (-1.156, 0, 4.359), 0.743, "oxide", 36)
+        for k in range(27):
+            a = k * tau / 27
+            point = (-1.156 + 0.743 * cos(a), 0.743 * sin(a))
+            p.tube((*point, 4.162), (*point, 4.337), 0.038, "steel_blue", 7)
+        p.box((-0.972, 0, 4.406), (1.718, 1.594, 0.186), "parker", 0.05)
+        for s in (-1, 1):
+            p.side(
+                [
+                    (-1.772, 4.403),
+                    (-1.737, 5.203),
+                    (-1.608, 5.372),
+                    (-1.181, 5.369),
+                    (-0.247, 4.751),
+                    (-0.137, 4.434),
+                ],
+                0.166,
+                "parker",
+                s * 0.673,
+            )
+            p.box((-1.769, s * 0.663, 5.059), (0.042, 0.073, 0.064), "paint_dot", 0.012)
+        x = -0.93
+        p.tube((x, -0.767, 4.603), (x, 0.775, 4.603), 0.112, "steel_blue", 18)
+        for j in range(11):
+            p.box(
+                (-1.858, (j - 5) * 0.117, 4.413),
+                (0.024, 0.022, 0.104 if j % 5 == 0 else 0.058),
+                "paint_dot",
+                0.004,
+            )
+        p.box((-1.252, 0, 4.702), (0.457, 0.508, 0.343), "oxide", 0.043)
+        p.tube((x, 0, 4.536), (x, 0, 4.781), 0.244, "parker", 16)
+        turret(p, x, 0.758, 4.844, -1, 0.366)
+        r, inside = 0.383, 0.277
+    elif original:
+        # Integral long-rifle handle with a narrow, flat flip leaf.
+        x = -0.606
+        p.box((-0.65, 0, 4.398), (1.884, 1.25, 0.25), "parker", 0.085)
+        for s in (-1, 1):
+            p.side(
+                [
+                    (-1.579, 4.376),
+                    (-1.558, 4.676),
+                    (-1.19, 5.175),
+                    (-0.84, 5.279),
+                    (-0.426, 5.279),
+                    (0.254, 4.545),
+                    (0.327, 4.308),
+                ],
+                0.149,
+                "parker",
+                s * 0.577,
+            )
+            p.ribbon((-1.546, 4.68), (-1.102, 5.187), 0.066, 0.106, "steel_blue", s * 0.588)
+        p.tube((x, -0.684, 4.689), (x, 0.734, 4.689), 0.128, "parker", 18)
+        turret(p, x, 0.65, 4.755, -1, 0.235)
+        p.box((x + 0.167, 0, 4.597), (0.848, 0.413, 0.177), "oxide", 0.04)
+        p.box((x, 0, 4.73), (0.136, 0.456, 0.343), "oxide", 0.023)
+        p.box((-1.233, 0, 4.557), (0.708, 0.479, 0.178), "parker", 0.033)
+        r, inside = 0.324, 0.242
+    else:
+        # The short carbine has a reinforced field leaf. Keep the two
+        # broad ears apart so the front post remains visible in motion.
+        x = -1.145
+        p.box((-1.106, 0, 4.406), (1.653, 1.569, 0.283), "oxide", 0.092)
+        for s in (-1, 1):
+            p.side(
+                [
+                    (-1.937, 4.176),
+                    (-1.981, 4.947),
+                    (-1.821, 5.28),
+                    (-1.527, 5.554),
+                    (-1.18, 5.593),
+                    (-0.743, 5.32),
+                    (0.135, 4.569),
+                    (0.185, 4.267),
+                ],
+                0.196,
+                "oxide",
+                s * 0.695,
+            )
+            p.ribbon((-1.989, 4.953), (-1.813, 5.275), 0.047, 0.118, "steel_blue", s * 0.697)
+            p.tube((-2.001, s * 0.7, 4.891), (-1.84, s * 0.7, 4.891), 0.077, "parker", 16)
+            p.tube((-2.006, s * 0.7, 4.891), (-1.923, s * 0.7, 4.891), 0.041, "paint_dot", 12)
+        p.box((x + 0.018, 0, 4.692), (0.412, 0.456, 0.396), "oxide", 0.04)
+        p.tube((x, -0.845, 4.656), (x, 0.818, 4.656), 0.136, "steel_blue", 17)
+        turret(p, x, 0.821, 4.742, -1, 0.211)
+        r, inside = 0.451, 0.348
     z = 5.06737 + 0.00293 * x
-    p.ring(x, z, 0.431, 0.323 if original else 0.294, 0.103, "oxide", 48)
-    p.ring(x - 0.111, z, 0.391, 0.332, 0.018, "parker", 44)
-    p.box((x + 0.073, 0, 4.605), (0.412, 0.39, 0.353), "oxide", 0.044)
-    p.tube((x, -0.762, 4.618), (x, 0.762, 4.618), 0.129, "steel_blue", 18)
-    turret(p, x, 0.706, 4.868, -1, 0.289 if not original else 0.232)
+    p.ring(x, z, r, inside, 0.103, "oxide", 48)
+    if not original:
+        p.ring(x - 0.106, z, r - 0.021, inside + 0.018, 0.025, "parker", 42)
     p.tube((front - 1.837, 0, 2.18), (front - 1.74, 0, 2.961), 0.297, "parker", 12, 0.245)
     p.ribbon((front - 1.762, 2.845), (front, 4.357), 0.273, 0.537, "oxide")
     p.ribbon((front + 0.288, 2.2), (front + 0.031, 4.273), 0.427, 0.551, "parker")
@@ -566,6 +649,19 @@ def classic_ar(out, key):
     else:
         retractable(p, short)
         round_guard(p, front, short)
+    if short:
+        # A fabric sleeve follows the narrow extension, including the
+        # edge at the rear of the receiver that stays in the first person view.
+        taped(p, -4.862, 2.218, 0.836, 1.121)
+        for j in range(3):
+            p.ribbon((-4.626 + j * 0.237, 2.563), (-4.489 + j * 0.237, 2.759), 0.131, 0.031, "gunbelt", 0.703)
+    if not long:
+        p.tube((-1.977, -1.27, 3.051), (-1.973, 1.286, 3.053), 0.132, "oxide", 12)
+        p.ribbon((-1.999, 3.088), (-1.836, 3.36), 0.235, 0.414, "parker", 1.229)
+        if not short:
+            p.box((-1.913, 1.293, 3.112), (0.372, 0.64, 0.284), "oxide", 0.067)
+            for j in range(6):
+                p.box((-2.116, 1.134 + j * 0.087, 3.16), (0.053, 0.038, 0.159), "steel_blue", 0.011)
     ar_sights(p, not short and not long, front, long)
     p.shroud(front - 1.841, front + 1.156, p.bore, 0.624, "oxide", 0.498)
     for j in (-1.68, 0.189):

@@ -1458,3 +1458,89 @@ Sprengkommando. In beiden Läufen erreichte jede Karte 16 Bots. Die Zeiten
 gelten für verkürzte Partien und enthalten Spiel- und Ladezeiten.
 Die Engine kennzeichnet `sv_mapRotationCurrent` als veraltet. Der
 geprüfte Build verarbeitet die einmalige Auswahl weiterhin.
+
+## 28. Dezember 2026 – Handbewegungen und Ton aus MW1 und Black Ops
+
+Die erste Gruppe umfasst elf Waffen aus MW1 und 26 aus Black Ops. Der
+[Einzelnachweis](validation/weapon_motion.csv) unterscheidet den eingestellten
+Zeitpunkt der Munitionsgutschrift von den gemessenen Zeiten ab Eingabe.
+Beim Leertest kommt zunächst der letzte Schuss, beim Einzelpatronenladen
+die gesamte Folge bis zum vollen Magazin hinzu. Deshalb ist die zweite
+Zeit oft länger als die eigentliche Nachladeanimation.
+
+* Die 37 Waffen belegen 443 der 1.093 Kombinationen. Alle 443 Definitionen
+  haben die geprüften Zuordnungen. Der lokale Bau ergänzt 450 Bewegungen
+  und 548 Tonzuordnungen mit 838 Aufnahmen bzw. gemischten Varianten.
+  Darin sind beispielsweise Ziehen, Wegstecken, schneller Wechsel,
+  Sprint, Hüftschuss, gezielter Schuss, Leerklicken und Nachladen enthalten.
+* Alle 37 Grundwaffen wurden auf Rust in der Egoansicht gezogen, anvisiert,
+  mit einer fehlenden Patrone sowie nach dem letzten Schuss nachgeladen.
+  Alle 74 Endstände stimmten. W1200, Stakeout, HS10 und R700 zählten
+  einzeln bis 7, 4, 4 und 4 hoch. Die Zeitwerte stammen aus der jeweiligen
+  Bildprüfung. Ein erneuter Einzeltest ersetzt die frühere Messung.
+* Bei M249 und M60E4 folgt die Anzeige dem Schließen des Deckels.
+  Die M60 behält ihren eigenen Zeitpunkt. Bei der Commando führt die
+  rechte Hand den Schaft seitlich am Blickfeld vorbei. Bei der RPK liegt
+  der Drehpunkt des gebogenen Magazins im Griffbereich der Hand.
+* Zu neun Waffen liegen Spieltonaufnahmen aus mehreren Testständen vor.
+  Der Vergleich umfasst M4, G3, Commando, Galil, RPK, W1200, M249, Python
+  und Olympia. Bei der M249 waren fünf mechanische Geräusche messbar.
+  Bei der W1200 ließen sich alle sieben Patronen und das Durchladen
+  nachweisen. Der leise Ansatz unmittelbar nach dem Schuss war im
+  Spielton nicht eindeutig trennbar. Die übrigen Waffen wurden in dieser
+  Serie auf vorhandene und decodierbare Audiodaten geprüft.
+
+Die Bewegungen sind an die IW4-Arme und die Geometrie der jeweiligen
+Waffe angepasst. Die Übergänge ins Visier und das Messer bleiben bei
+IW4. Bei 21 Waffen liegen passende gedämpfte Schussgeräusche für Spieler
+und Umgebung aus dem jeweiligen Quellspiel vor. Bei den übrigen
+Schalldämpfervarianten bleiben die vorhandenen gedämpften Paare aktiv.
+Beim Kiparis fehlt in der gelieferten Bank der kurze Griffakzent zwischen
+Entnahme und Einsetzen. Beide Magazingeräusche und das Durchladen sind
+vorhanden. Die übrigen Spiele und die Außen- und Wiederholungsansichten
+brauchen eine eigene Prüfung. Die [Bauanleitung](Field_assets.md) hält
+die Prüfung auch für zukünftige Waffen fest.
+
+Bei den Kontrollaufnahmen mit Reflexvisier ragten an der MK 46, MK 48 und
+LSAT Teile der Montage in den Durchblick. Nach dem Wechsel auf eine
+bewegliche Befestigung am Deckel blieben alle drei Durchblicke frei. Die
+Visiere klappen beim Nachladen mit dem Deckel hoch. Die frühere fehlerhafte
+Zuordnung des Prüfstands für diese drei Waffen hatte im ersten Anlauf nur
+Standardwaffen angefordert. Gewertet wurden die neuen Aufnahmen mit der
+bestätigten Waffenkennung.
+
+Der deutsche und der englische Testserver mit Protokoll 17052 prüften
+jeweils 131 Freischaltgrenzen, 2.073 registrierte Varianten, 594
+Tarnungszuordnungen und 1.093 Kombinationen beim Ziehen, Zielen, Schießen
+und Nachladen. 81 davon hatten einen begrenzten Feuerstoß. Die unabhängige
+Zufallsauswahl der Bots erreichte in 1.093 Ziehungen je Lauf 89 bzw. 90
+der 90 Waffen. Alle 90 wurden gezielt ausgerüstet. Pro Sprache stimmten
+2.186 Ausgaben von Magazin und Reserve, 346 Nachladevorgänge für 173
+Waffenpaare, 332 Magazinprüfungen und 28 Folgen mit Einzelpatronen.
+Die Munition der Type 25 wurde im Messraster ab Botbefehl nach 1,50 s
+gutgeschrieben, mit Fingerfertigkeit nach 0,80 s.
+
+Zwei ältere Testannahmen fielen dabei auf. Ein Vergleich mit den
+unveränderten IW4-Zeiten beanstandete 82 Messungen. Der neue Vergleich
+verwendet die angepassten Zeitwerte nur mit dem dazugehörigen lokal
+geprüften Paket. Bei 16 Varianten erwartete der Test nur das Verbergen
+des Korns. Bei M249, MK 46, MK 48 und LSAT müssen Korn und die getrennt
+bewegliche Kimme verschwinden. Beide Tests wurden nach der Korrektur
+in beiden Sprachfassungen erneut im Spiel ausgeführt. Alle 303
+automatisierten Projekttests bestanden ebenfalls.
+
+Mit dem privaten Waffenpaket durchlief der deutsche Testserver alle 85
+Karten der Startliste in fünf Gruppen mit kurzen Team-Deathmatch-Partien.
+Alle erreichten vier Bots. Auf jeder Karte wurden der Wegpunktbestand,
+die Freigabe des Hundemodells, sein Kopfgelenk und der Treffer am
+vorgesehenen Ziel geprüft. Die 1.336 Netzwerkantworten der 85 Karten
+enthalten die zusätzlichen Abschlusskarten der Gruppen nicht. Die längste
+Zeit zwischen zwei Kartenmeldungen betrug ab Highrise 45,38 Sekunden
+einschließlich der kurzen Partie. Der Lauf endete ohne Abbruch,
+Skriptfehler oder gemeldete Überschreitung der Ressourcengrenzen.
+
+Im Entwicklermodus meldete IW4x bei 11.303 unterschiedlichen Bildern
+eine unbekannte Kategorie. Alle Namen, darunter drei Texturen mit
+`crashed_satellite`, kamen auch in vier früheren Läufen über dieselben
+Karten vor. Es kam kein neuer Name hinzu. Der Vergleich prüft das
+Protokoll. Er belegt nicht, dass jede einzelne Bildfläche sichtbar ist.

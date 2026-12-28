@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import math
 from pathlib import Path
 import struct
@@ -19,9 +20,10 @@ import zlib
 
 import strike_assets
 
-PUBLIC_SHA = "cf6e9ffe675d4887d2505864c4d847b70ce4df9f4893605217b90f3b42d87c96"
-LOCAL_SHA = "36fa15cb7addbd08e5cf716c586602ad4910b8291e2ace08b3300b9ecc004131"
-LOCAL_AUDIO_SHA = "5dde17f7a3e2ae18125ab780941ac1c32b42b5da8b78a58e70b378fb909f2d3c"
+PUBLIC_SHA = "c4ad9ba9f0016ba15585b7edb05aa904b1f550c0384e3738434f709a86293507"
+LOCAL_SHA = "cbcac7eb0ef69adfa948d70f3534ff40edc2fb6e67251ef17fcabb639be79767"
+LOCAL_AUDIO_SHA = "715eb7811a95375b007a868ad540cfe47c8a5025ecaa3b5b9404da174e553d67"
+LOCAL_CLASSIC_SHA = "808cdf61123751e17d4c3df5bfa1063ec1a39153dd2329453cb1d2f5cc42d153"
 LINKER = "f71224a2da2a54f13f9159a2d454e12c7a619fd881f43bdc8ac18262637aaf4c"
 SOURCES = (
     ("zone/iw4x/stage/dlc/mp_nuked.ff", "c6b73c194a100fbd719c31aa832cda8f727345e8bf04d6f03c3ce88a6511373d"),
@@ -46,9 +48,12 @@ def check_release(path: Path):
         raise ValueError("The reviewed public fastfile is required")
     # The table and raw weapon files may name the private cues only when
     # their matching zone will be staged alongside them.
-    audio = path.is_file() and strike_assets.digest(path) == LOCAL_AUDIO_SHA
-    checked(path, LOCAL_AUDIO_SHA if audio else LOCAL_SHA)
-    return audio
+    if path.resolve() != path.absolute() or not path.is_file():
+        raise ValueError(f"Unknown or redirected local input: {path.name}")
+    stamp = strike_assets.digest(path)
+    if stamp not in (LOCAL_SHA, LOCAL_AUDIO_SHA, LOCAL_CLASSIC_SHA):
+        raise ValueError(f"Unknown or redirected local input: {path.name}")
+    return stamp != LOCAL_SHA
 
 
 def payload(source: bytes) -> bytes:
@@ -470,7 +475,7 @@ def local_order():
 
 
 def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_assets.RUNTIME,
-               *, sound_roots=None):
+               *, sound_roots=None, classic=None):
     """Emit one private fastfile outside the repository and game installation."""
     out = out.absolute()
     game = game.resolve()
@@ -487,6 +492,10 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
             or x.resolve().is_relative_to(root) or out.is_relative_to(x.resolve()) for x in sound_roots
         ):
             raise ValueError("Select both reviewed audio directories outside the project")
+    if classic is not None:
+        if sound_roots is None:
+            raise ValueError("The IW3 and T5 motions require the full sound set")
+        classic.check(out)
     program = checked(linker.absolute(), LINKER)
     dog, suit, weapon = [checked(game / key, stamp) for key, stamp in SOURCES]
     reviewed = strike_assets.validate(runtime)["mod.ff"]
@@ -526,6 +535,16 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
             inputs.insert(0, sound)
             order.extend(added)
         updated = link(program, cache / "local", order, inputs)
+        if classic is not None:
+            from field_classic import extend, plan
+            import field_bindings
+
+            updated, cards, cues = extend(classic, program, weapon, cache, order, updated)
+            if hashlib.sha256(plan(cards)).hexdigest() != field_bindings.PLAN_SHA:
+                raise ValueError("Private animation cues do not match the reviewed weapon bindings")
+            for name, info in (("cards.json", cards), ("mix.json", cues)):
+                with (out / name).open("x", encoding="ascii") as f:
+                    json.dump(info, f, indent=2)
     with (out / "mod.ff").open("xb") as dest:
         dest.write(updated)
     return hashlib.sha256(updated).hexdigest()
@@ -538,9 +557,22 @@ if __name__ == "__main__":
     parser.add_argument("output", type=Path)
     parser.add_argument("--mw3-main", type=Path)
     parser.add_argument("--bo2-sound", type=Path)
+    parser.add_argument("--iw3-zone", type=Path)
+    parser.add_argument("--t5-zone", type=Path)
+    parser.add_argument("--unlinker", type=Path)
+    parser.add_argument("--viewmodels", type=Path)
     args = parser.parse_args()
     roots = (args.mw3_main, args.bo2_sound)
     if any(roots) and not all(roots):
         parser.error("The sound option requires both --mw3-main and --bo2-sound")
-    result = make_local(args.game, args.linker, args.output, sound_roots=roots if all(roots) else None)
+    rig = (args.iw3_zone, args.t5_zone, args.unlinker, args.viewmodels)
+    classic = None
+    if any(rig):
+        if not (all(rig) and all(roots)):
+            parser.error("Use --iw3-zone, --t5-zone, --unlinker and --viewmodels with both sound inputs")
+        from field_classic import Inputs
+
+        classic = Inputs(*rig)
+    result = make_local(args.game, args.linker, args.output, sound_roots=roots if all(roots) else None,
+                        classic=classic)
     print("Private mod.ff SHA-256", result)

@@ -1754,7 +1754,12 @@ cycleProfile( gun, id, first, second )
 		if ( maps\mp\bots\_bw_profiles::supports( id, "reflex" ) )
 		{
 			if ( sight )
+			{
 				baseHidden[baseHidden.size] = "tag_sight_on";
+				// These feed covers carry a rear aperture that moves independently of the front post.
+				if ( id == "m249saw" || id == "mk46" || id == "mk48" || id == "lsat" )
+					baseHidden[baseHidden.size] = "tag_rear_sight";
+			}
 			if ( first != "reflex" && second != "reflex" )
 				baseHidden[baseHidden.size] = "tag_red_dot";
 		}

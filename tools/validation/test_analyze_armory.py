@@ -236,6 +236,33 @@ class AuditTests(unittest.TestCase):
             row[index] = value
             self.assertEqual(check([*cases[:-1], "|".join(row)]), {"magazine_" + reason: 1})
 
+    def test_paired_release_selects_the_measured_commit_table_before_the_test(self):
+        import field_bindings
+        import field_local
+        from arsenal_profiles import PROFILES, definition, weapon_name
+
+        plan = field_bindings.load(PROFILES)
+        rows = []
+        for key, info in PROFILES.items():
+            w = definition(info, ())
+            w.update(plan.get(key, {}).get("main", {}))
+            if w.get("segmentedReload"):
+                continue
+            for fast in (0, 1):
+                frame = round(1000 * w["reloadAddTime"] / (1 + fast)) + 75
+                for before in (0, 1):
+                    rows.append(f'magazine|0|{weapon_name(key, ())}|{fast}|{before}|1|{w["clipSize"]}|{before}|{frame}')
+        prefix = [MATCH[0], f"magazine_done|0|{len(rows)//4}"]
+
+        def check(stamp):
+            events = ["mp_rust|war|1300|" + r for r in prefix + rows]
+            return summarize(dict(RUN, equipment=31, field_sha256=stamp), events)["failures"]
+
+        self.assertFalse(check(field_local.LOCAL_CLASSIC_SHA))
+        self.assertGreater(check(field_local.LOCAL_AUDIO_SHA)["magazine_timing"], 0)
+        rows[-1] = rows[-1].rsplit("|", 1)[0] + "|1"
+        self.assertEqual(check(field_local.LOCAL_CLASSIC_SHA), {"magazine_timing": 1})
+
     def test_specialty_checks_detection_cover_expiry_and_death(self):
         rows = ["specialty_team|0|1|0", "specialty_read|0|1|1", "specialty_gate|0|1|0", "specialty_paint|0|0|3500|1|0",
                 "specialty_marksman|0|0|1|1|0|0|0", "specialty_expiry|0|1|1", "specialty_clean|0|0|0|0"]

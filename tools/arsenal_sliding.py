@@ -246,7 +246,7 @@ def vector(out):
     k_feed(p)
     k_receiver(p)
     k_sights(p)
-    p.skin(out, "bw_vectorfast", 0.973, (-7.74, 0, 1.126), ratio=4)
+    p.skin(out, "bw_vectorfast", 0.924, (-9.312, 0, -1.64), ratio=4)
 
 
 def underfold(p):
@@ -347,7 +347,7 @@ def open_bolt(out):
     p.breech(6.337, p.tip, 0, p.bore, 0.437, 0.187, "ironoxide", 21)
     p.breech(9.808, p.tip + 0.036, 0, p.bore, 0.467, 0.218, "blueblack", 21)
     p.sights(-5.951, 4.232, 2.398, 2.232, 0.101, "sheet")
-    p.skin(out, "bw_fulluzi", 0.982, (-9.313, 0, -1.629), ratio=4)
+    p.skin(out, "bw_fulluzi", 1.017, (-10.854, 0, -2.046), ratio=4)
 
 
 if __name__ == "__main__":

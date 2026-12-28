@@ -198,7 +198,7 @@ def check_ordnance(rows, failures):
         failures["temporary_weapon"] += 1
 
 
-def check_exercise(probe, bots, rows, failures, *, extended=True):
+def check_exercise(probe, bots, rows, failures, *, extended=True, field_sha256=None):
     """Match the scripted drill's outcomes and slot ownership, even if a thread exits early."""
     packages = ("assault", "support", "specialist")
 
@@ -239,9 +239,15 @@ def check_exercise(probe, bots, rows, failures, *, extended=True):
         expect("slug_done", [(0, len(shots) // 2)])
     elif probe == 31:
         from arsenal_profiles import PROFILES, definition, weapon_name
+        import field_bindings
+        import field_local
+
+        local = field_bindings.load(PROFILES) if field_sha256 == field_local.LOCAL_CLASSIC_SHA else {}
         magazines = {}
         for key, spec in PROFILES.items():
             w = definition(spec, ())
+            if key in local:
+                field_bindings.apply(w, local[key], ())
             if not w.get("segmentedReload"):
                 magazines[weapon_name(key, ())] = (w["clipSize"], round(1000 * w["reloadAddTime"]))
         fixed("magazine_done", bots, len(magazines))
@@ -736,7 +742,8 @@ def summarize(run, audit, *, require_match=False):
         check_air_support(rows, run.get("exercise"), failures, run.get("require_route", False),
                           run.get("walk_crates", False))
     extended = run.get("inventory", "expanded") == "expanded"
-    check_exercise(4 if controlled else probe, run["bots"], rows, failures, extended=extended)
+    check_exercise(4 if controlled else probe, run["bots"], rows, failures, extended=extended,
+                   field_sha256=run.get("field_sha256"))
     if (probe in (4, 5, 10, 11) or controlled) and "exercise" in run:
         # A misspelled ID does not emit a calling event. Check the original
         # slot assignments, including any repeated rewards on different slots.

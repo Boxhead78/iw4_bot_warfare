@@ -348,6 +348,57 @@ uses frame 50 in each AA-12 reload, at the end of the magazine's return
 to its seated position. The ammunition update and the audible latch are
 separate events.
 
+### Local IW3 and T5 hand tracks
+
+The full inventory can use a second optional layer. Set the IW3 directory
+to the folder containing the supplied multiplayer zone and its German
+localized companion. Set the T5 directory to the supplied Common zone.
+The viewmodel directory is the public asset build's `raw/model` folder.
+Use the paired Linker and Unlinker builds and the audio tools above.
+
+```powershell
+py -3 -B tools/field_local.py $client $linker $newPrivateDirectory --mw3-main $mw3Main --bo2-sound $bo2Sound --iw3-zone $iw3Zone --t5-zone $t5Zone --unlinker $unlinker --viewmodels $models
+```
+
+The builder checks the input digests before reading the plain zones. The
+offline step uses FFmpeg's [XWMA reader](https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/xwma.c)
+for the short T5 effects. It binds the foreign hand tracks to the authored
+model joints and leaves the IW4 arms, knife and sight transitions intact.
+The local directory receives the compiled zone and two inspection files,
+`cards.json` and `mix.json`. Keep these together outside the checkout.
+Only `mod.ff` is mounted. The public [binding plan](../assets/weapon_motion.json)
+provides identifiers and timing. Deployment checks the plan and the private
+zone separately and only refers to the new clips with that zone installed.
+
+The [coverage table](validation/weapon_motion.csv) records the first-person
+tests. Each entry has one partial and one empty reload. The two elapsed
+columns include command dispatch and game ticks. The empty test also
+includes the final shot and recovery. The commit column is the configured
+point in the reload. For tube and single-round loads it describes one
+repeat cycle. The first round has a separate time. In the belt rigs the
+closing frame sets ammunition. When an optic moves with the lid the front
+post stays on the barrel and each sight group can be hidden independently.
+
+A captured sound test covers the shot and empty reload in a real local
+match. Offline rows only have decoded samples, cue resolution and timing
+checks. The Commando and Galil sound tests preceded the final wrist pass.
+The M4 and G3 share the audited sound sources with the later package.
+The clips are retargeted performances. Their timing, grips, sleeves,
+sprint transitions and finger placement can differ from the source game.
+Weapons with a mounted suppressed pair keep their existing suppressed
+sound where the supplied zones lack a matching pair. Cues for a common
+mechanism can be shared by multiple weapons. Empty events that use the
+same animation reuse its notes. The Kiparis handling annotation without a
+matching sample is omitted. The IW4 knife, movement sounds and existing
+effects continue to cover actions with no local replacement.
+
+For an additional weapon check both sound perspectives, aimed and hip
+fire, an empty trigger, draw and switch, sprint, partial and empty reloads,
+rechamber and individual insertions. Check locked and unlocked profiles
+and retest every compatible attachment. Update the local plan, digests
+and coverage with the same build. Keep each substitution explicit and
+compare the class, hand, world and replay views separately.
+
 ### Private deployment
 
 Pass `--local-field <newPrivateDirectory>/mod.ff` to `deploy.py prepare`

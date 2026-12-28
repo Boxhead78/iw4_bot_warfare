@@ -48,12 +48,21 @@ class Carbine(Bullpup):
         self.vent(x-.008,height,y+.063,3.037,.597,-1,"oil")
         if self.action!="ak47":
             self.bind("j_reload")
+        elif "j_bolt" in self.slots:
+            self.bind("j_bolt")
         self.box((x+.052,-y-.125,height),(2.719,.042,.444),"mica",.021)
         self.box((x-.817,-y-.153,height),(.749,.049,.147),"oil",.022)
         if self.action=="ak47":
             self.tube((x+.592,-.669,height),(x+.592,-1.361,height),.153,"brushed",16)
-            self.tube((x+.592,-1.361,height),(x+.424,-1.89,height+.479),
-                      .151,"brushed",16,.183,.022)
+            if "j_bolt" in self.slots:
+                self.tube((x+.592,-1.361,height),(x+.567,-1.612,height+.26),.153,"brushed",16)
+                self.tube((x+.567,-1.612,height+.26),(x+.536,-1.612,height+1.062),.181,"brushed",16)
+                for i in range(5):
+                    h=height+.62+i*.102
+                    self.tube((x+.536,-1.612,h),(x+.536,-1.612,h+.052),.219,"graphite",16)
+            else:
+                self.tube((x+.592,-1.361,height),(x+.424,-1.89,height+.479),
+                          .151,"brushed",16,.183,.022)
         self.bind()
         if under:
             self.ribbon((x-1.42,height-.421),(x+1.482,height-.417),
@@ -369,6 +378,7 @@ def eastern(p, width, body, block, cover):
 def galil(out):
     """Skeleton side folder, closed rear sight and long ribbed hand guard."""
     p=Carbine(25.419,1.402,"ak47")
+    p.socket("j_bolt", (5.968,-.914,1.935))
     eastern(p,.92,"graphite","brushed","carbon")
     Service.handle(p,"graphite","magwell",4.114,.291,stops=9)
     p.well(4.209,-.237,3.319,"brushed","carbon",.294,1.041,4,4.611)

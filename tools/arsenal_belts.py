@@ -19,7 +19,18 @@ FINISH.update({
 
 
 class Belt(Rifle):
+    # The rear aperture and glass ride the feed cover on the squad
+    # automatic guns. Keep the front post on the barrel. The M60 family
+    # has its rear sight on the receiver behind the moving lid.
+    optional = Rifle.optional | {"tag_rear_sight"}
+    visible = Rifle.visible | {"tag_rear_sight"}
+
     def solid(self, rows, key, smooth=False, close=True):
+        if self.markers[-1][1] in {"tag_sight_on", "tag_rear_sight"} and "j_ammo_cover" in self.slots:
+            rear = all(v[0] < self.slots["j_ammo_cover"][0] for v in rows[0])
+            joint = "tag_rear_sight" if rear else "tag_sight_on"
+            if self.markers[-1][1] != joint:
+                self.bind(joint)
         first = len(self.vertices)
         super().solid(rows, key, smooth, close)
         if all(v[0] < -4 for v in rows[0]) and any(v[0] > -8 for v in rows[0]):
@@ -70,6 +81,18 @@ class Belt(Rifle):
         self.box((last-1.621, 0, height-0.038), (2.69, 0.541, 0.283), "slate", 0.063)
         for i in range(4):
             self.box((last-2.938-i*0.439, 0, height-0.076), (0.237, 1.245, 0.128), "phosphate", 0.036)
+
+    def skin(self, out, name, scale, offset, ratio=2, resolution=1024):
+        hinge = "j_ammo_cover" if "j_ammo_cover" in self.slots else "j_main_cover"
+        # Arm emits joints in insertion order, parents before children.
+        self.slots["tag_red_dot"] = self.slots.pop("tag_red_dot")
+        self.parents["tag_red_dot"] = hinge
+        if hinge == "j_ammo_cover":
+            if not all(any(t == key for _, t in self.markers) for key in ("tag_sight_on", "tag_rear_sight")):
+                raise ValueError(f"{name} needs a fixed front post and hinged aperture")
+            self.socket("tag_rear_sight", self.slots["tag_sight_on"])
+            self.parents["tag_rear_sight"] = hinge
+        super().skin(out, name, scale, offset, ratio, resolution)
 
     def sight_pair(self, rear, front, line, slope, bottom, tower, radius):
         self.bind("tag_sight_on")

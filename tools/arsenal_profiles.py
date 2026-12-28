@@ -378,6 +378,9 @@ def hide_tags(info: Profile, optics: str | None, attachments: tuple[str, ...]) -
                 hidden.append("tag_box_feed_02")
         if "reflex" in profile_options(info):
             hidden.append("tag_sight_on" if optics else "tag_red_dot")
+            if optics and info.view in {"bw_m249saw", "bw_mk46", "bw_mk48", "bw_lsat"}:
+                # The moving aperture and fixed post use independent joints.
+                hidden.append("tag_rear_sight")
         if info.view in FULL_KITS:
             hidden.extend("tag_" + tag for item, tag in OPTICS.items()
                           if item != "reflex" and item in profile_options(info) and item != optics)
@@ -888,7 +891,14 @@ def weapon_name(key, attachments):
     return "_".join([*fields, "bw" + key, "mp"])
 
 
-def weapon_files(*, compact=False, extended=True, recordings=False):
+def weapon_files(*, compact=False, extended=True, recordings=False, classic=False):
+    motions = {}
+    if classic:
+        if not (compact and recordings and extended):
+            raise ValueError("Local hand tracks require the full sound and inventory build")
+        import field_bindings
+
+        motions = field_bindings.load(PROFILES)
     files = {}
     for key, info in PROFILES.items():
         for attachments in variants(info, extended=extended):
@@ -897,10 +907,6 @@ def weapon_files(*, compact=False, extended=True, recordings=False):
             if len(weapon) > 63 or not re.fullmatch(r"[a-z0-9_]+_mp", weapon) or path in files:
                 raise ValueError(f"Bad profile ID {weapon}")
             fields = definition(info, attachments)
-            if recordings:
-                from field_audio import apply_shot
-
-                apply_shot(fields, key, attachments)
             if compact and info.animation in {"ranger", "aa12", "spas12_hb", "benellim4"}:
                 from field_feed import install
 
@@ -908,6 +914,12 @@ def weapon_files(*, compact=False, extended=True, recordings=False):
             if compact and info.animation == "cheytac":
                 # Both local motions now seat their magazine at frame 47.
                 fields["reloadEmptyAnim"] = "viewmodel_bw_bolt_reload_empty"
+            if recordings:
+                from field_audio import apply_shot
+
+                apply_shot(fields, key, attachments)
+            if key in motions:
+                field_bindings.apply(fields, motions[key], attachments)
             if any("\\" in str(value) or "\0" in str(value) for value in fields.values()):
                 raise ValueError(f"Invalid raw field for {weapon}")
             text = "WEAPONFILE" + "".join(f"\\{field}\\{value}" for field, value in fields.items())
