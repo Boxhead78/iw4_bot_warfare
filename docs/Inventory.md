@@ -166,3 +166,38 @@ transaction. It verifies the hashes of the applied release.
 Do not run an updater between preparation and application. A subsequent
 stock update can replace the module. Use the existing IW4x executable and
 the usual server script to start a matching pair.
+
+## Isolated test clients
+
+A separate directory and UDP port alone still share the Windows client lock.
+In this revision a second non-dedicated instance uses a transient identifier.
+Its connection can then fail with `XUID doesn't match the certificate!`.
+Exit the second client, let the first client shut down and start the regular
+executable once. The server may keep running. Preserve the existing profile
+and certificate.
+
+For client QA use a dedicated test checkout and its independently built DLL.
+The test helper in `tools/validation/client_isolation.py` applies only inside
+the build context. Pass it the source tree after the inventory changes,
+the independently marked lab directory and an exclusive lowercase slot.
+Compile and copy the result to the matching lab inside this scope, then
+rebuild the normal DLL before preparing any release. The helper validates
+the four source revisions up front and restores their exact bytes on exit.
+
+```python
+with client_isolation.overlay(checkout, lab, "armory"):
+    build_private_client()
+    client_isolation.verify(private_dll.read_bytes(), "armory")
+```
+
+The lab client uses an independent mutex, both IPC endpoints and a private
+state directory under its executable. It skips registration and evaluation
+of the desktop URL protocol. The ordinary authentication code creates a
+fresh identity for this client and validates it on the server. Keep that
+state private. Never transplant a player's key or relax connection checks.
+
+Check the DLL again before every launch. Wait while the regular client is
+in use. Confirm a real connection on the loopback test server, the absence
+of the ordinary client mutex during the trial, an unchanged URL handler and
+normal release hashes. A dedicated server alone does not own the client
+mutex. Keep validation binaries and state outside all deployment targets.
