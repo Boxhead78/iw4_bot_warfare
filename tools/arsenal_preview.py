@@ -107,12 +107,46 @@ def name_rows(raw, filename):
     return re.sub(rb"onOpen\s*\{", lambda m: m[0] + b" " + opening, data, count=1)
 
 
+def match_focus(raw):
+    """Focus the owner's accepted slot, including between lives in Search."""
+    # The stock macro assigns the same item name to all fifteen rows.
+    # Its second parameter already contains the unique stock response.
+    if raw.count(b'name "class_custom"') != 1 or raw.count(b"focusfirst;") != 1:
+        raise ValueError("Unexpected change-class focus or names")
+    raw = raw.replace(b'name "class_custom"', b'name classname')
+    choice = 'dvarstring("bwa_focus")'
+    focus = ['setlocalvarbool bwFocused 0;']
+    for i, gate in enumerate((None, None, None, "sniper", "demolitions")):
+        condition = f'{choice} == "class{i}"'
+        if gate:
+            condition += f' && isitemunlocked("{gate}")'
+        focus.append(f'if ( {condition} ) {{ setFocus "class_choose_{i + 1}"; setlocalvarbool bwFocused 1; }}')
+    for slot in range(15):
+        name = f"custom{slot + 1}"
+        focus.append(f'if ( {choice} == "{name}" ) {{ '
+                     f'if ( getplayerdata("customClasses", {slot}, "inUse") ) {{ setFocus "{name}"; }} '
+                     f'else {{ setFocus "bw_unused_{slot}"; }} setlocalvarbool bwFocused 1; }}')
+    focus.append('if ( !localvarbool("bwFocused") ) { focusfirst; }')
+    return raw.replace(b"focusfirst;", b"\n\t\t\t".join(line.encode("ascii") for line in focus))
+
+
 def class_rows(data, raw, filename, digest):
     if raw is None:
         return data
     include = f'#include "{filename}"'.encode("ascii")
     if hashlib.sha256(raw).hexdigest() != digest or data.count(include) != 1:
         raise ValueError(f"Unrecognized local class menu {filename}")
+    if filename == CLASS_MENU:
+        # The attachment hook is meaningful only on focus, after the
+        # opening script has chosen a row. Do not expand it in onOpen.
+        hooks = re.findall(rb"(?m)^#define if [^\n]+\n", data)
+        if len(hooks) != 1 or b"bwReadStep" not in hooks[0]:
+            raise ValueError("Missing or repeated attachment hook")
+        data = data.replace(hooks[0], b"")
+        if raw.count(b"onEsc") != 1:
+            raise ValueError("Missing or repeated change-class escape handler")
+        raw = match_focus(raw)
+        raw = raw.replace(b"onEsc", b"\n" + hooks[0] + b"onEsc", 1)
     return data.replace(include, name_rows(screen_bounds(raw), filename))
 
 

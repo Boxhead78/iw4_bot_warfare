@@ -33,8 +33,9 @@ connections()
 		player thread maps\mp\bots\_bw_profiles::promotions();
 		player thread watchInput();
 		player thread watchResponses();
-		player setclientdvars( "bwa_connected", "1", "bwa_playing", "0", "bwh_ready", "0" );
+		player setclientdvars( "bwa_connected", "1", "bwa_focus", "", "bwa_playing", "0", "bwh_ready", "0" );
 		player thread classStatus();
+		player thread hideRespawnInfoInMenus();
 		player thread maps\mp\bots\_bw_classlink::restore();
 		player thread watchExit( "death" );
 		player thread watchExit( "joined_team" );
@@ -45,6 +46,29 @@ connections()
 	}
 }
 
+hideRespawnInfoInMenus()
+{
+	self endon( "disconnect" );
+	// The native message and timer are created by another connected listener.
+	// Keep the elements intact so the game can restore them on menu close.
+	waittillframeend;
+	if ( isdefined( self.lowerMessage ) )
+		self.lowerMessage.hidewheninmenu = true;
+	if ( isdefined( self.lowerTimer ) )
+		self.lowerTimer.hidewheninmenu = true;
+
+	// Leave team and compass visibility to the game mode. Mask only the
+	// floating world indicators while a full menu covers the scene.
+	if ( isdefined( level.objPointNames ) && isdefined( level.objPoints ) )
+	{
+		foreach ( name in level.objPointNames )
+		{
+			if ( isdefined( level.objPoints[name] ) )
+				level.objPoints[name].hidewheninmenu = true;
+		}
+	}
+}
+
 classStatus()
 {
 	self endon( "disconnect" );
@@ -52,6 +76,7 @@ classStatus()
 	for ( ;; )
 	{
 		self waittill( "spawned_player" );
+		self maps\mp\bots\_bw_classlink::publishFocus();
 		self setclientdvar( "bwa_playing", int( self.sessionstate == "playing" ) );
 	}
 }
@@ -173,7 +198,7 @@ closeAll()
 	{
 		player closeArsenal();
 		if ( !player istestclient() )
-			player setclientdvars( "bwa_connected", "0", "bwa_playing", "0", "bwh_ready", "0" );
+			player setclientdvars( "bwa_connected", "0", "bwa_focus", "", "bwa_playing", "0", "bwh_ready", "0" );
 	}
 }
 

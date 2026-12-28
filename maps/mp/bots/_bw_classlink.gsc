@@ -135,7 +135,19 @@ resolveChoice( response, team, order )
 	if ( issubstr( response, "custom" ) )
 	{
 		index = level.classMap[response];
-		if ( self classAvailable( index ) && !isdefined( self.bw_requested[index] ) )
+		// A locally edited menu can show slots that have not been unlocked
+		// in the connected profile. Stock menuClass accepts any mapped name.
+		if ( !self classAvailable( index ) )
+		{
+			if ( !isdefined( level.forceclassselection ) || level.forceclassselection != response )
+			{
+				if ( ( team == "allies" || team == "axis" ) && !isdefined( self.bw_replay ) &&
+					!self maps\mp\_utility::isInKillcam() && game["state"] == "playing" )
+					self openpopupmenu( game["menu_changeclass_" + team] );
+				return;
+			}
+		}
+		else if ( !isdefined( self.bw_requested[index] ) )
 			self fetch( index );
 	}
 	if ( order != self.bw_choice || !isdefined( self.team ) || self.team != team || level.gameEnded ||
@@ -154,6 +166,21 @@ resolveChoice( response, team, order )
 		self maps\mp\gametypes\_playerlogic::maySpawn() )
 		self.pers["primary"] = undefined;
 	self [[ level.bw_class ]]( response );
+	if ( order == self.bw_choice )
+		self publishFocus();
+}
+
+// Read only this player's confirmed native class. A spectator may be
+// looking through a different character's eyes when opening the menu.
+publishFocus()
+{
+	if ( !isdefined( self.pers["class"] ) )
+		return;
+	selected = self.pers["class"];
+	if ( isdefined( level.classMap ) && isdefined( level.classMap[selected] ) &&
+		level.classMap[selected] >= 0 && ( !issubstr( selected, "custom" ) ||
+			self classAvailable( level.classMap[selected] ) ) )
+		self setclientdvar( "bwa_focus", selected );
 }
 
 request( reply )

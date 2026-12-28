@@ -27,7 +27,7 @@ SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
     "_bw_patrol", "_bw_guided", "_bw_operations", "_bw_sound", "_bw_hounds", "_bw_ordnance", "_bw_display", "_bw_paint", "_bw_package", "_bw_sites", "_bw_match",
 )) + tuple("scripts/mp/" + name + ".gsc" for name in (
     "bots", "bots_adapter_iw4x", "bots_chat", "bots_menu", "bots_wp_editor",
-    "bw_port_objectives", "bw_spawn_layout", "bw_spawn_safety", "final_killcam",
+    "bw_port_objectives", "bw_spawn_layout", "bw_spawn_music", "bw_spawn_safety", "final_killcam",
     "bw_arsenal", "bw_strikes",
 ))
 MENU = "ui_mp/scriptmenus/bw_arsenal.menu"

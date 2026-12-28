@@ -1544,3 +1544,102 @@ eine unbekannte Kategorie. Alle Namen, darunter drei Texturen mit
 `crashed_satellite`, kamen auch in vier früheren Läufen über dieselben
 Karten vor. Es kam kein neuer Name hinzu. Der Vergleich prüft das
 Protokoll. Er belegt nicht, dass jede einzelne Bildfläche sichtbar ist.
+
+Vor dem Einbau folgten zwei Läufe mit der regulären DLL ohne Testskripte.
+Mit ausgeschalteter Lobby wechselte der Server von Toujane (S&D) zu
+Highrise (Herrschaft) nach 40,4 s, zu Paris (Sprengkommando) nach 89,5 s
+und zurück zu Toujane nach 131,1 s. Alle vier Starts erreichten 16 Bots,
+247 Antworten wurden aufgezeichnet. Mit der vom Startskript erzeugten
+Rotation und aktiver Lobby folgte nach 102,6 Sekunden einschließlich
+verkürzter Partie auf Toujane die Karte Crossfire mit Sprengkommando.
+Zwischenzeitlich fiel die Belegung bis auf 14 Bots und stieg wieder auf
+16. Dieser Lauf ergab 194 Statusantworten, vier Warnungen zu langen
+Frames (0,725 bis 3,133 s) und den bekannten Hinweis zu
+`sv_mapRotationCurrent`. Keiner der beiden Läufe brach ab.
+
+Der Stand [531f35e](https://github.com/Boxhead78/iw4_bot_warfare/commit/531f35eddeee942d6a9006894dd0e23f2dc741ff)
+wurde auf Client und Server installiert. Je drei Moddateien wurden
+ausgetauscht, alle sechs vorher gesichert. Die Prüfung bestätigte 64
+Installationsziele, 170 zusätzliche Ladeansichten, beide Profile und
+neun Spielerdateien sowie Startskript, Startkonfiguration, Kartenmetadaten
+und deren Originalkopien. Der reguläre Server blieb aus.
+
+### Suchen und Zerstören auf Toujane – Klasse und Beobachter
+
+Im bisherigen Menü stimmte die Wahl auf dem Server. Die erste Vorschau beim
+Öffnen sprang dennoch dreimal auf Grenadier. Das ließ sich mit einer isolierten
+Kopie der Spielerdateien nachstellen. Alle 15 eigenen Einträge teilen sich in
+der Vorlage denselben Namen, und der Öffnungsbefehl wählte immer die erste Zeile.
+Die Zeilen erhalten jetzt ihre jeweiligen Antwortnamen. Der Server meldet nur
+dem Besitzer seine bestätigte native Klasse. Beim Öffnen steuert das Menü damit
+direkt die passende Zeile an. Es gibt keinen zusätzlichen Klassenwechsel und
+keinen Schreibzugriff auf Klassennamen oder die Freischaltungen.
+
+- In `previewOwner54c` erschien vor der nächsten Runde Klasse 4 mit FAMAS Auto
+  und Striker. Nach der Wahl von Klasse 2 startete der Spieler mit der Spectre.
+  Nach dem Tod zeigte die Vorschau sofort Spectre und Python, während der
+  beobachtete Spieler die B23R trug. Die neue Wahl von Klasse 4 kam ebenfalls
+  beim Server an. Die getrennten Profilkopien wurden danach wiederhergestellt.
+- Im Team-Zuschauermodus von `watchGuns54c` stimmten bei elf kontrollierten
+  Wechseln die Waffe des Bots, das sichtbare Modell und die untere Anzeige
+  nach dem Ziehen überein. Geprüft wurden AK-47 Classic, Type 25, B23R, Mk 48,
+  M40A3, Peacekeeper, Dragunov, PP90M1, AK-74u, LSAT und AK-47 mit zwei
+  Aufsätzen. Beim Entziehen der B23R und Ausgeben der AK-47 stand einer von
+  229 Messwerten kurz auf 0, während der neue Wert schon übertragen war.
+  Die Bilder zeigen die B23R, leere Hände beim Ziehen und anschließend die
+  AK-47. Eine dauerhaft falsche Waffe unten ließ sich hier nicht nachstellen.
+  Zwei frühere Versuche mit freier Kamera lieferten keine Waffensicht und
+  zählen nicht als Nachweis.
+- Die Prüfung des letzten Platzes zeigte eine Lücke zwischen Menü und Server.
+  In einer isolierten Sitzung mit Prestige 0 konnte eine künstlich eingeblendete
+  Klasse 15 bisher als native Klassenauswahl angenommen werden. Jetzt prüft der
+  Server den Platz vor der Übergabe an MW2. In `watchSlot15c54` blieben beide
+  Versuche gesperrt. In `watchSlotLock54a` öffnete sich die Liste erneut und
+  die nachfolgende Wahl von Klasse 3 kam an. Eine vom Spielmodus ausdrücklich
+  erzwungene Klasse bleibt möglich.
+- Mit einem bereits vor dem Beitritt auf Prestige 10 stehenden Testprofil
+  zeigten `watchSlot15e54` und `watchSlot15f54` bei 1024 × 768 die letzte
+  Klasse mit Einsatzschild und PP2000. Platz 15 blieb bis nach dem Tod und beim
+  erneuten Öffnen erhalten. Das Schild wurde beim Spawn tatsächlich ausgegeben.
+  Den Hinweis zum nächsten Respawn blendet jetzt die native HUD-Eigenschaft
+  während der Menüanzeige aus. Das Spiel verwaltet weiterhin Text und Zeit.
+
+### Musik beim Rundenstart auf Toujane
+
+Die 18 geprüften Fraktionsdateien im lokalen Spielarchiv und in der
+Testkopie sind bytegleich. Die sechs Starttitel sind als Spiel-Aliase
+aufgelöst. Die Tonprüfung lief als Prozessaufnahme ausschließlich für den
+isolierten Client. Die Messung vergleicht kurze Abschnitte mit der lokal
+vorhandenen Musik. Es werden keine Musikdateien verteilt.
+
+| Test auf Toujane | Ergebnis im Spielton |
+| --- | --- |
+| `musicToujane54a`, Team-Deathmatch | Ranger-Titel beim Einstieg sowie bei der getrennten Kontrollwiedergabe nachweisbar. |
+| `musicToujane54sd`, S&D vor der Korrektur | Der Spieler trat als Zuschauer in sein Team ein. Beim nächsten Rundenstart wurde er im selben Serverframe verbunden und gespawnt. Der Anfang des Titels fehlte. Bei der Kontrollwiedergabe 3,7 Sekunden später lag die Korrelation der ersten beiden Ausschnitte bei 0,984 und 0,978. |
+| `musicToujane54c` und `musicToujane54release`, S&D | Bei beiden Wiederholungen war der Anfang des Ranger-Titels bereits beim Spawn nachweisbar. Die ersten beiden Ausschnitte erreichten jeweils mindestens 0,979. Die eigens für den Test ausgelöste Kontrollwiedergabe folgt erst danach. |
+| `musicToujane54d`, Team-Deathmatch | Die Gegenfraktion bekam ihren eigenen Titel. Beim Respawn 5,3 Sekunden später begann das Stück nicht erneut. |
+
+Der native erste Startaufruf wartet bei einem sofortigen Spawn bis 500 ms
+nach der Verbindung zur Runde. Bei späterer Klassenwahl entfällt die Wartezeit.
+Tod, Zuschauerwechsel, Verbindungsabbruch und Rundenende beenden den noch
+ausstehenden Aufruf. Modus- und Aufgabenansagen laufen unabhängig davon.
+Alle fünf Aufnahmen meldeten null Aussetzer. Die Audiositzungen waren bei
+Testbeginn bereits aktiv. Die Prüfung umfasst beide Fraktionen auf Toujane.
+Für die anderen Karten ist das Verhalten über denselben Spieleinstieg angebunden.
+Eine Einzelhörprüfung jeder Kombination steht aus.
+
+### Prüfung des Klassenmenüs vor dem Einbau
+
+`watchSlot15g54` bestätigte im Spiel die letzte eigene Klasse mit Schild und
+PP2000. Bei offenem Menü verschwanden die schwebenden A/B-Zielmarkierungen
+und die Respawn-Meldung. Die Ziele blieben auf der Pausenkarte verfügbar.
+Nach dem Schließen waren Ziele und Rundenhinweis unverändert vorhanden.
+Ein vom Client gezeichneter Name eines Teammitglieds blieb in einer Ansicht
+schwach durch den Hintergrund sichtbar. Die Profilkopie wurde wiederhergestellt.
+308 automatisierte Tests bestanden. In `guardOwner54` antwortete der isolierte
+Server 253-mal. Er wechselte mit jeweils 16 Bots von Toujane (S&D) über
+Highrise (Herrschaft) und Paris (Sprengkommando) zurück nach Toujane.
+Mit der vom Startskript erzeugten Rotation und aktivierter Lobby wechselte
+`guardOwnerRooms54` nach 98,8 Sekunden von Toujane zu Matmata (GTNW).
+201 Statusantworten, zuletzt 16 Bots. Die geprüften Protokolle enthalten
+keine neuen Skript-, Speicher- oder Ladefehler.

@@ -89,6 +89,22 @@ class ClassPreview(unittest.TestCase):
         with self.assertRaises(ValueError):
             preview.name_rows(b"onOpen { }", preview.CLASS_MENU)
 
+    def test_match_focus_only_visits_the_native_or_overlay_row(self):
+        template = b'onOpen { focusfirst; } name "class_custom" action { scriptmenuresponse classname; }'
+        out = preview.match_focus(template)
+        self.assertIn(b'name classname', out)
+        self.assertEqual(out.count(b"scriptmenuresponse"), 1)
+        self.assertNotIn(b"setplayerdata", out.lower())
+        for index in range(15):
+            self.assertIn(f'setFocus "custom{index+1}"'.encode(), out)
+            self.assertIn(f'setFocus "bw_unused_{index}"'.encode(), out)
+        for index in range(5):
+            self.assertIn(f'setFocus "class_choose_{index+1}"'.encode(), out)
+        self.assertIn(b'isitemunlocked("sniper")', out)
+        self.assertIn(b'isitemunlocked("demolitions")', out)
+        with self.assertRaises(ValueError):
+            preview.match_focus(out)
+
     def test_match_bounds_preserve_native_responses_and_hide_the_parent_during_edits(self):
         # The 4:3 parent rectangle can reject valid left-hand rows at 21:9.
         outer = b"rect 0 0 640 480 0 0"
@@ -97,7 +113,7 @@ class ClassPreview(unittest.TestCase):
         sample = b" ".join((outer, child, b'action { scriptMenuResponse "custom3"; }'))
         title = b'exp text ( getplayerdata( "customClasses" , index , "name" ) ) '
         switcher = b"onRequestClose { } " + sample + title * 30
-        sample = b"onOpen { } " + sample + title * 2
+        sample = b'onOpen { focusfirst; } onEsc { } name "class_custom" ' + sample + title * 2
         pause = b'name "class" ' + outer + (footer + b"\n\t\t}\n") * 2
         team = outer + b' action { scriptMenuResponse "autoassign"; }'
         source = self.source._replace(pause=pause, classes=sample, switcher=switcher, team=team)
@@ -113,6 +129,12 @@ class ClassPreview(unittest.TestCase):
         with patch.multiple(preview, CLASS_SHA=sha256(sample).hexdigest(), ONE_SHA=sha256(switcher).hexdigest(),
                             PAUSE_SHA=sha256(pause).hexdigest(), TEAM_SHA=sha256(team).hexdigest()):
             result = make(source)
+            self.assertLess(result.index(b'setFocus "custom15"'), result.index(b"#define if "))
+            for count in (0, 2):
+                changed = sample.replace(b"onEsc", b"onEsc " * count)
+                with patch.object(preview, "CLASS_SHA", sha256(changed).hexdigest()):
+                    with self.assertRaisesRegex(ValueError, "escape handler"):
+                        make(source._replace(classes=changed))
             self.assertNotIn(outer, result)
             self.assertEqual(result.count(b"rect 0 0 640 480 4 4"), 4)
             self.assertEqual(result.count(child), native.count(child) + 2)

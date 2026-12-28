@@ -765,6 +765,11 @@ class MenuTests(unittest.TestCase):
         self.assertIn("self thread resolveChoice(", handler)
         self.assertNotIn("self fetch(", handler)
         resolve = LINK.split("\nresolveChoice( response, team, order )\n", 1)[1].split("\nrequest(", 1)[0]
+        locked = resolve.split("if ( !self classAvailable( index ) )", 1)[1].split("self fetch( index );", 1)[0]
+        self.assertIn("level.forceclassselection != response", locked)
+        self.assertIn('self openpopupmenu( game["menu_changeclass_" + team] );', locked)
+        self.assertIn("return;", locked)
+        self.assertNotIn("level.bw_class", locked)
         self.assertLess(resolve.index("self fetch( index )"), resolve.index("order != self.bw_choice"))
         self.assertLess(resolve.index("order != self.bw_choice"), resolve.index("self [[ level.bw_class ]]"))
         for gate in ('self.team != team', 'self.pers["team"] != team', '!self.hasSpawned',
@@ -775,6 +780,30 @@ class MenuTests(unittest.TestCase):
         self.assertNotIn('endon( "joined_spectators" )', resolve)
         self.assertNotIn("::spawnClient(", resolve)
         self.assertNotIn("setplayerdata", resolve.lower())
+
+    def test_class_focus_tracks_only_the_owner_across_deaths(self):
+        resolve, publish = LINK.split("\npublishFocus()\n", 1)
+        self.assertIn('if ( order == self.bw_choice )\n\t\tself publishFocus();', resolve)
+        self.assertLess(resolve.rindex("self [[ level.bw_class ]]"), resolve.rindex("self publishFocus()"))
+        publish = publish.split("\nrequest(", 1)[0]
+        self.assertIn('selected = self.pers["class"];', publish)
+        self.assertIn("self classAvailable( level.classMap[selected] )", publish)
+        self.assertIn('self setclientdvar( "bwa_focus", selected );', publish)
+        self.assertNotIn("spectatorclient", publish.lower())
+        self.assertNotIn("setplayerdata", publish.lower())
+        arsenal = (ROOT / "scripts/mp/bw_arsenal.gsc").read_text(encoding="ascii")
+        connections, status = arsenal.split("\nclassStatus()\n", 1)
+        self.assertLess(connections.index("player istestclient()"), connections.index('player thread classStatus()'))
+        self.assertIn('self waittill( "spawned_player" );\n\t\tself maps\\mp\\bots\\_bw_classlink::publishFocus();', status)
+        self.assertIn("player thread hideRespawnInfoInMenus();", connections)
+        hint = connections.split("\nhideRespawnInfoInMenus()\n", 1)[1]
+        for field in ("lowerMessage", "lowerTimer"):
+            self.assertIn(f"self.{field}.hidewheninmenu = true;", hint)
+        self.assertIn("level.objPoints[name].hidewheninmenu = true;", hint)
+        self.assertNotIn(".alpha", hint)
+        self.assertNotIn("setwaypoint", hint.lower())
+        self.assertEqual(arsenal.count('"bwa_focus", ""'), 2)
+        self.assertNotIn("bwa_focus", status.split("\nwatchExit( reason )", 1)[1])
 
     def test_menu_response_fallback_is_bounded_to_known_player_choices(self):
         reply = LINK.split("\nwatchChoice( response )\n", 1)[1].split("\nnextChoice()", 1)[0]
