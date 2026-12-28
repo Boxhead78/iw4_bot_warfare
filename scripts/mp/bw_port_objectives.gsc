@@ -458,7 +458,7 @@ holdInRadius()
 		if ( isdefined( self.onbeginuse ) )
 			self [[ self.onbeginuse ]]( player );
 		if ( !isdefined( self.keyobject ) )
-			self thread maps\mp\gametypes\_gameobjects::cantUseHintThink();
+			self thread busyInRadius( player );
 
 		completed = self maps\mp\gametypes\_gameobjects::useHoldThink( player );
 		self notify( "finished_use" );
@@ -466,6 +466,32 @@ holdInRadius()
 			self [[ self.onenduse ]]( team, player, completed );
 		if ( completed && isdefined( self.onuse ) )
 			self [[ self.onuse ]]( player );
+	}
+}
+
+// A radius reports every occupant each frame. Only warn a second player
+// who actually tries to use this occupied site, once per attempt by the owner.
+busyInRadius( owner )
+{
+	level endon( "game_ended" );
+	self endon( "deleted" );
+	self endon( "finished_use" );
+
+	warned = [];
+	for ( ;; )
+	{
+		self.trigger waittill( "trigger", player );
+		if ( !isdefined( player ) || player == owner || !isplayer( player ) || !isreallyalive( player ) ||
+		        !player usebuttonpressed() || !isdefined( self.oncantuse ) )
+			continue;
+		slot = player getentitynumber();
+		if ( isdefined( warned[slot] ) && warned[slot] == player )
+			continue;
+		if ( !self maps\mp\gametypes\_gameobjects::canInteractWith( player.pers["team"], player ) )
+			continue;
+
+		warned[slot] = player;
+		self [[ self.oncantuse ]]( player );
 	}
 }
 
