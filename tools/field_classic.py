@@ -81,7 +81,7 @@ def compile_set(inputs, weapon, cache):
     return profiles, sounds, reel
 
 
-def extend(inputs, program, weapon, cache, order, base, *, handling=None):
+def extend(inputs, program, weapon, cache, order, base, *, handling=None, motions=None):
     root = cache / "timelines"
     root.mkdir()
     profiles, sounds, reel = compile_set(inputs, weapon, root)
@@ -101,6 +101,15 @@ def extend(inputs, program, weapon, cache, order, base, *, handling=None):
         if field_handling.plan(revised, native) != field_handling.plan(expected["profiles"], expected["installed"]):
             raise ValueError("Private handling differs from the reviewed local plan")
         extras = {"adjusted.json": revised, "personal.json": native}
+        if motions is not None:
+            import field_transfer
+
+            extras["transfer.json"] = field_transfer.apply(reel, revised, motions, track=field_cues.Track(bank, sounds))
+            field_handling.with_events(expected["profiles"])
+            if field_handling.plan(revised, native) != field_handling.plan(expected["profiles"], expected["installed"]):
+                raise ValueError("The transferred notetracks do not match the reviewed local weapon set")
+    elif motions is not None:
+        raise ValueError("An animation transfer requires the receiving weapon set")
     local = root / "validated.ff"
     local.write_bytes(base)
     snd = root / "effects.ff"

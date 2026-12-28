@@ -20,7 +20,16 @@ class Notices(unittest.TestCase):
             rows = files[notes.TABLE].decode("ascii").splitlines()[3:]
             labels = files[notes.STRINGS].decode("ascii")
             self.assertIn('REFERENCE "BW_REWARD_N"', labels)
-            self.assertEqual(len(rows), 30)
+            self.assertEqual(len(rows), 32)
+            cards = [r.split(",") for r in rows[-2:]]
+            self.assertEqual([r[0] for r in cards], ["bw_used_osprey", "bw_destroyed_osprey"])
+            for fields in cards:
+                self.assertEqual(len(fields), 12)
+                self.assertEqual(fields[1:3], [fields[0].upper()] * 2)
+                self.assertEqual(fields[9:], ["null", "", "playercard_splash"])
+                self.assertIn(f'REFERENCE "{fields[1]}"', labels)
+            self.assertIn('LANG_ENGLISH "Osprey Gunner"', labels)
+            rows = rows[:-2]
             generated = {k for k in notes.strike_assets.ICONS if k not in ("paint", "marksman")}
             for line in rows:
                 cells = line.split(",")
@@ -38,7 +47,8 @@ class Notices(unittest.TestCase):
         for different in (None, self.base[:-1]):
             with self.assertRaises(ValueError):
                 notes.matching([self.base, different])
-        for bad in (b"", self.base[6:], self.base + b"\nforeign", notes.files(self.base)[notes.TABLE]):
+        for bad in (b"", self.base[6:], self.base + b"\nforeign", notes.files(self.base)[notes.TABLE],
+                    self.base + b"\nBW_Used_Osprey,,,,,,,,,,,", self.base + b"\nbw_destroyed_osprey,,,,,,,,,,,"):
             with self.assertRaises(ValueError):
                 notes.files(bad)
 

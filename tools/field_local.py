@@ -20,11 +20,13 @@ import zlib
 
 import strike_assets
 
-PUBLIC_SHA = "c4ad9ba9f0016ba15585b7edb05aa904b1f550c0384e3738434f709a86293507"
-LOCAL_SHA = "cbcac7eb0ef69adfa948d70f3534ff40edc2fb6e67251ef17fcabb639be79767"
-LOCAL_AUDIO_SHA = "715eb7811a95375b007a868ad540cfe47c8a5025ecaa3b5b9404da174e553d67"
-LOCAL_HANDLING_SHA = "b63e81ab17761696ba4664a9a8eb0ac0d41504bf50c95f4d948bf1f41ae4f367"
-LOCAL_CLASSIC_SHA = "808cdf61123751e17d4c3df5bfa1063ec1a39153dd2329453cb1d2f5cc42d153"
+PUBLIC_SHA = "3dd158bd736891d81919af61060771054ccf1bcbcad0084f32342b189badb19e"
+LOCAL_SHA = "77382c79ab02e32b732d811b11912cf5709ed78ce6a1222988179b9092cfae28"
+LOCAL_AUDIO_SHA = "90839e2c2d4b9f601da5672138cc0c78a6f148821c3aaf4e478a43b40141b4e0"
+LOCAL_HANDLING_SHA = "27ef9b5a85a69fcb789130a1df394fcdbfd5415169265586119cddcb90deaa78"
+LOCAL_TRANSFER_SHA = "1c8bfda34880acd2741a8f713419562aaff96cd121faf2b25ceda002ed99cc9f"
+LOCAL_SOUND_SHA = "31f67cccd909e32fefa4d4b5c0f88f61eb43d87c4f2e83c1bcc59308ab2aad06"
+LOCAL_CLASSIC_SHA = "c6875eba300c41c8cfe2f9e55e7b9421e913c59724f2757ca650e4d720ccf255"
 LINKER = "f71224a2da2a54f13f9159a2d454e12c7a619fd881f43bdc8ac18262637aaf4c"
 SOURCES = (
     ("zone/iw4x/stage/dlc/mp_nuked.ff", "c6b73c194a100fbd719c31aa832cda8f727345e8bf04d6f03c3ce88a6511373d"),
@@ -43,6 +45,17 @@ def checked(path: Path, expected: str) -> Path:
     return path
 
 
+def is_handling(stamp: str) -> bool:
+    """Each full private build has a matching set of weapon bindings."""
+    return stamp in (LOCAL_HANDLING_SHA, LOCAL_TRANSFER_SHA, LOCAL_SOUND_SHA)
+
+
+def sound_plan(path: Path, stamp: str) -> Path | None:
+    if stamp != LOCAL_SOUND_SHA:
+        return None
+    return path.with_name("weapon_handling.json")
+
+
 def check_release(path: Path):
     """Deployment accepts only the matching build of the exact reviewed zone."""
     if strike_assets.distribution.digest(strike_assets.RUNTIME, "mod.ff") != PUBLIC_SHA:
@@ -52,7 +65,7 @@ def check_release(path: Path):
     if path.resolve() != path.absolute() or not path.is_file():
         raise ValueError(f"Unknown or redirected local input: {path.name}")
     stamp = strike_assets.digest(path)
-    if stamp not in (LOCAL_SHA, LOCAL_AUDIO_SHA, LOCAL_CLASSIC_SHA, LOCAL_HANDLING_SHA):
+    if stamp not in (LOCAL_SHA, LOCAL_AUDIO_SHA, LOCAL_CLASSIC_SHA) and not is_handling(stamp):
         raise ValueError(f"Unknown or redirected local input: {path.name}")
     return stamp != LOCAL_SHA
 
@@ -421,6 +434,8 @@ def base_order():
             entries.extend(("material,card_" + n, "material,hud_" + n))
     import strike_carrier
     entries.extend("xmodel," + n for n in strike_carrier.RIGS)
+    import strike_stations
+    entries.append("xmodel," + strike_stations.MOUNT)
     entries.extend(
         "xanim,bw_" + clip
         for clip in (
@@ -429,13 +444,20 @@ def base_order():
             "hound_idle",
             "hound_run",
             "hound_trot",
+            "osprey_spin",
             "rcxd_drive",
             "rcxd_reverse",
             "rcxd_stop",
+            "rover_drive",
+            "rover_reverse",
+            "rover_stop",
+            "scout_spin",
         )
     )
     entries.extend("sound," + key for key in strike_sounds.CUES)
+    sa.strike_radio.include(entries)
     entries.extend("material," + key for key in sa.MENU_BINDINGS)
+    sa.strike_contacts.register(entries)
     return entries
 
 
@@ -476,7 +498,7 @@ def local_order():
 
 
 def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_assets.RUNTIME,
-               *, sound_roots=None, classic=None, handling=False):
+               *, sound_roots=None, classic=None, handling=False, motions=None):
     """Emit one private fastfile outside the repository and game installation."""
     out = out.absolute()
     game = game.resolve()
@@ -493,6 +515,15 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
             or x.resolve().is_relative_to(root) or out.is_relative_to(x.resolve()) for x in sound_roots
         ):
             raise ValueError("Select both reviewed audio directories outside the project")
+    if motions is not None and (
+        not handling or not motions.is_dir() or motions.resolve() != motions.absolute()
+        or motions.resolve().is_relative_to(root) or out.is_relative_to(motions.resolve())
+    ):
+        raise ValueError("Select an external private transfer directory with the complete handling build")
+    if motions is not None:
+        import field_transfer
+
+        field_transfer.preflight(motions)
     if handling and classic is None:
         raise ValueError("Additional weapon handling requires both classic weapon inputs")
     if classic is not None:
@@ -546,6 +577,7 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
             updated, cards, cues, extras = extend(
                 classic, program, weapon, cache, order, updated,
                 handling=(game, bank, sound_roots[1]) if handling else None,
+                motions=motions,
             )
             if hashlib.sha256(plan(cards)).hexdigest() != field_bindings.PLAN_SHA:
                 raise ValueError("Private animation cues do not match the reviewed weapon bindings")
@@ -570,6 +602,8 @@ if __name__ == "__main__":
     parser.add_argument("--viewmodels", type=Path)
     parser.add_argument("--handling", action="store_true",
                         help="Also fit the remaining inventory and match existing IW4x weapons")
+    parser.add_argument("--motions", type=Path,
+                        help="Use the verified private hand animation transfer in a full handling build")
     args = parser.parse_args()
     roots = (args.mw3_main, args.bo2_sound)
     if any(roots) and not all(roots):
@@ -583,5 +617,5 @@ if __name__ == "__main__":
 
         classic = Inputs(*rig)
     result = make_local(args.game, args.linker, args.output, sound_roots=roots if all(roots) else None,
-                        classic=classic, handling=args.handling)
+                        classic=classic, handling=args.handling, motions=args.motions)
     print("Private mod.ff SHA-256", result)

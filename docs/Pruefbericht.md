@@ -43,7 +43,7 @@ In der PowerShell im Serverordner startet der erste Befehl eine normale Partie. 
 ```
 
 - Der Starter liest [die Freigabeliste](https://github.com/Boxhead78/iw4_bot_warfare/blob/codex/human-like-ai-map-expansion/server/bw_maps.csv) lokal aus `userraw\bw_maps.csv` und berücksichtigt vorhandene Spieldateien und Wege. Er prüft die vollständige Kartenkennung. Die Varianten von Shipment sind getrennte Einträge.
-- Pro Start entsteht eine zufällige Auswahl aus dem gesamten Pool. Ganze Karten-Modus-Paare passen in das bisherige Limit von 800 Zeichen. Die 1.400 Vorschauen enthielten jeweils mindestens 25 Karten. [Alle 24 neuen Karten](validation/launch.csv) ließen sich nach der Installation in beiden PowerShell-Versionen einzeln als erste Karte vorgeben. Innerhalb einer Liste wiederholt sich keine Karte. Modi mit bisher wenigen Einsätzen werden bevorzugt, direkte Moduswiederholungen vermieden. `-Preview` erzeugt eine eigene Vorschau ohne Schreibvorgänge.
+- Die ersten Rotationstests verwendeten noch eine zufällige Teilauswahl je Start mit einem Limit von 800 Zeichen. Die neue [Rotation mit vollständigem Pool](#kartenpool-und-spiellobby) ersetzt diese Begrenzung. Die 1.400 Vorschauen enthielten jeweils mindestens 25 Karten. [Alle 24 neuen Karten](validation/launch.csv) ließen sich nach der Installation in beiden PowerShell-Versionen einzeln als erste Karte vorgeben. Innerhalb einer Liste wiederholt sich keine Karte. Modi mit bisher wenigen Einsätzen werden bevorzugt, direkte Moduswiederholungen vermieden. `-Preview` erzeugt eine eigene Vorschau ohne Schreibvorgänge.
 - `-console` bleibt enthalten. Die beiden Modusvariablen werden vor dem ersten `map_rotate` gesetzt. Die lokale BAT-Datei liefert die Startwerte. Serverkonfiguration, private Einstellungen und Namenliste bleiben außerhalb von Git. Bei einem regulären Start wird weiterhin eine zufällige halbe Namensliste ohne Dubletten erstellt.
 - Die ergänzende [Konfiguration](https://github.com/Boxhead78/iw4_bot_warfare/blob/codex/human-like-ai-map-expansion/server/bw_settings.cfg) aktiviert die neue Final Killcam, die Chance für einen Serien-Spezialisten und den zusätzlichen FFA-Spawnschutz. `-DisableGtnw` entfernt nur den Zonenmodus. Die als Killstreak erspielte Nuke bleibt unabhängig davon verfügbar.
 - Nach der Installation stimmen alle 245 verwalteten Dateien mit dem Plan überein. Pro Installation sind 96 Kartendateien, 24 Routen und ein Modpaket enthalten. Der Server erhält drei weitere Dateien. Die 61 aktiven bisherigen Routen sind in beiden Installationen bytegenau erhalten. Für 16 neue Karten gab es pro Installation schon lose Wegpunktdateien. Sie liegen in der Sicherung.
@@ -1799,3 +1799,293 @@ aufgezeichnet. Beide Server antworteten am Schluss noch, bevor der
 Prüfstand sie planmäßig beendete. Kein Hinweis auf einen Abbruch oder
 einen Skriptfehler. Langzeitstabilität in jeder möglichen Konstellation
 lässt sich aus diesen Kurzläufen nicht ableiten.
+
+## Klassen, Fahrzeuge und Funk vom 28. Dezember
+
+### Die M14-Familie
+
+Das klassische M14 erhält ein eigenes Gehäuse, einen Holzschaft und
+ein Dioptervisier. Das klassische M21 hat eine erhöhte Wangenauflage
+und ein Zielfernrohr. Beim MK14 sind Schaft, Schienensystem und die
+Positionen der Anbauteile anders. Die vorhandene M21 EBR bleibt eine
+eigene Waffe. Die Auswahl der beiden Sturmgewehre und des klassischen
+Scharfschützengewehrs wurde bei 1280 × 720 und 3440 × 1440 im Testprofil
+geprüft. Alle 51 Prüfpunkte für Ranggrenzen, Aufsätze, Tarnungen,
+Speichern und Zurücksetzen sind im Protokoll erfasst.
+
+Auf Rust durchliefen sieben Ausstattungen je eine Teil- und Leerladung.
+Beim MK14 prüfte der Test unter anderem den Herzschlagsensor und die
+Wärmebildoptik zusammen. Außenansichten und normale sowie finale
+Wiederholungen zeigen die Waffen im Einsatz. Das Labor prüfte die
+Kamera auch nach einem Wechsel der Aufsätze. Diese Tests decken
+ausgewählte Kombinationen ab.
+
+### Fernsteuerung
+
+In der ersten Prüfung bewegte sich das Fahrzeug, während die Kamera
+beim Spieler blieb. Der nächste Versuch zeigte eine weitere Ursache.
+Die Engine blendete den Boden im Nahbereich des kleinen Fahrzeugs
+aus. Die Ansicht folgt jetzt dem Kameragelenk. Die Anpassung des
+Nahbereichs gilt nur für die mit diesem Gelenk verbundene Ansicht.
+Im Spiel folgten alle neun geprüften Kameraansichten der Drehung und
+gaben die Steuerung anschließend an den Spieler zurück. Der Spieler
+erhielt seine vorherige Waffe. Beim Reaper sank der Vorrat durch den
+Testschuss von zwölf auf elf.
+
+Für die Assault Drone erfasste der Test acht Glieder der Kette in beiden
+Fahrtrichtungen und im Stillstand. Die gemessene Bewegung betrug vorwärts
+169,12 und rückwärts 169,19 Spieleinheiten pro Sekunde. Im Stand bewegten
+sich die Glieder und Räder nicht weiter. Der Osprey behält seine eigene
+Form, seine vier Abwürfe und die passende Meldung. Der normale Chopper
+Gunner verwendete weiterhin das Apache-Modell ohne diese Abwürfe.
+
+### Englischer Funk
+
+Die 86 neuen kurzen englischen Sprachmeldungen wurden eigens für die
+Erweiterung mit einer synthetischen Stimme erzeugt.
+Im Labor erhielt ein Spieler die Bereitschaftsmeldung für Napalm, brach
+die Zielwahl ab und behielt die Serie. Die eigene Mannschaft hörte die
+Aktivierung erst nach der bestätigten Zielwahl. In weiteren Rollenprüfungen
+wurden Meldungen für Verbündete und Gegner unterschieden und zeitkritische
+Warnungen in der Warteschlange vorgezogen. Verdeckte Einsätze und Fallen
+verrieten sich nicht durch eine zusätzliche Warnung. Alle 86 Dateien
+wurden einzeln angehört. Die Rollenprüfungen im Spiel deckten eine Auswahl
+der Meldungen ab.
+
+Auf Rust folgte auf „Osprey Gunner standing by“ die Durchsage
+„Friendly Osprey inbound“. Die Spielerdatenkarte zeigte den Osprey,
+die unpassende Apache-Durchsage blieb aus. Der anschließende
+Kontrolllauf mit dem normalen Chopper Gunner verwendete das
+MW2-Fahrzeug, dessen ursprüngliche Anzeige und die Apache-Durchsage.
+Beide Piloten konnten mit der Bordwaffe feuern.
+
+## Übergabe der Bewegung und des Tons für 53 Waffenprofile
+
+Die Prüfung begann mit dem Abgleich beider privaten Übergaben. Die erste
+basierte auf genau dem lokalen Paket mit den drei unterschiedlichen
+M14-Ausführungen und dem neuen Funk. Die zweite passte zum inzwischen
+korrigierten Bewegungsstand. Alle 17 bzw. 39 Prüfsummen stimmten. Beim
+zweiten Paket stimmten auch die sechs Eingabedateien des Zwischenstands,
+das Waffenarchiv und der daraus rekonstruierte Zuordnungsplan. Es gab
+keinen Rückbau auf einen älteren Entwicklungsstand.
+
+Die [Prüftabelle je Waffe](validation/weapon_transfer.csv) erfasst 21
+MW3- und 32 BO2-Profile in 650 Varianten, darunter 219 mit Schalldämpfer.
+Sie nennt jeweils die geprüften Abläufe in der Ego- und Außenansicht.
+Eine Zeile kann mehrere Fälle mit verschiedenen Aufsätzen zusammenfassen.
+Die ursprünglichen Modelle, Klassenplätze und Freischaltungen bleiben
+erhalten. Auch ältere MW1- und BO1-Profile waren Teil der Gegenproben.
+
+### Bewegung und Munition
+
+Von 556 übernommenen Aktionen verwenden 514 die übertragenen Bewegungsdaten
+unverändert. Bei 42 Aktionen von 19 Profilen musste ich Handkontakt,
+Deckel, Trommel, Gurtkasten oder Patronenführung korrigieren. Bei der
+Executioner griff die Hand zunächst neben die Ladehilfe. Beim FAL OSW
+änderte sich die Position des Magazins mit dem Herzschlagsensor. Die MSR
+sprang unmittelbar vor dem Einrasten sichtbar zur Aufnahme. Bei MK46,
+LSAT und MK 48 brauchte auch der Ärmel eine Korrektur. Die
+Einzelnachladungen von KSG 12, KSG und R870 haben nun am Übergang von
+der Einleitung zur Schleife, zwischen den Wiederholungen und am Ende
+passende Gelenkpositionen. Beim Repetieren folgt die linke Hand der
+Bewegung des Vorderschafts. Alle sechs Bewegungen dafür erhielten
+eine eigene Korrektur.
+
+Die beiden Tonänderungen bewahrten die 1.430.441 geprüften Positions-
+und Rotationswerte vor der letzten Griffkorrektur. Danach wurden 1.430.469 Werte und
+8.864 Gelenkstände zu Beginn und Ende der korrigierten Bewegungen
+geprüft. Die größte Abweichung von der Ausgangsstellung an diesen
+Übergängen lag unter 0,003 Modelleinheiten. Bei den Prüfungen
+im isolierten Spiel wurden über die Entwicklungsstände hinweg 95
+Durchläufe mit jeweils einer Teil- und einer Leerladung ausgewertet.
+Sie verteilen sich auf 58 verschiedene Waffenkonfigurationen.
+Die Gegenansicht umfasste alle 53 Profile und zusätzlich eine zweite
+Perspektive beim FAL OSW. In der Außenansicht steuert das IW4-Skelett
+die Figur. Die übertragenen Fingerbewegungen sind für die Egoansicht
+bestimmt.
+
+### Schüsse und Geräusche beim Nachladen
+
+Die private Endfassung verbindet die Waffen mit 560 zeitlich gesetzten
+Geräuschen. Die Korrektur der 101 BO2-Ereignisse bewahrt ihre Zeitmarken.
+Die Multiplayer-Zuordnung verwendet für SVU-AS, S12 und XPR-50 jeweils
+die Quelle SVT, SRM1216 und AS50. Der Name einer Quelldatei allein wäre
+hier irreführend. Die 404 zusätzlich gelieferten Aufnahmen und ihre
+Zuordnungstabellen bleiben zusammen mit den Bewegungsdaten im privaten
+Labor.
+
+Der erste Spieltest zeigte bei der S12, dass ein korrekt ausgelöstes
+Geräusch bereits nach etwa 45 Millisekunden vom nächsten abgeschnitten
+werden konnte. Im Vergleichslauf ohne Schuss war der Abbruch ebenfalls
+zu hören. Die Korrektur verteilt 47 Geräuschkennungen auf passende
+getrennte IW4-Tonkanäle. Das betrifft 205 Einsätze in 48 Profilen.
+Der Test mit identischem Zeitablauf zeigte anschließend auch den
+hinteren Teil der unterbrochenen Bewegung. Beim ersten Ziehen der PP90M1
+verwendet das Spiel das ausdrücklich benannte PP2000-Geräusch aus IW4.
+Ein Referenzvergleich im Testclient bestätigte es. Beim Nachladen der
+leeren Waffe bleibt das eigene Anhebegeräusch erhalten.
+
+Die MP412 erzeugt pro Abzug einen Schuss. Der Beginn des Nachladens
+der leeren KSG 12 gibt noch keine Patrone. Die Aufnahmen zeigen zwölf
+Einlegegeräusche und zwölf Gutschriften, auch mit Schalldämpfer. In der
+Gegenansicht folgte auf das Anheben ebenfalls eine Folge von zwölf
+Einlegegeräuschen mit anschließendem Durchladen. Bei den Vergleichen
+wurde ausschließlich der Ton des isolierten Clients aufgezeichnet. Die
+kurz geöffnete Stummschaltung dieser Sitzung wurde zurückgesetzt.
+
+
+### Abbruch, Waffenwechsel und Wiederaufnahme
+
+Bei der S12, der Chicom, der MP412 und der MK 48 wechselte der
+Testspieler mit einem teilgefüllten Magazin zur FAMAS und zurück.
+Bei der KSG 12 löste der letzte Schuss den automatischen Ladevorgang
+aus. In allen zehn Versuchen entsprach der Stand nach dem Zurückwechseln
+dem Stand beim Abbruch.
+
+| Waffe | Vor dem Einsetzen | Nach dem Einsetzen |
+|---|---|---|
+| S12 | 2 geladen, 10 Reserve | 10 geladen, 2 Reserve |
+| Chicom | 2 geladen, 36 Reserve | 36 geladen, 2 Reserve |
+| MP412 | 2 geladen, 6 Reserve | 6 geladen, 2 Reserve |
+| MK 48 | 2 geladen, 100 Reserve | 100 geladen, 2 Reserve |
+| KSG 12 | 0 geladen, 12 Reserve | 1 geladen, 11 Reserve |
+
+Die leere KSG 12 begann nach dem erneuten Ziehen wieder zu laden.
+Bei der S12 blieben beim frühen Abbruch die späteren Magazingeräusche
+aus. Bei der MP412 verwendet auch das schnelle Ziehen einen der
+Klicktöne. Das erneute Ziehen erklärt den zweiten Einsatz in der
+Aufnahme. Die Signalprüfung wertete die Zeitfenster getrennt aus.
+
+Sechs weitere Prüfungen zeigten den Vorgang aus der Perspektive eines
+Mitspielers. Die MK 48 wechselte früh nach 0,45 Sekunden und spät nach
+4,75 Sekunden. Beim frühen Abbruch entfielen die späteren Gurtgeräusche.
+Die S12 wurde mit und ohne Dämpfer geprüft. Die Sprachmeldung der
+Spielfigur überlagerte bei der MP412 einen Teil der Mechanik. Die
+Munitionswerte stimmten in allen sechs Prüfungen.
+
+### Abweichungen und gemeinsame Quellen
+
+Die [Tabelle](validation/weapon_transfer.csv) unterscheidet die Quellen
+je Profil. Einige Bewegungen sind schon im Ausgangsmaterial geteilt.
+Das betrifft unter anderem den letzten Schuss oder die Schussbewegung
+beim Zielen bei den dort gekennzeichneten Waffen. Bei einzelnen
+MW3-Dämpfern stammt der Ton von einer verwandten Plattform. Bei 51
+Marken der BO2-Aktionen fehlen eindeutige eigene Geräusche. Dort blieb
+die bisherige Zuordnung erhalten. Die Zahlen zu den getrennten Kanälen
+zählen 205 Verwendungen. Sie bedeuten keine 205 neuen Dateien.
+
+Für die früher eingebauten Waffen aus MW1 und BO1 trennte die Prüfung
+zusätzlich 48 Geräuschzuordnungen. Überschneidungen gab es bei 33 der
+39 geprüften Profile. Bei der Python sind so auch der späte mechanische
+Klick und das Schließen der Trommel zu hören. Beim Einstecken dient
+bei fehlender eigener Variante weiterhin das MW2-Geräusch. Einzelne
+leise Stoffgeräusche sind unter Schüssen und Ansagen nicht in jedem
+Durchgang akustisch isolierbar.
+
+## Kartenpool und Spiellobby
+
+Das Startskript im Labor hat alle 85 spielbaren Karten angemeldet. IW4x
+zählte 170 native Einträge. Sowohl Rust mit Team-Deathmatch als auch
+Toujane mit Suchen und Zerstören liefen als Startkarte. Die Prüfungen
+des Startskripts umfassen Windows PowerShell und PowerShell 7.
+
+Im [Protokoll der Kartenfolge](validation/rotation_pool.csv) stehen 87
+echte Kartenstarts derselben isolierten Serverinstanz. Zum Prüfen der
+Übergänge meldete das Testskript nach dem Laden von vier Bots ein
+Matchende und setzte kontrollierte Stimmen. Das Labor prüfte 86 Wechsel
+und 1.235 Statusantworten. Die zugehörigen Ziele stimmten bei 29
+Abstimmungen für A, 29 für B und 28 für Zufall überein. Alle 61 regulären
+Karten und 24 Ports kamen vor der ersten Wiederholung zum Zug. Die elf
+Spielmodi liefen jeweils sieben oder acht Mal. Das waren verkürzte
+Prüfrunden.
+
+* 26 auf 27 wechselte von Underpass zu Carnival (`mp_abandon`).
+* 40 auf 41 wechselte von Estate Tropical zu Lookout (`mp_restrepo_ss`).
+* Die Zufallsentscheidung auf Highrise führte auf die letzte noch offene
+  Karte U-Turn. Danach füllte der Server den Pool selbstständig wieder
+  auf. In derselben Sitzung liefen anschließend Favela Tropical und Bakaara.
+
+Die Prüfungen mit 150, 300 und 1.001 Einträgen verwendeten synthetische
+Kataloge und die Auswahllogik des nativen Moduls. Für diese zusätzlichen
+Namen wurden keine Spielkarten geladen.
+
+### Lobby, Musik und Eingabe
+
+Der Testclient meldete anfangs den Anzeigetyp der Punktetafel. Die
+Engine zentrierte die Maus erneut. Im überarbeiteten Ablauf nimmt das
+native Skriptmenü die Eingabe entgegen. Interne Mausklicks und die
+Tabulatortaste durchliefen den normalen Eingabeweg der Testkopie. Unter
+1280 × 720 blieb die Lobby bei beiden Tab-Betätigungen und über 2.701
+Messungen geöffnet. Der Cursor war sichtbar. Die Musik aus dem Hauptmenü
+blieb in allen 25 Messfenstern derselben Aufnahme synchron, auch im
+Serienmenü. Die Klasse ließ sich bis zur Tarnung bearbeiten. Der Testclient löste
+alle 85 internen Kartennamen in eindeutige Anzeigetitel auf.
+
+Der Wind und die metallischen Geräusche auf Rust liefen nach dem
+Ausblenden der normalen Kartenatmosphäre weiter. Die Positionsgeräusche
+verschwanden erst, als das Skript die inaktive Kamera nach dem Matchende
+aus dem Hörbereich verlegte. Im Kontrolllauf ohne Musik lag die Spitze
+in den geprüften Pausen bei einer Stufe von 32.768. Der neue Spawn
+erhielt die normale Spielansicht. Die reguläre Lautstärke blieb unverändert.
+
+### Tatsächliche Spielerwechsel
+
+Die Vergleichsaufnahme enthält je drei einzelne Aufrufe der mitgelieferten
+Töne `mp_player_join` und `mp_player_leave`. Für die Messung der kurzen
+Hörfenster lief ausschließlich die Ausgabe des isolierten Clients mit.
+Der Test verglich die Wellenformen mit der Referenz, die Verbindungsdaten
+des Servers sowie die Namen und die Zeit auf den Spielbildern.
+
+* Bei 3440 × 1440 wechselte die Lobby mit 16 Bots von Rust nach Castle.
+  Bei 00:10 ging ein Bot und bei 00:08 war sein Ersatz sichtbar. Beide
+  Töne kamen genau einmal mit der Musik. Ein weiterer geplanter Austritt
+  und verspätete Ersatzanfragen blieben aus. Ab 00:05 bis zur letzten
+  sichtbaren Sekunde blieben alle 17 Namen erhalten, auch bei der
+  technischen Freigabe der Plätze für den Kartenport.
+* Ein zweiter Spielclient erschien erst nach der bestätigten Verbindung
+  in der Liste. Für den Beitritt bei 00:27 und das Verlassen bei 00:22
+  gab es je einen Ton. Im späten Versuch trat der Spieler bei 00:04 bei
+  und ging bei 00:03, wieder mit je einem Ton. Die acht Bots blieben.
+* In drei verkürzten S&D-Runden und einer CTF-Partie mit Halbzeit öffnete
+  sich die Lobby jeweils erst am Ende der Partie. Bei den aufgenommenen
+  Seitenwechseln waren die Ansagen des Spiels zu hören. Die beiden
+  Spielertöne blieben aus.
+* Im 4:3-Lauf verließen zwei Bots bei 00:10 im selben Spieltick die
+  Lobby. Zwei getrennte Austrittstöne mit 290 ms Abstand sind in der
+  Aufnahme nachweisbar. Der Vergleich mit den Referenzen zeigt beide
+  Signale auch im überlappenden Teil. Bei 00:09 und 00:08 folgte
+  jeweils genau ein Beitrittston. Die Besetzung blieb ab 00:08 stabil.
+  Nach dem Wechsel auf Terminal mit Herrschaft erhielt der Testspieler
+  die zuvor ausgewählte MP5 sowie UAV, Hellstorm und Dragonfire.
+* In den Kontrolldurchläufen ohne zusätzliche Tonausgabe kam es zu
+  echten Wechseln mit Bots und einem zweiten Client. Es war kein
+  gleichzeitiger automatischer Beitritts- oder Austrittston zu hören.
+  Die Messung fand ebenfalls keinen Treffer. Bei weiteren Durchläufen
+  gab es keine Spielertöne beim Laden von Castle, bei der Zuweisung
+  auf Highrise und beim manuellen Teamwechsel. Nach dem Wechsel in
+  die Gegenmannschaft bekam der Testspieler wieder seine Spectre.
+
+Die Eingaben und Spielfiguren gehörten zu den Testkopien. Die
+Klangprüfungen deckten gezielte Abschnitte ab. Die Prüfung aller 85
+Karten betraf Erreichbarkeit und Rotation. Die detaillierte Hörprüfung
+lief auf Rust sowie beim Wechsel nach Castle und Highrise.
+
+Ein weiterer Lauf mit dem vollständigen Pool führte nach 60 Sekunden
+von Rust nach Terminal (Frei für alle). Bei 00:10 ging Tester01, bei
+00:08 kam Tester17 hinzu. Die Aufnahme enthielt genau einen Austritts-
+und einen Beitrittston. In allen 23 geprüften Zeitfenstern des Endes der
+Lobby lief die Musik ohne Sprung weiter. Von 00:05 bis 00:01 blieben
+dieselben 17 Namen sichtbar. Der Testspieler erhielt nach dem Wechsel
+die zuvor gewählte Spectre und seine drei aktiven Serien.
+
+### Namen in der Wiederholung
+
+In der Klassenwahl und während der beiden Killcam-Arten verdeckten
+zusätzliche Namen und Rangbilder die Figuren. Im Test mit FAL OSW,
+DSR 50, Executioner und MK14 blieben die Figuren in drei normalen und
+einer finalen Wiederholung frei von den zusätzlichen Beschriftungen.
+Der rote Hinweis auf das eigene Opfer und die Spielerkarte blieben dort
+sichtbar, wo das Spiel sie einblendet. Alle vier Anzeigewerte kehrten
+nach dem Menü und jeder der vier Wiederholungen zurück. Beim absichtlichen
+Verbindungsabbruch während einer finalen Killcam setzte der Client die
+Anzeigewerte ebenfalls zurück.

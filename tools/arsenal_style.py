@@ -47,7 +47,8 @@ def row(key, y, label, action, focus="", *, x=-64, width=280, height=20, inset=0
 
 
 def panel(key, body, rows, opening="", *, top=80, escape='close "self";', closing="",
-          focus="focusFirst;", extra="", position="", hidden="", background=True, bounds=True, wallpaper=False):
+          focus="focusFirst;", extra="", position="", hidden="", background=True, bounds=True, wallpaper=False,
+          menu_music=False):
     # Non-dismissable package panels place Back four units below the list.
     height = 4 + 20 * rows + (0 if bounds else 24)
     parts = ""
@@ -70,13 +71,14 @@ def panel(key, body, rows, opening="", *, top=80, escape='close "self";', closin
     if len(body) + 30 * int(background) + 3 * int(wallpaper) > 246:
         raise ValueError(f"{key} exceeds the IW4 item budget")
     close = f"onClose {{ {closing} }}" if closing else ""
+    music = 'soundLoop "music_mainmenu_mp" ' if menu_music else ""
     move = f"exp rect y ( {position} )" if position else ""
     show = f"visible when ( {hidden} )" if hidden else ""
     click = "outOfBoundsClick" if bounds else ""
     content = "\n".join(body)
     return (f'{{ menuDef {{ name "{key}" rect 0 {top} 640 {height} 4 1 popup {click} '
             f'style 1 background "white" forecolor 1 1 1 0 backcolor 1 1 1 0 focuscolor 1 1 1 1 '
-            f'fadeCycle 1 fadeClamp 1 fadeAmount .1 {move} {show} {extra} '
+            f'fadeCycle 1 fadeClamp 1 fadeAmount .1 {music}{move} {show} {extra} '
             f'onOpen {{ {opening} {focus} }} {close} onEsc {{ {escape} }}\n'
             f'{parts}{content}\n}} }}\n')
 

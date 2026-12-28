@@ -18,11 +18,31 @@ setup()
 	precachemodel( "bw_dragon" );
 	precachempanim( "bw_dragon_spin" );
 	foreach ( motion in strtok( "drive,reverse,stop", "," ) )
+	{
 		precachempanim( "bw_rcxd_" + motion );
+		precachempanim( "bw_rover_" + motion );
+	}
 	precachemodel( "tag_origin" );
+	precachemodel( "bw_operator_eye" );
 	precachemodel( "sentry_minigun" );
-	precachemodel( "prop_remotecontrol" );
+	precachemodel( "bw_scout" );
+	precachempanim( "bw_scout_spin" );
+	precachemodel( "bw_rover" );
 	precachemodel( "vehicle_uav_static_mp" );
+}
+
+// A masked script model assigns visibility per client slot. Players can
+// connect for the first time in a slot that was empty when the pilot took over.
+joined()
+{
+	foreach ( pilot in level.players )
+	{
+		if ( pilot == self || !isdefined( pilot.bw_remote ) )
+			continue;
+		s = pilot.bw_remote;
+		if ( isdefined( s.internal ) && isdefined( s.unit ) && !isdefined( s.closed ) )
+			s.unit showtoplayer( self );
+	}
 }
 
 needsCover( id )
@@ -74,6 +94,8 @@ buttons()
 	self thread watchButton( "-moveright", "bw_starboard_off", "right", 0 );
 	self thread watchButton( "+speed_throw", "bw_alt", "alt", 1 );
 	self thread watchButton( "-speed_throw", "bw_alt_off", "alt", 0 );
+	self thread watchButton( "+toggleads_throw", "bw_toggle", "alt", 1 );
+	self thread watchButton( "-toggleads_throw", "bw_toggle_off", "alt", 0 );
 	self thread watchButton( "+melee", "bw_cancel", "cancel", 1 );
 }
 
@@ -131,10 +153,12 @@ start( id )
 		}
 		if ( id == "recon" )
 		{
-			model = "prop_remotecontrol";
+			model = "bw_scout";
 			health = 145;
-			height = 11;
+			height = -6;
 			base += (0,0,45);
+			if ( !bullettracepassed( base - (0,0,42), base + (0,0,11), true, self ) )
+				return false;
 			duration = 47;
 		}
 		if ( id == "dragonfire" )
@@ -157,9 +181,10 @@ start( id )
 		}
 		if ( id == "assaultdrone" )
 		{
-			model = "sentry_minigun_folded";
+			model = "bw_rover";
 			health = 525;
-			height = 41;
+			height = 25;
+			base -= (0,0,1.75);
 		}
 		if ( !bullettracepassed( base + (0,0,4), base + (0,0,height + 8), false, self ) )
 			return false;
@@ -176,9 +201,14 @@ start( id )
 		unit maps\mp\bots\_bw_patrol::initRoute( self getentitynumber() % 3 );
 		unit wheels( 0 );
 	}
-	else if ( id == "dragonfire" )
+	else if ( id == "assaultdrone" )
+		unit wheels( 0 );
+	else if ( id == "recon" || id == "dragonfire" )
 	{
-		unit scriptmodelplayanim( "bw_dragon_spin" );
+		if ( id == "recon" )
+			unit scriptmodelplayanim( "bw_scout_spin" );
+		else
+			unit scriptmodelplayanim( "bw_dragon_spin" );
 		if ( !level.bw_localAudio )
 			unit maps\mp\bots\_bw_sound::motor( "bw_rotors" );
 	}
@@ -221,12 +251,26 @@ start( id )
 		maps\mp\bots\_bw_guided::arm( session, angles );
 	session.eye = base + ( 0, 0, height );
 	session.camera = spawn( "script_model", session.eye );
-	session.camera setmodel( "tag_origin" );
+	// Weapon views need a real player socket. Put it at the exact server trace origin.
+	session.camera setmodel( "bw_operator_eye" );
+	session.camera hide();
+	session.camera notsolid();
 	session.camera.angles = (0,0,0);
 	session.bot = self istestclient() && self is_bot();
 	session.hud = [];
 	unit.bw_session = session;
 	self.bw_remote = session;
+	// Keep the lens inside its housing. Only the operator should see through it.
+	if ( !session.bot && ( id == "recon" || id == "dragonfire" || id == "assaultdrone" || id == "valkyrie" ) )
+	{
+		session.internal = true;
+		unit hide();
+		foreach ( viewer in level.players )
+		{
+			if ( viewer != self )
+				unit showtoplayer( viewer );
+		}
+	}
 
 	if ( session.bot )
 	{
@@ -235,13 +279,18 @@ start( id )
 	}
 	else
 	{
+		// Use MW2's remote seat so the owner's rifle counter is not displayed while piloting.
+		session.loan = !self hasweapon( "heli_remote_mp" );
+		if ( session.loan )
+			self giveweapon( "heli_remote_mp" );
+		self switchtoweapon( "heli_remote_mp" );
 		self buttons();
 		self interface( session );
 	}
 	self setUsingRemote( session.mode );
 	self freezecontrolsallowlook( 1 );
 	self setmovespeedscale( 0 );
-	self playerlinkweaponviewtodelta( session.camera, "tag_origin", 1, 180, 180, 85, 85, true );
+	self playerlinkweaponviewtodelta( session.camera, "tag_player", 1, 180, 180, 85, 85, true );
 	self setplayerangles( session.heading );
 	self notify( "bw_remote", "start", id );
 	level thread control( session );
@@ -258,23 +307,54 @@ piece( s, x, y, anchor )
 	hud.x = x;
 	hud.y = y;
 	hud.font = "objective";
-	hud.fontscale = 1.4;
-	hud.color = ( 0.81, 0.98, 0.83 );
+	hud.fontscale = 1.55;
+	hud.sort = 5;
+	hud.color = ( 0.94, 0.98, 0.94 );
 	hud.hidewheninmenu = true;
 	hud.archived = false;
 	s.hud[s.hud.size] = hud;
 	return hud;
 }
 
+line( s, x, y, w, h, light )
+{
+	bar = self piece( s, x, y, "middle" );
+	if ( !light )
+	{
+		bar.color = ( 0, 0, 0 );
+		bar.alpha = 0.5;
+		bar.sort = 3;
+		bar setshader( "white", w + 2, h + 2 );
+	}
+	else
+		bar setshader( "white", w, h );
+}
+
 interface( s )
 {
-	a = self piece( s, 0, 0, "middle" );
-	a setshader( "white", 13, 1 );
-	b = self piece( s, 0, 0, "middle" );
-	b setshader( "white", 1, 13 );
+	// A centre gap leaves the impact point visible. The dark keyline keeps
+	// the four sight marks legible over snow, bright sky and desert.
+	for ( i = 0; i < 2; i++ )
+	{
+		self line( s, -8, 0, 11, 1, i );
+		self line( s, 8, 0, 11, 1, i );
+		self line( s, 0, -8, 1, 11, i );
+		self line( s, 0, 8, 1, 11, i );
+	}
+	panel = self piece( s, 0, -63, "bottom" );
+	panel.sort = 2;
+	panel.color = ( 0, 0, 0 );
+	panel.alpha = 0.48;
+	width = 342;
+	if ( mobile( s.id ) )
+		width = 408;
+	if ( s.id == "gunship" )
+		width = 535;
+	panel setshader( "white", width, 39 );
 	label = self piece( s, 0, -72, "bottom" );
 	label settext( level.bw_defs[s.id].label );
 	prompt = self piece( s, 0, -54, "bottom" );
+	prompt.fontscale = 1.34;
 	keys = "[{+attack}] Fire";
 	if ( s.id == "recon" )
 		keys = "[{+attack}] Mark";
@@ -285,13 +365,13 @@ interface( s )
 	if ( s.id == "valkyrie" )
 		keys = "[{+attack}] Detonate";
 	if ( s.id == "gunship" )
-		keys = "[{+attack}] Fire     [{+speed_throw}] Rockets";
+		keys = "[{+attack}] Fire     [{+toggleads_throw}] Rockets";
 	if ( mobile( s.id ) || s.id == "gunship" )
 		keys += "     [{+forward}] [{+back}] Move";
 	prompt settext( keys + "     [{+melee}] Exit" );
-	timer = self piece( s, 87, -72, "bottom" );
+	timer = self piece( s, 110, -72, "bottom" );
 	timer settimer( ( s.unit.bw_expires - gettime() ) / 1000 );
-	s.status = self piece( s, -87, -72, "bottom" );
+	s.status = self piece( s, -110, -72, "bottom" );
 	s.status setvalue( s.unit.bw_hp );
 	if ( s.id == "reaper" || guided( s.id ) )
 		s.status setvalue( s.rounds );
@@ -325,6 +405,8 @@ release( s )
 	{
 		player = s.user;
 		player.bw_remote = undefined;
+		if ( isdefined( s.loan ) && s.loan && player hasweapon( "heli_remote_mp" ) )
+			player takeweapon( "heli_remote_mp" );
 		player freezecontrolsallowlook( 0 );
 		if ( isdefined( player.usingRemote ) && player.usingRemote == s.mode )
 		{
@@ -372,7 +454,7 @@ control( s )
 				drive( s, now );
 			if ( s.id == "gunship" )
 				fly( s, now );
-			else if ( s.id == "rcxd" && isdefined( s.slope ) )
+			else if ( ( s.id == "rcxd" || s.id == "assaultdrone" ) && isdefined( s.slope ) )
 				s.unit.angles = ( s.slope, s.heading[1], 0 );
 			else if ( s.id != "reaper" )
 				s.unit.angles = ( 0, s.heading[1], 0 );
@@ -415,6 +497,11 @@ wheels( throttle )
 		clip = "drive";
 	else if ( throttle < 0 )
 		clip = "reverse";
+	if ( self.bw_type == "assaultdrone" )
+	{
+		self scriptmodelplayanim( "bw_rover_" + clip );
+		return;
+	}
 	self scriptmodelplayanim( "bw_rcxd_" + clip );
 	cue = "bw_rc_idle";
 	if ( throttle )
@@ -502,7 +589,7 @@ drive( s, now )
 	throttle = s.keys["go"] - s.keys["back"];
 	if ( !throttle && ( s.id != "dragonfire" || s.keys["left"] == s.keys["right"] ) )
 	{
-		if ( s.id == "rcxd" )
+		if ( s.id == "rcxd" || s.id == "assaultdrone" )
 			s.unit wheels( 0 );
 		return;
 	}
@@ -511,7 +598,7 @@ drive( s, now )
 	// Use the last accepted axle position. A script_model can still
 	// be between movement snapshots at the start of this server tick.
 	start = unit.origin;
-	if ( s.id == "rcxd" )
+	if ( s.id == "rcxd" || s.id == "assaultdrone" )
 		start = s.eye - (0,0,s.height);
 	if ( s.id == "assaultdrone" || s.id == "rcxd" )
 	{
@@ -544,7 +631,7 @@ drive( s, now )
 				obstacle( s, now );
 				return;
 			}
-			goal = hit;
+			goal = hit - (0,0,1.75);
 		}
 	}
 	else
@@ -560,6 +647,8 @@ drive( s, now )
 	}
 	if ( distancesquared( goal, s.body ) > 14400000 )
 	{
+		if ( s.id == "assaultdrone" )
+			s.unit wheels( 0 );
 		s.turn = now + 880;
 		return;
 	}
@@ -576,10 +665,16 @@ drive( s, now )
 	{
 		delta = side * ( i * 12 ) + (0,0,14);
 		if ( s.id == "recon" )
-			delta = side * ( i * 9 );
+			delta = side * ( i * 13 ) + (0,0,6);
 		if ( s.id == "dragonfire" )
 			delta = side * ( i * 14 );
-		if ( !bullettracepassed( start + delta, goal + delta + direction * ( throttle * 11 ), true, unit ) )
+		reach = 11;
+		if ( s.id == "assaultdrone" )
+		{
+			reach = 17;
+			delta = side * ( i * 14 ) + (0,0,9);
+		}
+		if ( !bullettracepassed( start + delta, goal + delta + direction * ( throttle * reach ), true, unit ) )
 		{
 			obstacle( s, now );
 			return;
@@ -591,7 +686,7 @@ drive( s, now )
 		obstacle( s, now );
 		return;
 	}
-	if ( s.id == "rcxd" )
+	if ( s.id == "rcxd" || s.id == "assaultdrone" )
 	{
 		unit wheels( throttle );
 		// Blend the chassis pitch across adjacent steps. Keep the driver's
@@ -715,6 +810,8 @@ recoverCar( s, now )
 obstacle( s, now )
 {
 	s.turn = now + 550;
+	if ( s.id == "assaultdrone" )
+		s.unit wheels( 0 );
 	if ( s.id != "rcxd" )
 		return;
 	s.unit wheels( 0 );

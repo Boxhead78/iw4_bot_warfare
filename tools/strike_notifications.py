@@ -55,7 +55,7 @@ def files(base: bytes | None, *, recordings=False) -> dict[str, bytes]:
     rows = [line.split(b",") for line in base.splitlines()]
     names = {row[0].lower() for row in rows}
     if not {b"uav", b"nuke", b"helicopter_minigun"} <= names or any(
-        len(row) != 12 or row[0].lower().startswith(b"bw_earned_") for row in rows
+        len(row) != 12 or row[0].lower().startswith((b"bw_earned_", b"bw_used_", b"bw_destroyed_")) for row in rows
     ):
         raise ValueError("Unexpected or already extended IW4x notification settings")
     choices = menu.catalog()[4]
@@ -79,6 +79,12 @@ def files(base: bytes | None, *, recordings=False) -> dict[str, bytes]:
         else:
             cue = sound(key)
         lines.append([name, "BW_REWARD_N", detail, badge, 2.5, 0.25, 0.75, 0.25, 1, cue, "", "splash"])
+    # The gun seat is shared. Only its tagged tiltrotor gets these cards.
+    for ref, label in (("bw_used_osprey", choices["osprey"].name),
+                       ("bw_destroyed_osprey", "Osprey Gunner destroyed!")):
+        name = ref.upper()
+        strings.extend([f'REFERENCE "{name}"', f'LANG_ENGLISH "{label}"'])
+        lines.append([ref, name, name, "", 4, 1, 1, 1, 1, "null", "", "playercard_splash"])
     separator = b"" if base.endswith(b"\n") else b"\n"
     return {TABLE: base + separator + career.table(lines),
             STRINGS: ("\n".join([*strings, "ENDMARKER"]) + "\n").encode("ascii")}

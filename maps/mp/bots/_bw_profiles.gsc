@@ -188,6 +188,8 @@ base( id )
 		case "m16classic": return "m16";
 		case "g36c": return "m4";
 		case "g3": return "fal";
+		case "m14classic": return "fal";
+		case "m21classic": return "barrett";
 	}
 	return id;
 }
@@ -288,6 +290,8 @@ profileLevel( id )
 		case "m16classic": return 48;
 		case "g36c": return 21;
 		case "g3": return 45;
+		case "m14classic": return 39;
+		case "m21classic": return 61;
 	}
 	return 1;
 }
@@ -357,7 +361,7 @@ promotions()
 
 ids()
 {
-	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,m1216,ksg,hs10,olympia,s12,ksg12,usas12,hamr,stoner63,lsat,mk46,pkp,m60,mg36,qbb,mk48,rpk,hk21,xpr50,dsr50,rsass,msr,svuas,as50,ballista,psg1,g11,an94,m8a1,smr,cm901,galil,type95,fad,swat556,type25,enfield,m27,fmg9,kap40,b23r,executioner,mp412,python,tac45,fiveseven,p99,cz75,makarov,asp,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,fulluzi,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,m4classic,m16classic,g36c,g3", "," );
+	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,m1216,ksg,hs10,olympia,s12,ksg12,usas12,hamr,stoner63,lsat,mk46,pkp,m60,mg36,qbb,mk48,rpk,hk21,xpr50,dsr50,rsass,msr,svuas,as50,ballista,psg1,g11,an94,m8a1,smr,cm901,galil,type95,fad,swat556,type25,enfield,m27,fmg9,kap40,b23r,executioner,mp412,python,tac45,fiveseven,p99,cz75,makarov,asp,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,fulluzi,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,m4classic,m16classic,g36c,g3,m14classic,m21classic", "," );
 }
 
 // Class weapons built with dedicated view and world art share their
@@ -368,7 +372,7 @@ retainsMounts( id )
 {
 	return id == "scar556" || id == "scar30" || id == "mp5compact" || id == "mp932" || id == "vectorfast" ||
 		id == "famasauto" || id == "augrifle" || id == "tavorcqb" ||
-		id == "acr68" || id == "m4commando" || id == "falauto";
+		id == "acr68" || id == "m4commando" || id == "falauto" || id == "m14ebr";
 }
 
 authored( id )
@@ -464,6 +468,9 @@ authored( id )
 		case "mp44":
 		case "g36c":
 		case "g3":
+		case "m14classic":
+		case "m21classic":
+		case "m14ebr":
 			return true;
 		default:
 			return false;
@@ -478,7 +485,7 @@ automatic( id )
 	return gun != "usp" && gun != "beretta" && gun != "beretta393" && gun != "coltanaconda" &&
 		gun != "spas12" && gun != "cheytac" && gun != "barrett" && gun != "wa2000" &&
 		id != "hs10" && id != "olympia" && id != "s12" && id != "m1216" &&
-		id != "g3" && id != "m14ebr" && id != "chicom" &&
+		id != "g3" && id != "m14classic" && id != "m14ebr" && id != "chicom" &&
 		id != "m16classic" && id != "smr" && id != "type95" && id != "m8a1" && id != "swat556" && id != "g11";
 }
 

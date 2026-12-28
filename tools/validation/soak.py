@@ -15,17 +15,53 @@ from report import audit, complete_navigation, write_csv
 from run_matrix import VALID, waypoint_count
 
 
-def read_plan(body):
-    matches = re.findall(r'(?mi)^set sv_maprotation "([^"]+)"\s*$', body)
-    if len(matches) != 1 or len(matches[0]) > 800:
-        raise ValueError("Missing or oversized rotation")
-    text = matches[0]
-    items = re.findall(r"gametype (\w+) map (mp_[a-z0-9_]+)", text)
-    if " ".join(f"gametype {g} map {m}" for g, m in items) != text:
-        raise ValueError("Truncated rotation")
+def read_session(body, manifest=None):
+    """Return the preferred order and eligible modes for an actual first pass."""
+    alternatives = {}
+    sessions = re.findall(r'(?mi)^set bwl_pool "([^"]*)"\s*$', body)
+    if sessions or manifest is not None:
+        if len(sessions) != 1 or not re.fullmatch(r"[a-f0-9]{32}", sessions[0]) or not manifest:
+            raise ValueError("Missing or duplicate session")
+        if re.search(r'(?mi)^set sv_maprotation "(?!")', body):
+            raise ValueError("Competing server rotation")
+        lines = manifest.splitlines()
+        header = f"BWP1 {sessions[0]} {len(lines) - 1}"
+        if len(lines) < 2 or lines[0] != header:
+            raise ValueError("Incomplete map pool or different launch session")
+        items = []
+        for line in lines[1:]:
+            name, kind, mode, *allowed = line.split()
+            if not (re.fullmatch(r"mp_[a-z0-9_]{1,37}", name) and kind in ("stock", "port")
+                    and mode in allowed and set(allowed).issubset(VALID) and len(allowed) == len(set(allowed))):
+                raise ValueError("Unexpected map or mode in pool")
+            items.append((mode, name))
+            alternatives[name] = frozenset(allowed)
+    else:
+        matches = re.findall(r'(?mi)^set sv_maprotation "([^"]+)"\s*$', body)
+        if len(matches) != 1:
+            raise ValueError("Missing or ambiguous rotation")
+        text = matches[0]
+        items = re.findall(r"gametype (\w+) map (mp_[a-z0-9_]+)", text)
+        if " ".join(f"gametype {g} map {m}" for g, m in items) != text:
+            raise ValueError("Truncated rotation")
     if len(set(m for _, m in items)) != len(items) or any(g not in VALID for g, _ in items):
         raise ValueError("Invalid pair or duplicate map")
-    return items
+    return items, alternatives
+
+
+def read_plan(body, manifest=None):
+    return read_session(body, manifest)[0]
+
+
+def expect_arrival(pair, order, choices, observed):
+    if len(observed) >= len(order):
+        raise ValueError("Unexpected extra map")
+    mode, name = pair
+    if not observed or not choices:
+        if pair != order[len(observed)]:
+            raise ValueError(f"Unexpected opening or legacy pair {pair}")
+    elif mode not in choices.get(name, ()) or any(prior == name for _, prior in observed):
+        raise ValueError(f"Repeated map or ineligible mode {pair}")
 
 
 def inspect_root(root):
@@ -112,7 +148,9 @@ def follow(root, dest, mode, name, minimum, minutes, shell):
     complete = False
     try:
         process.nice(psutil.BELOW_NORMAL_PRIORITY_CLASS)
-        order = read_plan((root / "userraw/bw_rotation.cfg").read_text())
+        config = (root / "userraw/bw_rotation.cfg").read_text()
+        plan_file = root / "userraw/bw_rotation.pool"
+        order, choices = read_session(config, plan_file.read_text() if "bwl_pool" in config else None)
         if order[0] != (mode, name) or len(order) <= minimum:
             raise ValueError("Unexpected rotation start or length")
         (dest / "order.json").write_text(json.dumps(order))
@@ -138,8 +176,7 @@ def follow(root, dest, mode, name, minimum, minutes, shell):
                     continue
                 pair = row[1], row[0]
                 if not observed or pair != observed[-1]:
-                    if len(observed) >= len(order) or pair != order[len(observed)]:
-                        raise ValueError(f"Unexpected map or mode {pair}")
+                    expect_arrival(pair, order, choices, observed)
                     observed.append(pair)
                     print("Ready", len(observed), *pair, round(now - started), flush=True)
                     if len(observed) > minimum and (now - started >= minutes * 60 or
@@ -161,7 +198,8 @@ def follow(root, dest, mode, name, minimum, minutes, shell):
             write_csv(samples, dest / "process.csv")
     if not complete:
         raise RuntimeError("The server exited before the required map changes")
-    series = summarize(audit(path), samples, mod / "scriptdata/waypoints", order)
+    (dest / "observed.json").write_text(json.dumps(observed))
+    series = summarize(audit(path), samples, mod / "scriptdata/waypoints", observed)
     write_csv(series, dest / "soak.csv")
     if len(series) < minimum or any(r["min_end_players"] != 18 for r in series):
         raise ValueError("Incomplete 18-player coverage")

@@ -48,6 +48,7 @@ init()
 	perk( "paint", "Recon" );
 	perk( "marksman", "Marksman" );
 	maps\mp\bots\_bw_sound::setup();
+	maps\mp\bots\_bw_radio::setup();
 	maps\mp\bots\_bw_field::setup();
 	maps\mp\bots\_bw_intel::setup();
 	maps\mp\bots\_bw_air::setup();
@@ -459,6 +460,7 @@ connections()
 	for ( ;; )
 	{
 		level waittill( "connected", player );
+		player maps\mp\bots\_bw_remote::joined();
 		player thread watchKits();
 		player thread watchObjectives();
 		player thread watchPoint( "bomb_planted" );
@@ -984,6 +986,7 @@ reward( id, value )
 		if ( !self istestclient() )
 			self thread earnedNotice( def, value );
 	}
+	self maps\mp\bots\_bw_radio::earned( id );
 	self notify( "bw_reward", id, value );
 }
 
@@ -1049,6 +1052,7 @@ deploy( chosen )
 		queue[i] = queue[i + 1];
 	queue[queue.size - 1] = undefined;
 	self.pers["bw_ready"] = queue;
+	self maps\mp\bots\_bw_radio::deployed( id );
 	self notify( "bw_deployed", id );
 	return true;
 }

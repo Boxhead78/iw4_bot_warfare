@@ -38,7 +38,7 @@ class ClassicTests(unittest.TestCase):
     def test_every_configuration_and_suppressor(self):
         clips = set()
         touched = 0
-        self.assertEqual(len(self.plan), 37)
+        self.assertEqual(len(self.plan), 39)
         for key, info in profiles.PROFILES.items():
             for at in profiles.variants(info):
                 path = "weapons/mp/" + profiles.weapon_name(key, at)
@@ -55,8 +55,8 @@ class ClassicTests(unittest.TestCase):
                 clips.update(v for k, v in after.items() if k.endswith("Anim") and v.startswith("viewmodel_bw_h_"))
                 self.assertLessEqual(len(after["notetrackSoundMap"].splitlines()), 16)
                 self.assertNotEqual(after["fireSound"], after["fireSoundPlayer"])
-        self.assertEqual(touched, 443)
-        self.assertEqual(len(clips), 450)
+        self.assertEqual(touched, 461)
+        self.assertEqual(len(clips), 476)
 
     def test_motion_plan_rejects_bad_cues(self):
         for key, value in (("idleAnim", "viewmodel_bw_h_psg1_5"),

@@ -244,7 +244,7 @@ def check_exercise(probe, bots, rows, failures, *, extended=True, field_sha256=N
 
         import field_handling
 
-        handling = field_sha256 == field_local.LOCAL_HANDLING_SHA
+        handling = field_local.is_handling(field_sha256)
         local = field_bindings.load(PROFILES) if handling or field_sha256 == field_local.LOCAL_CLASSIC_SHA else {}
         revised = field_handling.load(PROFILES.keys() - local.keys())["profiles"] if handling else {}
         magazines = {}

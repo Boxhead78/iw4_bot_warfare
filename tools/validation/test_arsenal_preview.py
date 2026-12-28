@@ -410,12 +410,13 @@ class ClassPreview(unittest.TestCase):
                     self.assertEqual("tag_sight_on" in tags, "reflex" in mounts)
                     self.assertEqual("tag_xmags" in tags, "xmags" not in mounts)
 
-                elif key in {"g3", "g36c", "skorpion", "mp44"}:
-                    self.assertEqual(spec["fireType"], "Single Shot" if key == "g3" else "Full Auto")
+                elif key in {"g3", "g36c", "skorpion", "mp44", "m14classic"}:
+                    self.assertEqual(spec["fireType"], "Single Shot" if key in {"g3", "m14classic"} else "Full Auto")
                     self.assertEqual(spec["weaponClass"], "smg" if key == "skorpion" else "rifle")
-                    sd = "skorpionsd" if key == "skorpion" else "m4silenced"
+                    sd = {"skorpion": "skorpionsd", "m14classic": "snipersilenced"}.get(key, "m4silenced")
+                    loud = "m14sniper" if key == "m14classic" else key
                     self.assertEqual(spec["fireSoundPlayer"], f"weap_{sd}_fire_plr" if "silencer" in mounts
-                                     else f"weap_{key}_fire_plr")
+                                     else f"weap_{loud}_fire_plr")
                     tags = set(spec["hideTags"].splitlines())
                     self.assertEqual("tag_red_dot" in tags, "reflex" not in mounts)
                     self.assertEqual("tag_sight_on" in tags, "reflex" in mounts)

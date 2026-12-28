@@ -1718,7 +1718,7 @@ cycleProfile( gun, id, first, second )
 	name = maps\mp\bots\_bw_profiles::weapon( id, parent );
 	reference = parent;
 	extraMuzzle = false;
-	if ( gun == "m21" && first != "thermal" && second != "thermal" )
+	if ( gun == "m21" && !maps\mp\bots\_bw_profiles::authored( id ) && first != "thermal" && second != "thermal" )
 	{
 		// ACOG is standard. A native reference can encode only two
 		// attachments. Account for the muzzle on a suppressed sensor kit.
@@ -1776,6 +1776,9 @@ cycleProfile( gun, id, first, second )
 				baseHidden[baseHidden.size] = "tag_heartbeat";
 				baseHidden[baseHidden.size] = "tag_motion_tracker";
 			}
+			// The MK14 has a built-in ACOG in place of its selectable thermal optic.
+			if ( id == "m14ebr" && ( first == "thermal" || second == "thermal" ) )
+				baseHidden[baseHidden.size] = "tag_acog_2";
 			if ( maps\mp\bots\_bw_profiles::supports( id, "grip" ) )
 			{
 				if ( first == "grip" || second == "grip" )
@@ -1789,7 +1792,7 @@ cycleProfile( gun, id, first, second )
 			if ( maps\mp\bots\_bw_profiles::supports( id, tag ) && first != tag && second != tag )
 				baseHidden[baseHidden.size] = "tag_" + tag;
 		}
-		if ( id == "g3" || id == "mp44" || id == "hk21" || id == "falauto" )
+		if ( id == "g3" || id == "mp44" || id == "hk21" || id == "falauto" || id == "m14classic" )
 		{
 			if ( first != "xmags" && second != "xmags" )
 				baseHidden[baseHidden.size] = "tag_xmags_02";

@@ -1,4 +1,4 @@
-// Dedicated match intermission. Only complete launcher pairs are eligible.
+// Use the dedicated server's complete pool or a legacy rotation.
 // An individual round or a side switch never reaches spawning_intermission.
 #include maps\mp\bots\_bot_utility;
 
@@ -12,12 +12,16 @@ init()
 		getdvar( "sv_mapRotationCurrent" ) != "" || getdvarint( "party_host" ) )
 		return;
 
-	room = schedule( getdvar( "sv_maprotation" ) );
+	if ( getdvar( "bwl_pool" ) != "" && getdvar( "sv_maprotation" ) == "" )
+		room = poolSchedule( getdvar( "bwl_plan" ) );
+	else
+		room = schedule( getdvar( "sv_maprotation" ) );
 	if ( !isdefined( room ) )
 		return;
 	level.bw_room = room;
 	room.duration = int( max( 12, min( 180, getdvarint( "bots_lobby_seconds" ) ) ) );
 	room.active = false;
+	room.admitted = [];
 	room.voting = false;
 	setdvar( "bwl_return", 0 );
 	setdvar( "bwl_seat", 0 );
@@ -27,27 +31,65 @@ init()
 	level thread joined( room );
 }
 
+// The native pool keeps the complete catalog and its play history in
+// memory. Only the current pair and this ballot are passed to GSC.
+// The third possible card is a blind server-side draw.
+poolSchedule( plan )
+{
+	words = strtok( plan, " " );
+	if ( words.size < 6 || words.size % 3 || words[0] != getdvar( "mapname" ) ||
+		words[1] != getdvar( "g_gametype" ) || getdvar( "sv_maprotation" ) != "" )
+		return undefined;
+	room = spawnstruct();
+	room.source = "";
+	room.plan = plan;
+	room.list = [];
+	for ( i = 3; i < words.size; i += 3 )
+	{
+		name = words[i];
+		mode = words[i + 1];
+		kind = words[i + 2];
+		if ( !validPair( name, mode ) || ( kind != "stock" && kind != "port" ) || name == words[0] )
+			return undefined;
+		entry = spawnstruct();
+		entry.name = name;
+		entry.mode = mode;
+		entry.kind = kind;
+		entry.capacity = getGoodMapAmount( name, true );
+		room.list[room.list.size] = entry;
+	}
+	return room;
+}
+
+validPair( name, mode )
+{
+	modes = " war dm dom koth sab sd dd arena oneflag ctf gtnw ";
+	if ( !issubstr( modes, " " + mode + " " ) ||
+		name.size < 4 || name.size > 40 || getsubstr( name, 0, 3 ) != "mp_" )
+		return false;
+	for ( c = 3; c < name.size; c++ )
+		if ( !issubstr( "abcdefghijklmnopqrstuvwxyz_0123456789", getsubstr( name, c, c + 1 ) ) )
+			return false;
+	return true;
+}
+
+// Compatibility path for servers with a short, hand-written stock rotation.
 schedule( config )
 {
-	if ( config == "" || config.size > 1000 )
+	if ( config == "" )
 		return undefined;
 	words = strtok( config, " " );
-	if ( words.size < 8 || words.size > 160 || words.size % 4 )
+	if ( words.size < 8 || words.size % 4 )
 		return undefined;
 	room = spawnstruct();
 	room.maps = [];
 	room.current = -1;
-	modes = " war dm dom koth sab sd dd arena oneflag ctf gtnw ";
 	for ( i = 0; i < words.size; i += 4 )
 	{
 		name = words[i + 3];
 		mode = words[i + 1];
-		if ( words[i] != "gametype" || words[i + 2] != "map" || !issubstr( modes, " " + mode + " " ) ||
-			name.size < 4 || name.size > 40 || getsubstr( name, 0, 3 ) != "mp_" )
+		if ( words[i] != "gametype" || words[i + 2] != "map" || !validPair( name, mode ) )
 			return undefined;
-		for ( c = 3; c < name.size; c++ )
-			if ( !issubstr( "abcdefghijklmnopqrstuvwxyz_0123456789", getsubstr( name, c, c + 1 ) ) )
-				return undefined;
 
 		entry = spawnstruct();
 		entry.name = name;
@@ -103,7 +145,10 @@ afterMatch( room )
 		getdvar( "sv_maprotation" ) != room.source || getdvar( "sv_mapRotationCurrent" ) != "" ||
 		getdvarint( "sv_randomMapRotation" ) || getdvarint( "party_host" ) )
 		return;
-	queue( room );
+	if ( !isdefined( room.plan ) )
+		queue( room );
+	else if ( room.plan != getdvar( "bwl_plan" ) || getdvar( "bwl_pick" ) != "" )
+		return;
 	if ( room.list.size < 1 )
 		return;
 	room.savedTimer = getdvar( "scr_intermissionTime" );
@@ -170,6 +215,14 @@ selectMap( room )
 	if ( getdvar( "sv_maprotation" ) != room.source || getdvar( "sv_mapRotationCurrent" ) != "" ||
 		getdvarint( "sv_randomMapRotation" ) || getdvar( "sv_nextMap" ) == "map_restart" )
 		return;
+	if ( isdefined( room.plan ) )
+	{
+		if ( room.plan != getdvar( "bwl_plan" ) || getdvar( "bwl_pick" ) != "" ) return;
+		room.winner = choice;
+		room.port = choice.kind == "port";
+		setdvar( "bwl_pick", choice.name + " " + choice.mode + " " + choice.kind );
+		return;
+	}
 	// Never interpolate client messages into a command or a rotation.
 	// Use a single pair validated from this server's startup rotation.
 	room.winner = choice;
@@ -340,7 +393,7 @@ think( room, elapsed )
 		delay = int( max( 1, ( room.lock - elapsed ) * 0.75 ) );
 		self.bwl_time = elapsed + 1 + randomint( delay );
 		if ( randomint( 100 ) < 24 ) self.bwl_time = room.duration;
-		if ( elapsed == 0 && room.present > 3 )
+		if ( elapsed == 0 && room.present > 3 && room.lastFill >= 4 )
 		{
 			age = 0;
 			if ( isdefined( self.bwl_age ) ) age = self.bwl_age;
@@ -350,11 +403,17 @@ think( room, elapsed )
 		}
 	}
 	if ( isdefined( self.bwl_exit ) && self.bwl_exit <= elapsed && room.departed < room.budget &&
-		elapsed >= room.canLeave && elapsed + 4 < room.lock )
+		elapsed >= room.canLeave && elapsed + 2 <= room.lastFill && room.nextFill <= room.lastFill &&
+		gettime() <= room.cutoff - 5000 )
 	{
 		room.departed++;
 		room.canLeave = elapsed + 2;
-		room.openings[room.openings.size] = min( room.lock - 1, elapsed + 2 + randomint( 7 ) );
+		// Reserve the replacement before releasing the slot. Separate
+		// arrivals so the roster can settle even when two exits overlap.
+		due = max( room.nextFill, elapsed + 2 + randomint( 7 ) );
+		due = min( room.lastFill, due );
+		room.openings[room.openings.size] = due;
+		room.nextFill = due + 1;
 		self.bwl_vote = undefined;
 		kick( self getentitynumber(), "EXE_PLAYERKICKED" );
 		return;
@@ -375,7 +434,10 @@ think( room, elapsed )
 
 fill( room, elapsed )
 {
-	if ( room.openings.size == 0 || !isdefined( level.players ) ) return;
+	// The last request is allowed at 00:08. A delayed or blocked opening
+	// never carries into the final five seconds. Real connections still win.
+	if ( elapsed > room.lastFill || gettime() > room.cutoff - 3000 ||
+		room.openings.size == 0 || !isdefined( level.players ) ) return;
 	present = 0;
 	humans = 0;
 	foreach ( player in level.players )
@@ -426,6 +488,65 @@ ballot( room )
 }
 
 
+// Track connections, never changes to a row, name, rank, team or seat.
+// Round restarts and the next level populate their own silent baseline.
+presence( room, arriving )
+{
+	level endon( "exitLevel_called" );
+	if ( isdefined( self.bwl_seen ) ) return;
+	self.bwl_seen = true;
+	slot = self getentitynumber();
+	room.admitted[slot] = true;
+	if ( arriving && room.active )
+		announceChange( room, "mp_player_join", self getentitynumber() );
+	self waittill( "disconnect" );
+	room.admitted[slot] = undefined;
+	if ( room.active )
+		announceChange( room, "mp_player_leave", slot );
+}
+
+// Transport slots also include clients still loading a level. Match
+// the scoreboard slots to the actual connection callbacks instead.
+admittedSlots( room )
+{
+	seats = "";
+	for ( slot = 0; slot < 18; slot++ )
+	{
+		if ( isdefined( room.admitted[slot] ) ) seats += "1";
+		else seats += "0";
+	}
+	return seats;
+}
+
+announceChange( room, cue, slot )
+{
+	if ( !room.active || gettime() >= room.endTime ) return;
+	seats = admittedSlots( room );
+	foreach ( listener in level.players )
+	{
+		if ( !isdefined( listener ) || listener getentitynumber() == slot || listener istestclient() ||
+			!isdefined( listener.bwl_hearing ) )
+			continue;
+		listener setclientdvar( "bwl_slots", seats );
+		listener thread playChange( room, cue );
+	}
+}
+
+playChange( room, cue )
+{
+	self endon( "disconnect" );
+	level endon( "exitLevel_called" );
+	// Keep simultaneous changes distinct on MW2's shared UI channel.
+	now = gettime();
+	due = now;
+	if ( isdefined( self.bwl_nextSound ) )
+		due = max( now, self.bwl_nextSound );
+	self.bwl_nextSound = due + 300;
+	if ( due > now ) wait ( ( due - now ) / 1000.0 );
+	if ( room.active && gettime() < room.endTime )
+		self playlocalsound( cue );
+}
+
 // The normal round result and final replay have already finished. Leave
 // connection and profile transfer to the normal next-map join sequence.
 joined( room )
@@ -434,6 +555,7 @@ joined( room )
 	for ( ;; )
 	{
 		level waittill( "connected", player );
+		player thread presence( room, true );
 		if ( player istestclient() )
 		{
 			player resumeRound();
@@ -457,16 +579,42 @@ openRoom( room )
 	if ( room.list.size > 1 ) second = room.list[1];
 	self setclientdvars( "bwl_mapa", room.list[0].name, "bwl_modea", room.list[0].mode,
 		"bwl_mapb", second.name, "bwl_modeb", second.mode, "bwl_cap", getdvarint( "sv_maxclients" ),
-		"bwl_options", int( min( 3, room.list.size ) ), "bwl_active", 1, "bwa_connected", 0 );
+		"bwl_options", int( min( 3, room.list.size ) ), "bwl_slots", admittedSlots( room ), "bwl_active", 1, "bwa_connected", 0 );
+	self thread quietView( room );
+	self.bwl_hearing = true;
 	self thread ballot( room );
 	self publish( room );
+}
+
+// Static CreateFX loops keep playing even after ambientStop. Once the
+// full-screen menu has opened, move only the inactive intermission
+// listener out of their range. The next spawn supplies a new view.
+quietView( room )
+{
+	self endon( "disconnect" );
+	level endon( "exitLevel_called" );
+	wait 0.4;
+	if ( !level.gameEnded || !level.intermission || !room.active || !isdefined( self.bwl_shown ) ||
+		self istestclient() || self.sessionstate != "intermission" ) return;
+	origin = self.origin;
+	height = 24000;
+	if ( origin[2] > 12000 ) height = -24000;
+	self setorigin( ( origin[0], origin[1], height ) );
+}
+
+matchTime( remaining )
+{
+	minutes = int( remaining / 60 );
+	seconds = remaining - minutes * 60;
+	if ( seconds < 10 ) return "0" + minutes + ":0" + seconds;
+	return "0" + minutes + ":" + seconds;
 }
 
 publish( room )
 {
 	vote = -1;
 	if ( isdefined( self.bwl_vote ) ) vote = self.bwl_vote;
-	self setclientdvars( "bwl_seconds", room.remaining, "bwl_mine", vote,
+	self setclientdvars( "bwl_seconds", room.remaining, "bwl_timer", matchTime( room.remaining ), "bwl_mine", vote,
 		"bwl_a", room.votes[0], "bwl_b", room.votes[1], "bwl_c", room.votes[2],
 		"bwl_locked", int( !room.voting ) );
 	if ( !room.voting )
@@ -488,11 +636,15 @@ refresh( room )
 intermission( room, duration )
 {
 	level endon( "exitLevel_called" );
+	ambientstop( 0.4 );
 	room.active = true;
 	room.duration = duration;
 	room.lock = duration - 5;
 	start = gettime();
 	room.cutoff = start + room.lock * 1000;
+	room.endTime = start + duration * 1000;
+	room.lastFill = room.lock - 3;
+	room.nextFill = 0;
 	room.remaining = duration;
 	room.voting = true;
 	room.openings = [];
@@ -503,6 +655,7 @@ intermission( room, duration )
 	count( room );
 	foreach ( player in level.players )
 	{
+		player thread presence( room, false );
 		if ( player isMember() ) room.present++;
 		else if ( !player istestclient() )
 		{
@@ -516,6 +669,7 @@ intermission( room, duration )
 		room.remaining = duration - tick;
 		if ( tick == room.lock )
 		{
+			room.openings = [];
 			count( room );
 			selectMap( room );
 			if ( isdefined( room.winner ) ) storeMembers( room );
@@ -539,4 +693,5 @@ intermission( room, duration )
 		refresh( room );
 		wait 1;
 	}
+	room.active = false;
 }

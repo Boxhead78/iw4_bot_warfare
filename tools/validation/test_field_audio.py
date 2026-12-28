@@ -107,7 +107,9 @@ class LocalRecordings(unittest.TestCase):
         self.assertEqual(public[rewards.STRINGS], private[rewards.STRINGS])
         self.assertTrue(private[rewards.TABLE].startswith(old))
         rows = [s.split(",") for s in private[rewards.TABLE].decode().splitlines()[3:]]
-        names = {r[0].removeprefix("bw_earned_"): r[9] for r in rows}
+        names = {r[0].removeprefix("bw_earned_"): r[9] for r in rows if r[11] == "splash"}
+        cards = [r for r in rows if r[11] == "playercard_splash"]
+        self.assertEqual([r[9] for r in cards], ["null", "null"])
         self.assertEqual(len(names), 30)
         self.assertEqual(names.keys(), sound.AWARD_BO.keys() | sound.AWARD_MW.keys() | sound.SHARED.keys())
         self.assertEqual(len({n for n in names.values() if n.startswith("bw_ready_")}), 18)

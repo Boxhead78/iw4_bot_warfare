@@ -32,10 +32,15 @@ class Bank:
             self.rendered[src, kw] = arr, speed, layers
         return self.rendered[src, kw]
 
-    def add(self, key, arr, speed, layers, typ, vol=1, plr=True):
-        if key in self.mapping:
+    def add(self, key, arr, speed, layers, typ, vol=1, plr=True, *, replace=False):
+        if replace:
+            if key not in self.mapping or key[-1] != "world" or typ != "note" or plr:
+                raise ValueError("Only a registered third-person action cue may be updated")
+            name = self.mapping[key]
+        elif key in self.mapping:
             return self.mapping[key]
-        name = "bw_cf_%03d" % len(self.mapping)
+        else:
+            name = "bw_cf_%03d" % len(self.mapping)
         if typ == "shot":
             if plr:
                 channel, near, reach, gain = 25, 500000, 2500000, 0.5
@@ -125,7 +130,7 @@ class Bank:
         arr, speed, layers = self.render(src, k)
         return self.add(key, arr, speed, layers, typ, plr=plr)
 
-    def world(self, uid, field, notes, ms):
+    def world(self, uid, field, notes, ms, *, replace=False):
         parts = []
         labels = []
         for alias, s in notes:
@@ -145,7 +150,7 @@ class Bank:
         out = np.zeros((length, 1))
         for i, s in parts:
             out[i : i + len(s)] += s
-        return self.add((uid, field, "world"), out, (1.0, 1.0), labels, "note", plr=False)
+        return self.add((uid, field, "world"), out, (1.0, 1.0), labels, "note", plr=False, replace=replace)
 
 
 def build_gun(v, local, r, lib, uid, src, meshes):

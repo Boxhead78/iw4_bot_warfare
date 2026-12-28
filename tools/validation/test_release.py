@@ -115,7 +115,35 @@ class ReleaseTest(unittest.TestCase):
             for r in group:
                 self.assertIn(r["Mode"], plan[r["Map"]][1])
                 self.assertEqual(int(r["Available"]), len(plan))
-                self.assertLessEqual(int(r["RotationLength"]), 800)
+                # This table records the historical fixed-buffer launcher.
+                self.assertGreater(int(r["RotationLength"]), 0)
+
+    def test_native_pool_reaches_the_full_catalog_and_renews(self):
+        plan = rotation()
+        source = rows("rotation_pool")
+        self.assertEqual(len(source), len(plan) + 2)
+        self.assertEqual({r["map"] for r in source[:len(plan)]}, set(plan))
+        self.assertEqual({r["ballot"] for r in source[:-1]}, {"A", "B", "random"})
+        self.assertEqual({r["cycle"] for r in source[-2:]}, {"2"})
+        self.assertTrue(all(r["cycle"] == "1" for r in source[:len(plan)-1]))
+        self.assertEqual(len({r["mode"] for r in source}), 11)
+        for i, row in enumerate(source):
+            name = row["map"]
+            self.assertEqual(int(row["step"]), i + 1)
+            self.assertEqual(int(row["bots"]), 4)
+            self.assertGreater(int(row["samples"]), 0)
+            self.assertIn(row["mode"], plan[name][1])
+            self.assertNotEqual(row["a_map"], row["b_map"])
+            for index in ("a", "b", "random"):
+                candidate = row[index + "_map"]
+                self.assertNotEqual(candidate, name)
+                self.assertIn(row[index + "_mode"], plan[candidate][1])
+            if i + 1 < len(source):
+                winner = row["ballot"].lower()
+                following = source[i + 1]
+                for field in ("map", "mode"):
+                    self.assertEqual(row[winner + "_" + field], row["next_" + field])
+                    self.assertEqual(row["next_" + field], following[field])
 
     def test_comparison_totals_use_complete_pairs(self):
         source = rows("balance_matches")

@@ -106,6 +106,104 @@
     ]
   },
   "bark": "337bf1c8201a93b0fd9d4b9258535df53891b54ea3fa06daa789a5504fb7edf8",
+  "radio": {
+    "mix": {
+      "channel": 10,
+      "gain": 0.57,
+      "flags": 24,
+      "near": 120,
+      "reach": 600,
+      "rate": 22050
+    },
+    "clips": {
+      "bw_radio_ready_advanced": "23e2a31e13e6a93c04418d067a22813edb165b0605bd53fbd6b73e57d46e580a",
+      "bw_radio_friendly_advanced": "944c9fb8ed5028529d44c274426d761d428ae9189c0a3c371de3b39872ee4fcf",
+      "bw_radio_enemy_advanced": "5fe18f6c08d9ec41cc5359902a16cbf693e6b5ff2ad06ff7269e0bf39a58c4e5",
+      "bw_radio_ready_assaultdrone": "6b27a6cf7bd53e7d7d0fc7f9e3b18104307ba77880d5efba20864d30e53f0b94",
+      "bw_radio_friendly_assaultdrone": "646f2f165686ff332c9fc15b2e9fbb1003c04f533b8ec0156a9f99da8217ee83",
+      "bw_radio_enemy_assaultdrone": "ddf8af25dbf32deb71b0c5619f2a1157ac7e6068070998a4827f163ca2ac62e7",
+      "bw_radio_ready_deathmachine": "2703db756369877e5ea75a4bfff4a52ca4d7ddfcc881ef56c88312d9c883b035",
+      "bw_radio_friendly_deathmachine": "048c219fca4600cce3ca0d806135b7f63ccfcfd390caa46aa27ff0057e5f8e0c",
+      "bw_radio_enemy_deathmachine": "a9a17dcf489be616e7b55428d852b02ad784a9b05405448f8b3f9be8ea57e04f",
+      "bw_radio_ready_dogs": "3ee91e57974fa9303a2eaae6e7be88b47646f80f75b198519f503d7b40f22833",
+      "bw_radio_friendly_dogs": "8216c2e1a604f1de1275f6f7d08a21d0f3c11e9dae3140a7eec7a766a6e26bf0",
+      "bw_radio_enemy_dogs": "6404cb1fec3e547f525ba3b1ebb156b6a6f2ef3f07d4e39fc4e4f90a03bd9746",
+      "bw_radio_ready_dragonfire": "9f79622464aa801119ad4bf347dc8b97ca646dafe4faa13918f31cd25e869fab",
+      "bw_radio_friendly_dragonfire": "0b793f1aefcfffce6463866fe87b69276a82b55ca015b298588bc8ca5ade5190",
+      "bw_radio_enemy_dragonfire": "045c7550300e59983ea021bf444b936c0cd85134bff36302b68f10177c01069a",
+      "bw_radio_ready_escort": "f46912ae4f52dba1a7f0330bc7e93e3c01f85b950ac9f98e669e8dd2cdb58474",
+      "bw_radio_friendly_escort": "efd2c9b6cd0fb7678caf8763ef1292e69b8816cf9129d23b852f3ed20f93da3c",
+      "bw_radio_enemy_escort": "8d92797369e3130084083ccb562603a5795d230f82b803edb1b77ab4f2c2f8a0",
+      "bw_radio_ready_guardian": "4be11771ff5b69ea3087cd7f0d1df5a2ce426e436ff3b874e5c61b7a1294f9e5",
+      "bw_radio_friendly_guardian": "e95983f9d84a2aae9c35480296a90c219532e45c2a87148f595d512c614506ac",
+      "bw_radio_enemy_guardian": "fb3b30f68be5dcf73864eafc3a4e24c5bf611e1ee2bee67d256cbbfa9caf78cb",
+      "bw_radio_ready_gunship": "dcf4db388285d4229e08c462dae16afbf6e2993fe142380f62c12aa1d5000c28",
+      "bw_radio_friendly_gunship": "45c6cf7c34b59e5295a993881ba78e488279827626944aef8fa32441a656d494",
+      "bw_radio_enemy_gunship": "fe64ef503287ef63db7ae3fcddd128b7806c1cc051a50ab3fdaadd30b305dec6",
+      "bw_radio_ready_hellstorm": "e5c8929b9b80a3a204141a331550cc1910bab09f62e91b02061b924dd4831e98",
+      "bw_radio_friendly_hellstorm": "d46fb5ce129c2b8c7435052663cec6299b965c407aa0a78d982f0a30bd8c71a6",
+      "bw_radio_enemy_hellstorm": "2adcff5c48304a89b01bc52d62da5fa8ffe63017e0a27da8db71f663bcbb8a4f",
+      "bw_radio_ready_hunter": "e7e5aea2e2c6380f393e00554a014e6a0e5c9555fd76857a4dd7cd5125a9d5c8",
+      "bw_radio_friendly_hunter": "3f3562af3308bc0ad28d0309828cbdfffec035441dd434727a6908372182a032",
+      "bw_radio_enemy_hunter": "809318c3f1f4815f6c2c37ed3f21ed507f0832835539a18f96885c155fe776c2",
+      "bw_radio_ready_ims": "4c03c210013f71547788bb66ecde71cbc2ecf174996cff3dd6afe40c3094f628",
+      "bw_radio_friendly_ims": "f2a0b8b7132fd25a85405ceafe9ef4cb63c6c3923d85942219d9153307783d43",
+      "bw_radio_ready_jugger": "1b10af173433258a9326df398c409d0106eac1ffc92dbfd5cf225767f9f37647",
+      "bw_radio_friendly_jugger": "905416ae265098680df5743a7cc4675a59701fdb7109735250dddd522bc86cdb",
+      "bw_radio_enemy_jugger": "1f65ad6ded1fda024ede6c42aaeed62fae8badd712d72d6cb0173cd760c0fa68",
+      "bw_radio_ready_moab": "9feaba0a15c8abdcc3ebf7347971c507001507f59c4f8f1a35afe7e2f1cee93a",
+      "bw_radio_friendly_moab": "eb6ede0b5b08e523c00b3edfe604b7da003f6c17b41d791d57973a9f996f2809",
+      "bw_radio_enemy_moab": "132431700a3e65f98f74e4cd952895a1623bcb5853bb11c00716faae9e6d59db",
+      "bw_radio_ready_mortar": "087ea60aaefd5809800dd246c97566a09031c517b98fb52c3459f0bd8cc44bf1",
+      "bw_radio_friendly_mortar": "fb587fe5eb87128704ded0e6c0aefeaa83b759d9bf17d361d1bee3429b62d34f",
+      "bw_radio_enemy_mortar": "ad3128dfd8a1a50a4528705a87919d986b9180a0840f72fc6481c190ff712fd1",
+      "bw_radio_ready_napalm": "7caf39bf44f8632778e64ee2c20f20387fdf5595a0d5c4de5340c21c21df45b9",
+      "bw_radio_friendly_napalm": "8caf2e194dcb624a1d6329067ca5e6d7db44e9523f51dc79036aaefc35352a41",
+      "bw_radio_enemy_napalm": "29d14800c4461b489ac66ef77b3fd536a23e6a0cf6b53ccbd2e3def21cfff3c4",
+      "bw_radio_ready_osprey": "6146e9675681097f89ffb0f15fc022d7c56200c72021e6228b2ecfad00eb3b76",
+      "bw_radio_friendly_osprey": "d4b14093f8aff98980bcb65dc0b5206c27b63008435d633fa063e014777428eb",
+      "bw_radio_enemy_osprey": "8c675520e8b14a099a318d2623c8d85be0ca1e626b6aac031050fe6aaa272d69",
+      "bw_radio_ready_overwatch": "0073c348023a3766113128632b129feeb620f78d144c1bef03ee3bd12bea6c42",
+      "bw_radio_friendly_overwatch": "0bba281cf15d17439493d4ae71daf770910aeb96ea2fb393a2b7ad7079e5ac8a",
+      "bw_radio_enemy_overwatch": "dbdf41b5bd513aa79356bcd7dd940f7a77e37efb6751cfd76cd91efc42ca29bc",
+      "bw_radio_ready_rcxd": "fcadb65095610e843b36290ef91fdbf43042a3967bcf40fcf9d42656f08b76d9",
+      "bw_radio_friendly_rcxd": "944b1fad31bac8ea69630fcf627a590b9ae06a6a898e2fb1a6ae46182cb1a8f4",
+      "bw_radio_enemy_rcxd": "6914ba13eebb44f46a067da0b451c290b802fec74f5afaa2ad4201082c136dd0",
+      "bw_radio_ready_reaper": "4bedc7c6399762ecfb47c3c3eac793f753a4f5f3b5fcdadbae7e1c94d5141cf4",
+      "bw_radio_friendly_reaper": "652926aeee86eab2ba50241fa6c65ebd39ede5c8f0a4fde27066a6928154d69b",
+      "bw_radio_enemy_reaper": "1c847b1c202d37d2399de48af12bbc26149aa24f0afecd5dba5f82e4aae1844e",
+      "bw_radio_ready_recon": "b70099d3f6afcb98f349cb739adbbdefcea1506b8b760581c9f93a49d1e1a382",
+      "bw_radio_friendly_recon": "15f70805b0353766e961f5b6f5d47e797cc2a4a113753144d508e8e9c3cc2aa8",
+      "bw_radio_enemy_recon": "696d78e46466dbae2a3567de96ee30a9fbfa7e2c1eddc37a8a52fb894030d7b0",
+      "bw_radio_ready_reconarmor": "6b09031060ae58212d5858cc0c7cc15c56edd4731c031f371bb6e038ee7b05a4",
+      "bw_radio_friendly_reconarmor": "70dbccbb2ade7ee51d0ce397c96f037baddb950c7bf3cbefa71d598b7c02ad36",
+      "bw_radio_enemy_reconarmor": "8971a2e45f9ddb216a37ed09520553083b4725380c4ef4d9d7479aa666115fba",
+      "bw_radio_ready_remote": "7efedd0af65e4d0d68a4616156e85d3be2d66d461d69d7cc68131dffaee4e8b4",
+      "bw_radio_friendly_remote": "ec7999178d943c745386f95daf182a06e3823d18321a8bdb48299fd9116a67c7",
+      "bw_radio_enemy_remote": "e016d2ba199d2b4abd6d90208cca9aac47dbb6137279b88348b7d6688d82a457",
+      "bw_radio_ready_sam": "819bed6f2c8482a2477791d1b9432400e8978a989e794faa9b7b9c9aa028d784",
+      "bw_radio_friendly_sam": "2a3cec1f7f758fb97d70b98bad3a8971664e1c2725b943fda486381309c038ef",
+      "bw_radio_enemy_sam": "f5174f93c5e8d523de5b166e3fdfd157f5b718c998f1956f2f5cd92770c5d585",
+      "bw_radio_ready_stealthhelo": "25fc022c654712398d8040b0db63e63c3ad4456181c1c12523c7c287d7e9d6d3",
+      "bw_radio_friendly_stealthhelo": "2071df8cb4dc0bb7d20feb609331fe272581dbba9bffcba89b38c36941c4fa8e",
+      "bw_radio_ready_strafe": "0db6f6cff54f5c84718ff5ed392b5fa0327cc73f5ca376a664231aa68ee8fde9",
+      "bw_radio_friendly_strafe": "dceb92d85fb7d86909cbc53d1e9cdc2ce6fd98687ce3366de47a671d3be7695a",
+      "bw_radio_enemy_strafe": "f78cb053741f55d05cb0ad2723bb61ae4c8684cd59b93df4e76c78aa44129c45",
+      "bw_radio_ready_swarm": "7953d8f1f3480ea267338fc351ca7c7b775653921bf92617726cb09e00c2dc77",
+      "bw_radio_friendly_swarm": "13f30f62bc667e53221447322ef9f08de42bd6464fcccf7a08e934d694930bec",
+      "bw_radio_enemy_swarm": "56c82e44349c0c58d34858d63983c106d3f6ee285050f849cd5687f2018349d2",
+      "bw_radio_ready_trap": "5d7e6a99a8a29d87dddd947592d43bb4f847ee88c15e2e6f34649d7a62e339c3",
+      "bw_radio_friendly_trap": "5a74a4bf51f034371a7383265b3e15b2aa1bcbb5def9534e18b9857942ff57da",
+      "bw_radio_ready_valkyrie": "7312ddf8192b13c2c077e215a1589d5194d1828bcebb79c1012026a194dec80e",
+      "bw_radio_friendly_valkyrie": "5901cd7748345eda8c361de24a81c311e0ce973486709df68e91066df7ed0acf",
+      "bw_radio_enemy_valkyrie": "e9e6cbe9179698c7adb0e74ee080168bc5de74b0104a8b8661a6f1e5539fef79",
+      "bw_radio_ready_vest": "aba26e1dd852ba913fdf70cef791f1c18ff2b73b76a4058873e4fc744b885f2b",
+      "bw_radio_friendly_vest": "ff75f0d5d625cfd576c4304412a4afb71bba0ea7dfd1defbeb5dee0ab0831482",
+      "bw_radio_ready_warmachine": "83604d9a57d025e692bd9e695db29cb918b4d4ce19668cbbb9a1a4bd80bfcfda",
+      "bw_radio_friendly_warmachine": "be4856efcbb146638136b5f766d87a28361c9a88c74e373d1b936146c7cb47b6",
+      "bw_radio_enemy_warmachine": "9718e767482328caff6cbdff71d51b277dd0c146f6e3b58113bd44032cfc0a41"
+    }
+  },
   "field_cues": {
     "bw_k9_warn.wav": "21f83bc3120773c37b06d6f6881459f8c65e87270a24d2a53ddcd777a9290eea",
     "bw_k9_snap.wav": "7a97729cc514f3605f752a54edfbbd4644294c8d5fa35f321db1dace18033afd",
@@ -308,7 +406,63 @@
     "bw_falauto": 1024,
     "bw_m4commando": 1024,
     "bw_m4classic": 1024,
-    "bw_m16classic": 1024
+    "bw_m16classic": 1024,
+    "bw_m14classic": 1024,
+    "bw_m21classic": 1024,
+    "bw_m14ebr": 1024,
+    "bw_osprey": 1024,
+    "bw_scout": 512,
+    "bw_rover": 1024
+  },
+  "air_contacts": {
+    "bw_map_osprey_friend": [
+      64,
+      64
+    ],
+    "bw_map_osprey_hostile": [
+      64,
+      64
+    ],
+    "bw_map_escort_friend": [
+      64,
+      64
+    ],
+    "bw_map_escort_hostile": [
+      64,
+      64
+    ],
+    "bw_map_strafe_friend": [
+      64,
+      64
+    ],
+    "bw_map_strafe_hostile": [
+      64,
+      64
+    ],
+    "bw_map_overwatch_friend": [
+      64,
+      64
+    ],
+    "bw_map_overwatch_hostile": [
+      64,
+      64
+    ],
+    "bw_map_stealthhelo_friend": [
+      64,
+      64
+    ],
+    "bw_map_stealthhelo_hostile": [
+      64,
+      64
+    ],
+    "bw_map_gunship_friend": [
+      64,
+      64
+    ],
+    "bw_map_gunship_hostile": [
+      64,
+      64
+    ]
   },
   "pages": {
     "bw_sheet_00": [
@@ -442,10 +596,46 @@
       "bw_falauto",
       "bw_m4commando",
       "bw_m4classic"
+    ],
+    "bw_sheet_22": [
+      "bw_m16classic",
+      "bw_m14classic",
+      "bw_m21classic",
+      "bw_m14ebr"
     ]
   },
   "finishes": {
     "bw_acr68": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_m14classic": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_m21classic": [
+      "woodland",
+      "desert",
+      "arctic",
+      "digital",
+      "red_urban",
+      "red_tiger",
+      "blue_tiger",
+      "orange_fall"
+    ],
+    "bw_m14ebr": [
       "woodland",
       "desert",
       "arctic",
@@ -1187,7 +1377,10 @@
     "bw_falauto_s": 512,
     "bw_m4commando_s": 512,
     "bw_m4classic_s": 512,
-    "bw_m16classic_s": 512
+    "bw_m16classic_s": 512,
+    "bw_m14classic_s": 512,
+    "bw_m21classic_s": 512,
+    "bw_m14ebr_s": 512
   },
   "portraits": {
     "card_bw_service": [
@@ -1546,6 +1739,18 @@
       512,
       256
     ],
+    "card_bw_m14classic": [
+      512,
+      256
+    ],
+    "card_bw_m21classic": [
+      512,
+      256
+    ],
+    "card_bw_m14ebr": [
+      512,
+      256
+    ],
     "hud_bw_service": [
       256,
       128
@@ -1901,11 +2106,23 @@
     "hud_bw_m16classic": [
       256,
       64
+    ],
+    "hud_bw_m14classic": [
+      256,
+      64
+    ],
+    "hud_bw_m21classic": [
+      256,
+      64
+    ],
+    "hud_bw_m14ebr": [
+      256,
+      64
     ]
   },
   "credit": "5d8483fbd97271080701c2e21a2c17010883eac8cfff494d7b1333115b708f3f",
   "outputs": {
-    "mod.ff": "c4ad9ba9f0016ba15585b7edb05aa904b1f550c0384e3738434f709a86293507",
-    "bw_assets.iwd": "171b8d8951dbfae2dfc58a854be087f8f6264554b60ebeba6e1f36672d50e35a"
+    "mod.ff": "3dd158bd736891d81919af61060771054ccf1bcbcad0084f32342b189badb19e",
+    "bw_assets.iwd": "f1762a746c6bba323cdc64c591f12a49ea5be54389e255e79d14deeb7d60b618"
   }
 }

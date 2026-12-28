@@ -11,7 +11,7 @@ Start from [IW4x r5562](https://github.com/iw4x/iw4x-client/tree/269806c267a97e4
 Use a separate clean checkout with its original submodules. With Python 3
 run `python tools/iw4x_inventory.py <iw4x-client-checkout> --fxc <path-to-fxc.exe>`
 from this repository. Use the Windows SDK shader compiler. The script checks
-all eleven original source files, compiles two Shader Model 3 programs and
+all fourteen original source files, compiles two Shader Model 3 programs and
 verifies the resulting `Briefing.inc` before writing. Review `git diff` and
 the new include. Compile the upstream Release x64 configuration. The changes
 belong to the GPL-3.0 IW4x component. This repository distributes source
@@ -86,6 +86,39 @@ The client reads weapon events and the game's own time, including replay
 time. A weapon change, a lost entity or a backwards time step clears the
 action. The server still determines ammunition and damage. An older
 module can load the weapons, but cannot show these external movements.
+
+## Rotation and replay presentation
+
+[MapRotation](../tools/rotation_apply.inc) supplies the dedicated rotation
+with a native gametype entry and a map entry per row. The
+[pool](../tools/rotation_pool.inc) and the [lobby](Match_lobby.md) use the
+same rows. The startup script checks for the new reader before writing the
+session files. Ship the module on both ends with the script and menu update.
+
+The client uses [replay_labels.inc](../tools/replay_labels.inc) only in
+`mods/mp_bots`. It suppresses overhead labels during class selection and
+killcam playback. The client restores the previous sizes when the view
+ends, on disconnect and on initialization. A change made independently
+during playback takes precedence. The killcam card and victim marker have
+their own rendering paths.
+
+## Remote cameras
+
+The local build adds [remote_optics.inc](../tools/remote_optics.inc) to
+the view update in `Rumble.cpp`. IW4 clips close geometry when the view
+follows a linked model. This made the ground disappear underneath the RC
+car. Only a linked remote view on the hidden `bw_operator_eye` model in
+`mods/mp_bots` changes the near plane from 100 to 8. The callback checks
+the active snapshot, link flags, entity and bound model first. Ordinary
+weapon views, other mods and player settings keep their own values.
+
+The [script](../maps/mp/bots/_bw_remote.gsc) links the operator to the
+camera's player joint. A low vehicle hides its body only for its operator.
+Other players, including late arrivals, still see and can hit it.
+`tools/validation/test_remote_optics.cpp` exercises the view conditions.
+In the LAN test, each of the nine linked views followed a turn and
+returned control to the previous weapon. Movement and visibility are
+separate from camera placement.
 
 ## Reload cue lifetime
 

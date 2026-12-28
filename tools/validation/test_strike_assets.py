@@ -134,6 +134,12 @@ class FieldAssets(unittest.TestCase):
                 # Inserted box, its extended counterpart and the alternate HK21 feed.
                 hands = 3 if model == "bw_hk21" else 2
             options = set(arms.profile_options(profile))
+            if model == "bw_m14ebr":
+                # Its regular optic is built in and is replaced by thermal.
+                self.assertNotIn("acog", options)
+                self.assertNotIn("tag_acog_2", arms.definition(profile, ())["hideTags"])
+                self.assertIn("tag_acog_2", arms.definition(profile, ("thermal",))["hideTags"])
+                options.add("acog")
             # The reticles and tracker glass belong to the local player.
             # The thermal overlay is drawn by the game after aiming.
             glass = len(options & {"reflex", "eotech", "acog", "heartbeat"})
@@ -188,6 +194,38 @@ class FieldAssets(unittest.TestCase):
         for tag in ("tag_flash", "tag_brass", "tag_barrel_rotate", "j_gun", "j_grenade_round"):
             self.assertIn(tag.encode() + b"\0", packed)
 
+    def test_compass_uses_the_correct_silhouette_and_side_per_aircraft(self):
+        import zipfile
+
+        import strike_contacts as contacts
+        seen = set()
+        silhouettes = set()
+        source = media.distribution.read(media.RUNTIME, "bw_assets.iwd")
+        with zipfile.ZipFile(io.BytesIO(source)) as archive:
+            for name in contacts.KINDS:
+                asset = contacts.vehicle_text(name).decode().split("\\")
+                self.assertEqual(asset[0], "VEHICLEFILE")
+                vehicle = dict(zip(asset[1::2], asset[2::2], strict=True))
+                self.assertEqual(vehicle["turretWeaponName"] == "cobra_player_minigun_mp", name == "osprey")
+                self.assertEqual("highEngineSnd" in vehicle, name not in ("osprey", "escort"))
+                planes = []
+                for side, field in (("friend", "compassFriendlyIcon"), ("hostile", "compassEnemyIcon")):
+                    key = vehicle[field]
+                    self.assertEqual(key, contacts.label(name, side))
+                    image = archive.read(f"images/{key}.iwi")
+                    self.assertEqual(image, contacts.texture(name, side))
+                    planes.append(image[35::4])
+                    seen.add(key)
+                silhouettes.add(planes[0])
+                self.assertGreater(sum(planes[0]), 120 * 255)
+                if name == "stealthhelo":
+                    self.assertFalse(any(planes[1]))
+                else:
+                    self.assertEqual(*planes)
+        self.assertEqual(seen, set(contacts.GLYPHS))
+        self.assertEqual(len(seen), 12)
+        self.assertEqual(len(silhouettes), 6)
+
     def test_release_covers_artwork_geometry_and_audio(self):
         self.assertEqual(set(media.validate()), set(media.FILES))
         self.assertEqual(set(HULLS), set(media.FIELD_MODELS) - set(media.ARM_MODELS))
@@ -197,7 +235,11 @@ class FieldAssets(unittest.TestCase):
         payload = zlib.decompress(data[21:])
         names = [*media.ICONS.values(), *media.PORTRAITS, *HULLS, *audio.CUES, "bw_field",
                  "bw_hound_idle", "bw_hound_trot", "bw_hound_run", "bw_hound_bark",
-                 "bw_rcxd_stop", "bw_rcxd_drive", "bw_rcxd_reverse", "bw_dragon_spin"]
+                 "bw_rcxd_stop", "bw_rcxd_drive", "bw_rcxd_reverse", "bw_dragon_spin",
+                 "bw_operator_eye", "tag_player", "bw_osprey_spin", *media.strike_contacts.GLYPHS,
+                 "bw_scout_spin", "bw_rover_drive", "bw_rover_stop", "bw_rover_reverse",
+                 *media.strike_radio.NAMES,
+                 *("bw_" + kind + "_mp" for kind in media.strike_contacts.KINDS)]
         for arm in media.ARM_MODELS:
             names.extend(("viewmodel_" + arm, "weapon_" + arm))
         for name in names:

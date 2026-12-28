@@ -9,7 +9,7 @@ $ErrorActionPreference = 'Stop'
 $entry = (Resolve-Path -LiteralPath $Launcher).Path
 $folder = Split-Path -Parent $entry
 $tracked = @('userraw\serverbots.cfg', 'mods\mp_bots\bots_names_raw.txt', 'mods\mp_bots\bots.txt',
-    'userraw\bw_maps.csv', 'userraw\bw_settings.cfg', 'userraw\bw_rotation.cfg')
+    'userraw\bw_maps.csv', 'userraw\bw_settings.cfg', 'userraw\bw_rotation.cfg', 'userraw\bw_rotation.pool')
 function Get-PreviewFingerprint {
     foreach ($rel in $tracked) {
         $path = Join-Path $folder $rel
@@ -44,7 +44,7 @@ if (($marked -join ' ') -ne 'mp_shipment mp_shipment_snow mp_rust' -or
 $covered = @{}
 $opened = @{}
 $maxLength = 0
-$minPairs = 1000
+$minPairs = [int]::MaxValue
 for ($index = 0; $index -lt $Iterations; $index++) {
     $candidate = New-MapRotation -Eligible $pool -Map '' -Mode ''
     $parts = @()
@@ -67,7 +67,7 @@ for ($index = 0; $index -lt $Iterations; $index++) {
         $lastMode = $code
     }
     $opened[$candidate.FirstMode] = $true
-    if (($parts -join ' ') -cne $candidate.Rotation -or $candidate.Rotation.Length -gt 800 -or
+    if (($parts -join ' ') -cne $candidate.Rotation -or $distinct.Count -ne $pool.Count -or
         $candidate.FirstMap -ne $candidate.Entries[0].Map -or $candidate.FirstMode -ne $candidate.Entries[0].Mode) {
         throw 'Invalid pairing, first mode or rotation length.'
     }
@@ -80,6 +80,33 @@ foreach ($key in $possible) {
     $start = New-MapRotation -Eligible $pool -Map '' -Mode $key
     if ($start.FirstMode -ne $key -or !$start.Rotation.StartsWith("gametype $key map ")) {
         throw "Failed to select opening mode $key."
+    }
+}
+# Run the real planner and serializer with synthetic identifiers and
+# deliberately restricted mode subsets. No fake map goes to IW4x.
+foreach ($number in 150, 300, 1001) {
+    $fixture = @{}
+    $syntheticPorts = @{}
+    for ($i = 0; $i -lt $number; ++$i) {
+        $key = "mp_fixture_$i"
+        $fixture[$key] = if ($i % 3) { @('dm', 'war', 'dom', 'sd') } else { 'ctf' }
+        if ($i % 4) { $syntheticPorts[$key] = $true }
+    }
+    $id = [Guid]::NewGuid().ToString('N')
+    $synthetic = New-MapRotation $fixture "mp_fixture_$($number - 1)" ''
+    $rows = (New-MapPool $synthetic $syntheticPorts $id).TrimEnd() -split '\r?\n'
+    if ($rows[0] -cne "BWP1 $id $number" -or $rows.Count -ne 1 + $number) { throw 'Synthetic map loss.' }
+    $distinct = @{}
+    foreach ($line in $rows[1..$number]) {
+        $values = $line -split ' '
+        $key = $values[0]
+        if ($distinct.ContainsKey($key) -or !$fixture.ContainsKey($key) -or
+            ($values[1] -eq 'port') -ne $syntheticPorts.ContainsKey($key) -or
+            $values[2] -notin @($fixture[$key]) -or
+            ($values[3..($values.Count - 1)] -join ' ') -cne ($fixture[$key] -join ' ')) {
+            throw "Incorrect pool entry for $key."
+        }
+        $distinct[$key] = $true
     }
 }
 # Prefix collisions and missing pairs. Even a synthetic partial manifest must be safe.

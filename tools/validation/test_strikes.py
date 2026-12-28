@@ -63,6 +63,30 @@ class StrikeTests(unittest.TestCase):
             if isinstance(group, dict):
                 self.assertEqual(len({group[k] for k in picks}), 3)
 
+    def test_only_the_finished_match_camera_can_move(self):
+        # Check all reward scripts, including future modules. No ability may
+        # teleport a player, even if it uses an alternate spelling or spacing.
+        room = MODULES["_bw_match.gsc"]
+        moves = [line.strip() for line in ALL.splitlines() if re.search(r"\bsetorigin\s*\(", line, re.IGNORECASE)]
+        expected = "self setorigin( ( origin[0], origin[1], height ) );"
+        self.assertEqual(moves, [expected])
+        self.assertEqual(room.count("quietView( room )"), 2)
+        opener = room.split("\nopenRoom( room )\n", 1)[1].split("\n}", 1)[0]
+        self.assertLess(opener.index('"bwl_active", 1'), opener.index("self thread quietView( room );"))
+        camera = room.split("\nquietView( room )\n", 1)[1].split("\n}", 1)[0]
+        before, movement = camera.split(expected)
+        self.assertFalse(movement.strip())
+        self.assertIn('level endon( "exitLevel_called" );', before)
+        self.assertIn('self endon( "disconnect" );', before)
+        self.assertIn("wait 0.4;", before)
+        self.assertIn(
+            'if ( !level.gameEnded || !level.intermission || !room.active || !isdefined( self.bwl_shown ) || '
+            'self istestclient() || self.sessionstate != "intermission" ) return;',
+            " ".join(before.split()),
+        )
+        self.assertNotIn("wait ", before.split("return;", 1)[1])
+        self.assertIn("origin = self.origin;", before)
+
     def test_optional_modules_are_staged_and_reachable(self):
         for module in ("_bw_field", "_bw_intel", "_bw_air", "_bw_remote",
                        "_bw_hounds", "_bw_ordnance", "_bw_operations"):
@@ -72,7 +96,7 @@ class StrikeTests(unittest.TestCase):
         self.assertIn("self BotStreakSpecialist()", STRIKES)
         self.assertIn('"harrier," + gunner + ",nuke"', STRIKES)
         self.assertIn("self.killstreaks = [];", STRIKES)
-        for forbidden in ("bw_arsenal_test", "bw_exercise", "setplayerdata(", "setorigin(",
+        for forbidden in ("bw_arsenal_test", "bw_exercise", "setplayerdata(",
                           'setdvar( "bots_streak_chance"', "tryusenuke(", "endgame("):
             self.assertNotIn(forbidden, ALL.lower())
 
@@ -233,9 +257,59 @@ class StrikeTests(unittest.TestCase):
         self.assertIn('register( "moab", "support", 25,', STRIKES)
         self.assertIn("life == attacker.pers[\"deaths\"]", STRIKES)
 
+    def test_radio_only_addresses_eligible_listeners_and_accepted_rewards(self):
+        import strike_radio
+
+        radio = MODULES["_bw_radio.gsc"]
+        choices = {k for k, _, _, _, _, native, _ in REGISTRY.findall(ALL) if not native}
+        self.assertEqual(set(strike_radio.REWARDS), choices | {"osprey"})
+        self.assertEqual(len(strike_radio.NAMES), 86)
+        calls = strike_radio.manifest()["clips"]
+        self.assertEqual(len(set(calls.values())), len(calls))
+        self.assertEqual(set(calls), {p.stem for p in strike_radio.ROOT.glob("*.wav")})
+        self.assertIn("maps/mp/bots/_bw_radio.gsc", build.SOURCES)
+        self.assertIn(r"_bw_radio::setup();", STRIKES)
+        self.assertIn(r"_bw_radio::earned( id );", STRIKES)
+        trigger = STRIKES.index(r"_bw_radio::deployed( id );")
+        rejected = STRIKES.index("if ( !ok )", STRIKES.index("deploy( chosen )"))
+        self.assertLess(rejected, trigger)
+        self.assertIn("isdefined( item.bw_osprey )", radio)
+        self.assertIn('self deployed( "osprey" );', radio)
+        self.assertIn("level.teamBased && viewer.team == self.team", radio)
+        self.assertIn("viewer istestclient()", radio)
+        self.assertEqual(set(re.findall(r'id != "(\w+)"', radio)), set(strike_radio.PRIVATE))
+        self.assertIn("self.bw_call.priority > priority", radio)
+        self.assertIn("self.team != packet.team", radio)
+        self.assertIn("self.leaderDialogQueue.size", radio)
+        self.assertIn("self stoplocalsound( packet.line );", radio)
+        self.assertEqual(radio.count("self thread transmit();"), 1)
+        self.assertIn("!isdefined( self.bw_radioBusy )", radio)
+        self.assertIn("self.bw_lastTime + 4500", radio)
+        with self.assertRaises(ValueError):
+            strike_radio.sample("bw_radio_enemy_trap")
+
+    def test_gunner_calls_and_flight_cards_are_bound_to_the_tagged_seat(self):
+        flight = MODULES["_bw_flight.gsc"]
+        self.assertIn("maps/mp/bots/_bw_flight.gsc", build.SOURCES)
+        self.assertIn(r"_bw_flight::setup();", MODULES["_bw_air.gsc"])
+        self.assertIn('if ( chassis == "cobra_minigun_mp" && isdefined( owner ) )', flight)
+        self.assertIn("isdefined( item.bw_osprey )", flight)
+        self.assertIn("level.chopper.bw_pilot == player", flight)
+        self.assertIn('card == "callout_destroyed_helicopter_minigun" && isdefined( self.bw_osprey )', flight)
+        self.assertIn('aircraft mount();', flight)
+        self.assertIn("aircraft.heli_type", flight)
+        self.assertIn("aircraft.damageCallback", flight)
+        self.assertIn('self waittill( "death" );', flight)
+        self.assertIn("frame.bw_retired = true;", flight)
+        self.assertIn("self stoploopsound( self.bw_loop );", flight)
+        self.assertIn("isdefined( self.bw_falling )", flight)
+        self.assertIn("self delete();", flight)
+
     def test_remote_view_and_scope_have_release_paths(self):
         remote = MODULES["_bw_remote.gsc"]
         for pair in [
+            ('session.camera setmodel( "bw_operator_eye" )', 'playerlinkweaponviewtodelta( session.camera, "tag_player"'),
+            ('self giveweapon( "heli_remote_mp" )', 'player takeweapon( "heli_remote_mp" )'),
             ("setUsingRemote(", "clearUsingRemote("),
             ("freezecontrolsallowlook( 1 )", "freezecontrolsallowlook( 0 )"),
             ("playerlinkweaponviewtodelta(", "player unlink()"),

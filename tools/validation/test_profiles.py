@@ -16,7 +16,7 @@ import menu_layout
 
 LEVELS = {"m4classic": 14, "m16classic": 48, "fulluzi": 54, "famasauto": 6, "mp5compact": 10, "m4commando": 18, "vectorfast": 28,
           "scar30": 40, "falauto": 52, "augrifle": 62, "scar556": 68,
-          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "service": 9, "g3": 45, "m1216": 98, "ksg": 82, "hs10": 72, "olympia": 56, "s12": 40, "ksg12": 32, "usas12": 26, "hamr": 94, "stoner63": 86, "lsat": 76, "mk46": 70, "pkp": 58, "m60": 52, "mg36": 44, "qbb": 38, "mk48": 28, "rpk": 20, "hk21": 8, "xpr50": 96, "dsr50": 84, "rsass": 74, "msr": 60, "svuas": 48, "as50": 34, "ballista": 24, "psg1": 12, "g11": 99, "an94": 95, "m8a1": 91, "smr": 89, "cm901": 83, "galil": 77, "type95": 75, "fad": 71, "swat556": 53, "type25": 33, "enfield": 29, "m27": 7, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
+          "tavorcqb": 76, "acr68": 82, "mp932": 88, "m14ebr": 92, "m14classic": 39, "m21classic": 61, "service": 9, "g3": 45, "m1216": 98, "ksg": 82, "hs10": 72, "olympia": 56, "s12": 40, "ksg12": 32, "usas12": 26, "hamr": 94, "stoner63": 86, "lsat": 76, "mk46": 70, "pkp": 58, "m60": 52, "mg36": 44, "qbb": 38, "mk48": 28, "rpk": 20, "hk21": 8, "xpr50": 96, "dsr50": 84, "rsass": 74, "msr": 60, "svuas": 48, "as50": 34, "ballista": 24, "psg1": 12, "g11": 99, "an94": 95, "m8a1": 91, "smr": 89, "cm901": 83, "galil": 77, "type95": 75, "fad": 71, "swat556": 53, "type25": 33, "enfield": 29, "m27": 7, "fmg9": 81, "kap40": 65, "b23r": 53, "executioner": 85, "mp412": 57, "python": 37, "tac45": 25, "fiveseven": 49, "p99": 17, "cz75": 63, "makarov": 13, "asp": 5, "chicom": 43, "pdw57": 31, "evo": 41, "pp90m1": 35, "spectre": 27, "kiparis": 19, "mpl": 11, "msmc": 69, "pm63": 59, "mac11": 51, "pm9": 73, "mp7": 93, "l96a1": 55, "r870": 47, "stakeout": 23, "l118a": 15, "r700": 87, "w1200": 67,
           "m249saw": 79, "m60e4": 61, "skorpion": 39, "mp44": 97, "g36c": 21}
 PARENTS = {"m16": 46, "famas": 1, "m4": 1, "mp5k": 1, "uzi": 50, "p90": 26, "scar": 8, "kriss": 12, "tavor": 22, "fal": 32,
            "aug": 36, "masada": 56, "m21": 72, "tmp": 74, "usp": 1, "m240": 64, "rpd": 1,
@@ -133,8 +133,25 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(shown, {(game, key) for game, items in groups.items() for key in items})
         self.assertEqual(set(ranks), set(names))
 
+    def test_mk14_keeps_one_optic_and_the_selected_accessories(self):
+        info = guns.PROFILES["m14ebr"]
+        kits = set(guns.variants(info, extended=True))
+        self.assertIn(("heartbeat", "silencer"), kits)
+        self.assertIn(("heartbeat", "thermal"), kits)
+        self.assertEqual(len(kits), 16)
+        for mounts in kits:
+            with self.subTest(mounts=mounts):
+                tags = guns.definition(info, mounts)["hideTags"].splitlines()
+                expected = {"tag_acog_2" if "thermal" in mounts else "tag_thermal_scope"}
+                if "heartbeat" not in mounts:
+                    expected.update(("tag_heartbeat", "tag_motion_tracker"))
+                for item in ("silencer", "xmags"):
+                    if item not in mounts:
+                        expected.add("tag_" + item)
+                self.assertCountEqual(tags, expected)
+
     def test_both_magazines_follow_the_fal_exchange(self):
-        for key in ("g3", "hk21", "mp44", "falauto"):
+        for key in ("g3", "hk21", "mp44", "falauto", "m14classic"):
             info = guns.PROFILES[key]
             self.assertEqual(info.animation, "fal")
             for mounts in guns.variants(info, extended=True):
@@ -156,7 +173,7 @@ class ProfileTests(unittest.TestCase):
 
     def test_every_configuration_is_unique_and_well_formed(self):
         files = guns.weapon_files()
-        self.assertEqual(len(files), 1093)
+        self.assertEqual(len(files), 1111)
         self.assertEqual(files, guns.weapon_files())
         for path, raw in files.items():
             name = Path(path).name
@@ -689,8 +706,8 @@ class MenuTests(unittest.TestCase):
 
     def test_complete_offer_and_preset_framing(self):
         groups, names, att, levels, rewards, _ = ui.catalog()
-        self.assertEqual((len(names), len(rewards)), (131, 58))
-        self.assertEqual(sum(map(len, groups.values())), 159)
+        self.assertEqual((len(names), len(rewards)), (133, 58))
+        self.assertEqual(sum(map(len, groups.values())), 160)
         self.assertEqual(set(names), set(itertools.chain.from_iterable(groups.values())))
         self.assertEqual(Counter(k for _, keys, _ in ui.mount_groups() for k in keys), Counter(names.keys()))
         for _, keys, options in ui.mount_groups():

@@ -16,6 +16,9 @@ EDGE = 512
 PAINT = {"bw_paint_" + s: EDGE for s in SLOTS}
 COAT = {
     "bw_acr68": {"tawny", "plait", "blonde"},
+    "bw_m14classic": {"linseed", "early", "heartwood"},
+    "bw_m21classic": {"linseed", "early", "heartwood", "brunette"},
+    "bw_m14ebr": {"drab", "aged", "smith"},
     "bw_falauto": {"parker", "night", "oxide", "gunbelt"},
     "bw_m4commando": {"night", "parker", "oxide"},
     "bw_m4classic": {"night", "parker", "oxide"},

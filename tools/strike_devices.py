@@ -70,8 +70,10 @@ class Parts:
             x, y, z = pos
             nodes.append(dict(name=f"tag_motor_{slot}", translation=[x, z, -y]))
             rotation.append((axis, speed))
-        clips = {"spin": (8, 92, 1)} if name == "bw_dragon" else {
+        clips = {"spin": (8, 92, 1)} if name in ("bw_dragon", "bw_scout") else {
             "drive": (10, 88, 1), "reverse": (12, 72, -1), "stop": (2, 20, 0)}
+        if name == "bw_osprey":
+            clips = {"spin": (14, 89, 1)}
         for clip, (frames, fps, direction) in clips.items():
             track = bytearray(struct.pack("<HHHBBH", 18, frames, len(nodes), 1, 0, fps))
             track.extend(bytes(2 * ((len(nodes) + 7) // 8)))

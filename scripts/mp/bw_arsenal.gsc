@@ -553,8 +553,8 @@ entries( title )
 {
 	switch ( title )
 	{
-		case "mw1": return strtok( "r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,ak47classic,m16,m4classic,m4,g3,m14ebr,mp5compact,ak74u,p90,uzi,rpd,m40a3,dragunov,barrett,m21,m1014,beretta,usp,service,deserteagle,deserteaglegold,rpg", "," );
-		case "bo1": return strtok( "hs10,olympia,stoner63,m60,rpk,hk21,psg1,g11,galil,enfield,python,cz75,makarov,asp,spectre,kiparis,mpl,pm63,mac11,l96a1,stakeout,skorpion,ak47classic,famasauto,augrifle,m4commando,m14ebr,m16classic,m16,fal,mp5k,fulluzi,uzi,ak74u,dragunov,wa2000,spas12,aug,famas,service,rpg", "," );
+		case "mw1": return strtok( "r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,ak47classic,m16,m4classic,m4,g3,m14classic,mp5compact,ak74u,p90,uzi,rpd,m40a3,dragunov,barrett,m21classic,m21,m1014,beretta,usp,service,deserteagle,deserteaglegold,rpg", "," );
+		case "bo1": return strtok( "hs10,olympia,stoner63,m60,rpk,hk21,psg1,g11,galil,enfield,python,cz75,makarov,asp,spectre,kiparis,mpl,pm63,mac11,l96a1,stakeout,skorpion,ak47classic,famasauto,augrifle,m4commando,m14classic,m16classic,m16,fal,mp5k,fulluzi,uzi,ak74u,dragunov,wa2000,spas12,aug,famas,service,rpg", "," );
 		case "bo2": return strtok( "m1216,ksg,s12,hamr,lsat,qbb,mk48,xpr50,dsr50,svuas,ballista,an94,m8a1,smr,swat556,type25,m27,kap40,b23r,executioner,tac45,fiveseven,chicom,pdw57,evo,msmc,mp7,r870,peacekeeper,scar30,vectorfast,falauto,tavorcqb,scar,tavor,fal,kriss,riotshield,beretta393,rpg", "," );
 		case "mw3": return strtok( "ksg12,usas12,mk46,pkp,mg36,rsass,msr,as50,cm901,type95,fad,fmg9,mp412,fiveseven,p99,pp90m1,pm9,mp7,l118a,m60e4,skorpion,g36c,m4,acr68,m14ebr,m16,scar556,ak47,masada,mp5compact,ump45,p90,sa80,barrett,dragunov,riotshield,spas12,aa12,striker,model1887,usp,coltanaconda,deserteagle,glock,tmp,mp932,javelin,stinger,rpg", "," );
 	}
@@ -605,7 +605,9 @@ gunName( gun )
 		case "fal": return "FAL";
 		case "famasauto": return "FAMAS Auto";
 		case "augrifle": return "AUG";
-		case "m14ebr": return "M14 EBR";
+		case "m14ebr": return "MK14";
+		case "m14classic": return "M14";
+		case "m21classic": return "M21";
 		case "tmp": return "TMP";
 		case "tavor": return "TAR-21";
 		case "beretta393": return "M93 Raffica";

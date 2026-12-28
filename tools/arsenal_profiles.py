@@ -74,7 +74,7 @@ PROFILES = {
                           36, 64, 27, 16, 510, 1320, 183, 1990, 2430, 0.88, 1.0),
     "acr68": Profile("masada", "ACR 6.8", "bw_acr68", "bw_acr68",
                      "masadahb_open", "magpul", "bw_acr68", 30, 88, 36, 23, 970, 2020, 249, 2030, 2570, 0.86, 0.95),
-    "m14ebr": Profile("m21", "M14 EBR", "m14_ebr", "m14ebr_tan", "m14ebr", "m14sniper", "m14ebr",
+    "m14ebr": Profile("m21", "MK14", "bw_m14ebr", "bw_m14ebr", "m14ebr", "m14sniper", "bw_m14ebr",
                       20, 132, 53, 38, 1180, 2550, 310, 2490, 3120, 1.72, 0.92, single=True),
     "mp5compact": Profile("mp5k", "MP5", "bw_mp5compact", "bw_mp5compact", "mp5_grip", "mp5", "bw_mp5compact",
                           30, 75, 35, 18, 535, 1170, 187, 2170, 2780, 0.96, 1.0),
@@ -88,6 +88,12 @@ PROFILES = {
                      32, 68, 27, 16, 395, 965, 169, 1820, 2210, 1.24, 1.0, aspect=2),
     "service": Profile("usp", "M1911 .45", "bw_service", "bw_service", "usp", "m1911colt45", "bw_service",
                        7, 126, 48, 24, 490, 1140, 155, 1580, 1950, 1.24, 1.0, single=True, loader="m1911colt", aspect=2),
+    "m14classic": Profile("fal", "M14", "bw_m14classic", "bw_m14classic", "fal", "m14sniper", "bw_m14classic",
+                          20, 138, 50, 40, 1500, 2000, 250, 2500, 3059, 1.63, 0.94,
+                          single=True, loader="m14sniper", suppressed="snipersilenced"),
+    "m21classic": Profile("barrett", "M21", "bw_m21classic", "bw_m21classic", "m14ebr", "m14sniper", "bw_m21classic",
+                          10, 204, 70, 70, 4000, 5000, 400, 2500, 3059, 1.78, 0.949,
+                          single=True, loader="m14sniper", suppressed="snipersilenced"),
     "g3": Profile("fal", "G3", "bw_g3", "bw_g3", "fal", "g3", "bw_g3",
                   20, 148, 51, 36, 1040, 2200, 263, 2340, 3020, 1.48, 0.94, single=True, loader="g3"),
     "m4classic": Profile("m4", "M4 Carbine", "bw_m4classic", "bw_m4classic", "m4", "m4carbine", "bw_m4classic",
@@ -335,7 +341,7 @@ EXTRAS = {
 # pair when a mounted weapon receives an independently articulated model.
 FULL_KITS = {"bw_scar556", "bw_scar30", "bw_mp5compact", "bw_mp932", "bw_vectorfast",
              "bw_famasauto", "bw_augrifle", "bw_tavorcqb",
-             "bw_falauto", "bw_acr68", "bw_m4commando"}
+             "bw_falauto", "bw_acr68", "bw_m4commando", "bw_m14ebr"}
 
 
 def profile_options(info: Profile) -> tuple[str, ...]:
@@ -461,7 +467,7 @@ def animations(info: Profile, optics: str | None, attachments: tuple[str, ...]) 
         names["reloadEmpty"] = "attachment_reload_empty"
         if optics:
             names.update(adsFire="reflex_ads_fire", adsLastShot="reflex_ads_fire")
-    if info.animation == "m14ebr" and info.authored:
+    if info.animation == "m14ebr" and info.platform != "m21":
         # The scoped and ACOG grips use separate shoulder transitions.
         aim = "viewmodel_m14ebr_scope_ads"
         names.update(adsFire="fire_ads", adsLastShot="fire_ads", lastShot="fire_last",
@@ -891,7 +897,12 @@ def weapon_name(key, attachments):
     return "_".join([*fields, "bw" + key, "mp"])
 
 
-def weapon_files(*, compact=False, extended=True, recordings=False, classic=False, handling_game=None):
+def weapon_files(*, compact=False, extended=True, recordings=False, classic=False, handling_game=None,
+                 events=False, sound_plan=None):
+    if sound_plan is not None and (events or handling_game is None):
+        raise ValueError("A full sound plan replaces the event supplement and requires local handling")
+    if events and handling_game is None:
+        raise ValueError("The transferred action sounds require local weapon handling")
     motions = {}
     if classic:
         if not (compact and recordings and extended):
@@ -906,7 +917,9 @@ def weapon_files(*, compact=False, extended=True, recordings=False, classic=Fals
         import field_handling
         import field_native
 
-        handling = field_handling.load(PROFILES.keys() - motions.keys())
+        handling = field_handling.load(PROFILES.keys() - motions.keys(), sound_plan)
+        if events:
+            field_handling.with_events(handling["profiles"])
     files = {}
     for key, info in PROFILES.items():
         for attachments in variants(info, extended=extended):
@@ -932,6 +945,8 @@ def weapon_files(*, compact=False, extended=True, recordings=False, classic=Fals
                     field_handling.align_insert(fields, motions[key])
             elif handling is not None:
                 field_handling.apply(fields, handling["profiles"][key], attachments)
+            if sound_plan is not None:
+                field_handling.first_draw(fields, key)
             if any("\\" in str(value) or "\0" in str(value) for value in fields.values()):
                 raise ValueError(f"Invalid raw field for {weapon}")
             text = "WEAPONFILE" + "".join(f"\\{field}\\{value}" for field, value in fields.items())

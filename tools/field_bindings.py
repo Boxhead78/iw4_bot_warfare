@@ -10,7 +10,7 @@ import re
 from pathlib import Path
 
 PLAN = Path(__file__).resolve().parents[1] / "assets" / "weapon_motion.json"
-PLAN_SHA = "310c97cf2ced3c66bf442e8d89b07064a616868c3d6df91ac97ce3da289edfcc"
+PLAN_SHA = "b2779de78e1b572323b45c479673582683e94db1cfd4b64ddd8e77b1f7499fd3"
 NOTE = re.compile(r"bw_cf_[0-9]{3,4}")
 SHOT = ("fireSound", "fireSoundPlayer")
 

@@ -18,6 +18,8 @@ import subprocess
 import zipfile
 
 import strike_distribution as distribution
+import strike_contacts
+import strike_radio
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "assets" / "strike"
@@ -211,13 +213,14 @@ INVENTORY = {"bw_service": (1024, 2), "bw_g3": (1024, 4), "bw_g36c": (1024, 4),
               "bw_vectorfast": (1024, 4), "bw_fulluzi": (1024, 4),
               "bw_famasauto": (1024, 4), "bw_augrifle": (1024, 4), "bw_tavorcqb": (1024, 4),
               "bw_acr68": (1024, 4), "bw_falauto": (1024, 4), "bw_m4commando": (1024, 4),
-              "bw_m4classic": (1024, 4), "bw_m16classic": (1024, 4)}
+              "bw_m4classic": (1024, 4), "bw_m16classic": (1024, 4),
+             "bw_m14classic": (1024, 4), "bw_m21classic": (1024, 4), "bw_m14ebr": (1024, 4)}
 PORTRAITS = {**{"card_" + n: (512, 256) for n in INVENTORY},
              **{"hud_" + n: (256, 256 // ratio) for n, (_, ratio) in INVENTORY.items()}}
 ARM_MODELS = ("bw_rotary", "bw_cylinder", *INVENTORY)
 FIELD_MODELS = {"bw_hound": 1024, "bw_guardian": 512, "bw_hunter": 256,
                 "bw_rcxd": 512, "bw_dragon": 512, "bw_rotary": 2048, "bw_cylinder": 2048,
-                **{name: size for name, (size, _) in INVENTORY.items()}}
+                **{name: size for name, (size, _) in INVENTORY.items()}, "bw_osprey": 1024, "bw_scout": 512, "bw_rover": 1024}
 
 
 ARM_FINISHES = {name + "_s": FIELD_MODELS[name] // 2 for name in ARM_MODELS}
@@ -295,6 +298,8 @@ def world(dest, zone, models=None):
         arsenal_atlas.pack(raw, zone, PAGES, save)
         import strike_carrier
         strike_carrier.export(raw, zone)
+        import strike_stations
+        strike_stations.mount(raw, zone)
     for clip in sorted((raw / "xanim").glob("bw_*")):
         zone.append("xanim," + clip.name)
 
@@ -354,12 +359,14 @@ def manifest(runtime):
     return {
         "cues": {name: list(settings) for name, settings in strike_sounds.CUES.items()},
         "bark": digest(strike_sounds.BARK),
+        "radio": strike_radio.manifest(),
         "field_cues": {path.name: digest(path) for path in strike_sounds.EXTRAS.values()},
         "game_streams": strike_sounds.STREAMS,
         "inputs": {name + ".png": digest(ART / (name + ".png")) for name in ATLASES},
         "sprites": {name: list(entries) for name, entries in ATLASES.items()},
         "menu_images": {name: list(settings) for name, settings in MENU_BINDINGS.items()},
         "models": FIELD_MODELS,
+        "air_contacts": {name: list(shape) for name, shape in strike_contacts.GLYPHS.items()},
         "pages": PAGES,
         "finishes": {name: list(arsenal_finishes.SLOTS) for name in arsenal_finishes.COAT},
         "specular": ARM_FINISHES,
@@ -398,7 +405,7 @@ def package(dest):
     save(folder / "mod.ff", zone[:13] + bytes(8) + zone[21:])
     with zipfile.ZipFile(folder / "bw_assets.iwd", "x") as archive:
         archive.writestr(zipfile.ZipInfo("credits/field-assets.txt"), credit(), compress_type=zipfile.ZIP_DEFLATED)
-        for sprite in sorted([*ICONS.values(), *TEXTURES, *PORTRAITS]):
+        for sprite in sorted([*ICONS.values(), *TEXTURES, *PORTRAITS, *strike_contacts.GLYPHS]):
             key = "images/" + sprite + ".iwi"
             archive.writestr(zipfile.ZipInfo(key), (dest / "raw" / key).read_bytes(),
                              compress_type=zipfile.ZIP_DEFLATED)
@@ -417,7 +424,7 @@ def validate(runtime=RUNTIME):
     if ff[:12] != b"IWffu100" + struct.pack("<I", 276):
         raise ValueError("Expected an IW4 material zone")
     with zipfile.ZipFile(io.BytesIO(distribution.read(runtime, "bw_assets.iwd"))) as archive:
-        expected = sorted("images/" + name + ".iwi" for name in [*ICONS.values(), *TEXTURES, *PORTRAITS])
+        expected = sorted("images/" + name + ".iwi" for name in [*ICONS.values(), *TEXTURES, *PORTRAITS, *strike_contacts.GLYPHS])
         if (archive.namelist() != ["credits/field-assets.txt", *expected] or
                 archive.read("credits/field-assets.txt") != credit()):
             raise ValueError("Unexpected asset manifest")
@@ -433,11 +440,15 @@ def validate(runtime=RUNTIME):
                         min(raw[35::4]) > 75 or max(raw[35::4]) < 164):
                     raise ValueError("Missing surface roughness " + key)
             else:
-                w, h = PORTRAITS.get(name, (128, 128))
+                w, h = PORTRAITS.get(name, strike_contacts.GLYPHS.get(name, (128, 128)))
+                # The hostile Stealth Chopper slot must remain transparent.
+                # A missing material there would expose a default contact.
+                silent = name == strike_contacts.label("stealthhelo", "hostile")
                 if (len(raw) != 32 + w*h*4 or
                         raw[:16] != struct.pack("<4sIBB3H", b"IWi\x08", 0x173, 1, 0, w, h, 1)
                         or struct.unpack_from("<4I", raw, 16) != (len(raw),)*4
-                        or max(raw[35::4]) < 245 or min(raw[35::4]) > 5):
+                        or (any(raw[32:]) if silent else max(raw[35::4]) < 245)
+                        or min(raw[35::4]) > 5):
                     raise ValueError("Invalid UI texture " + key)
             hashes.add(hashlib.sha256(raw).digest())
         if len(hashes) != len(expected):
@@ -466,7 +477,7 @@ def save(path, data):
 def build_geometry(dest, blender, source):
     environment = dict(os.environ, TEMP=str(dest), TMP=str(dest), TMPDIR=str(dest),
                        PYTHONDONTWRITEBYTECODE="1")
-    for builder in ("strike_geometry.py", "strike_devices.py", "strike_loadout.py", "arsenal_sidearms.py",
+    for builder in ("strike_geometry.py", "strike_devices.py", "strike_aircraft.py", "strike_mobility.py", "strike_loadout.py", "arsenal_sidearms.py",
                     "arsenal_longarms.py", "arsenal_carbines.py", "arsenal_vintage.py",
                     "arsenal_compacts.py", "arsenal_belts.py", "arsenal_actions.py",
                        "arsenal_patrol.py", "arsenal_precision.py", "arsenal_machine.py", "arsenal_folded.py", "arsenal_bullpups.py", "arsenal_pistols.py",
@@ -476,7 +487,7 @@ def build_geometry(dest, blender, source):
                  "arsenal_support_guns.py", "arsenal_belt_support.py",
                  "arsenal_magazine_shotguns.py", "arsenal_tube_shotguns.py",
                  "arsenal_folding_carbines.py", "arsenal_stocked.py", "arsenal_sliding.py",
-                 "arsenal_carry.py", "arsenal_forward.py"):
+                 "arsenal_carry.py", "arsenal_forward.py", "arsenal_heritage.py"):
         # Parallel split-normal reductions can differ at packed-normal boundaries.
         threads = "5" if builder == "strike_devices.py" else "1"
         subprocess.run([str(blender), "--background", "--factory-startup", "--disable-autoexec", "--threads", threads,
@@ -510,9 +521,12 @@ def generate(dest, linker, selection=None, *, blender=None, shepherd=None):
         world(dest, zone)
         import strike_sounds
         strike_sounds.export(raw, zone, save)
+        strike_radio.include(zone)
         bind_menu(raw, zone)
+        strike_contacts.contact_files(raw, save, material, zone)
     save(dest / "zone_source/mod.zone", ("\n".join(zone)+"\n").encode("ascii"))
-    subprocess.run([str(linker), "--no-color", "mod"], check=True, cwd=dest)
+    inputs = [] if selection else ["--load", str(strike_radio.link_input(dest).resolve())]
+    subprocess.run([str(linker), "--no-color", *inputs, "mod"], check=True, cwd=dest)
     final = dest / "zone_out/mod/mod.ff"
     print(final.name, len(zone)-2, digest(final))
     if not selection:

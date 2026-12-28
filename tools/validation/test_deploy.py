@@ -137,15 +137,16 @@ class InstallTest(unittest.TestCase):
         field.write_bytes(b"local weapon cues")
         before = self.contents()
         roots = dict(client=self.client, server=self.server)
-        with patch.object(inv, "MATCH_LOBBY", old), patch.object(
-            deploy.field_local, "LOCAL_HANDLING_SHA", deploy.digest(field)
-        ), patch.object(deploy.field_local, "check_release", return_value=True):
-            self.assertEqual(deploy.inventory_plan(roots, module), dict.fromkeys(roots, old))
-            with self.assertRaisesRegex(ValueError, "Local weapon cues"):
-                deploy.prepare(self.client, self.server, None, self.recovery,
-                               packages_only=True, local_field=field)
-            self.assertFalse(self.recovery.exists())
-        self.assertEqual(self.contents(), before)
+        for stamp in ("LOCAL_HANDLING_SHA", "LOCAL_TRANSFER_SHA", "LOCAL_SOUND_SHA"):
+            with self.subTest(stamp=stamp), patch.object(inv, "MATCH_LOBBY", old), patch.object(
+                deploy.field_local, stamp, deploy.digest(field)
+            ), patch.object(deploy.field_local, "check_release", return_value=True):
+                self.assertEqual(deploy.inventory_plan(roots, module), dict.fromkeys(roots, old))
+                with self.assertRaisesRegex(ValueError, "Local weapon cues"):
+                    deploy.prepare(self.client, self.server, None, self.recovery,
+                                   packages_only=True, local_field=field)
+                self.assertFalse(self.recovery.exists())
+            self.assertEqual(self.contents(), before)
 
     def test_theme_upgrades_the_pair_and_restores_without_game_assets(self):
         module = self.fake_inventory()
@@ -208,6 +209,25 @@ class InstallTest(unittest.TestCase):
         (self.staging / rel).unlink()
         with self.assertRaisesRegex(ValueError, "Unverified"):
             deploy.menu_assets(roots, self.staging, current, target)
+
+    def test_paired_pool_installs_the_script_without_touching_server_settings(self):
+        for name in ("bw_maps.csv", "bw_settings.cfg", "bw_rotation.pool", "bw_rotation.cfg"):
+            (self.server / "userraw" / name).write_bytes(b"personal")
+        with self.assertRaisesRegex(ValueError, "matching inventory"):
+            deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True, update_launcher=True)
+        module = self.fake_inventory()
+        before = self.contents()
+        deploy.prepare(self.client, self.server, None, self.recovery, packages_only=True,
+                       inventory_module=module, update_launcher=True)
+        self.assertEqual(self.contents(), before)
+        deploy.change(self.recovery, "apply")
+        deploy.change(self.recovery, "check")
+        self.assertEqual((self.server / "Start-Server.ps1").read_text(), "new script")
+        self.assertFalse((self.client / "Start-Server.ps1").exists())
+        for name in ("bw_maps.csv", "bw_settings.cfg", "bw_rotation.pool", "bw_rotation.cfg"):
+            self.assertEqual((self.server / "userraw" / name).read_bytes(), b"personal")
+        deploy.change(self.recovery, "restore")
+        self.assertEqual(self.contents(), before)
 
     def test_inventory_pair_and_expanded_menu_are_reversible(self):
         module = self.fake_inventory()

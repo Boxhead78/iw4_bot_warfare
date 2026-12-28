@@ -5,6 +5,7 @@
 
 setup()
 {
+	maps\mp\bots\_bw_flight::setup();
 	level.bw_ceiling = skyLimit( getdvar( "mapname" ) );
 	restorePaths();
 	scripts\mp\bw_strikes::register( "strafe", "assault", 9, "Strafe Run", "Five Little Birds sweep ahead", "", ::flight );
@@ -173,16 +174,19 @@ flight( id )
 		if ( count > 1 )
 			lane += right * ( ( i - 2 ) * 395 ) + (0,0,abs( i - 2 ) * 72);
 		start = lane - front * ( 3260 + 240 * abs( i - 2 ) );
-		if ( id == "stealthhelo" )
-			bird = spawnhelicopter( self, start, (0,yaw,0), "cobra_mp", "vehicle_apache_mp" );
-		else
-			bird = spawnhelicopter( self, start, (0,yaw,0), "littlebird_mp", "vehicle_little_bird_armed" );
+		vehicle = "bw_" + id + "_mp";
+		shape = "vehicle_little_bird_armed";
+		if ( id == "stealthhelo" || id == "escort" )
+			shape = "vehicle_apache_mp";
+		bird = spawnhelicopter( self, start, (0,yaw,0), vehicle, shape );
 		if ( !isdefined( bird ) )
 		{
 			foreach ( other in formation )
 				other depart( false );
 			return false;
 		}
+		if ( id == "escort" )
+			bird maps\mp\bots\_bw_flight::mount();
 		bird.owner = self;
 		bird.team = self.team;
 		bird.bw_type = id;
@@ -227,7 +231,7 @@ gunship( pos, yaw, duration )
 			self iprintln( &"MP_AIR_SPACE_TOO_CROWDED" );
 		return undefined;
 	}
-	bird = spawnhelicopter( self, pos, (0,yaw,0), "cobra_mp", "vehicle_mi24p_hind_mp" );
+	bird = spawnhelicopter( self, pos, (0,yaw,0), "bw_gunship_mp", "vehicle_mi24p_hind_mp" );
 	if ( !isdefined( bird ) )
 		return undefined;
 	bird.owner = self;
@@ -288,7 +292,10 @@ depart( explode )
 	if ( explode )
 	{
 		playfx( level._effect["sentry_explode_mp"], self.origin );
-		self playsound( "cobra_helicopter_crash" );
+		if ( isdefined( self.bw_frame ) )
+			self maps\mp\bots\_bw_flight::impact();
+		else
+			self playsound( "cobra_helicopter_crash" );
 	}
 	self delete();
 }

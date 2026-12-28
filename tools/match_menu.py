@@ -10,13 +10,13 @@ OPEN = BOARD + ' && !dvarint("bwl_locked")'
 ENTER = 'setDvar "bwl_editing" 1; '
 LEAVE = 'setDvar "bwl_editing" 0; '
 EDITING = 'dvarint("bwl_open") && dvarint("bwl_editing")'
-NEXT = 'localvarstring("bwNextMatch") + " " + string(dvarint("bwl_seconds"))'
+NEXT = 'localvarstring("bwNextMatch") + " " + dvarstring("bwl_timer")'
 # IW4 language index 2 is German. Match the client's English override.
 NOTICE = ('if ( dvarint("loc_language") == 2 && !dvarint("loc_forceEnglish") ) '
           '{ setLocalVarString bwNextMatch "Aktiv ab Spielstart in"; } '
           'else { setLocalVarString bwNextMatch "Next match in"; } ')
 KNOWN = LOCK + ' && dvarstring("bwl_mapnext") != ""'
-SECONDS = 'dvarint("bwl_seconds")'
+SECONDS = 'dvarstring("bwl_timer")'
 
 
 def member(i):
@@ -86,7 +86,7 @@ def build():
                extra='name "bwl_photo_next"'),
         mw.words(5, 319, 263, 'dvarstring("bwl_locationnext")', show=KNOWN, expr=True, scale=".47", h=24),
         mw.words(5, 342, 261, 'dvarstring("bwl_gamenext")', show=KNOWN, expr=True, color=mw.DIM),
-        mw.words(0, 405, 380, 'dvarstring("bwl_clock") + " " + string(' + SECONDS + ')', font=9, scale=".41",
+        mw.words(0, 405, 380, 'dvarstring("bwl_clock") + " " + ' + SECONDS, font=9, scale=".41",
                  color=mw.GOLD, h=26, expr=True, show=BOARD),
     ]
     for i in range(3):
@@ -98,5 +98,6 @@ def build():
     opening = 'setDvar "bwl_open" 1; setDvar "bwl_request" -1; ' + LEAVE + NOTICE
     text = mw.panel("bw_intermission", body, 22, opening, top=0, bounds=False,
                     focus='setFocus "bwl_choice_a";', escape='open "popup_leavegame";',
-                    closing=LEAVE + 'setDvar "bwl_request" -1; setDvar "bwl_open" 0;', background=False, wallpaper=True)
+                    closing=LEAVE + 'setDvar "bwl_request" -1; setDvar "bwl_open" 0;', background=False,
+                    wallpaper=True, menu_music=True)
     return text

@@ -26,7 +26,8 @@ MOTION = "8af21f89a4cff58d1abcc1061b3dcec70b4420efdcb9d55bc62dcf98fdc4e817"
 MODEL_TABLES = "a63a488a7864bfb7dc6c96ab4b494174629a46caa89355e1e714f9ffc89b8f17"
 PROFILE_CACHE = "27bd464dcb4bca83000b4ecfa2493697f5a4e855f5ae1cd54de81365e3b2eb99"
 MATCH_LOBBY = "53928aba792175dc127e0bf5cbba133588a8ca7f4368b1bb62634f77edf8fdc0"
-RELEASE = "975d81ea77574b8006da11bb460ab17f9eca3d0b8b73b69b19bcad5be1d9711c"
+WEAPON_CUES = "975d81ea77574b8006da11bb460ab17f9eca3d0b8b73b69b19bcad5be1d9711c"
+RELEASE = "3ab38a641ee048bc6d09beb304f94a7bd0dd7a5a9cc44fc59fabb2de6baa8601"
 PROTOCOL = 0x429C
 CAPACITY = 3072
 MODULE = "iw4x.dll"
@@ -51,9 +52,13 @@ SOURCES = {
         "5647c6f20815a7f1f031b9fce275c8ca1293ba1173063cc47319fa7377f44648",
         "c74877076fed26ca88e933d28cfd7f5aa60088503f1884ff0acb6efe66ea7164",
     ),
+    "Components/Modules/Rumble.cpp": (
+        "d1851f2a7f5d02f7bb59c94306600b3e1e6bfa44b62887c34128cb1e397b7483",
+        "92b4c32643d5190d286565a016988f292359acaafdd4c2ed2e98524b819388d3",
+    ),
     "Components/Modules/Debug.cpp": (
         "61b51606685c088f2918ace3659623ac48b6ad916ade40cd0ec6ab1bdc56ff22",
-        "e158ba77c7a43071d72944a0f3626bdbd20b5bc0f7c3ca3e22233be04e745f46",
+        "bc29fc12fcdd85cf60c5e0deaaef4a896fccfedaef141c33476b13ef50849890",
     ),
     "Components/Modules/FileSystem.cpp": (
         "9c7cb9222e383a0ac2bea873090204d85756fe7979c762634d6e8f373ad05a9f",
@@ -63,9 +68,13 @@ SOURCES = {
         "12d8ecf484d732b5454d28ed88461e40780c70a0818f90340842bcaf4afcaffd",
         "bca52a3841f83d34aa0626b02d64b4a1ecff2f838eec90d2ae60ff251dffdccd",
     ),
+    "Components/Modules/MapRotation.cpp": (
+        "2c0169f79a7509b9dfd9163e8018b8cc37affea7f1b243242d1126d2a3b99b82",
+        "2117759efff2749125bca1097d5ec30734e0beccd1d118127a2d9f70bdc4bd2c",
+    ),
     "Components/Modules/Menus.cpp": (
         "79a592ec9ee81eb3cce1a4082126c98096123d236ae2e97fc45dc665cdfc9400",
-        "685746ebebed3c9503d959f0e4f2025c287fbd4cdc881322c905c396fc9b634f",
+        "70f0771cf319d140997ff5bbf3edff8d61225417899e63a4fdeaa7bca40b9f52",
     ),
     "Components/Modules/Weapon.cpp": (
         "1419d12371d4b452032f8eee4b07a45d6c098ee2556e20f94de5ca9c685ae7cd",
@@ -142,6 +151,14 @@ def render(name: str, original: bytes) -> bytes:
         data = iw4x_frontend.startup(data)
     elif name.endswith("Party.cpp"):
         data = iw4x_frontend.connect(data)
+    elif name.endswith("Rumble.cpp"):
+        # The existing receiver callback runs after the camera update and
+        # before the renderer consumes the current frame's view definition.
+        lens = Path(__file__).with_name("remote_optics.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
+        method = b"  void Rumble::CG_SetRumbleReceiver()"
+        finish = b"    // R_EndDobjScene"
+        data = data.replace(method, lens + b"\n\n" + method)
+        data = data.replace(finish, b"    FrameRemoteLens(localClientIndex);\n\n" + finish)
     elif name.endswith("Debug.cpp"):
         data = iw4x_frontend.scoreboard(data)
         extra = Path(__file__).with_name("equipment.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
@@ -149,8 +166,17 @@ def render(name: str, original: bytes) -> bytes:
         draw = b"    Game::CG_AddLagometerFrameInfo(&Game::cgArray[localClientNum]);"
         data = data.replace(marker, extra + b"\n\n" + marker)
         data = data.replace(draw, draw + b"\n    Presentation::update(localClientNum);")
+        labels = Path(__file__).with_name("replay_labels.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
+        data = data.replace(marker, labels + b"\n\n" + marker)
+        tick = b"    Presentation::update(localClientNum);"
+        data = data.replace(tick, tick + b"\n    ReplayLabels::update(localClientNum);")
+        start = b"    Events::OnDvarInit(CL_InitDebugDvars);"
+        data = data.replace(start, start + b"\n    Events::OnCLDisconnected([](bool) { ReplayLabels::restore(); });"
+                            b"\n    Events::OnCGameInit(ReplayLabels::restore);")
     elif name.endswith("Bots.cpp"):
         data = iw4x_frontend.bots(data)
+    elif name.endswith("MapRotation.cpp"):
+        data = iw4x_frontend.rotation(data)
     elif name.endswith("Menus.cpp"):
         data = iw4x_frontend.menu(data)
     elif name.endswith("Weapon.cpp"):

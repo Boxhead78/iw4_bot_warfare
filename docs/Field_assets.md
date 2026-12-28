@@ -100,8 +100,28 @@ filter. The test only covers these controls at this size.
 * The three dog detail levels share a UV layout. Four local pose clips run
   independently of movement along game waypoints.
 * The ground vehicle uses four animated hubs with idle, forward and reverse
-  tracks. The quadcopter uses four independently pivoted counter-rotating
-  propellers. The directional emitter and folding-wing drone are rigid meshes.
+  tracks. The directional emitter and folding-wing drone are rigid meshes.
+* [Remote vehicles](../tools/strike_mobility.py) include a tracked
+  assault drone and a small coaxial scout. The tread pads move around
+  the wheels with three rotational joints per pad. The client keeps
+  these rotations even where a moving joint's translation is lost.
+  A Rust test measured about 169 units per second in both directions
+  and stationary pads at rest. The quadcopter retains four rotors.
+* The [tiltrotor](../tools/strike_aircraft.py) has its own exterior,
+  animated rotors and supply drops. The original gunner still flies the
+  standard helicopter. [Radar contacts](../tools/strike_contacts.py)
+  distinguish equipment and team. Visibility follows gameplay rules.
+* [English radio cues](../tools/strike_radio.py) use 86 original voice
+  takes for the player, allies and enemies. The
+  [announcement queue](../maps/mp/bots/_bw_radio.gsc) sends a launch
+  only after a confirmed activation. Cancelling a target leaves the
+  reward available. Urgent warnings can displace an ordinary pending
+  call. A hidden hostile device remains unannounced. The raw recordings,
+  intermediate mixes and private game effects stay outside the repository.
+* [The M14 family](../tools/arsenal_heritage.py) includes the regular
+  wood-stock M14, scoped M21 and modern MK14. The last uses a separate
+  rifle body and the existing M14 EBR save key. The mounted M21 EBR
+  retains its own slot.
 * The generator describes collision in inches using closed hulls. Each
   triangle includes a unit plane and two dual vectors for the engine's
   point-in-triangle test. A LAN probe on Rust compared 27 rows by 24 columns
@@ -151,11 +171,11 @@ filter. The test only covers these controls at this size.
   M9 motions. The other five use the USP set. The [revolvers](../tools/arsenal_revolvers.py)
   use the .44 Magnum hammer, cylinder and speedloader joints. The
   separate ammunition and loader surfaces appear only in first person.
-  The MP412 uses the same swing-out reload. The
+  The base MP412 uses the same swing-out reload. The
   [machine pistols](../tools/arsenal_machinepistols.py) use the M93
   Raffica and G18 sets. B23R and KAP-40 carry the rear sight with the
-  slide. The FMG9 uses a fixed sight bridge. All twelve use mounted
-  multiplayer weapon sounds.
+  slide. The FMG9 uses a fixed sight bridge. The basic package uses
+  mounted sounds. The complete private package has separate sound bindings.
 * The [bullpup and top-feed rifles](../tools/arsenal_bullpup_rifles.py)
   and [front-fed rifles](../tools/arsenal_service_rifles.py) have
   independent magazines, controls, handguards, front and rear sights,
@@ -402,7 +422,7 @@ compare the class, hand, world and replay views separately.
 ### Fitted IW4 actions and installed weapons
 
 Append `--handling` to the complete local command above to extend the
-37 imported profiles with the other 53, including their attachment-only
+39 imported profiles with the other 53, including their attachment-only
 actions. This option also requires the reviewed client
 `main/iw4x/stage/iw4x_00.iwd` and the BO2 `mpl_patch.all.sabl` in the
 sound input directory. Build in a new private directory. The old command
@@ -413,7 +433,8 @@ the corresponding setup in the server and client packages.
   the wrist, clearance and reload contact, then retimes interior joint keys
   and cues together. The original start and end poses remain compatible
   with the adjacent actions. Shared idle, sight transition and melee actions
-  stay with the base game. MW3 and BO2 exports were unavailable.
+  stay with the base game. The two higher tiers below use prepared
+  MW3 and BO2 actions.
 * `field_cues.py` and `field_modern.py` link 556 actions to the additional
   53 profiles. Of these, 31 use a single T6 shot, including the BO2 KSG
   for the MW3 KSG 12. The bank includes MP7 and AS50 identifiers. This
@@ -446,6 +467,101 @@ the corresponding setup in the server and client packages.
   in the weapon definition is measured from the action start.
   Frame captures and process audio qualify
   presentation separately.
+
+### Transferred actions and multiplayer sound
+
+The three full handling builds keep the same weapon and class keys.
+The first uses fitted IW4 actions. For the second, pass
+`--motions <private motion directory>` as well as `--handling`.
+`field_transfer.py` checks the three prepared files before linking. It
+imports 556 first-person actions for 21 MW3 and 32 BO2 profiles. The
+transfer retains the current view and world models, attachment choices,
+clip capacities, third-person locomotion, idle, sight transition and melee.
+
+* The intermediate zone retains 520 sets of original motion tracks.
+  `field_contacts.py` fits 36 actions to the actual grip and insertion
+  positions, including revolver cylinders, belt boxes and segmented
+  reloads. The heartbeat FAL has its own empty insertion frame. The MSR
+  brings its magazine to the receiver before the latch frame. The three
+  repeat-load shotguns align both wrists, the weapon and the shell at
+  the start, repeat and end joins.
+* `field_cadence.py` retimes selected BO2 cues from the prepared action
+  events. The intermediate plan adds the reviewed keys to the base
+  weapon definitions. Its 554 cue events apply to that zone only.
+* The third build pairs a private sound zone with its complete
+  `weapon_handling.json` in the same directory. It contains 560 timed
+  cues and includes player and world shots, silenced shots, loading
+  sounds for observers and separate hand events. The 650 variants
+  include 219 with suppressors. Each uses its own attachment path.
+  Keep the private recordings, sound tables and weapon files outside
+  the checkout. The installer checks the two hashes separately and
+  rebuilds the menu from the complete plan. It never falls back to
+  the base bindings or applies the intermediate additions on top.
+  The private IWD supplied for comparison stays outside the installer.
+* In the complete build, six additional actions hold the support hand
+  against the sliding fore-end on the KSG, KSG 12 and R870. This leaves
+  514 original position and rotation tracks unchanged across 556 actions,
+  counting one set per action. Both hip and aimed cycling use the grip
+  constraint. Time the entire action, including the end of the return.
+  IW4 plays bolt and pump notetracks at the asset's own rate. When that
+  duration exceeds the weapon cycle, `cycle_rate` fits playback within
+  it. Ten actions across these three weapons, Stakeout and L96A1 needed
+  a rate change. The shot interval and the relative cue markers stay fixed.
+* The world sound for drawing a weapon can differ from the first-person
+  action. For 801 definitions the world first draw now uses the same
+  lift as a regular switch. For 394 of these, including 298 from this
+  transfer, the owner also needs a lift. A dedicated first-draw event
+  always takes precedence. Check for separate action cues when adding
+  entries to `PLAIN_FIRST_DRAW`.
+
+The BO2 multiplayer event table maps the SVU-AS shot to the SVT source,
+the S12 to SRM1216 and the XPR-50 to AS50. Several suppressed sniper
+shots share the Ballista take. The MW3 suppressors use weapon families.
+For the first PP90M1 draw, IW4x supplies the named PP2000 lift.
+The empty reload still uses the PP90M1 lift. The MG36 and RSASS use
+their ordinary raise for the first draw without an extra bolt sound.
+The KSG 12 begins with a lift. Shell insertion starts in the next
+action. The MP412 trigger supplies the shot once.
+
+51 BO2 gear and handling markers have no confirmed multiplayer match
+in the supplied table. Those keep the existing equipment sounds.
+The source games' distance effects, mixing and environmental processing
+are approximated by IW4x. The suppressed MW1 M21 still uses an IW4
+sniper sound. Third-person movement uses the IW4 character rig.
+
+
+### Timing and signal separation
+
+Check every pair of hand events within each action, including different
+magazine and sight setups. A resolved alias can stop too soon if the next
+event takes over the same channel. Compare the full recording with a
+repeat without gunfire. Check the portion after the next event starts.
+Leave the original start time and ammunition transfer in place when only
+playback is at fault. During a weapon change, check that later events from
+the cancelled animation do not start.
+
+The private sound build separates the equipment and mechanism layers
+where they overlap a later event. The regular player reload channel
+retains the main actions. The S12 previously lost the end of one sound
+when the next one started about 45 ms later. A server log alone could
+not detect this. No sample or relative event time changed during that channel fix.
+
+[Transfer checks](validation/weapon_transfer.csv) describe the first-person
+action count, cue coverage, load tests and remaining differences for each
+profile. The nearby player uses IW4 character movement and separate
+distance sounds.
+
+The per-weapon notes distinguish use of the same source action in
+several slots from separate recordings. A first draw can use the
+ordinary raise, an aimed shot can use the hip recoil, and a final shot
+can use the regular shot. The AN-94 reuses the ordinary drop for its
+quick drop. The TAC-45 uses its drop and raise for sprint entry and
+exit. The B23R shares the final-shot movement between hip and ADS.
+The Five-seven and MP7 use BO2 actions for their shared entry.
+The repeated FAL and SCAR-H reload slots match their mounted sight
+setup. A retained marker denotes a sound of uncertain source identity.
+The count of separated cues refers to individual timed uses of the
+47 affected aliases, including repeated uses of the same sample.
 
 ### Private deployment
 

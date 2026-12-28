@@ -92,6 +92,24 @@ def patch_client(data, replacements):
     return data
 
 
+def rotation(data):
+    """Keep long plans in dedicated-server memory and honor native overrides."""
+    include = '#include "Party.hpp"'
+    load = "    LoadMapRotation();"
+    override = "      ApplyMapRotationCurrent(mapRotationCurrent);"
+    reset = """      if (Dedicated::IsEnabled() && Game::Dvar_FindVar("bwl_plan"))
+      {
+        Game::Dvar_SetFromStringByName("bwl_plan", "");
+        Game::Dvar_SetFromStringByName("bwl_pick", "");
+      }
+"""
+    return patch_client(data, [
+        [include, include + "\n\n" + extension("rotation_pool.inc")],
+        [load, extension("rotation_apply.inc") + "\n\n" + load],
+        [override, reset + override],
+    ])
+
+
 def bots(data):
     ctor = "  Bots::Bots()\n  {"
     return patch_client(data, [
@@ -229,6 +247,16 @@ REPLAY_DISPLAY = r"""    // A spectator can still have IW4's team scoreboard ove
     const auto* cg = Game::cgArray;
     const auto* variable = *Game::fs_gameDirVar;
     const auto* game = variable ? variable->current.string : nullptr;
+    // The match lobby takes over from the intermission scoreboard after
+    // the replay and results. Do not let a scores key release replace it.
+    if (localClientNum == 0 && cg && cg->snap &&
+        cg->predictedPlayerState.pm_type == Game::PM_INTERMISSION &&
+        game && (!_stricmp(game, "mods/mp_bots") || !_stricmp(game, "mods\\mp_bots")) &&
+        Game::Dvar_FindVar("bwl_active") && std::string_view(Game::Dvar_GetVariantString("bwl_active")) == "1")
+    {
+      ScoreboardDrawn = false;
+      return 0;
+    }
     if (cg && cg->predictedPlayerState.deltaTime > 0 &&
         (cg->predictedPlayerState.otherFlags & Game::POF_FOLLOW) &&
         unsigned(cg->predictedPlayerState.killCamClientNum) < 18 &&

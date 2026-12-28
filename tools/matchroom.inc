@@ -1,3 +1,6 @@
+#include "Maps.hpp"
+#include <iomanip>
+
 // Read the actual server roster from the same client records as the
 // scoreboard. Only lightweight display data is held while the lobby is open.
 namespace Components::MatchRoom
@@ -16,14 +19,47 @@ namespace Components::MatchRoom
       if (read(key) != text) Game::Dvar_SetFromStringByName(key.c_str(), text.c_str());
     }
 
+    std::string title(const std::string& map)
+    {
+      const auto* label = Localization::LocalizeMapName(map.c_str());
+      if (label && label[0] && label[1] && map != label) return label;
+
+      // A port not mounted yet may have no entry in UI_LoadArenas.
+      // Read only its local title. Preserve punctuation such as U-Turn.
+      std::ifstream input(Maps::GetArenaPath(map), std::ios::binary | std::ios::ate);
+      if (!input || input.tellg() > 262144) return map;
+      input.seekg(0);
+      std::string line, name, declared;
+      while (std::getline(input, line))
+      {
+        std::istringstream row(line);
+        std::string key, value;
+        if (!(row >> key >> std::quoted(value))) continue;
+        if (key == "map") declared = value;
+        else if (key == "longname") name = value;
+      }
+      if (declared != map || name.empty() || name.size() > 63 ||
+          std::any_of(name.begin(), name.end(), [](unsigned char ch){ return ch < 32 || ch == 127; }))
+        return map;
+      if (name.starts_with("MPUI_") || name.starts_with("PATCH_"))
+      {
+        const auto* translated = Localization::Get(name.c_str());
+        if (translated && *translated) return translated;
+      }
+      return name;
+    }
+
+    std::map<std::string, std::pair<std::string, std::string>> titles;
+
     void label(const std::string& suffix)
     {
       const auto map = read("bwl_map" + suffix);
       const auto mode = read("bwl_mode" + suffix);
       if (!map.starts_with("mp_") || map.size() > 40 || mode.empty() || mode.size() > 12 ||
           (map + mode).find_first_not_of("abcdefghijklmnopqrstuvwxyz_0123456789") != std::string::npos) return;
-      const auto* mapLabel = Localization::LocalizeMapName(map.c_str());
-      publish("bwl_location" + suffix, mapLabel && *mapLabel ? std::string(mapLabel) : map);
+      auto& entry = titles[suffix];
+      if (entry.first != map) entry = {map, title(map)};
+      publish("bwl_location" + suffix, entry.second);
       const auto* gameLabel = Game::UI_LocalizeGameType(mode.c_str());
       publish("bwl_game" + suffix, gameLabel && *gameLabel ? std::string(gameLabel) : mode);
     }
@@ -87,8 +123,11 @@ namespace Components::MatchRoom
       static bool wasOpen = false;
       static unsigned now = 0;
       const auto t = static_cast<unsigned>(Game::Sys_Milliseconds());
-      if (t - now < 150) return;
-      now = t;
+      if (!wasOpen)
+      {
+        if (t - now < 100) return;
+        now = t;
+      }
       auto* ui = Game::uiContext;
       const bool ready = Game::CL_GetLocalClientConnectionState(0)==Game::CA_ACTIVE &&
                          ui && ui->openMenuCount >= 0 && ui->openMenuCount <= 16 && LobbyCards::active() &&
@@ -103,14 +142,60 @@ namespace Components::MatchRoom
         if (!Game::Menus_MenuIsInStack(ui, board))
         {
           captions();
-          Game::Key_SetCatcher(0, Game::KEYCATCH_UI);
           Game::Menus_OpenByName(ui, "bw_intermission");
         }
       }
       const bool live = board && Game::Menus_MenuIsInStack(ui, board);
-      if (!wasOpen && !live) return;
+      // Opening the menu alone leaves IW4 in UIMENU_SCOREBOARD. In that
+      // state the game recenters the mouse even with KEYCATCH_UI set.
+      auto* info = Game::uiInfoArray;
+      if (live && info && &info->uiDC == ui && (!wasOpen ||
+          info->currentMenuType == Game::UIMENU_SCOREBOARD || info->currentMenuType == Game::UIMENU_NONE))
+        info->currentMenuType = Game::UIMENU_SCRIPT_POPUP;
+      if (!live && wasOpen)
+      {
+        if (info && &info->uiDC == ui && info->currentMenuType == Game::UIMENU_SCRIPT_POPUP &&
+            (ui->openMenuCount == 0 || read("bwl_open") == "1"))
+          info->currentMenuType = Game::UIMENU_NONE;
+        publish("bwl_active", "0");
+      }
+      if (live && !Game::Key_IsCatcherActive(0, Game::KEYCATCH_CONSOLE | Game::KEYCATCH_CHAT))
+      {
+        if (!Game::Key_IsCatcherActive(0, Game::KEYCATCH_UI))
+          Game::Key_SetCatcher(0, Game::KEYCATCH_UI);
+        if (!wasOpen)
+        {
+          if (ui->cursor.x == 0.f && ui->cursor.y == 0.f)
+          {
+            ui->cursor.x = 320.f;
+            ui->cursor.y = 240.f;
+          }
+          ui->cursor.lastMoveTime = ui->realTime;
+        }
+        ui->isCursorVisible = 1;
+      }
+      // A transport slot can appear in cgClientInfo while the map is
+      // still loading. Publish only players admitted by the server.
+      static std::string admitted;
+      const auto seats = live ? read("bwl_slots") : std::string{};
+      // The winner's photograph changes immediately. Publish its two
+      // captions in that same frame, even when the roster is unchanged.
+      const bool newResult = live && !titles.contains("next") && !read("bwl_mapnext").empty();
+      if ((!wasOpen && !live) || (wasOpen && live && !newResult &&
+          t - now < 150 && seats == admitted)) return;
+      admitted = seats;
+      now = t;
       checkVote(live, t);
       wasOpen = live;
+      // A port releases its bot transports before the loading screen
+      // takes over. Keep confirmed rows until withdrawal or menu exit.
+      struct Seat { std::string name; int rank{}, prestige{}; };
+      static std::array<Seat, 18> seatsBySlot{};
+      if (!live)
+      {
+        seatsBySlot = {};
+        titles.clear();
+      }
       int rows = 0;
       int me = -1;
       if (live)
@@ -122,15 +207,26 @@ namespace Components::MatchRoom
           for (int i = 0; i < 18; ++i)
           {
             if ((local == i) != (pass == 0)) continue;
+            auto& seat = seatsBySlot[i];
+            if (admitted.size() == 18 && admitted[i] != '1')
+            {
+              seat = {};
+              continue;
+            }
             const auto& member = Game::cgClientInfo[i];
-            if (!member.infoValid || !member.name[0] || member.clientNum != i) continue;
+            if (member.infoValid && member.name[0] && member.clientNum == i)
+            {
+              seat.name.assign(member.name, strnlen_s(member.name, sizeof(member.name)));
+              std::erase_if(seat.name, [](unsigned char ch) { return ch < 32 || ch == 127; });
+              seat.rank = std::clamp(member.rank, 0, 99);
+              seat.prestige = std::clamp(member.prestige, 0, 10);
+            }
+            else if (admitted.size() != 18) seat = {};
+            if (seat.name.empty()) continue;
             const auto key = std::to_string(rows);
-            const auto length = strnlen_s(member.name, sizeof(member.name));
-            std::string name(member.name, length);
-            std::erase_if(name, [](unsigned char ch) { return ch < 32 || ch == 127; });
-            publish("bwl_name" + key, name);
-            publish("bwl_rank" + key, std::to_string(std::clamp(member.rank, 0, 99)));
-            publish("bwl_prestige" + key, std::to_string(std::clamp(member.prestige, 0, 10)));
+            publish("bwl_name" + key, seat.name);
+            publish("bwl_rank" + key, std::to_string(seat.rank));
+            publish("bwl_prestige" + key, std::to_string(seat.prestige));
             if (i == local) me = rows;
             ++rows;
           }

@@ -171,7 +171,7 @@ def exchange_joints(part, name):
     inserted, moves out of the well and leaves the screen. The first
     track starts outside the view and seats the fresh magazine.
     """
-    if name not in {"bw_falauto", "bw_g3", "bw_mp44", "bw_hk21"}:
+    if name not in {"bw_falauto", "bw_g3", "bw_mp44", "bw_hk21", "bw_m14classic"}:
         return {}
     tracks = {"tag_clip": "tag_clip_02", "tag_xmags": "tag_xmags_02"}
     if name == "bw_hk21":
@@ -480,7 +480,7 @@ class Arm(Parts):
                 # hand sets. FAL has a small opposing pitch in settled ADS.
                 tube = name == "bw_chicom"
                 half = .68 if tube or name in {"bw_g36c", "bw_m249saw", "bw_w1200"} else .567
-                if name in {"bw_g3", "bw_mp44", "bw_falauto"}:
+                if name in {"bw_g3", "bw_mp44", "bw_falauto", "bw_m14classic"}:
                     h -= .034
                     center = 0
                 else:
@@ -499,7 +499,7 @@ class Arm(Parts):
                 if painted:
                     painted[ref] = plate
             if not world:
-                for joint, shader, (x,y,z), width, height in getattr(self,"windows",()):
+                for joint, shader, (x,y,z), width, height in self.__dict__.get("windows", ()):
                     link = 1+list(self.slots).index(joint)
                     skin = ((link,1),(0,0),(0,0),(0,0))
                     pane = []

@@ -45,11 +45,11 @@ TITLES = {"mw1": "Modern Warfare", "bo1": "Black Ops", "bo2": "Black Ops II", "m
 # profiles missing from IW4x, inline, sorted with the native unlocks.
 CATEGORIES = {
     "assault_primary": ("m4 famas scar tavor fal m16 masada fn2000 ak47 ak47classic",
-                        "famasauto m4commando m4classic m16classic scar30 scar556 falauto tavorcqb augrifle acr68 g3 mp44 g36c g11 an94 m8a1 smr cm901 galil type95 fad swat556 type25 enfield m27"),
+                        "famasauto m4commando m4classic m16classic scar30 scar556 falauto tavorcqb augrifle acr68 g3 m14classic m14ebr mp44 g36c g11 an94 m8a1 smr cm901 galil type95 fad swat556 type25 enfield m27"),
     "smg_primary": ("mp5k ump45 kriss p90 uzi ak74u peacekeeper", "mp5compact vectorfast fulluzi skorpion chicom pdw57 evo pp90m1 spectre kiparis mpl msmc pm63 mac11 pm9 mp7"),
     "lmg_primary": ("sa80 rpd mg4 aug m240", "m60e4 m249saw hamr stoner63 lsat mk46 pkp m60 mg36 qbb mk48 rpk hk21"),
     "shotgun_secondary": ("spas12 aa12 striker ranger m1014 model1887", "w1200 r870 stakeout m1216 ksg hs10 olympia s12 ksg12 usas12"),
-    "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m14ebr r700 l96a1 l118a xpr50 dsr50 rsass msr svuas as50 ballista psg1"),
+    "sniper_primary": ("cheytac barrett wa2000 m21 m40a3 dragunov", "m21classic r700 l96a1 l118a xpr50 dsr50 rsass msr svuas as50 ballista psg1"),
     "machinepistols_secondary": ("pp2000 glock beretta393 tmp", "mp932 fmg9 kap40 b23r"),
     "handgun_secondary": ("usp coltanaconda beretta deserteagle deserteaglegold", "service executioner mp412 python tac45 fiveseven p99 cz75 makarov asp"),
 }
@@ -1364,6 +1364,9 @@ DESCRIPTIONS = {
     "mp44": "High damage. Slow rate of fire.",
     "g36c": "Good control at medium range.",
     "g3": "Accurate and powerful at long range.",
+    "m14classic": "Powerful rifle with iron sights.",
+    "m21classic": "Long barrel. Low recoil.",
+    "m14ebr": "Compact optic. High damage.",
 }
 
 

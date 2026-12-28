@@ -172,6 +172,30 @@ class PrivateTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 soak.read_plan(value)
 
+    def test_pool_order_is_not_a_command_buffer_or_a_fixed_ballot(self):
+        ticket = "0123456789abcdef" * 2
+        config = f'set sv_maprotation ""\nset bwl_pool "{ticket}"\n'
+        for count in (85, 150, 300, 1001):
+            rows = [f"mp_m{i} stock war war dm" for i in range(count)]
+            manifest = f"BWP1 {ticket} {count}\n" + "\n".join(rows) + "\n"
+            order, choices = soak.read_session(config, manifest)
+            self.assertEqual(len(order), count)
+            self.assertEqual(order[-1][1], f"mp_m{count-1}")
+            self.assertEqual(choices[order[-1][1]], {"war", "dm"})
+            soak.expect_arrival(order[0], order, choices, [])
+            soak.expect_arrival(("dm", order[-1][1]), order, choices, order[:1])
+            for bad in (order[0], ("arena", order[2][1]), ("dm", "mp_unknown")):
+                with self.assertRaises(ValueError):
+                    soak.expect_arrival(bad, order, choices, order[:1])
+            for bad in (manifest.splitlines()[0], manifest + rows[-1], manifest.replace(rows[0], rows[1]),
+                        manifest.replace(" war war", " ctf war", 1), manifest.replace(" dm", " war", 1),
+                        manifest.replace(" dm", " fake", 1), manifest.replace(" stock", " bogus", 1),
+                        manifest.replace(ticket, ticket[::-1]), None):
+                with self.assertRaises(ValueError):
+                    soak.read_plan(config, bad)
+            with self.assertRaises(ValueError):
+                soak.read_plan(config.replace('""', '"map mp_extra"'), manifest)
+
     def test_sub_base_passage_is_limited_to_the_surveyed_layout(self):
         with tempfile.TemporaryDirectory() as root:
             path = Path(root) / "mp_subbase_wp.csv"

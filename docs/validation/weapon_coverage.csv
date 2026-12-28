@@ -4,7 +4,7 @@ mw1,rifle,AK-47,mounted,ak47classic,AK-47 Classic,98,,,
 mw1,rifle,M4 Carbine,authored,m4classic,M4 Carbine,14,m4,M4A1,1
 mw1,rifle,G3,authored,g3,G3,45,,,
 mw1,rifle,G36C,authored,g36c,G36C,21,,,
-mw1,rifle,M14,related,m14ebr,M14 EBR,92,,,
+mw1,rifle,M14,authored,m14classic,M14,39,,,
 mw1,rifle,MP44,authored,mp44,MP44,97,,,
 mw1,smg,MP5,authored,mp5compact,MP5,10,,,
 mw1,smg,Skorpion,authored,skorpion,Skorpion,39,,,
@@ -17,7 +17,7 @@ mw1,lmg,M60E4,authored,m60e4,M60E4,61,,,
 mw1,shotgun,W1200,authored,w1200,W1200,67,,,
 mw1,shotgun,M1014,mounted,m1014,M1014,66,,,
 mw1,sniper,M40A3,mounted,m40a3,M40A3,80,,,
-mw1,sniper,M21,related,m21,M21 EBR,72,,,
+mw1,sniper,M21,authored,m21classic,M21,61,m21,M21 EBR,72
 mw1,sniper,Dragunov,mounted,dragunov,Dragunov,86,,,
 mw1,sniper,R700,authored,r700,R700,87,,,
 mw1,sniper,Barrett .50cal,mounted,barrett,Barrett .50cal,1,,,
@@ -28,7 +28,7 @@ mw1,pistol,Desert Eagle,mounted,deserteagle,Desert Eagle,84,deserteaglegold,Gold
 mw1,launcher,,extra,rpg,RPG-7,90,,,
 bo1,rifle,M16,authored,m16classic,M16,48,m16,M16A4,46
 bo1,rifle,Enfield,authored,enfield,Enfield,29,,,
-bo1,rifle,M14,related,m14ebr,M14 EBR,92,,,
+bo1,rifle,M14,authored,m14classic,M14,39,,,
 bo1,rifle,FAMAS,authored,famasauto,FAMAS Auto,6,famas,FAMAS (burst),1
 bo1,rifle,Galil,authored,galil,Galil,77,,,
 bo1,rifle,AUG,authored,augrifle,AUG,62,aug,AUG HBAR,36
@@ -115,7 +115,7 @@ mw3,rifle,CM901,authored,cm901,CM901,83,,,
 mw3,rifle,Type 95,authored,type95,Type 95,75,,,
 mw3,rifle,G36C,authored,g36c,G36C,21,,,
 mw3,rifle,ACR 6.8,authored,acr68,ACR 6.8,82,masada,ACR,56
-mw3,rifle,MK14,related,m14ebr,M14 EBR,92,,,
+mw3,rifle,MK14,authored,m14ebr,MK14,92,,,
 mw3,rifle,AK-47,mounted,ak47,AK-47,100,,,
 mw3,rifle,FAD,authored,fad,FAD,71,,,
 mw3,smg,MP5,authored,mp5compact,MP5,10,,,

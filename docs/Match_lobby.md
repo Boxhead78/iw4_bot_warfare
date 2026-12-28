@@ -6,9 +6,14 @@ IW4x modules stay outside this repository.
 
 ## Playing between matches
 
-Start the dedicated server as usual with `Start-Server.ps1`. Its generated
-`sv_maprotation` supplies both the map and its mode. In the default configuration
-the end of a full match opens a 60 second lobby after the replay and results.
+Start the dedicated server as usual with `Start-Server.ps1`. A full match
+opens a 60-second lobby after the replay and results. The native script popup
+owns the cursor and input until the map changes. Its music loop uses the
+active main menu track. The server fades the level track on entry. Static
+CreateFX loops are positional, so the inactive intermission camera moves
+out of their range after the menu opens. A fresh spawn on the next level
+sets the normal view. This does not change mixer settings. The scoreboard
+handler yields to the lobby, including when a held scores key is released.
 The class editor and player-wide streak packages open through the familiar
 menu actions. The leaderboard area uses the connected clients' actual names,
 levels and prestige badges. Select a different card to move your vote.
@@ -17,17 +22,20 @@ remaining map and mode pairs. The winning card shows the destination.
 
 The server accepts at most one vote per connected player. Leaving removes that
 vote. Equal winning totals give each tied option the same chance. With no
-votes the first remaining pair is used. A rotation with fewer than three
-alternatives only offers the available choices. A skipped map returns to
-the queue. The list is replenished from the server rotation as it runs down.
+votes the first remaining pair is used. With exactly two maps left, Random draws from those
+two. With one left, Random and the default both lead to it. When there are at
+least three maps in the catalog the second visible card offers a map from
+the least recently played quarter. An explicit win for that alternative
+carries the unplayed map over to the first card of the next cycle. Smaller
+catalogs offer a single card when only one destination is possible.
 The selector never accepts a map name or console command from a player.
 
 * `bots_matchmaking` defaults to 1. Set it to 0 before loading a map to keep
   the usual end-of-match timing.
 * `bots_lobby_seconds` defaults to 60. The supported range is 12 to 180.
-* The lobby expects the launcher's ordered `gametype ... map ...` pairs.
-  Private parties, independent random rotation, malformed lists and preexisting
-  next-map overrides retain the engine's control.
+* A short, manually configured `gametype ... map ...` rotation still works
+  without the pool. Independent random rotation, party hosting and explicit
+  next-map overrides have their own native paths.
 * A round restart, halftime or a side swap does not qualify as a match end.
 
 Bots decide at different times. Their choices reflect map size, objectives,
@@ -38,6 +46,54 @@ A returning bot can reuse a name from the server's own list, a personality,
 a rank and a calling card. The next map's adaptive capacity still applies.
 One-transition records are private server state. No player profile is used
 for bot identities.
+
+Only a new connection or a disconnect during this intermission plays the
+mounted MW2 player sound for existing listeners. A transport slot can appear
+several seconds before the client is ready. `bwl_slots` ties the rows to the
+server admission event, so an unfinished load is silent and has no row.
+The client reuses the native name and rank for each admitted slot. A row
+stays visible until its slot is withdrawn or the menu closes. This covers
+the handoff to user maps when the server has already released its transports.
+A list refresh, rename or side switch is silent. The event listeners end
+before the engine releases slots for a user map. The server reserves time
+for replacements before allowing a bot to leave. The last departure is
+eligible at 00:10 and the last request for a replacement at 00:08. A late
+or blocked request expires, and 00:05 closes the ballot. Player connections
+continue to take priority after the bot roster settles.
+
+A map which has not been mounted yet may have no localized title in the
+current arena list. The client then looks up the matching local arena's
+quoted `longname`. The identifiers used for voting do not depend on these
+display strings. Castle and U-Turn are two examples.
+
+## Rotation pool
+
+The launcher builds a shuffled list from [the approved map and mode
+pairs](../server/bw_maps.csv), checking the installed map files and navigation
+data. `-Preview` returns the complete preferred order and the allowed modes
+for each entry without writing anything. `-FirstMap` and `-FirstMode` select
+an eligible opening pair. `-DisableGtnw` removes GTNW for that session.
+
+On startup, `userraw/bw_rotation.pool` holds a session identifier, the
+expected map count and a line per map with its type, preferred mode and
+allowlist. `bw_rotation.cfg` refers to this session. Install the matching
+IW4x module with the launcher. An older module cannot read the pool. The
+server rejects a missing, stale, malformed or incomplete pool and reports
+the problem in the console.
+
+The dedicated module registers each map and its preferred mode in the same
+native list used by IW4x's `addMap` and `addGametype`. Only the current map
+and three candidates go to the server script. The blind choice stays on
+the server until voting closes. Only a card from this ballot may win.
+At the transition the engine applies the exact winning mode and map through
+its normal handlers. An ordinary round restart consumes no entry.
+
+A skipped card returns to the back of the queue. A played map waits until
+the remaining maps have had their turn. The server replenishes and reshuffles
+the queue in memory. A fresh cycle never starts with the map just played
+when another map exists. Modes are chosen from each map's allowlist, avoiding
+the last match's mode, the last mode used on that map and duplication across
+the ballot where possible. Less frequently played modes get priority.
 
 ## Local camera set
 

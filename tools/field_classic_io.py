@@ -37,6 +37,8 @@ NAMES = {
         "r700": "remington700",
         "m4classic": "m4",
         "g3": "g3",
+        "m14classic": "m14",
+        "m21classic": "m21",
         "g36c": "g36c",
         "mp44": "mp44",
         "skorpion": "skorpion",
