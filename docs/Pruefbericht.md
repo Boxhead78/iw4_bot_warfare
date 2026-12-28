@@ -2078,6 +2078,26 @@ Lobby lief die Musik ohne Sprung weiter. Von 00:05 bis 00:01 blieben
 dieselben 17 Namen sichtbar. Der Testspieler erhielt nach dem Wechsel
 die zuvor gewählte Spectre und seine drei aktiven Serien.
 
+Eine Einzelbildprüfung ergab bei der ersten Darstellung des Gewinners
+ein Bild mit einer leeren Fläche. Jetzt bleiben die Wahlkarten sichtbar,
+bis das Menü den lokalisierten Kartennamen und Modus auflösen konnte.
+Die Sperre für weitere Stimmen greift serverseitig unverändert bei
+00:05. Im Wiederholungstest mit 16 Bots und 60 Sekunden Lobby auf Rust
+enthielt bereits das erste Ergebnisbild Highrise, das Foto und Capture
+the Flag. In der Tonaufnahme gab es einen echten Austritt und einen
+Ersatz, beide mit jeweils einem MW2-Ton. Alle 23 Messfenster waren
+mit der Musik synchron. Bei 00:09 betrug der Abstand zwischen zwei
+aufgezeichneten Bildern 0,57 Sekunden. Der lokale Videobeleg behält
+diesen Abstand bei.
+
+Je neun isolierte Waffenprüfungen in Deutsch und Englisch bestanden.
+Pro Sprache wurden unter anderem 1.111 Varianten der 92 Profile, 133
+Waffenzugänge, 177 Aufsatzpaare und 612 Einträge für die Tarnungen
+geprüft. Der Test für Magazine enthielt je 340 Messungen und der für
+einzelne Patronen je 28 Abläufe. Die Testgruppen verwendeten je nach
+Fall 4, 8, 12 oder 16 Bots. Die Waffentests liefen vor der gesonderten
+Korrektur des ersten Kartenbildes und prüfen keine Kameraperspektiven.
+
 ### Namen in der Wiederholung
 
 In der Klassenwahl und während der beiden Killcam-Arten verdeckten

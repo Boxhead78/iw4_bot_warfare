@@ -109,6 +109,9 @@ class Intermission(unittest.TestCase):
         self.assertIn(match_menu.NOTICE, body)
         self.assertIn("bwl_photo_next", body)
         self.assertIn("bwl_locked", body)
+        self.assertIn('dvarstring("bwl_gamenext") != ""', match_menu.READY)
+        self.assertIn("!" + match_menu.READY, match_menu.OPEN)
+        self.assertIn(match_menu.READY, match_menu.KNOWN)
         self.assertNotIn("bwTestUI", body)
         self.assertIn("maps/mp/bots/_bw_match.gsc", build.SOURCES)
 
@@ -149,6 +152,7 @@ class Intermission(unittest.TestCase):
         self.assertIn("room.admitted[slot] = undefined;", body)
         self.assertIn('listener setclientdvar( "bwl_slots", seats );', body)
         self.assertIn('"bwl_slots", admittedSlots( room )', body)
+        self.assertIn('"bwl_locationnext", "", "bwl_gamenext", ""', body)
         self.assertNotIn('waittill( "connecting", player )', body)
         for cue in ("mp_player_join", "mp_player_leave"):
             self.assertEqual(body.count(f'"{cue}"'), 1)

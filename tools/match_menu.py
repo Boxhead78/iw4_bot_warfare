@@ -5,8 +5,12 @@ import arsenal_style as mw
 
 PATH = "ui_mp/scriptmenus/bw_intermission.menu"
 BOARD = '!dvarint("bwl_editing")'
-LOCK = BOARD + ' && dvarint("bwl_locked")'
-OPEN = BOARD + ' && !dvarint("bwl_locked")'
+# The server may finish voting during a draw. Keep the existing cards for
+# that frame. The native main loop binds the photo and publishes the mode
+# caption together. The server and checkVote still reject late clicks.
+READY = '(dvarint("bwl_locked") && dvarstring("bwl_gamenext") != "")'
+LOCK = BOARD + ' && ' + READY
+OPEN = BOARD + ' && !' + READY
 ENTER = 'setDvar "bwl_editing" 1; '
 LEAVE = 'setDvar "bwl_editing" 0; '
 EDITING = 'dvarint("bwl_open") && dvarint("bwl_editing")'

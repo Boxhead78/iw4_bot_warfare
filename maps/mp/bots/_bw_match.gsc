@@ -577,6 +577,10 @@ openRoom( room )
 		wait 0.1;
 	second = room.list[0];
 	if ( room.list.size > 1 ) second = room.list[1];
+	// Never carry localized captions across successive lobbies, including a
+	// direct join after voting has already closed. The native menu publishes
+	// the new mode caption after resolving the map name on its frame loop.
+	self setclientdvars( "bwl_mapnext", "", "bwl_modenext", "", "bwl_locationnext", "", "bwl_gamenext", "" );
 	self setclientdvars( "bwl_mapa", room.list[0].name, "bwl_modea", room.list[0].mode,
 		"bwl_mapb", second.name, "bwl_modeb", second.mode, "bwl_cap", getdvarint( "sv_maxclients" ),
 		"bwl_options", int( min( 3, room.list.size ) ), "bwl_slots", admittedSlots( room ), "bwl_active", 1, "bwa_connected", 0 );
