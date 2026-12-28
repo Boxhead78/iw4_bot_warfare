@@ -10033,7 +10033,7 @@ bot_call_ride_streak( streakName, ksWeap )
 // Recheck the real eye position and bounce corridor after walking.
 // Compare the walk to the launch point, not just its straight-line
 // distance. On Terminal the closest open ground may be a floor below.
-bot_find_drop_approach( streakName )
+bot_find_drop_approach( streakName, nearby )
 {
 	root = getNearestWaypoint( self.origin );
 	if ( !isdefined( root ) || root < 0 )
@@ -10060,6 +10060,12 @@ bot_find_drop_approach( streakName )
 		launch = node.children.size >= 2 && distancesquared( self.origin, node.origin ) >= 84 * 84;
 		if ( launch && isdefined( contact ) && distancesquared( node.origin, contact ) < 620 * 620 )
 			launch = false;
+		// A kit lands a few steps in front of the operator. Unlike a
+		// thrown marker, the operator must also be outside the building.
+		if ( launch && isdefined( nearby ) && nearby &&
+			maps\mp\bots\_bw_field::sky( node.origin ) &&
+			maps\mp\bots\_bw_field::clearance( node.origin, self ) )
+			return step;
 		foreach ( index in node.children )
 		{
 			point = level.waypoints[index];
@@ -10084,7 +10090,7 @@ bot_find_drop_approach( streakName )
 					queue HeapAStarRescore( seen[index] );
 				}
 			}
-			if ( !launch || reach < 164 || reach > 450 || rise > 38 || point.children.size < 2 )
+			if ( ( isdefined( nearby ) && nearby ) || !launch || reach < 164 || reach > 450 || rise > 38 || point.children.size < 2 )
 				continue;
 			value = step.f + abs( 280 - reach ) * 0.8;
 			if ( value >= cost )
@@ -10106,7 +10112,22 @@ bot_find_drop_approach( streakName )
 	return best;
 }
 
-bot_watch_drop_route( item )
+bot_still_needs_drop( item, nearby )
+{
+	if ( !nearby )
+		return isdefined( self.pers["killstreaks"][0] ) && self.pers["killstreaks"][0] == item;
+	if ( isdefined( self.pers["bw_ready"] ) )
+	{
+		foreach ( pending in self.pers["bw_ready"] )
+		{
+			if ( pending == item )
+				return true;
+		}
+	}
+	return false;
+}
+
+bot_watch_drop_route( item, nearby )
 {
 	self endon( "death" );
 	self endon( "disconnect" );
@@ -10119,7 +10140,7 @@ bot_watch_drop_route( item )
 	{
 		wait 0.15;
 		if ( self bot_has_critical_objective_need() || self isusingremote() || self hasThreat() ||
-			 !isdefined( self.pers["killstreaks"][0] ) || self.pers["killstreaks"][0] != item ||
+			 !self bot_still_needs_drop( item, nearby ) ||
 			 ( isdefined( self.bot.last_hit_at ) && gettime() - self.bot.last_hit_at < 950 ) )
 		{
 			self notify( "bw_drop_interrupted" );
@@ -10128,26 +10149,30 @@ bot_watch_drop_route( item )
 	}
 }
 
-bot_seek_drop_site( streakName, data )
+bot_seek_drop_site( streakName, data, receipt )
 {
 	if ( !isdefined( data ) || !isdefined( level.waypoints ) || !level.waypoints.size || self HasScriptGoal() || self hasThreat() ||
 		!self bot_can_seek_crate() || self bot_has_critical_objective_need() || self HasScriptEnemy() ||
-		gettime() - data.ready_since < 950 ||
+		( !isdefined( receipt ) && gettime() - data.ready_since < 950 ) ||
 		( isdefined( data.drop_retry ) && gettime() < data.drop_retry ) ||
 		( isdefined( level.bw_drop_search ) && gettime() < level.bw_drop_search ) )
 		return;
 
 	level.bw_drop_search = gettime() + 250;
 	data.drop_retry = gettime() + randomintrange( 9400, 12800 );
-	step = self bot_find_drop_approach( streakName );
+	nearby = isdefined( receipt );
+	step = self bot_find_drop_approach( streakName, nearby );
 	if ( !isdefined( step ) )
 		return;
 	goal = level.waypoints[step.index].origin;
 	budget = clamp( 2.8 + step.f / 145.0, 4.5, 11 );
-	item = self.pers["killstreaks"][0];
+	if ( nearby )
+		item = receipt;
+	else
+		item = self.pers["killstreaks"][0];
 	self BotAiWrite( "utility", "drop_approach", streakName, "distance=" + int( distance( goal, self.origin ) ) );
 	self SetScriptGoal( goal, 36, "drop_approach" );
-	self thread bot_watch_drop_route( item );
+	self thread bot_watch_drop_route( item, nearby );
 	path = self waittill_any_timeout( budget, "goal", "bad_path", "new_goal", "bw_drop_interrupted", "bw_order_changed" );
 	self notify( "bw_drop_finished" );
 	self BotAiWrite( "utility", "drop_result", streakName, "path=" + path );
@@ -10155,7 +10180,11 @@ bot_seek_drop_site( streakName, data )
 	{
 		self ClearScriptGoal();
 		if ( path == "goal" )
+		{
 			data.dofastcontinue = true;
+			if ( nearby )
+				item.bw_retry = gettime();
+		}
 	}
 }
 
@@ -10320,11 +10349,14 @@ bot_try_extra_streak( data )
 			return true;
 		}
 	}
+	entry.blocked_outdoors = undefined;
 	if ( self scripts\mp\bw_strikes::deploy( entry ) )
 		return true;
 	// A covered launch site can be unsuitable for the newest reward.
 	// Keep its receipt and allow another choice on the next pass.
 	entry.bw_retry = gettime() + randomintrange( 3400, 6200 );
+	if ( isdefined( entry.blocked_outdoors ) )
+		self bot_seek_drop_site( entry.id, data, entry );
 	return false;
 }
 
