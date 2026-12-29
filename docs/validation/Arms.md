@@ -57,3 +57,27 @@ The largest sustained climb in the first EVO runs has fallen. Variation
 on the unchanged weapons illustrates why individual bursts alone cannot
 predict performance. The second sample used both red dots and iron
 sights. Neither test measured controller aim assist or hit rates.
+
+## Visibility of weapon parts
+
+Before packing local weapon art, run the following command on each set
+of generated first-person and world models with its matching definitions.
+
+```powershell
+py -3 -B tools/validation/check_model_surfaces.py $models $arsenalIwd
+```
+
+The check reads the dense single-skin GLBs produced by the armory tools.
+It tries every distinct `hideTags` selection for each matching model.
+IW4 can hide an entire surface when a single joint on it is hidden.
+Keep interchangeable parts in separate primitives even if they use the
+same material. A mask that hides every surface also fails the check.
+The output identifies one affected loadout per distinct mask.
+
+In the private BO1 trial, 82 of 90 models had overlapping masks. The
+first in-game check showed a missing receiver and stock on the AUG.
+After splitting the surfaces, the same 768 combinations had no conflicts. The AUG body was visible during its reload on Rust
+and Paris. The separate reference set passed 2,628 combinations across
+324 referenced models. These results cover mesh visibility only.
+Inspect hand placement, optics, reloads and world views in play before
+adopting a model. Keep local sources, captures and builds outside Git.
