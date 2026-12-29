@@ -195,3 +195,38 @@ and 1.51 s. Sampling resolution was about 44 ms. The server observed
 both transfers on the following simulation ticks. The two preview files
 use a constant 34 dB gain. This trial covers the operator's perspective.
 It does not settle comparative loudness, third person or killcam quality.
+
+## First equip, suppressors and reflex alignment
+
+These are opt-in build steps. Apply them only to matching input tracks,
+definitions and sound lists in a private build. The trials below used
+an isolated client and server. The first three audio checks logged
+mixer activity with muted output. Listening on the combined build,
+including level matching at distance, remains open.
+
+* The ASP and PM63 use the named suppressed lists from the supplied
+  T5 multiplayer table. They select shared layers, with five ASP and
+  four PM63 variants in each perspective. Seven suppressed loadouts
+  and two open controls accounted for 25 owner and 23 nearby shots.
+  All 37 suppressed reports used the intended lists.
+* The equip check separated initial draw from empty hands, a switch
+  from a FAMAS, putaway, return and instant spawn. The 13 weapons
+  produced 65 matching paths, including 63 expected starts. An instant
+  spawn without a draw must stay silent. A timing marker on a dedicated
+  first-raise track leaves the ordinary raise intact.
+* A nearby M40A3 initially missed its opening and closing sounds.
+  The retest logged both stages on a one-round top-up and four middle
+  inserts between them on a five-round refill. The obsolete continuous
+  reload did not play. This trial covered 24 shots across 11 weapons,
+  eight of which load individual rounds. Nearby first equip from empty
+  hands needs a separate check.
+* The red dot responds to the pitch of the mount. Correcting only its
+  height could still leave the dot off target. The optional correction
+  fades in and out on the paired sight animations of 14 profiles with
+  55 affected definitions. It leaves the camera and bullet path alone.
+  At 1280 by 720 on Rust, three held frames per adapted red dot gave
+  57 observations. All 19 median centres were within 1.14 horizontal
+  and 1.21 vertical pixels of screen centre. Twelve original sights
+  supplied 35 comparison frames. The 28 tested variants, including
+  nine other optics, had 62 trigger reports and 62 mixer starts.
+  This check does not cover every attachment, transition or resolution.
