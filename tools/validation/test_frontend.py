@@ -77,6 +77,19 @@ class LandingTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "lobby key"):
                 rendering.preview_schema()
 
+    def test_gain_belongs_to_the_local_theme_only(self):
+        src = Path(rendering.__file__).with_name("frontend.inc").read_text(encoding="ascii")
+        step = src.split("void selectTrack()", 1)[1].split("bool loadTables()", 1)[0]
+        self.assertIn('Game::ASSET_TYPE_SOUND,"music_mainmenu_mp"', step)
+        self.assertIn("if(stream.name != local)", step)
+        for group in ("Min", "Max"):
+            field = "list->head->vol" + group
+            before = "before" + group
+            self.assertLess(step.index("if(stream.name != local)"), step.index(before + " = " + field))
+            self.assertIn("std::min(" + before + " * 2.f, 1.f)", step)
+            self.assertLess(step.index("if(stream.name == local)"), step.index(field + " = " + before))
+        self.assertNotIn("snd_volume", step)
+
     def test_release_excludes_debug_input_and_clock_overrides(self):
         file = Path(rendering.__file__)
         driver = file.with_name("frontend.inc").read_text(encoding="ascii")

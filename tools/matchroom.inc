@@ -217,6 +217,59 @@ namespace Components::MatchRoom
       else Game::Menu_SetPrevCursorItem(ui, menu, 0);
     }
 
+    // The listener can still hear long-range world effects during the vote.
+    // Use a free native volume layer only while the board is on screen.
+    // Keep menu, radio, music and countdown on their normal 2D channels.
+    void roomSound(bool live)
+    {
+      static_assert(offsetof(Game::snd_local_t, channelVolGroups) == 0x4034);
+      static_assert(offsetof(Game::snd_local_t, channelvol) == 0x4c48);
+      static_assert(offsetof(Game::snd_local_t, entchannel_count) == 0x62d0);
+      static_assert(sizeof(Game::snd_entchannel_info_t) == 80);
+      static constexpr int layer = 2;
+      static int owned = 0;
+      static float levels[64]{};
+      auto& mix = *reinterpret_cast<Game::snd_local_t*>(0x1465143B0);
+      auto& group = mix.channelVolGroups[layer];
+      const int count = mix.entchannel_count;
+      if (!mix.Initialized2d || !mix.Initialized3d || count < 1 || count > 64 ||
+          !mix.channelVolGroups[0].active || !mix.channelvol)
+      {
+        owned = 0;
+        return;
+      }
+
+      bool ours = owned == count && group.active;
+      for (int i = 0; ours && i < count; ++i)
+        ours = group.channelvol[i].goalvolume == levels[i];
+      if (!live)
+      {
+        if (ours)
+        {
+          using ClearVolumes = void(*)(int, int);
+          reinterpret_cast<ClearVolumes>(0x140243AD0)(layer, 80);
+        }
+        owned = 0;
+        return;
+      }
+      if (group.active)
+      {
+        if (!ours) owned = 0;
+        return;
+      }
+
+      for (int i = 0; i < count; ++i)
+      {
+        const float base = mix.channelVolGroups[0].channelvol[i].goalvolume;
+        if (!(base >= 0.f && base <= 4.f)) return;
+        levels[i] = mix.entchaninfo[i].is3d ? 0.f : base;
+      }
+
+      using SetVolumes = void(*)(int, const float*, int);
+      reinterpret_cast<SetVolumes>(0x140247A20)(layer, levels, 100);
+      owned = count;
+    }
+
     void frame()
     {
       static bool wasOpen = false;
@@ -245,6 +298,7 @@ namespace Components::MatchRoom
         }
       }
       const bool live = board && Game::Menus_MenuIsInStack(ui, board);
+      roomSound(live);
       // Opening the menu alone leaves IW4 in UIMENU_SCOREBOARD. In that
       // state the game recenters the mouse even with KEYCATCH_UI set.
       auto* info = Game::uiInfoArray;

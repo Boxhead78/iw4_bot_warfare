@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 
 HEADER = "Components/Modules/Briefing.inc"
-SHA = "df88159309ef31e3a56c6a3b44af61ca88ce56f5d7aefea9acfa5f419febeff5"
+SHA = "a1c7ccd05b5319b62044f4c48876d56d37a8eecd7cf3d63deaa91a1c10d130d2"
 STAGES = {
     "start": ("LandingProgram", "d365dc85dec477eb4acc4a7c40056cdb50c3fdc0f21751faf366fcacb72628df"),
     "orbit": ("OrbitProgram", "b01a6d12d7f5b1c9b87316f993b5ecc278d50fac699a161a55e7a34d69a50e69"),

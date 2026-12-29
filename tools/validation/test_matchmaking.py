@@ -91,6 +91,20 @@ class CameraFiles(unittest.TestCase):
 
 
 class Intermission(unittest.TestCase):
+    def test_intermission_mix_only_owns_a_free_layer_during_the_board(self):
+        src = (briefings.ROOT / "tools/matchroom.inc").read_text(encoding="ascii")
+        mixer = src.split("void roomSound(bool live)", 1)[1].split("void frame()", 1)[0]
+        self.assertIn("roomSound(live);", src)
+        self.assertIn("count > 64", mixer)
+        self.assertIn("mix.entchaninfo[i].is3d ? 0.f : base", mixer)
+        self.assertIn("owned == count && group.active", mixer)
+        self.assertIn("group.channelvol[i].goalvolume == levels[i]", mixer)
+        self.assertLess(mixer.index("if (group.active)"), mixer.index("using SetVolumes"))
+        self.assertLess(mixer.index("if (!live)"), mixer.index("if (ours)"))
+        self.assertLess(mixer.index("if (ours)"), mixer.index("using ClearVolumes"))
+        for key in ("snd_enable", "snd_volume", "Dvar_Set", "BWROOMVOL", "BWAUDIOBUS"):
+            self.assertNotIn(key, mixer)
+
     def test_real_roster_slots_ballot_and_existing_editors(self):
         body = match_menu.build()
         self.assertEqual(set(re.findall(r'dvarstring\("bwl_name(\d+)"\)', body)), set(map(str, range(18))))

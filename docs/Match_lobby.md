@@ -180,3 +180,41 @@ a central strip across the frame, avoiding the headings and progress bar,
 plus visual review of full frames. The 32:9 run establishes framing at that
 aspect. No physical 5120 by 1440 display was used. The C++ projection test
 also checks the bounds and aspect for 110,222 width and height combinations.
+
+## World sound at the end of a match
+
+The vote can begin while map effects are still firing. The server
+stops ambient playback and moves the inactive listener away from local
+emitters. On Bog, that alone left audible impacts at a listener height
+of 24,001 units. A controlled test isolated these to 3D audio. The
+countdown itself belongs to the deliberate final ten seconds.
+
+The client requests a free native volume layer when the actual
+intermission board is on screen. It fades spatial channels over 100 ms
+and retains the normal 2D goals. The game still owns the menu, music,
+timer and roster cues. The client never changes the player's volume
+dvars. It only clears a layer that still matches its own channel targets.
+A level load can already have released it.
+
+A Bog Headquarters trial without music previously contained audible
+impacts throughout the 12-second measurement interval. With the new
+mix, all ten clock tones matched the original reference. Between
+those tones the mono fold-down peaked at one unit out of 32,768.
+A separate Bog trial had music, an exit at 00:10 and a replacement
+at 00:08. Both roster sounds matched their isolated references once,
+1.98 seconds apart. The visible list remained stable from 00:05 to
+00:01. The client joined Rust with the selected class in both runs.
+
+A third pass went from Rust Team Deathmatch through a 22-second board
+to Search and Destroy on Toujane. The Rangers used the selected custom
+slot before the countdown ended. Compare the normal cue to a separate
+reference triggered 5.32 seconds later. Five consecutive 350 ms windows
+correlated above 0.98. A test explosion 220 units away was audible after
+the change. The two Bog runs above used eight bots. The Toujane run
+used six. This sample did not reproduce an intermittent music loss.
+
+The Bog tests were local, controlled votes with one human client, eight test
+players and a shortened 31-second room. Tests that isolate audio channels
+in developer mode are separate from regular-mode acceptance. The client
+disconnected on the developer-mode restart. The two regular-mode runs
+above completed the transition.

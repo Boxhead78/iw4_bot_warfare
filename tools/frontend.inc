@@ -59,6 +59,7 @@ namespace Components::FrontEnd
         {
             static const char stock[]="hz_t_oilrig_themestealth_v1.mp3";
             static const char local[]="bw_frontend.wav";
+            static float beforeMin = 0.f, beforeMax = 0.f;
             auto* list=Game::DB_FindXAssetHeader(Game::ASSET_TYPE_SOUND,"music_mainmenu_mp").sound;
             if(!list || list->count!=1 || !list->head) return;
             auto* file=list->head->soundFile;
@@ -72,11 +73,23 @@ namespace Components::FrontEnd
                 std::uint32_t riff{};
                 if(music && music.tellg()==21196844 && music.seekg(0) && number(music,riff) && riff==0x46464952)
                 {
-                    stream.name=local;
+                    if(stream.name != local)
+                    {
+                        beforeMin = list->head->volMin;
+                        beforeMax = list->head->volMax;
+                        list->head->volMin = std::min(beforeMin * 2.f, 1.f);
+                        list->head->volMax = std::min(beforeMax * 2.f, 1.f);
+                        stream.name = local;
+                    }
                     return;
                 }
             }
-            if(stream.name==local) stream.name=stock;
+            if(stream.name == local)
+            {
+                list->head->volMin = beforeMin;
+                list->head->volMax = beforeMax;
+                stream.name = stock;
+            }
         }
 
         bool loadTables()

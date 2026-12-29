@@ -44,10 +44,21 @@ The MP4 reference repeats a 110.4 second track. Five passages match the
 user-supplied BO2 sound bank. The local build decodes that bank's stereo
 FLAC at 48 kHz. It removes one trailing sample frame and fades the two
 edges over 72 samples each. The 5,299,200-frame PCM file uses the original
-multiplayer menu alias and game volume controls. The client switches the
-filename only on the recognized music stream, preserving the original
-archive and the separate single-player menu. A different mod with its own
-alias retains that alias.
+multiplayer menu alias and game volume controls. The client redirects
+the recognized stream and doubles its original gain from 0.324 to 0.648.
+It remembers the previous volume range and restores it with the original
+filename when returning to the stock alias. Repeated checks cannot
+compound the gain. Other mods keep their own aliases. This leaves the
+archive, separate single-player menu and player's settings unchanged.
+
+At a fixed in-game volume of 0.13 a Bog vote with music measured
+-41.4 LUFS over 11.5 seconds, compared with -46.0 before the changes.
+Both tests included the countdown. The newer vote also included two
+roster effects. The earlier one had stray world effects. A short Rangers
+spawn on Toujane measured -38.7 LUFS including speech. These are levels
+of different in-game mixes. The 6 dB alias increase applies only to
+the backing track. All 24 measured windows in the new lobby matched
+the intended local recording.
 
 ## What the lights mean
 
