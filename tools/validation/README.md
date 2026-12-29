@@ -595,6 +595,29 @@ or visible timing. Inspect a sequence in the game and compare the HUD and
 sound at normal speed. Use the appropriate cartridge, belt or regrip
 trajectory for feeds that do not use a rigid removable box.
 
+### Magazine transfers with separate grip windows
+
+Use `magazine_phases.py` when the supporting hand lets go between
+removing one magazine and seating the next. Keep the four inputs local.
+
+```powershell
+py -3 -B tools/validation/magazine_phases.py $log $setup $model $plan
+```
+
+Record model axes together with weapon bindings, clip lengths, the
+animation clock, the owner's slot and ammunition. Pin the three mounted
+archives in the test setup and in the plan. Specify the mesh digest,
+weapon name, rigid parts, joint and hand. Declare disjoint grip windows
+in animation frames for the partial and empty reloads. A free interval
+between those windows is allowed for a discard.
+
+The check needs complete runs of both actions. A verified switch with
+unchanged ammunition can end a run early. It cannot satisfy a missing
+action or erase a separation already measured before the switch.
+Check the returned hashes before reusing a result. A new mesh, action,
+game package or trace requires a fresh check. Verify the appearance
+and audio independently.
+
 ### Repeated magazine tests
 
 Use `reload_series.py` for repeatable comparison across the whole
