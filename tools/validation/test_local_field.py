@@ -1,6 +1,5 @@
 """Local field assets are optional. Tests use synthetic inputs only."""
 from pathlib import Path
-import math
 import struct
 import sys
 import unittest
@@ -175,29 +174,19 @@ class LocalFieldTests(unittest.TestCase):
         encoded = local.rotor_fire(zone, False)
         start = 88 + len(b"viewmodel_bw_rotary_fire\0")
         self.assertEqual(encoded[start:start+284], older)
-        self.assertEqual(encoded[start+284:start+286], struct.pack("<H", 143))
-        self.assertEqual(encoded[26], 143)
-        self.assertEqual(struct.unpack_from("<3H", encoded, 4), (155, 2, 3))
-        self.assertEqual(encoded[start+286:start+298], bytes([0, 9, *range(10)]))
-        self.assertEqual(encoded[start+298:start+441], bytes(range(143)))
-        self.assertEqual(encoded[start+445:start+457], values)
-        self.assertEqual(encoded[start+457:start+473], keys)
-        spin = list(struct.iter_unpack("<4h", encoded[start+473:]))
-        self.assertEqual(len(spin), 10)
-        for i, (x, y, z, w) in enumerate(spin):
-            self.assertEqual((y, z), (0, 0))
-            self.assertAlmostEqual(math.hypot(x, w), 32767, delta=1)
-            phase = math.pi * i / (6 * .052 * 30)
-            self.assertAlmostEqual(x/32767, math.sin(phase), places=4)
-            self.assertAlmostEqual(w/32767, math.cos(phase), places=4)
+        self.assertEqual(encoded[26], 142)
+        self.assertEqual(struct.unpack_from("<3H", encoded, 4), (144, 1, 3))
+        self.assertEqual(encoded[start+284:], bytes([0, 9, *range(142)]) + b"\x01\0" + values + keys)
+        with patch.object(zone, "b", zone.b.replace(bytes(range(142)), bytes([1, 1, *range(2, 142)]))):
+            with self.assertRaisesRegex(ValueError, "translation index"):
+                local.rotor_fire(zone, False)
         with patch.object(zone, "slots", ["", "tag_barrel_rotate"]):
             with self.assertRaises(ValueError):
                 local.rotor_fire(zone, False)
 
-    def test_insert_before_fixed_rotations_remaps_both_translation_kinds(self):
-        # The new rotational track sits between one dynamic and two fixed
-        # rotations. Translation channels arrive in a different order and
-        # can contain their own timeline bytes.
+    def test_rotor_leaves_fixed_and_animated_translations_in_order(self):
+        # Translation channels arrive in a different order than rotations
+        # and can contain their own timeline bytes.
         zone = object.__new__(local.Zone)
         zone.slots = ["", *(f"item_{i}" for i in range(142)), "tag_barrel_rotate"]
         label = b"viewmodel_m240_hb_ads_fire\0"
@@ -214,12 +203,5 @@ class LocalFieldTests(unittest.TestCase):
         zone.b = bytes(meta) + label + tags + offsets + sizes + translations + bytes(16) + tail
         result = local.rotor_fire(zone, True)
         start = 88 + len(b"viewmodel_bw_rotary_ads_fire\0")
-        expected = [*range(1, 141), 143, 141, 142]
-        self.assertEqual(list(struct.unpack_from("<143H", result, start)), expected)
-        offset = start + 286
-        moved = bytes([0, 9, *range(10), 142, 0, 4, 9, 141, *range(140), 140])
-        self.assertEqual(result[offset:offset+len(moved)], moved)
-        offset += len(moved)
-        self.assertEqual(result[offset:offset+22], sizes[:2] + b"\x09\x00" + sizes[2:])
-        self.assertEqual(result[offset+22:offset+58], translations)
-        self.assertTrue(result.endswith(tail))
+        self.assertEqual(result[26], 142)
+        self.assertEqual(result[start:], tags + offsets + sizes + translations + bytes(16) + tail)

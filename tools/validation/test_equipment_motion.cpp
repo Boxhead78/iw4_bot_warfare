@@ -16,7 +16,7 @@ namespace Game
   using scr_string_t = unsigned short;
   enum { MAX_CLIENTS = 2, EF_FIRING = 512, ET_PLAYER = 1, EV_RELOAD = 18, EV_RELOAD_FROM_EMPTY,
     EV_RELOAD_START, EV_PUTAWAY_WEAPON = 26, EV_WEAPON_SWITCH_STARTED = 28, EV_FIRE_WEAPON = 30,
-    EV_FIRE_WEAPON_LASTSHOT };
+    EV_FIRE_WEAPON_LASTSHOT, WEAPON_FIRING = 6 };
 
   struct XModel
   {
@@ -37,7 +37,13 @@ namespace Game
   struct Object { bool locked{}; XModel** models{}; int numModels{}; };
   struct Spec { const char* szInternalName; };
   struct Config { struct { const char* string; } current; };
-  struct Scene { int time{}; bool snap{}; };
+  struct PlayerState
+  {
+    int clientNum{};
+    struct { int weapon{}; } weapCommon;
+    struct { int weaponState{}; } weapState[2];
+  };
+  struct Scene { int time{}; bool snap{}; PlayerState predictedPlayerState; };
 
   static Spec types[]{{""}, {"m240_none_none_bwdeathmachine_mp"}, {"m79_none_none_bwwarmachine_mp"}, {"m79_mp"}};
   static Config mod{{"mods/mp_bots"}};
@@ -45,7 +51,7 @@ namespace Game
   static auto fs_gameDirVar = &variable;
   static Scene scene;
   static Entity players[MAX_CLIENTS];
-  static Object objects[MAX_CLIENTS];
+  static Object objects[MAX_CLIENTS + 1];
 
   const char* SL_ConvertToString(scr_string_t t)
   {
@@ -56,6 +62,7 @@ namespace Game
   int BG_GetNumWeapons() { return static_cast<int>(std::size(types)); }
   auto* CG_GetEntity(int, int i) { return &players[i]; }
   auto* BG_GetWeaponCompleteDef(int i) { return &types[i]; }
+  int CG_WeaponDObjHandle(int) { return MAX_CLIENTS; }
   auto* Com_GetClientDObj(int i, int) { return &objects[i]; }
 }
 
@@ -128,7 +135,62 @@ int main()
   render(264);
   assert(parts[0]->quats[8] != 0);
   render(383);
-  assert(!parts[0]->quats[8]);
+  // Finishing the coast holds the sector reached after about 162 ms,
+  // both when the trigger stays released and at the next press.
+  const short stopped = parts[0]->quats[8];
+  assert(std::abs(stopped - 32767) <= 1);
+  render(400);
+  assert(parts[0]->quats[8] == stopped);
+  player.lerp.eFlags = EF_FIRING;
+  render(404);
+  assert(parts[0]->quats[8] == stopped);
+  player.lerp.eFlags = 0;
+
+  // Projection and third-person instances never write to the source
+  // model. Bone transforms keep advancing across repeated fire events.
+  Fixture view(true);
+  view.model.name = "viewmodel_bw_rotary";
+  XModel* visible = &view.model;
+  objects[MAX_CLIENTS] = {false, &visible, 1};
+  auto& state = scene.predictedPlayerState;
+  state.weapCommon.weapon = 1;
+  state.weapState[0].weaponState = WEAPON_FIRING;
+  render(404);
+  assert(visible != &view.model && !visible->quats[8]);
+  for (int tick = 1; tick <= 15; ++tick)
+  {
+    render(404 + tick * 52);
+    const float half = 3.14159265f * static_cast<float>(tick % 6) / 6.f;
+    assert(std::abs(visible->quats[8] - 32767.f * std::sin(half)) < 1.f);
+    assert(std::abs(visible->quats[11] - 32767.f * std::cos(half)) < 1.f);
+    assert(!view.rotations[8] && !gun.rotations[8]);
+  }
+  state.weapState[0].weaponState = 0;
+  render(1214);
+  render(1264);
+  const auto slowing = visible->quats[11];
+  state.weapState[0].weaponState = WEAPON_FIRING;
+  render(1265);
+  assert(std::abs(visible->quats[11] - slowing) < 400);
+  render(1465); // a slow frame with the trigger held
+  assert(visible->quats[8] != 0 && visible->quats[11] != slowing);
+  state.clientNum = 1;
+  render(1470);
+  assert(!visible->quats[8]);
+  render(1522);
+  assert(std::abs(visible->quats[8] - 16384) <= 1);
+  state.weapCommon.weapon = 3;
+  render(1530);
+  assert(!visible->quats[8]);
+  state.weapCommon.weapon = 1;
+  render(1580);
+  render(1632);
+  assert(visible->quats[8]);
+  render(1600); // killcam rewind
+  assert(!visible->quats[8]);
+  state.weapCommon.weapon = 0;
+  state.weapState[0].weaponState = 0;
+  objects[MAX_CLIENTS] = {};
 
   player.weapon = 2;
   parts[0] = &launcher.model;

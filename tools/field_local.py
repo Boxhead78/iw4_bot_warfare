@@ -11,7 +11,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 from pathlib import Path
 import struct
 import subprocess
@@ -338,13 +337,12 @@ def rotor_fire(zone, aim, offset=None):
     if any(bones[j : j + 2] == extra for j in range(0, len(bones), 2)):
         raise ValueError("Barrel joint already referenced")
     notes = source.take(8 * header[27])
-    indices = bytearray(source.take(b))
+    indices = source.take(b)
     sizes = source.take(s * 2)
     offsets = source.take(i * 4)
     quats = source.take(rs * 2)
     moves = source.take(rb)
     rotation = header[19]
-    slot = header[17] + rotation
     lengths = struct.unpack_from("<" + str(rotation) + "H", sizes)
     position = sum(1 + n for n in lengths)
     if 4 * position != rs or rotation + 4 * header[21] + small != s or 6 * small + 3 * locked != i:
@@ -370,8 +368,6 @@ def rotor_fire(zone, aim, offset=None):
             shifted = struct.pack("<3f", *shift_torso(point, offset))
             offsets = offsets[:at] + shifted + offsets[at + 12 :]
             moved = True
-        if ref >= slot:
-            indices[k] += 1
         k += 1
         if j < small:
             n = struct.unpack_from("<H", sizes, 2 * (s - small + j))[0]
@@ -380,19 +376,10 @@ def rotor_fire(zone, aim, offset=None):
         raise ValueError("Missing torso in firing pose")
     if k != b or len(visited) != count:
         raise ValueError("Translation count mismatch")
-    bones = bones[: slot * 2] + extra + bones[slot * 2 :]
-    sizes = sizes[: rotation * 2] + struct.pack("<H", frames) + sizes[rotation * 2 :]
-    indices.append(slot)
-    indices[position:position] = bytes(range(frames + 1))
-    # Like the belt segments, the cluster pivots in place. Its bind point
-    # is already in the model. A second translation would detach the barrels.
-    for n in range(frames + 1):
-        half = math.pi * n / (6 * 0.052 * 30)
-        quats += struct.pack("<4h", round(32767 * math.sin(half)), 0, 0, round(32767 * math.cos(half)))
-    for j in (19, 25, 26):
-        header[j] += 1
-    struct.pack_into("<3H", header, 4, len(indices), len(sizes) // 2, len(offsets) // 4)
-    struct.pack_into("<I", header, 32, len(quats) // 2)
+    # Fire actions restart for every shot. Leave tag_barrel_rotate at
+    # bind here so the native motor can maintain phase between shots,
+    # across aim transitions and during rundown. Keep all hand, belt
+    # and recoil keys and their original translation indices intact.
     return (
         bytes(header)
         + label.encode()

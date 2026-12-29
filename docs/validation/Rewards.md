@@ -246,3 +246,53 @@ recording included both Dragonfire states mixed with a suspense cue.
 Both recordings returned the test session to its muted state and
 reported zero lost audio blocks. Check observer distance, destruction,
 late viewers and a concurrent second unit independently.
+
+## Multi-barrel equipment
+
+On Rust, logging each rendered pose exposed a discontinuity hidden by
+the symmetry of the Death Machine. The firing clips restarted their
+rotation on each shot. In the first-person test this produced 147
+backward steps in 450 firing frames. Removing only the hub curves lets
+the weapon keep the original 142 hand, recoil and belt tracks per
+action. Comparing the regenerated actions against the test zone found
+identical orientations and note times. The maximum measured positional
+difference was less than 0.00005 game units.
+
+The motor now advances on the client clock, including through ADS,
+and coasts to a 60-degree position that persists across bursts. The
+first external version still jumped 54 times over four bursts. The
+network update rebuilt the weapon after it was posed. An experiment
+after entity processing was also too late as IW4 had already locked
+some skeletons. The current callback sets the pose after the snapshot
+refresh and before entity processing. The same test with four bursts
+showed no backwards step in 557 external samples including 238 firing
+frames. The separate player test recorded 751 poses including 450
+firing frames, three bursts, 150 reports and no reversed step. A
+regular death replay showed 121 firing frames without a reset.
+A one-round tap consumed a single round with no motor. An interrupted
+burst relinquished its emitter when the shooter changed to the M4.
+
+The two perspectives have distinct motor and rundown cues. The game
+played the individual reports but never started the sustained sound
+from the hand-held weapon fields alone. The fixture with recorded
+first-person audio included two bursts. A separate observer run
+recorded the spatial loop and release. In the 150-round pass all
+three loops ended with one release each. Setting the first draw fields
+alone fixed the third-person lift. Matching the time-zero animation
+marker fixed the owner's first and subsequent draws. A repeat through
+the M4 registered one lift per draw. The archived death camera
+replayed the gun reports but initially omitted the extra motor. A
+direct local play request only lasted one frame. Treat motor playback
+during a replay separately from its confirmed live behavior.
+
+The War Machine test exhausted the initial six grenades and the six
+in reserve. All four loader markers played. In one first-person pass
+the carrier had seated at 1.613 seconds and the server transferred
+the magazine at 1.612 seconds relative to the first reload frame.
+The independent external abort stopped the reload sound after about
+0.4 seconds and left six grenades in reserve with an empty cylinder.
+Drawing again completed the load and a real hit on the viewer started
+a regular death camera. The open cylinder, insertion, close, sights,
+YOU marker and player card were visible. Both exhaustion cases restored
+the M4 with 30 loaded and 60 spare. The single test map does not
+establish timing or presentation on every client or game mode.

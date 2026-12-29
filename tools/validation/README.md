@@ -41,8 +41,18 @@ try {
 
 Check independent players, the event counter wrap, rebuilt player objects,
 the six-barrel firing interval, the loader path, an interrupted reload,
-replay rewind and an unrelated model. Review the real first-person,
-external and replay views separately.
+replay rewind and an unrelated model. Include slow frames, a second press
+during rundown and a change of first-person subject. Review the real
+first-person, external and replay views separately.
+
+For the Death Machine, sample the final barrel orientation relative to its
+parent every rendered frame through hip fire, aimed fire and release.
+Measure the unwrapped angle. A tag returning to bind between two advancing
+samples fails the test even if the six barrels look similar. Check the
+first draw separately. A tap plays a report, a burst adds one motor and
+release. Check the positional and owner channels independently in the
+mixer and in isolated recordings. Repeat with a weapon switch, a death
+and no remaining rounds. Confirm the original class ammunition survives.
 
 ## Installing a verified release
 

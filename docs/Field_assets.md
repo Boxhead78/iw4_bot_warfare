@@ -133,13 +133,17 @@ filter. The test only covers these controls at this size.
   separate 1024-pixel specular map. Texture parameters are stored in engine
   hash order. The Death Machine has six open barrels and fourteen belt
   pivots. The [local actions](../tools/field_rotary.py) adjust its carry
-  and sight transitions together with both hands. The two firing clips
-  drive the hub. On the War Machine, the M79 hand tracks pull the spent
-  cases out together and seat six new rounds in the open drum. The
-  [inventory module](Inventory.md) animates the external rotor and a
-  separate ammunition carrier along the third-person hand track. Without
-  the local media, first-person motion uses the mounted M240 and M79
-  actions. Without the module, external moving parts stay in their rest pose.
+  and sight transitions together with both hands. The firing clips retain
+  their 142 original tracks. The [inventory module](Inventory.md) turns
+  the hub independently in both views. Keep the two firing clips and
+  module together. A rotor curve in the clip would reset on every shot.
+  The original BO2 motor loop begins on consecutive rounds. The shooter
+  gets a stereo layer and bystanders get a separate positional source.
+  On the War Machine, the M79 hand tracks pull the spent cases out together
+  and seat six new rounds in the open drum. The module moves a separate
+  ammunition carrier along the third-person hand track. Without the local
+  media, first-person motion uses the mounted M240 and M79 actions.
+  Without the module, the rotor and external loader stay at rest.
 * The [two carrier rigs](../tools/strike_carrier.py) fit the Spec Ops
   Juggernaut from the local package to the multiplayer arms. The assault
   loadout holds the M240. Recon carries a radio, shield and pistol.

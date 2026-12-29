@@ -73,6 +73,10 @@ issue( id )
 	self.bw_ordnance = issue;
 	if ( id == "valkyrie" )
 		self thread guide( issue );
+	if ( id == "deathmachine" && level.bw_localAudio &&
+		soundexists( "bw_roll_owner" ) && soundexists( "bw_roll_world" ) &&
+		soundexists( "bw_tail_owner" ) && soundexists( "bw_tail_world" ) )
+		self thread maps\mp\bots\_bw_sound::watchBarrel( issue );
 	self thread inventory( issue );
 	self notify( "bw_issued", id, ammo, reserve );
 	return true;
@@ -128,6 +132,8 @@ revoke( restore )
 	self.bw_ordnance = undefined;
 	if ( issued.id == "valkyrie" )
 		self notify( "bw_returnLauncher" );
+	if ( issued.id == "deathmachine" )
+		self notify( "bw_returnRotary" );
 	if ( !self hasweapon( issued.weapon ) )
 		return;
 	active = self getcurrentweapon() == issued.weapon;

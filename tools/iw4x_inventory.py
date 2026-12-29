@@ -29,7 +29,8 @@ MATCH_LOBBY = "53928aba792175dc127e0bf5cbba133588a8ca7f4368b1bb62634f77edf8fdc0"
 WEAPON_CUES = "975d81ea77574b8006da11bb460ab17f9eca3d0b8b73b69b19bcad5be1d9711c"
 ROTATION = "3ab38a641ee048bc6d09beb304f94a7bd0dd7a5a9cc44fc59fabb2de6baa8601"
 SERVICE_RECORD = "e97925d2e74b1ea9cf296b0048f019d2a6d6d0b45cd6a1558aaf9f016a20e5fd"
-RELEASE = "83c913c504da1a4508e6a5e4e4c0ab0294cc9ee92e7d35ed774233816520f4b5"
+SCOUT_REPORTS = "83c913c504da1a4508e6a5e4e4c0ab0294cc9ee92e7d35ed774233816520f4b5"
+RELEASE = "f337b173acb967726dafa944a1947efe74b8f53b24b7cd2b38eca428b9f1eee9"
 PROTOCOL = 0x429D
 CAPACITY = 3072
 MODULE = "iw4x.dll"
@@ -56,11 +57,11 @@ SOURCES = {
     ),
     "Components/Modules/Rumble.cpp": (
         "d1851f2a7f5d02f7bb59c94306600b3e1e6bfa44b62887c34128cb1e397b7483",
-        "92b4c32643d5190d286565a016988f292359acaafdd4c2ed2e98524b819388d3",
+        "7f1dc042b6a0ecdcc79b5512e2a29016863bf99368966502ed7dcd36f71a8255",
     ),
     "Components/Modules/Debug.cpp": (
         "61b51606685c088f2918ace3659623ac48b6ad916ade40cd0ec6ab1bdc56ff22",
-        "bc29fc12fcdd85cf60c5e0deaaef4a896fccfedaef141c33476b13ef50849890",
+        "3781f40b970ad96b8ee38c465f29df212f99d6b0d65a69ddaf6ea45f79789318",
     ),
     "Components/Modules/FileSystem.cpp": (
         "9c7cb9222e383a0ac2bea873090204d85756fe7979c762634d6e8f373ad05a9f",
@@ -176,16 +177,20 @@ def render(name: str, original: bytes) -> bytes:
         finish = b"    // R_EndDobjScene"
         data = data.replace(method, lens + b"\n\n" + method)
         data = data.replace(finish, b"    FrameRemoteLens(localClientIndex);\n\n" + finish)
+        # A replicated player can acquire a fresh weapon model while
+        # snapshots are processed. Set its joint poses after that refresh
+        # and before IW4 computes the firing tags for the current frame.
+        extra = Path(__file__).with_name("equipment.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
+        begin = b"  // Note that on x64 CG_UpdateEntInfo()"
+        draw = b"  int Rumble::CG_UpdateEntInfo_Hk(int localClientNum)\n  {"
+        data = data.replace(begin, extra + b"\n\n" + begin)
+        data = data.replace(draw, draw + b"\n    Presentation::update(localClientNum);")
     elif name.endswith("Debug.cpp"):
         data = iw4x_frontend.scoreboard(data)
-        extra = Path(__file__).with_name("equipment.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
         marker = b"  // And then CG_AddLagometerFrameInfo()"
-        draw = b"    Game::CG_AddLagometerFrameInfo(&Game::cgArray[localClientNum]);"
-        data = data.replace(marker, extra + b"\n\n" + marker)
-        data = data.replace(draw, draw + b"\n    Presentation::update(localClientNum);")
         labels = Path(__file__).with_name("replay_labels.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
         data = data.replace(marker, labels + b"\n\n" + marker)
-        tick = b"    Presentation::update(localClientNum);"
+        tick = b"    Game::CG_AddLagometerFrameInfo(&Game::cgArray[localClientNum]);"
         data = data.replace(tick, tick + b"\n    ReplayLabels::update(localClientNum);")
         start = b"    Events::OnDvarInit(CL_InitDebugDvars);"
         data = data.replace(start, start + b"\n    Events::OnCLDisconnected([](bool) { ReplayLabels::restore(); });"

@@ -422,6 +422,38 @@ class StrikeTests(unittest.TestCase):
         self.assertIn("s.heading = vectortoangles( s.course );", coast)
         self.assertIn("return;", coast)
 
+    def test_rotary_motor_needs_two_rounds_and_releases_both_views(self):
+        gear = MODULES["_bw_ordnance.gsc"]
+        sound = MODULES["_bw_sound.gsc"]
+        self.assertIn('if ( id == "deathmachine" && level.bw_localAudio', gear)
+        self.assertIn(r"self thread maps\mp\bots\_bw_sound::watchBarrel( issue );", gear)
+        self.assertIn('self notify( "bw_returnRotary" );', gear)
+        for name in ("bw_roll_owner", "bw_roll_world", "bw_tail_owner", "bw_tail_world"):
+            self.assertIn(f'soundexists( "{name}" )', gear)
+        watch = sound.split("\nwatchBarrel( issued )", 1)[1].split("\nrotary(", 1)[0]
+        self.assertIn('self endon( "bw_returnRotary" );', watch)
+        self.assertIn('self waittill( "weapon_fired" );', watch)
+        self.assertIn("self getcurrentweapon() != issued.weapon", watch)
+        self.assertIn("isdefined( issued.lastShot ) && now - issued.lastShot < 140", watch)
+        self.assertIn("continuing && !isdefined( issued.engine )", watch)
+        self.assertIn("level thread rotary( self, issued );", watch)
+        run = sound.split("\nrotary( owner, issued )", 1)[1].split("\nvoice(", 1)[0]
+        self.assertIn("owner.bw_ordnance == issued", run)
+        self.assertIn("gettime() - issued.lastShot < 140", run)
+        self.assertIn("world.origin = owner geteye();", run)
+        self.assertIn("local.origin = world.origin;", run)
+        self.assertIn("local showtoplayer( owner );", run)
+        self.assertIn("world showtoplayer( viewer );", run)
+        self.assertEqual(run.count("viewer != owner && !viewer istestclient()"), 2)
+        for source, listener in (("local", "owner"), ("world", "world")):
+            play = f'{source} playloopsound( "bw_roll_{listener}" );'
+            self.assertLess(run.index(source + " hide();"), run.index(play))
+            self.assertEqual(run.count(play), 1)
+            stop = f'{source} stoploopsound( "bw_roll_{listener}" );'
+            self.assertLess(run.index(stop), run.index(source + " delete();"))
+        self.assertLess(run.index("issued.engine = undefined;"), run.index('owner playlocalsound('))
+        self.assertIn('owner playsoundtoplayer( "bw_tail_world", viewer );', run)
+
     def test_internal_drone_loops_are_spatial_and_do_not_double(self):
         audio = MODULES["_bw_sound.gsc"]
         remote = MODULES["_bw_remote.gsc"]

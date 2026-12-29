@@ -208,7 +208,17 @@ def apply_reward(w, rotary):
             stopFireSoundPlayer="bw_tail_owner",
             raiseSound="bw_roll_up",
             raiseSoundPlayer="bw_roll_up",
+            firstRaiseSound="bw_roll_up",
+            firstRaiseSoundPlayer="bw_roll_up",
         )
+        # Both first-person draws use the belt animation's time-zero
+        # marker. The third-person character uses the fields above.
+        lift = "weap_rpd_raise_plr"
+        notes = w.get("notetrackSoundMap", "").splitlines()
+        if notes.count(lift + " " + lift) != 1:
+            raise ValueError("Unexpected belt draw marker")
+        notes[notes.index(lift + " " + lift)] = lift + " bw_roll_up"
+        w["notetrackSoundMap"] = "\n".join(notes)
         fire = "bw_shot"
     else:
         w.update(

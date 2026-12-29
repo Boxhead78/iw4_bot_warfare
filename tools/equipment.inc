@@ -1,5 +1,5 @@
-  // A held third-person weapon follows the soldier's torso animation.
-  // Its individual moving parts do not get the first-person hand tracks.
+  // A held weapon follows the soldier's torso. First-person fire tracks
+  // restart on each shot. Keep the barrel motor independent of both.
   namespace Presentation
   {
     struct Joint
@@ -112,6 +112,7 @@
     struct Action
     {
       Joint barrel, drum;
+      float offset = 0.f;
       int stamp = -1;
       int start = -1;
       int stop = -1;
@@ -125,6 +126,32 @@
         if (drum.shaft >= 0) drum.swing(0.f, 0);
         weapon = -1;
         start = stop = -1;
+        offset = 0.f;
+      }
+
+      // Measure phase in milliseconds at the rated speed (six shots per
+      // turn). A release finishes on a 60-degree detent. Keep that sector
+      // at rest and on the next press, including a press during rundown.
+      float phase(const int now) const
+      {
+        if (start < 0 || stop < start || now < start) return 0.f;
+        const float coast = static_cast<float>(std::clamp(now - stop - 40, 0, 140));
+        if (coast == 0.f) return offset + static_cast<float>(now - start);
+        const float length = offset + static_cast<float>(stop - start + 40);
+        const float target = std::round((length + 70.f) / 52.f) * 52.f;
+        const float t = coast / 140.f;
+        return length + t * (1.f - t) * (1.f - t) * 140.f + t * t * (3.f - 2.f * t) * (target - length);
+      }
+
+      void spin(const int now)
+      {
+        // A slow frame while firing is still part of the same burst.
+        if (stop < 0 || stop != stamp)
+        {
+          offset = std::fmod(phase(now), 312.f);
+          start = now;
+        }
+        stop = now;
       }
 
       void sample(const Game::entityState_s& state, int now, bool belt)
@@ -151,34 +178,15 @@
           }
           sequence = events;
         }
-        if (belt && (state.lerp.eFlags & Game::EF_FIRING))
-        {
-          if (stop < 0 || now - stop > 180) start = now;
-          stop = now;
-        }
+        if (belt && (state.lerp.eFlags & Game::EF_FIRING)) spin(now);
         stamp = now;
       }
 
       float angle(const int now, const bool belt) const
       {
         if (start < 0 || start > now) return 0.f;
+        if (belt) return std::fmod(phase(now), 312.f) * (3.14159265f / 312.f);
         const int since = now - start;
-        if (belt)
-        {
-          // One sixth of a revolution for each 52 ms shot. Let the rotor
-          // coast to the next indexed rest position after the last round.
-          if (stop < 0 || now - stop >= 180) return 0.f;
-          const float coast = static_cast<float>(std::max(0, now - stop - 40));
-          float elapsed = static_cast<float>(since);
-          if (coast > 0.f)
-          {
-            const float length = static_cast<float>(stop - start + 40);
-            const float travel = std::round((length + 70.f) / 52.f) * 52.f - length;
-            const float t = coast / 140.f;
-            elapsed = length + (t * (1.f - t) * (1.f - t)) * 140.f + t * t * (3.f - 2.f * t) * travel;
-          }
-          return std::fmod(elapsed, 312.f) * (3.14159265f / 312.f);
-        }
 
         // Open the breech, hold while the loader is exchanged and close
         // before the weapon returns to aim. The server still owns ammo.
@@ -188,6 +196,42 @@
       }
     };
 
+    static void viewBarrel(const int local)
+    {
+      static Action current;
+      static int owner = -1;
+      const auto* cg = Game::CL_GetLocalClientGlobals(local);
+      const auto& ps = cg->predictedPlayerState;
+      const auto index = ps.weapCommon.weapon;
+      const auto* spec = index && index < Game::BG_GetNumWeapons()
+        ? Game::BG_GetWeaponCompleteDef(index) : nullptr;
+      if (!spec || !spec->szInternalName || std::strcmp(spec->szInternalName, "m240_none_none_bwdeathmachine_mp"))
+      {
+        current.rest();
+        return;
+      }
+      const auto now = cg->time;
+      if (current.weapon != static_cast<int>(index) || owner != ps.clientNum
+          || current.stamp > now || now - current.stamp > 500)
+      {
+        current.rest();
+        owner = ps.clientNum;
+        current.weapon = static_cast<int>(index);
+      }
+      if (ps.weapState[0].weaponState == Game::WEAPON_FIRING) current.spin(now);
+      current.stamp = now;
+      auto* obj = Game::Com_GetClientDObj(Game::CG_WeaponDObjHandle(0), local);
+      if (!obj || obj->locked || !obj->models || obj->numModels < 1 || obj->numModels > 32) return;
+      for (int j = 0; j < obj->numModels; ++j)
+      {
+        auto& model = obj->models[j];
+        if (!model || !model->name || std::strcmp(model->name, "viewmodel_bw_rotary")) continue;
+        if (current.barrel.attach(model, true))
+          current.barrel.rotate(0, current.angle(now, true));
+        break;
+      }
+    }
+
     static void update(const int local)
     {
       if (local != 0) return;
@@ -196,6 +240,7 @@
       const auto* variable = *Game::fs_gameDirVar;
       const auto* mod = variable ? variable->current.string : nullptr;
       if (!mod || (_stricmp(mod, "mods/mp_bots") && _stricmp(mod, "mods\\mp_bots"))) return;
+      viewBarrel(local);
       static Action units[Game::MAX_CLIENTS];
       const auto count = Game::BG_GetNumWeapons();
       for (int i = 0; i < static_cast<int>(Game::MAX_CLIENTS); ++i)
