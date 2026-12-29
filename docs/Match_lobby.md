@@ -93,8 +93,8 @@ protects the first round and does not shorten the map loading time.
 ### Connected transition check
 
 In a 1280 by 720 isolated match, a test player edited the third custom
-class on Rust. Wheel input navigated the menus. The test clicked down
-four times and up once in the weapon list, finished the M27 selection
+class on Rust. The test clicked the down arrow four times and the up
+arrow once in the weapon list, finished the M27 selection
 without attachments or paint, then backed out with Escape. Scrolling
 past Osprey Gunner reached the Nuke. The player replaced Reaper with
 UAV in the Assault package, returned to the vote and chose Underground.
@@ -105,6 +105,37 @@ spawned with the selected M27 and the package contained Hellstorm,
 Dragonfire and UAV. In the baseline run the player arrived after the
 round had started. This check covers the initial wait, not faster map
 loading. A separate client trace resolved all 85 pool titles.
+
+### Wheel input during the vote
+
+The first transition check established that the arrows worked. It did
+not distinguish an arrow click from a wheel message. A later control
+found that the match input path lost wheel and page keys during
+intermission. The same key advanced the same focused menu when passed
+directly to IW4's UI. The paired client now routes list keys through
+the stock UI handler while the match board is behind a focused list.
+This requires a visible, focused list item, an action for that key and
+the exclusive UI input catcher. It does not remap any key bindings.
+
+In a 1280 by 720 isolated match, 24 presses from IW4's event queue
+reached the UI exactly once each. The 15 Assault inputs included wheel
+steps over the rewards and arrows, Page Down, Page Up, End at Tactical
+Nuke and Home at UAV. Five successive wheel steps moved the first row
+from zero to five and made Reaper available to click. Two wheel steps
+in opposite directions selected the second custom class then returned
+to the first. Seven more scrolled through the assault rifles, including
+the Commando, the bottom page and the return to the top. The test
+used the game's own event queue, without desktop input.
+
+A second run at 3440 by 1440 delivered all eleven list inputs once.
+Support reached M.O.A.B. and returned to UAV. Specialist moved from
+Sleight of Hand to Cold-Blooded and back. With no pointer movement,
+four wheel steps below Dragonfire and a click selected Reaper. One
+step below the M4 Carbine and a click opened the Commando attachments. The
+test backed out of the attachment menu without choosing a new build.
+The fifth class spawned with the ballistic knife on Rust. After the
+vote, the fourth class spawned with the SMAW on Terminal. The confirmed
+Assault package and the balance of 37 points survived both transitions.
 
 ### Focus after a scroll
 

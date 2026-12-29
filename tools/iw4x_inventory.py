@@ -53,6 +53,10 @@ SOURCES = {
         "756539035b8b8a3d7536c50e118f9d7362497794131552cd9364c1202d95e5ca",
         "a6302a44af18d5f8dd62f8980d845bdb7ba78b766174de12a9e24e51cd9188a9",
     ),
+    "Components/Modules/Console.cpp": (
+        "47c7ead0cd7df6c280640d6267d186b336df5d09a12847f61becc5d299de3e07",
+        "899beed7fc92709823c3c11e4e50744b53b0f606c93e4f5aba5d723e6e9c5c89",
+    ),
     "Components/Modules/Party.cpp": (
         "5647c6f20815a7f1f031b9fce275c8ca1293ba1173063cc47319fa7377f44648",
         "c74877076fed26ca88e933d28cfd7f5aa60088503f1884ff0acb6efe66ea7164",
@@ -173,6 +177,12 @@ def render(name: str, original: bytes) -> bytes:
         data = model_tables(name, data)
     elif name.endswith("FileSystem.cpp"):
         data = iw4x_frontend.startup(data)
+    elif name.endswith("Console.cpp"):
+        marker = b"bool Console_CL_ConsoleKeyEvent(int localClientNum, int key, int down)"
+        data = data.replace(marker, snippet("match_list.inc") + b"\n\n" + marker)
+        data = data.replace(b"  return Game::CL_ConsoleKeyEvent(localClientNum, key, down);",
+                            b"  return Game::CL_ConsoleKeyEvent(localClientNum, key, down) ||\n"
+                            b"         MatchList::handle(localClientNum, key, down);")
     elif name.endswith("Party.cpp"):
         data = iw4x_frontend.connect(data)
     elif name.endswith("Rumble.cpp"):
