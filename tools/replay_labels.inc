@@ -1,6 +1,7 @@
   // IW4 draws the overhead name, rank, title and emblem independently.
-  // Empty names still produce a fallback label. Suppress only these
-  // presentation sizes while an archived killcam or class picker covers play.
+  // Empty names still produce a fallback label. Only change presentation
+  // sizes in the local view while a replay or class picker covers play.
+  // Leave team HUD elements, recorded snapshots and the YOU arrow alone.
   namespace ReplayLabels
   {
     static bool covered(const int localClientNum)
@@ -32,10 +33,15 @@
       struct Size
       {
         const char* key;
+        float hidden = 0.0f;
         float before = 0.0f;
       };
       static Size sizes[] = {
-        {"cg_overheadNamesSize"}, {"cg_overheadRankSize"}, {"cg_overheadIconSize"}, {"cg_overheadTitleSize"}
+        {"cg_overheadNamesSize"}, {"cg_overheadRankSize"}, {"cg_overheadIconSize"}, {"cg_overheadTitleSize"},
+        // IW4 requires strictly positive waypoint dimensions. A hundredth
+        // of a UI unit stays below a pixel even on the widest tested view.
+        {"waypointIconWidth", .01f}, {"waypointIconHeight", .01f},
+        {"waypointOffscreenPointerWidth", .01f}, {"waypointOffscreenPointerHeight", .01f}
       };
       for (auto& item : sizes)
       {
@@ -43,14 +49,14 @@
         item.before = 0.0f;
         const auto* size = Game::Dvar_FindVar(item.key);
         if (!size || size->type != Game::DVAR_TYPE_FLOAT || size->flags != Game::DVAR_NONE ||
-            size->domain.value.min > 0.0f) continue;
+            size->domain.value.min > item.hidden || size->domain.value.max < item.hidden) continue;
         if (coveredNow)
         {
-          if (!(size->current.value > 0.0f)) continue;
+          if (!(size->current.value > item.hidden)) continue;
           item.before = size->current.value;
-          Game::Dvar_SetFloat(size, 0.0f);
+          Game::Dvar_SetFloat(size, item.hidden);
         }
-        else if (prior > 0.0f && size->current.value == 0.0f && prior <= size->domain.value.max)
+        else if (prior > item.hidden && size->current.value == item.hidden && prior <= size->domain.value.max)
         {
           // Respect changes made elsewhere while this screen was open.
           Game::Dvar_SetFloat(size, prior);

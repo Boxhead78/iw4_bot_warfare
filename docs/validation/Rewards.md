@@ -49,7 +49,7 @@ not establish correct damage, presentation or balance.
 | Assault Drone | 10 | - | yes | Moved over the ground and fired on command. Target at 164 units died. Idle and moving tracks recorded. Check collision. |
 | Stealth Chopper | 10 | - | yes | Sixteen bursts, eight kills and departure. Four kills on Carrier. Hostile aircraft hidden on a Rust minimap. |
 | Chopper Gunner | 11 | - | yes | Forty-eight mounted gun kills on Rust in a high-skill stress case. |
-| Attack Dogs | 11 | - | yes | Ten bite events in a 16-bot match after a controlled grant. Check paths, counterplay, presentation and exit. |
+| Attack Dogs | 11 | - | yes | Ten bites after a controlled grant. See [paths and replays](#dog-attacks-and-cleanup). Check counterplay and more routes. |
 | AC-130 | 12 | - | yes | One 105 mm and two kills each with 25 mm and 40 mm on Bog. Aircraft and native marker matched in 357 of 358 samples, within 10 units on the last frame. |
 | Pave Low | 12 | - | yes | Sixteen aircraft gun kills. SAM encounter measured. |
 | Gunship | 13 | - | yes | Four rocket kills in a controlled trial. Rust logged four cannon and two rocket kills, including an opposing Reaper pilot. Operator release and departure recorded. |
@@ -267,8 +267,45 @@ pistol and back. Three pulses saw a nearby enemy before Cold-Blooded was
 enabled. No report was sent for that target during the next sweep. The
 first sweep after removing the perk saw the target again. The minimap
 showed the corresponding change. The 4.2 second measured interval
-includes the periodic armor check. Test shots against the shield,
-melee, death and respawn remain separate checks.
+includes the periodic armor check.
+
+A separate firing test exposed an unintended bypass. A single knife
+strike killed the wearer of either suit even with most of the armor
+left. After the change, actual FAMAS bursts against the raised Recon
+shield and the stowed shield on the back left 425 protection and 100
+health. The exposed side fell to 323 and 76. The first knife strike
+then left 207 protection. Further strikes exhausted the armor before
+death. The standard suit fell from 550 to 448 on the rifle burst and
+to 330 on the first knife strike. Health was allowed to regenerate
+between some attacks. A fresh life had the faction model, 100 health
+and no suit balance. The same knife still killed an unarmored target
+and a wearer of the 50 point vest on the first hit. These are isolated
+Rust trials with controlled grants and real weapon input.
+
+## Dog attacks and cleanup
+
+On Paris, ending the controlling script at removal could leave four
+disposed dogs in the world and stop all replacements. The regression
+test ends the worker on its own removal signal. A separate cleanup
+thread now removes the entity. The rerun saw seven dogs in total,
+at most four active, and agreement between the world and roster on
+all 69 samples. Both ended at zero. The test observer also checks the
+original entity after a delay so that receiving the signal alone
+cannot pass the test.
+
+At a van on Paris the same approach worked with a clear street and
+stalled with two teammates in the path. Steering around nearby actors
+restored contact with the intended target. In two follow-up runs the
+second approach took 2.45 and 3.35 seconds. The feed credited the bite
+and the dog was removed. The last approach was outside the observer's
+field of view. These checks cover one obstruction, not all routes.
+
+On Rust the ordinary replay used to show the owner's empty street.
+A bite now uses the recorded attack camera when the entity and enough
+history exist. A normal replay showed the dog, victim, YOU arrow and
+player card. A final replay began on the attack. Skipping and taking
+a subsequent rifle death cleared the tracked attack. Some low angles
+still put the dog near the card. Tight turns need further review.
 
 ## Multi-barrel equipment
 
@@ -356,3 +393,22 @@ a regular death camera. The open cylinder, insertion, close, sights,
 YOU marker and player card were visible. Both exhaustion cases restored
 the M4 with 30 loaded and 60 spare. The single test map does not
 establish timing or presentation on every client or game mode.
+
+## Objective markers in replays
+
+In isolated Search and Destroy on Rust at 3440 x 1440, the objective
+markers used to overlap the image in killcams. IW4 clamps zero to a
+positive minimum on the four waypoint sizes. Only the local replay
+and class view now temporarily reduce the icon and direction pointer
+sizes. Each value is restored independently on exit if still owned by
+that view. Neither the team elements nor their archived state change.
+
+The ordinary death replay showed the YOU marker and player card.
+In live spectator view the two bomb sites returned after expiration
+and after a deliberate early skip. In the skip test, client sampling
+saw the sizes return from 0.01 to 36, 36, 25 and 12 after 989 ms.
+A separate round ended with two actual MP5 kills. The five-second
+winning replay included the last kill and its card without objective
+markers. The next round showed the bomb and both attack markers.
+The time display reached zero before the end of the slow-motion tail.
+These trials cover one map, two sides and one display resolution.

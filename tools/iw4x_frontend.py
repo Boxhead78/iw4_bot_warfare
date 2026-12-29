@@ -62,6 +62,9 @@ def compile_header(parent, fxc=None):
 LEGACY_SPECIAL = frozenset("law72 strela chinalake ballistic crossbow smaw fhj18 m320 xm25".split())
 SPECIAL_SECONDARY = LEGACY_SPECIAL | {"crossbow3"}
 SPECIAL_PRIMARY = frozenset({"ashield"})
+# Distinct mesh selections share the parent unlock and progress. They
+# are valid class values but must not lengthen the stored progress block.
+SECONDARY_FORMS = frozenset({"smaw2", "knife2"})
 
 
 def preview_schema():
@@ -70,7 +73,7 @@ def preview_schema():
     _, weapons, parts, ranks, series, _ = arsenal_menu.catalog()
     groups = {
         "PRIMARY": sorted((set(weapons) - arsenal_menu.SECONDARY) | SPECIAL_PRIMARY),
-        "SECONDARY": sorted(arsenal_menu.SECONDARY | SPECIAL_SECONDARY),
+        "SECONDARY": sorted(arsenal_menu.SECONDARY | SPECIAL_SECONDARY | SECONDARY_FORMS),
         "PART": sorted(set(parts) - {"none"}),
         "REWARD": sorted(series),
         "PAID": sorted(arsenal_menu.PAID),

@@ -25,6 +25,12 @@ def run(rows, match=True, extra=None):
 
 
 class AuditTests(unittest.TestCase):
+    def test_confirmed_removal_still_fails_if_a_hit_body_survives(self):
+        rows = [e.replace("|sam", "|dogs") for e in MATCH]
+        self.assertEqual(run(rows)["failures"], {})
+        self.assertEqual(run(rows + ["stale_device|0|dogs|125"])["failures"], {"stale_device": 1})
+        self.assertEqual(run(rows + ["stale_device|0|dogs"])["failures"], {"truncated_record": 1})
+
     def test_earned_tickets_require_the_matching_user_and_do_not_cross_the_map_end(self):
         raw = [
             "0|bw_choice|1|assault|60|7|rcxd|hellstorm|harrier",

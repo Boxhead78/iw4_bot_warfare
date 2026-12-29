@@ -731,6 +731,7 @@ beginKit()
 	self hideProgress();
 	self maps\mp\bots\_bw_armor::removeSuit();
 	self.bw_armor = undefined;
+	self.bw_absorb = undefined;
 	self.bw_live = undefined;
 	if ( !enabled() || !isdefined( self.team ) || self.team == "spectator" )
 		return;
@@ -870,6 +871,7 @@ record( victim, source, attacker, cause, weapon )
 		return;
 	victim maps\mp\bots\_bw_ordnance::revoke( false );
 	victim.bw_armor = undefined;
+	victim.bw_absorb = undefined;
 	victim hidePrompt();
 	victim hideProgress();
 	victim maps\mp\bots\_bw_intel::clear();

@@ -46,7 +46,9 @@ namespace Game
   };
   static Scale sizes[] = {
     {"cg_overheadNamesSize", {.72f}}, {"cg_overheadRankSize", {.3f}},
-    {"cg_overheadIconSize", {1.6f}}, {"cg_overheadTitleSize", {.9f}}
+    {"cg_overheadIconSize", {1.6f}}, {"cg_overheadTitleSize", {.9f}},
+    {"waypointIconWidth", {36.f}}, {"waypointIconHeight", {35.f}},
+    {"waypointOffscreenPointerWidth", {25.f}}, {"waypointOffscreenPointerHeight", {12.f}}
   };
   static unsigned writes = 0;
   static Scale* Dvar_FindVar(const char* key)
@@ -75,30 +77,47 @@ int main()
 {
   using namespace Game;
   auto& state = camera.predictedPlayerState;
+  for (int i = 4; i < 8; ++i) sizes[i].domain.value.min = 1.1754944e-38f;
   ReplayLabels::update(1);
   assert(!writes);
   ReplayLabels::update(0);
   ReplayLabels::update(0);
-  for (const auto& item : sizes) assert(item.current.value == 0.f);
-  assert(writes == 4);
-  ReplayLabels::restore();
-  ReplayLabels::restore();
+  for (int i = 0; i < 4; ++i) assert(sizes[i].current.value == 0.f);
+  for (int i = 4; i < 8; ++i) assert(sizes[i].current.value == .01f);
   assert(writes == 8);
+  ReplayLabels::restore();
+  ReplayLabels::restore();
+  assert(writes == 16);
+  assert(sizes[4].current.value == 36.f && sizes[5].current.value == 35.f);
+  assert(sizes[6].current.value == 25.f && sizes[7].current.value == 12.f);
   assert(sizes[0].current.value == .72f && sizes[1].current.value == .3f);
   assert(sizes[2].current.value == 1.6f && sizes[3].current.value == .9f);
   ReplayLabels::update(0);
   sizes[0].current.value = 1.5f;
+  sizes[7].current.value = 18.f;
   camera.snap = false;
   ReplayLabels::update(0);
-  assert(writes == 15 && sizes[0].current.value == 1.5f);
+  assert(writes == 30 && sizes[0].current.value == 1.5f && sizes[7].current.value == 18.f);
+  assert(sizes[4].current.value == 36.f && sizes[5].current.value == 35.f);
   camera.snap = true;
   sizes[0].flags = 4;
   sizes[1].type = 0;
   sizes[2].domain.value.min = .25f;
   sizes[3].key = nullptr;
+  sizes[4].domain.value.min = .25f;
+  sizes[5].current.value = .009f;
+  sizes[6].flags = 4;
+  sizes[7].type = 0;
   ReplayLabels::update(0);
   ReplayLabels::restore();
-  assert(writes == 15);
+  assert(writes == 30);
+  sizes[4].domain.value.min = .00001f;
+  ReplayLabels::update(0);
+  assert(sizes[4].current.value == .01f);
+  state.deltaTime = 0;
+  ReplayLabels::update(0);
+  assert(sizes[4].current.value == 36.f && writes == 32);
+  state.deltaTime = 2200;
 
   expect(false);
   expect(true, 1);

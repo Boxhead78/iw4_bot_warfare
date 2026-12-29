@@ -87,6 +87,10 @@ class LandingTest(unittest.TestCase):
 
         self.assertEqual(identifiers("extra"), expected)
         self.assertEqual(identifiers("additions"), {"crossbow3", "ashield"})
+        forms = {"smaw2", "knife2"}
+        self.assertTrue(forms <= identifiers("secondary"))
+        for group in ("firearms", "primary", "parts", "expert", "rewards", "extra", "additions"):
+            self.assertFalse(forms & identifiers(group))
         expected.add("crossbow3")
         for group in ("firearms", "primary"):
             self.assertIn("ashield", identifiers(group))

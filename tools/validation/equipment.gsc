@@ -366,7 +366,7 @@ devices()
 		level waittill( "bw_device", device );
 		device.owner.bw_sample = device;
 		device.owner audit( "device", device.bw_type + "|" + device getentitynumber() );
-		device thread removed( device.owner getentitynumber(), device.bw_type );
+		level thread removed( device, device.owner getentitynumber(), device.bw_type, device getentitynumber() );
 		if ( ( device.bw_type == "dogs" || device.bw_type == "rcxd" || device.bw_type == "dragonfire" ) &&
 			getdvarint( "bw_arsenal_test" ) != 1 )
 			device thread trail();
@@ -428,10 +428,16 @@ downed()
 	}
 }
 
-removed( index, id )
+removed( device, index, id, entity )
 {
-	self waittill( "bw_removed" );
+	device waittill( "bw_removed" );
 	scripts\mp\bw_observer::emit( "removed", index + "|" + id );
+	// A controller that ends on bw_removed can signal removal yet
+	// leave its hit body in the level. Retain the original reference
+	// instead of treating a later occupant of this slot as the device.
+	wait 0.1;
+	if ( isdefined( device ) && isdefined( device.bw_disposed ) )
+		scripts\mp\bw_observer::emit( "stale_device", index + "|" + id + "|" + entity );
 }
 
 // Use the original action-slot weapon. The stock listener handles the

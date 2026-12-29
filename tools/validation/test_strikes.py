@@ -308,6 +308,16 @@ class StrikeTests(unittest.TestCase):
             self.assertIn(marker, specialty)
         self.assertIn('level.bw_defs[remaining[0]].label', STRIKES)
 
+    def test_only_light_vests_exclude_melee_and_damage_pools_do_not_survive_respawn(self):
+        field = MODULES["_bw_field.gsc"]
+        body = field.split("\nabsorb( attacker, damage, flags, cause, weapon, location )\n", 1)[1]
+        body = body.split("\n}", 1)[0]
+        self.assertIn('( cause == "MOD_MELEE" && self.bw_armor == "vest" )', body)
+        self.assertNotIn('cause == "MOD_MELEE" ||', body)
+        self.assertIn("self.bw_armor = undefined;\n\t\tself.bw_absorb = undefined;", body)
+        for owner in ("self", "victim"):
+            self.assertIn(f"{owner}.bw_armor = undefined;\n\t{owner}.bw_absorb = undefined;", STRIKES)
+
     def test_armor_and_remote_damage_respect_game_boundaries(self):
         field = MODULES["_bw_field.gsc"]
         for marker in ('weapon == "nuke_mp"', 'location == "shield"', 'cause == "MOD_MELEE"',

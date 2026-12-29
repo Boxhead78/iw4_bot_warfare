@@ -23,7 +23,7 @@ FIELDS = {
     "hardpoint_watch": 5, "hardpoint_accepted": 8, "hardpoint_used": 8,
     "hardpoint_retained": 8, "hardpoint_deferred": 8,
     "arms": 10, "issue": 11, "variant": 12, "bw_equipped": 7, "bw_point": 7,
-    "device": 7, "removed": 6, "bw_remote": 7, "bw_deployed": 6, "bw_reward": 7,
+    "device": 7, "removed": 6, "stale_device": 7, "bw_remote": 7, "bw_deployed": 6, "bw_reward": 7,
     "bw_collected": 6, "bw_perk": 6, "meter": 8, "replay_begin": 6, "replay_exit": 9,
     "leftover": 10, "catalog": 8, "done": 6, "late_outcome": 7, "art": 7, "locked": 8,
     "pair_done": 6, "pair_ready": 12, "pair_reload": 12,
@@ -859,6 +859,8 @@ def summarize(run, audit, *, require_match=False):
         return [(r[4], r[5]) for r in rows[event]]
 
     paired("device_lifecycle", by_device("device"), by_device("removed"))
+    if rows["stale_device"]:
+        failures["stale_device"] += len(rows["stale_device"])
     paired("remote_lifecycle", sessions("start"), sessions("release"))
     paired("camera_lifecycle", by_slot("replay_begin"), by_slot("replay_exit"))
     if require_match or rows["leftover"]:

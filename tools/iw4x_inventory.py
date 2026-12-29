@@ -32,7 +32,7 @@ SERVICE_RECORD = "e97925d2e74b1ea9cf296b0048f019d2a6d6d0b45cd6a1558aaf9f016a20e5
 SCOUT_REPORTS = "83c913c504da1a4508e6a5e4e4c0ab0294cc9ee92e7d35ed774233816520f4b5"
 BARREL_MOTION = "f337b173acb967726dafa944a1947efe74b8f53b24b7cd2b38eca428b9f1eee9"
 REPLAY_MOTOR = "43f5caf443589ca212b6d5aa976804c6a0a889873e418e0fa366c3887a26ead6"
-RELEASE = "e23004f1c5d96e1a113a12c92aed74b93316f0e8c37334066cee59da9c930817"
+RELEASE = "621b76a69284e097b1407a539b7d4031255daddb2d370c43467df92f0fc12e5d"
 PROTOCOL = 0x429D
 CAPACITY = 3072
 MODULE = "iw4x.dll"
@@ -63,7 +63,7 @@ SOURCES = {
     ),
     "Components/Modules/Debug.cpp": (
         "61b51606685c088f2918ace3659623ac48b6ad916ade40cd0ec6ab1bdc56ff22",
-        "bba44bdbcc25a93ed527b0b9cab32323ed7421dec4f02341be623d7b362ce616",
+        "32271997740f477a3b068fc509c3b5c232d9d9f9ca93bf9e82fe3fa7000cf426",
     ),
     "Components/Modules/FileSystem.cpp": (
         "9c7cb9222e383a0ac2bea873090204d85756fe7979c762634d6e8f373ad05a9f",
@@ -79,7 +79,7 @@ SOURCES = {
     ),
     "Components/Modules/Menus.cpp": (
         "79a592ec9ee81eb3cce1a4082126c98096123d236ae2e97fc45dc665cdfc9400",
-        "bd9a06f87fec02a12e8569a7bd08fc775e8cc5b0a48b47c8cfd246b4946af820",
+        "2cc048d5ec1ace3e66eed59846c7d65f7a089962bcda1eeb6a8e0d3c354c51a5",
     ),
     "Components/Modules/Weapon.cpp": (
         "1419d12371d4b452032f8eee4b07a45d6c098ee2556e20f94de5ca9c685ae7cd",

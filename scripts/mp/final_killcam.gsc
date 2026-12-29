@@ -1,7 +1,7 @@
 /*
 	One IW4x round replay. The score-limit path in _damage starts a second
 	camera after round_end_finished regardless of scr_forceKillcam. Replace
-	only that entry point. Leave player death cameras and scoring untouched.
+	only that entry point. Use IW4's own spectator and scoring paths.
 */
 #include maps\mp\_utility;
 
@@ -49,7 +49,8 @@ durationMs()
 // collision nor a damage callback. The native camera supplies the gaze.
 watch( actor )
 {
-	if ( !isdefined( level.bw_replay_open ) || !level.bw_replay_open )
+	if ( ( !isdefined( level.bw_replay_open ) || !level.bw_replay_open ) &&
+		( !isdefined( level.killcam ) || !level.killcam ) )
 		return;
 	self.bw_focus = actor;
 	camera = spawn( "script_model", self.origin );
@@ -108,10 +109,59 @@ follow( unit )
 	self delete();
 }
 
+// IW4 ignores a script model when it chooses a regular death camera.
+// Keep the original victim timer, controls, card and ranking. At the end
+// of the setup frame, select the same archived view used by the final
+// replay. The recorded entity numbers may already be gone from live play.
+trackAttack( shooter, camera, target, birth, hit )
+{
+	self endon( "disconnect" );
+	self endon( "spawned" );
+	level endon( "game_ended" );
+	self waittill( "begin_killcam" );
+	self endon( "killcam_ended" );
+	waittillframeend;
+	if ( isdefined( self.bw_replay ) || self.sessionstate != "spectator" ||
+		self.forcespectatorclient != shooter || self.archivetime <= 0 ||
+		self.killcamentity >= 0 || !isdefined( birth ) )
+		return;
+
+	// Leave two snapshots for the view and focus to enter the buffer.
+	// Stock code recalculates both timers from archivetime on its next tick.
+	if ( hit - birth >= 450 )
+	{
+		span = ( gettime() - birth - 100 ) / 1000.0;
+		if ( span < self.archivetime )
+			self.archivetime = span;
+	}
+	self.killcamentitylookat = target;
+	self thread clearAttack( target );
+	self thread maps\mp\gametypes\_killcam::setKillCamEntity( camera, self.archivetime, birth + 100 );
+}
+
+clearAttack( target )
+{
+	self endon( "disconnect" );
+	self waittill( "killcam_ended" );
+	// After a respawn IW4 ignores a negative look-at assignment.
+	// Restore the viewer's normal target even when skip spawned them
+	// on this same tick. A newer final camera owns its own focus.
+	if ( !isdefined( self.bw_replay ) && self.killcamentitylookat == target )
+		self.killcamentitylookat = self getentitynumber();
+}
+
 // The bot callback receives ordinary deaths before stock scoring. The game
 // may credit an earlier last-stand attacker when the victim finally dies.
 record_kill( victim, inflictor, attacker, cause, weapon, offset )
 {
+	if ( isdefined( victim ) && isplayer( victim ) && !victim istestclient() &&
+		isdefined( inflictor ) && isdefined( inflictor.bw_camera ) && isdefined( inflictor.bw_focus ) &&
+		isdefined( attacker ) && isplayer( attacker ) && attacker != victim &&
+		isdefined( level.killcam ) && level.killcam && !level.gameEnded )
+	{
+		victim thread trackAttack( attacker getentitynumber(), inflictor.bw_camera getentitynumber(),
+			inflictor.bw_focus getentitynumber(), inflictor.bw_camera.birthtime, gettime() );
+	}
 	if ( !isdefined( level.bw_replay_open ) || !level.bw_replay_open ||
 		!isdefined( victim ) || !isplayer( victim ) || isdefined( victim.switching_teams ) ||
 		( isdefined( level.gameEnded ) && level.gameEnded ) )
@@ -309,6 +359,9 @@ roundReplay()
 	if ( tail > 1450 )
 		tail = 1450;
 	tail = feedTail( shot, tail );
+	// Do not open on a stationary owner before the dog was dispatched.
+	if ( isdefined( shot.track ) && shot.at - shot.birth >= 450 )
+		duration = min( duration, max( 2000, shot.at - shot.birth - 100 + tail ) );
 	while ( gettime() - shot.at < tail + 150 )
 		wait 0.05;
 

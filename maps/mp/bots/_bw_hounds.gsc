@@ -441,11 +441,54 @@ passing( forward )
 	return vectornormalize( forward + right * shift );
 }
 
+// Yield to a player early enough to pass on a real footpath. Two
+// teammates standing shoulder to shoulder form one obstacle. Steering
+// towards the seam between them leaves no space for the dog to turn.
+aroundPlayers( forward )
+{
+	right = ( forward[1], 0 - forward[0], 0 );
+	near = 112;
+	leftEdge = 0;
+	rightEdge = 0;
+	eye = self.origin + (0,0,19);
+	foreach ( player in level.players )
+	{
+		if ( !isdefined( player ) || distancesquared( self.origin, player.origin ) > 124 * 124 ||
+			( isdefined( self.bw_quarry ) && player == self.bw_quarry ) || !isReallyAlive( player ) )
+			continue;
+		dir = player.origin - self.origin;
+		ahead = vectordot( dir, forward );
+		if ( ahead < 0 || ahead >= 112 || abs( dir[2] ) > 48 )
+			continue;
+		offset = vectordot( dir, right );
+		if ( abs( offset ) >= 60 || !bullettracepassed( eye, player.origin + (0,0,22), false, self ) )
+			continue;
+		leftEdge = min( leftEdge, offset - 32 );
+		rightEdge = max( rightEdge, offset + 32 );
+		if ( abs( offset ) < 28 )
+			near = min( near, ahead );
+	}
+	if ( near == 112 )
+		return forward;
+	if ( abs( leftEdge ) <= rightEdge )
+		shift = leftEdge;
+	else
+		shift = rightEdge;
+	bypass = vectornormalize( forward + right * ( shift / max( 12, near * 0.67 ) ) );
+	if ( bullettracepassed( eye, eye + bypass * min( 43, near + 18 ), false, self ) )
+		return bypass;
+	if ( shift == leftEdge )
+		shift = rightEdge;
+	else
+		shift = leftEdge;
+	return vectornormalize( forward + right * ( shift / max( 12, near * 0.67 ) ) );
+}
+
 advance( dest, sprint )
 {
 	dir = dest - self.origin;
 	desired = vectornormalize( ( dir[0], dir[1], 0 ) );
-	heading = vectortoangles( self passing( desired ) );
+	heading = vectortoangles( self aroundPlayers( self passing( desired ) ) );
 	yaw = angleclamp180( heading[1] - self.angles[1] );
 	current = angleclamp180( self.angles[1] + max( -23, min( 23, yaw ) ) );
 	if ( abs( yaw ) > 56 )

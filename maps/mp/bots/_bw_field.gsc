@@ -310,6 +310,12 @@ dispose( fx )
 	if ( isdefined( self.bw_disposed ) )
 		return;
 	self.bw_disposed = true;
+	if ( isdefined( self.bw_type ) && self.bw_type == "dogs" && isdefined( level.bw_hounds ) )
+	{
+		slot = self getentitynumber();
+		if ( isdefined( level.bw_hounds[slot] ) && level.bw_hounds[slot] == self )
+			level.bw_hounds[slot] = undefined;
+	}
 	if ( isdefined( self.bw_session ) )
 		maps\mp\bots\_bw_remote::release( self.bw_session );
 	if ( isdefined( self.bw_loop ) )
@@ -333,6 +339,14 @@ dispose( fx )
 				part delete();
 		}
 	}
+	// Pursuit and guided flight end on this very event. When either
+	// retires itself, its own endon must not cancel deletion of the
+	// hit body. Finish both steps on an independent script thread.
+	self thread retireDevice();
+}
+
+retireDevice()
+{
 	self notify( "bw_removed" );
 	self delete();
 }
@@ -702,12 +716,13 @@ heavy( id )
 		self maps\mp\gametypes\_weapons::updateMoveSpeedScale( "primary" );
 }
 
-// The extra pool cannot regenerate. World damage, nuke and melee retain
-// their game rules.
+// Only the two heavy suits protect against blades. The lighter vest
+// keeps the standard melee rule. No extra pool regenerates.
 absorb( attacker, damage, flags, cause, weapon, location )
 {
 	if ( !isdefined( self.bw_armor ) || damage <= 1 || !isdefined( attacker ) || !isplayer( attacker ) ||
-		!hostile( attacker, self ) || weapon == "nuke_mp" || cause == "MOD_MELEE" ||
+		!hostile( attacker, self ) || weapon == "nuke_mp" ||
+		( cause == "MOD_MELEE" && self.bw_armor == "vest" ) ||
 		cause == "MOD_FALLING" || location == "shield" || ( flags & level.iDFLAGS_STUN ) )
 		return damage;
 	scale = 0.86;
@@ -720,6 +735,7 @@ absorb( attacker, damage, flags, cause, weapon, location )
 	if ( self.bw_absorb <= 0 )
 	{
 		self.bw_armor = undefined;
+		self.bw_absorb = undefined;
 		self maps\mp\bots\_bw_armor::removeSuit();
 		if ( !self istestclient() )
 			self iprintln( "Armor depleted" );
