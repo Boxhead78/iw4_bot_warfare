@@ -458,3 +458,19 @@ covers 37 combinations, including the RPD, M240, SPAS-12 and M40A3
 hand sets. Frame numbers are relative to the indicated run. Keep the
 platform's actual idle and ADS clips together. A model without the
 appropriate idle clip can appear at the camera origin in the test build.
+
+### Natural reward use
+
+For a baseline use equipment probe 1 with an empty `bw_exercise`, enable
+`bots_play_killstreak` and leave movement and combat on. The `activity`
+object from `analyze_armory.py` separates the first recorded kit of
+each slot, issued tickets, matched calls, unmatched uses, Specialist
+events and unclaimed rewards. The audit matches each native callback or
+script deployment to an earlier ticket for the same slot and reward.
+An identical reward earned twice consumes two separate tickets.
+
+For an unclaimed ticket, the optional private bot log provides counts of
+targets, cover searches, supply runs and killcams between earning it and
+the end of the match. These can overlap. They cannot establish why a bot
+deferred a launch. An empty observations object can indicate missing
+telemetry. Keep controlled trials and unassisted matches separate.

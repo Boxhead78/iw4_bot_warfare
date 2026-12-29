@@ -805,7 +805,7 @@ be targeted without abandoning a critical objective.
 | `bw_save_classes` | 1 | Store private class choices, player packages, reward purchases and primary headshot counts on the server |
 | `bots_weapon_profile_chance` | 32 | Percentage chance for an eligible class using a compatible platform |
 | `bw_pointstreaks` | 1 | Enable package rules when the mode allows streaks |
-| `bots_pointstreak_chance` | 100 | Percentage of regular bots drawn from the three-package mix. The rest select Assault. |
+| `bots_pointstreak_chance` | 100 | Percentage of regular bots drawn from the team mix. Remaining bots choose Assault. Initial weights are 50% Assault, 32% Support and 18% Specialist. Each additional bot favors less represented packages. Specialist requires perks. |
 | `bots_loadout_iw4x` | 1 | Include the additional IW4x weapons in bot role pools |
 
 Set startup variables before loading the map. Disable both menu and packages

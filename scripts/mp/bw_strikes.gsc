@@ -505,6 +505,68 @@ watchKits()
 	}
 }
 
+// Make each choice once. Count other bots on this side so a run of
+// similar rolls does not leave a team without offensive rewards.
+packageMix()
+{
+	mix = spawnstruct();
+	mix.assault = 100;
+	mix.support = 64;
+	mix.specialist = 36;
+	mix.picks = [];
+	foreach ( other in level.players )
+	{
+		if ( other == self || !other istestclient() || !isdefined( other.bw_live ) ||
+			!isdefined( other.team ) || other.team == "spectator" || ( level.teambased && other.team != self.team ) )
+			continue;
+		mix.assault += 50;
+		mix.support += 32;
+		mix.specialist += 18;
+		switch ( other.bw_live.kind )
+		{
+			case "support":
+				mix.support -= 100;
+				break;
+			case "specialist":
+				mix.specialist -= 100;
+				break;
+			default:
+				mix.assault -= 100;
+				break;
+		}
+		foreach ( id in other.bw_live.ids )
+		{
+			if ( !isdefined( mix.picks[id] ) )
+				mix.picks[id] = 0;
+			mix.picks[id]++;
+		}
+	}
+	return mix;
+}
+
+packageRoll( mix )
+{
+	if ( randomint( 100 ) >= getdvarint( "bots_pointstreak_chance" ) )
+		return "assault";
+
+	// Preserve some chance of duplication, even on an already crowded role.
+	if ( mix.assault < 8 )
+		mix.assault = 8;
+	if ( mix.support < 8 )
+		mix.support = 8;
+	if ( mix.specialist < 8 )
+		mix.specialist = 8;
+	if ( !getdvarint( "scr_game_perks" ) )
+		mix.specialist = 0;
+
+	r = randomint( mix.assault + mix.support + mix.specialist );
+	if ( r < mix.assault )
+		return "assault";
+	if ( r < mix.assault + mix.support )
+		return "support";
+	return "specialist";
+}
+
 botKit()
 {
 	if ( !getdvarint( "bots_play_killstreak" ) )
@@ -520,15 +582,9 @@ botKit()
 	}
 	if ( !isdefined( self.pers["bw_botset"] ) )
 	{
-		kind = "assault";
-		r = randomint( 100 );
-		if ( randomint( 100 ) >= getdvarint( "bots_pointstreak_chance" ) )
-			r = 99;
-		if ( r < 40 )
-			kind = "support";
-		else if ( r < 62 && getdvarint( "scr_game_perks" ) )
-			kind = "specialist";
-		self.pers["bw_botset"] = self pickRewards( kind );
+		mix = self packageMix();
+		kind = packageRoll( mix );
+		self.pers["bw_botset"] = self pickRewards( kind, mix.picks );
 	}
 	return self kit( self.pers["bw_botset"] );
 }
@@ -542,7 +598,7 @@ botOffer( def, reasonable, allowOp )
 
 // Choose from bounded cost bands. A support bot can earn the last tier
 // over several lives. Lower-skill assault bots favor attainable rewards.
-pickRewards( kind )
+pickRewards( kind, used )
 {
 	reasonable = getdvarint( "bots_loadout_reasonable" );
 	allowOp = getdvarint( "bots_loadout_allow_op" );
@@ -597,7 +653,16 @@ pickRewards( kind )
 			}
 			return ids;
 		}
-		ids[slot] = choices[randomint( choices.size )];
+		// If another bot already took this reward, give a second eligible
+		// roll a chance. Never extend the cost band or replace a stored kit.
+		pick = choices[randomint( choices.size )];
+		if ( isdefined( used[pick] ) && choices.size > 1 )
+		{
+			alt = choices[randomint( choices.size )];
+			if ( !isdefined( used[alt] ) || used[alt] < used[pick] )
+				pick = alt;
+		}
+		ids[slot] = pick;
 	}
 	return ids;
 }

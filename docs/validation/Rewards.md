@@ -33,13 +33,13 @@ not establish correct damage, presentation or balance.
 | Hunter Killer | 4 | yes | yes | One impact during bot combat. In a separate controlled trial its owner received an artillery kill. |
 | I.M.S. | 5 | yes | yes | Equipment placed and sentry damage credited in a controlled trial. |
 | Napalm Strike | 5 | yes | yes | Eleven impacts in a controlled trial and ten on Rust in bot combat. Verify persistent fire and attribution. |
-| Predator Missile | 5 | - | - | Stock remote missile activated. Seven enemy kills in a staged attack. |
+| Predator Missile | 5 | yes | yes | Stock remote missile activated. Seven enemy kills in a staged attack. |
 | Sentry Gun | 5 | yes | yes | Sentry delivery activated. Verify retrieval, placement and fire. |
 | Hellstorm Missile | 6 | yes | yes | Direct fireball and six traced impacts reviewed on Carrier. See [guided trials](Guided.md). |
 | Precision Airstrike | 6 | yes | yes | Six enemy artillery kills in the isolated airstrike trial. |
 | Harrier Strike | 7 | yes | yes | Seven strike kills and five gun kills during the control run. |
 | Attack Helicopter | 7 | yes | yes | Cannon kill and point credit confirmed. |
-| Valkyrie Rockets | 7 | yes | yes | Remote session, impact and release confirmed. |
+| Valkyrie Rockets | 7 | yes | yes | Two impacts and release on Matmata. Automatic second launch needs correction. |
 | Death Machine | 8 | - | yes | Held fire consumed all 150 rounds. Enemy kill and original weapon return verified. |
 | Dragonfire | 8 | - | yes | Forward flight, manual fire, one rifle target killed and safe return to the FAMAS. Also launched during a bot match. |
 | AH-6 Overwatch | 9 | yes | yes | Six bursts, three cannon kills and departure. |
@@ -78,3 +78,33 @@ not establish correct damage, presentation or balance.
 | Escort Airdrop | 18 | - | - | Five deliveries, gunfire, kill and departure recorded. |
 | Recon Juggernaut | 18 | - | yes | Recon suit, shield and health verified. Review outward appearance. |
 | M.O.A.B. | 25 | - | - | Six enemy deaths in a 6v6 trial. Owner and allies survived and play continued. |
+
+## Bot-selected rewards
+
+Six short Team Deathmatch checks used 16 bots each, moving and fighting,
+with no equipment grants. Each pair used the same map, game-time limit
+and speed setting. The two samples had different players, ranks and
+match outcomes. They show actual choices and usage, not a population
+estimate. No reward costs, bot scores or player selections were changed.
+
+| Team mix | Map | Assault | Support | Specialist | Opponent kills | Issued | Used | Perk events |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous | Rust | 6 | 5 | 5 | 112 | 12 | 11 | 16 |
+| Previous | Matmata | 5 | 6 | 5 | 110 | 13 | 13 | 11 |
+| Previous | Carrier | 2 | 8 | 6 | 94 | 6 | 5 | 18 |
+| Revised | Rust | 6 | 4 | 3 | 138 | 13 | 12 | 6 |
+| Revised | Matmata | 7 | 7 | 2 | 96 | 7 | 7 | 9 |
+| Revised | Carrier | 7 | 5 | 4 | 83 | 8 | 8 | 4 |
+
+Three rank-one players on the revised Rust run had no package. The
+first Rust trial ended 14.3 seconds after a bot earned Remote Sentry.
+That bot sought cover, followed a drop and had a target in all seven
+samples. A Carrier bot earned a vest four seconds before the end and
+entered a killcam. The remaining unused reward on the revised Rust run
+was a supply drop. Its owner used a Predator and entered three killcams.
+All other recorded tickets had a matching action by the same slot.
+
+One bot on Matmata earned Hunter Killer and Valkyrie. The first drone
+locked and hit. The pilot recorded two rocket impacts and returned from
+the remote session. The current automatic second launch needs a separate
+launcher and reload review.

@@ -4,7 +4,7 @@ import json
 import unittest
 
 from arsenal_menu import catalog
-from analyze_armory import bot_nuke_receipts, check_cluster, nuke_receipts, summarize
+from analyze_armory import bot_nuke_receipts, check_cluster, nuke_receipts, reward_activity, summarize
 
 
 OFFERS = len(catalog()[4])
@@ -25,6 +25,29 @@ def run(rows, match=True, extra=None):
 
 
 class AuditTests(unittest.TestCase):
+    def test_earned_tickets_require_the_matching_user_and_do_not_cross_the_map_end(self):
+        raw = [
+            "0|bw_choice|1|assault|60|7|rcxd|hellstorm|harrier",
+            "110|bw_reward|1|rcxd|3", "120|bw_reward|1|rcxd|3",
+            "130|bw_deployed|2|rcxd|-1", "140|bw_deployed|1|rcxd|-1",
+            "150|bw_reward|3|uav|3", "155|hardpoint_used|3|uav|uav|10",
+            "160|bw_perk|4|scavenger|2", "200|end|5", "210|bw_deployed|1|rcxd|-1",
+        ]
+        lines = [("mp_rust|war|" + x).split("|") for x in raw]
+        log = [(130, 1, "event", "killstreak", "camp", "rcxd", ""),
+               (140, 2, "event", "crate_cap", "go", "", ""),
+               (150, 1, "snapshot", "none", "none", "target=0", ""),
+               (210, 1, "event", "killcam", "start", "", "")]
+        result = reward_activity(lines, log)
+        self.assertEqual(result["first_packages"], {"assault": 1})
+        self.assertEqual(result["selected_rewards"], {"rcxd": 1, "hellstorm": 1, "harrier": 1})
+        self.assertEqual(result["issued"], {"rcxd": 2, "uav": 1})
+        self.assertEqual(result["used"], {"rcxd": 1, "uav": 1})
+        self.assertEqual(result["unmatched_use"], {"rcxd": 1})
+        self.assertEqual(result["perks"], {"scavenger": 1})
+        self.assertEqual(result["pending"], [{"reward": "rcxd", "remaining_ms": 80,
+                          "observations": {"seeking_cover": 1, "samples": 1, "has_target": 1}}])
+
     def test_remote_camera_must_survive_release_and_cover_every_viewer(self):
         def sample(keep=True, restart=False, owner="0", count=20):
             def event(t, text):

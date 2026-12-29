@@ -724,12 +724,83 @@ def accepted_calls(rows, failures):
             "native_retries": dict(sorted(deferred.items()))}
 
 
+def reward_activity(timeline, bot_log=()):
+    """Match issued and consumed tickets per player. Observations do not prove causation."""
+    from report import details
+
+    earned, used, picks_by_id, perks, unmatched = (Counter() for _ in range(5))
+    queue = defaultdict(list)
+    choices = {}
+    end = None
+    for row in timeline:
+        kind, stamp = row[3], int(row[2])
+        if kind == "end":
+            end = stamp
+            break
+        if kind == "bw_choice":
+            if row[5] in PACKAGES and all(KEY.fullmatch(x) for x in row[8:11]):
+                choices.setdefault(row[4], (row[5], row[8:11]))
+            continue
+        if kind not in {"bw_reward", "bw_deployed", "hardpoint_used", "bw_perk"} or not KEY.fullmatch(row[5]):
+            continue
+        slot, item = row[4:6]
+        pending = queue[slot, item]
+        if kind == "bw_perk":
+            perks[item] += 1
+        elif kind == "bw_reward":
+            pending.append(stamp)
+            earned[item] += 1
+        elif pending and pending[0] <= stamp:
+            used[item] += 1
+            pending.pop(0)
+        else:
+            unmatched[item] += 1
+
+    waiting = []
+    by_slot = defaultdict(list)
+    if end is not None and any(queue.values()):
+        for tick, actor, kind, action, state, detail, _ in bot_log:
+            if tick > end:
+                break
+            by_slot[str(actor)].append((tick, kind, action, state, detail))
+    for (slot, item), times in sorted(queue.items()):
+        for start in times:
+            context = Counter()
+            for tick, kind, action, state, detail in by_slot[slot]:
+                if tick < start:
+                    continue
+                if kind == "snapshot":
+                    fields = details(detail)
+                    context["samples"] += 1
+                    if fields.get("target", "-1") != "-1":
+                        context["has_target"] += 1
+                    if fields.get("alive") == "0":
+                        context["dead"] += 1
+                elif kind == "event":
+                    if (action, state) == ("killstreak", "camp") and detail == item:
+                        context["seeking_cover"] += 1
+                    if (action, state) == ("crate_cap", "go"):
+                        context["pursuing_drop"] += 1
+                    if (action, state) == ("killcam", "start"):
+                        context["entered_killcam"] += 1
+            waiting.append({"reward": item, "remaining_ms": None if end is None else end - start,
+                            "observations": dict(context)})
+
+    for package, picks in choices.values():
+        if package != "specialist":
+            picks_by_id.update(picks)
+    return dict(first_packages=dict(Counter(kind for kind, _ in choices.values())),
+                selected_rewards=dict(picks_by_id), issued=dict(earned), used=dict(used),
+                unmatched_use=dict(unmatched), pending=waiting, perks=dict(perks))
+
+
 def summarize(run, audit, *, require_match=False):
     """Isolate one map. Only probe 7 reads its explicit next-map receipt."""
     name, mode = run["map"], run["mode"]
     if not re.fullmatch("mp_[a-z0-9_]+", name) or not KEY.fullmatch(mode):
         raise ValueError("Invalid trial identifiers")
     rows = defaultdict(list)
+    timeline = []
     failures = Counter()
     rotated = False
     for line in audit:
@@ -753,6 +824,8 @@ def summarize(run, audit, *, require_match=False):
             failures["truncated_record"] += 1
             continue
         rows[event].append(row)
+        if run.get("equipment") == 1:
+            timeline.append(row)
     if run["status"] != "rotated":
         failures["rotation"] += 1
     if run.get("zone_errors"):
@@ -1003,6 +1076,7 @@ def summarize(run, audit, *, require_match=False):
         "points": labels("bw_point"), "rewards": labels("bw_reward"), "deployments": labels("bw_deployed"),
         "native_actions": labels("native"), "temporary_weapons": labels("issue_done"),
         **accepted_calls(rows, failures),
+        **({"activity": reward_activity(timeline, run.get("activity_log", ()))} if timeline else {}),
         "collections": labels("bw_collected"), "perk_events": len(rows["bw_perk"]),
         "devices": len(rows["device"]), "removed": len(rows["removed"]),
         "remotes": len(sessions("start")), "released": len(sessions("release")),
@@ -1060,6 +1134,9 @@ def read_run(folder, *, require_match=False):
         if bot_log.is_file():
             from report import events
             run["bot_receipts"] = bot_nuke_receipts(events(bot_log, run["map"], "gtnw", with_team=True))
+    if run.get("equipment") == 1:
+        from report import events
+        run["activity_log"] = events(folder / "bot_ai_test.log", run["map"], run["mode"])
     with (folder / "audit.log").open(encoding="utf-8", errors="replace") as log:
         return summarize(run, log, require_match=require_match)
 

@@ -210,6 +210,17 @@ class StrikeTests(unittest.TestCase):
         for key in ("setorigin(", "setplayerangles(", "physicslaunchserver(", "botbuiltinbotangles("):
             self.assertNotIn(key, (aim + toss).lower())
 
+    def test_package_mix_is_per_side_and_only_applied_to_the_initial_bot_choice(self):
+        mix = STRIKES.split("\npackageMix()\n", 1)[1].split("\nbotKit()\n", 1)[0]
+        self.assertIn("!other istestclient()", mix)
+        self.assertIn("level.teambased && other.team != self.team", mix)
+        self.assertIn('getdvarint( "bots_pointstreak_chance" )', mix)
+        self.assertIn('!getdvarint( "scr_game_perks" )', mix)
+        bot = STRIKES.split("\nbotKit()\n", 1)[1].split("\nbotOffer(", 1)[0]
+        self.assertLess(bot.index("self BotStreakSpecialist()"), bot.index("self packageMix()"))
+        self.assertLess(bot.index('!isdefined( self.pers["bw_botset"] )'), bot.index("self packageMix()"))
+        self.assertIn("used[alt] < used[pick]", STRIKES)
+
     def test_bots_must_walk_to_supplies_and_hold_use(self):
         bots = (ROOT / "maps/mp/bots/_bot_script.gsc").read_text(encoding="latin1")
         probe = (ROOT / "tools/validation/equipment.gsc").read_text(encoding="ascii")
