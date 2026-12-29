@@ -548,3 +548,18 @@ The normal stow mapping was checked on both the Five-seven and
 S12 during two more private runs. These are control and coverage
 measurements in muted clients. Audibility, volume and perspective
 need separate in-game recordings.
+
+## Challenge text before the next notification
+
+First Blood could start while the Commando heartbeat sensor title
+was still being written. The title now advances every 40 ms and the
+description every 20 ms. The queue, three-second hold, glow and
+half-second fade use the same settings as before.
+
+The isolated Rust repeat used the last required kill for each of
+eight weapons. Each expected weapon advanced once. The Commando
+title and attachment were both legible before First Blood. The MK14
+showed Mastery and Thermal Scope successively. These checks cover
+the English text at 1280 by 720. A second check against the active
+private archive reproduced the exact existing menu definition and
+changed just the two timing values.

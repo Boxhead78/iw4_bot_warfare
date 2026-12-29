@@ -51,9 +51,15 @@ class WeaponAwards(unittest.TestCase):
         widget = awards.menu().lower()
         self.assertNotIn("getsplashtext(", widget)
         self.assertNotIn("getsplashdescription(", widget)
-        self.assertIn("decodeeffect 100 3000 500", widget)
-        self.assertIn("decodeeffect 50 3000 500", widget)
         self.assertIn("splashrownum(0)", widget)
+
+    def test_long_lines_finish_before_the_next_queued_splash(self):
+        timing = re.findall(r"decodeEffect (\d+) (\d+) (\d+)", awards.menu())
+        self.assertEqual(len(timing), 2)
+        for (tick, hold, fade), length in zip(timing, (36, 72)):
+            self.assertEqual((hold, fade), ("3000", "500"))
+            self.assertGreater(int(tick), 0)
+            self.assertLessEqual(int(tick) * length, 1500)
 
     def test_aliases_never_define_the_caption(self):
         for gun, weapon in profiles.PROFILES.items():

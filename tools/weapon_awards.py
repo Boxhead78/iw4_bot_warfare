@@ -52,8 +52,9 @@ def details(task, goal, platform, ref):
 
 
 def menu():
-    # Keep the stock challenge text settings. The stock title reads a
-    # challengeState enum that does not contain our independent profiles.
+    # Keep the native glow, duration and fade. A queued First Blood can take
+    # over after two seconds, before the stock per-letter effect has written
+    # a full weapon name and challenge. Finish both lines early enough to read.
     ref = 'tablelookupbyrow("mp/splashTable.csv", splashrownum(0), 0)'
     role = f'tablelookup("{TABLE}", 0, {ref}, 1)'
     weapon = f'tablelookup("{TABLE}", 0, {ref}, 2)'
@@ -68,10 +69,10 @@ def menu():
     return (
         '{ menuDef { name "bw_marks" rect 0 0 640 1 1 0 decoration '
         'itemDef { rect 0 -110 0 0 2 2 decoration visible 1 textfont 6 textalign 1 textscale .7 '
-        'textstyle 3 glowColor .25 .75 .25 1 decodeEffect 100 3000 500 '
+        'textstyle 3 glowColor .25 .75 .25 1 decodeEffect 40 3000 500 '
         f'exp text ( {title} ) }} '
         'itemDef { rect 0 -90 0 0 2 2 decoration visible 1 textfont 0 textalign 1 textscale .375 '
-        f'textstyle 3 decodeEffect 50 3000 500 exp text ( {detail} ) }} }} }}\n'
+        f'textstyle 3 decodeEffect 20 3000 500 exp text ( {detail} ) }} }} }}\n'
     )
 
 
