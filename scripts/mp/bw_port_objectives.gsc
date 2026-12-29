@@ -7,6 +7,9 @@ init()
 {
 	map = getdvar( "mapname" );
 	mode = getdvar( "g_gametype" );
+	if ( map == "mp_bo2carrier" )
+		level thread carrierHorizon();
+
 	if ( map == "mp_crash_tropical" && ( mode == "sd" || mode == "dd" ) )
 		removeDuplicateSite();
 
@@ -109,6 +112,16 @@ init()
 			setupBase( "axis" );
 			break;
 	}
+}
+
+// Blend the outer edge of the ocean into the sky after the map's
+// startup art pass. All playable deck positions lie inside the clear
+// interval. The distant escorts keep their silhouettes.
+carrierHorizon()
+{
+	level endon( "game_ended" );
+	wait 0.2;
+	setexpfog( 14400, 1400, 0.618, 0.629, 0.643, 1, 0 );
 }
 
 // This Summit revision has no lower kill plane at the cable station.
