@@ -422,6 +422,28 @@ class StrikeTests(unittest.TestCase):
         self.assertIn("s.heading = vectortoangles( s.course );", coast)
         self.assertIn("return;", coast)
 
+    def test_internal_drone_loops_are_spatial_and_do_not_double(self):
+        audio = MODULES["_bw_sound.gsc"]
+        remote = MODULES["_bw_remote.gsc"]
+        bind = remote.index(r"unit maps\mp\bots\_bw_sound::remote( session );")
+        self.assertLess(remote.index("session.internal = true;"), bind)
+        self.assertLess(bind, remote.index("level thread control( session );"))
+        start = audio.split("\nremote( s )", 1)[1].split("\nshutdown(", 1)[0]
+        self.assertIn('s.id == "dragonfire" || s.id == "recon"', start)
+        self.assertIn('s.id != "assaultdrone" || !level.bw_localAudio', start)
+        self.assertIn("source = self;", start)
+        self.assertIn('s.engine = spawn( "script_origin", self.origin );', start)
+        self.assertIn("source = s.engine;", start)
+        self.assertIn('source motor( "bw_rotors" );', start)
+        self.assertEqual(start.count("self thread travel( source,"), 2)
+        travel = audio.split("\ntravel(", 1)[1].split("\nremote(", 1)[0]
+        self.assertNotIn("self motor(", travel)
+        self.assertIn("!isdefined( source )", travel)
+        self.assertIn("s.engine.origin = s.unit.origin;", remote)
+        self.assertIn(r"maps\mp\bots\_bw_sound::shutdown( s );", remote)
+        self.assertLess(audio.index("s.engine stoploopsound("), audio.index("s.engine delete();"))
+        self.assertIn("s.engine = undefined;", audio)
+
     def test_scout_contacts_are_sampled_and_use_the_game_compass(self):
         radio = MODULES["_bw_intel.gsc"]
         reset = 'setclientdvar( "bw_radar_contacts", "0" );'

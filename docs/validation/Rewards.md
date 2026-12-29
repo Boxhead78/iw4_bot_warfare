@@ -41,12 +41,12 @@ not establish correct damage, presentation or balance.
 | Attack Helicopter | 7 | yes | yes | Cannon kill and point credit confirmed. |
 | Valkyrie Rockets | 7 | yes | yes | Private launcher on Rust. Separate shots, boost, manual detonation, two kills and original rifle restored. See [guided trials](Guided.md#two-ground-launches). |
 | Death Machine | 8 | - | yes | Sustained fire consumed all 150 rounds and returned the original weapon. A bot also hit two targets on Rust. |
-| Dragonfire | 8 | - | yes | Forward flight, manual fire, one rifle target killed and safe return to the FAMAS. Also launched during a bot match. |
+| Dragonfire | 8 | - | yes | Forward flight, manual fire, one rifle target killed and safe return to the FAMAS. Pilot rotor loop restored. Also launched during a bot match. |
 | AH-6 Overwatch | 9 | yes | yes | Six bursts, three cannon kills and departure. |
 | Reaper | 9 | - | yes | Five confirmed kills within the active session on Carrier. A separate Rust flight ended 1.45 seconds after launch when a gunship rocket killed the pilot. |
 | Strafe Run | 9 | - | yes | Two passes by all five aircraft on Rust with separate friendly and hostile views. Review damage and the overlapping icons at long range. |
 | War Machine | 9 | - | yes | Six loaded and six in reserve. Direct hit, splash kill, reload and return verified. See launcher tests below. |
-| Assault Drone | 10 | - | yes | Moved over the ground and fired on command. Target at 164 units died. Release restored the original rifle. Check tracks and collision. |
+| Assault Drone | 10 | - | yes | Moved over the ground and fired on command. Target at 164 units died. Idle and moving tracks recorded. Check collision. |
 | Stealth Chopper | 10 | - | yes | Sixteen bursts, eight kills and departure. Four kills on Carrier. Hostile aircraft hidden on a Rust minimap. |
 | Chopper Gunner | 11 | - | yes | Forty-eight mounted gun kills on Rust in a high-skill stress case. |
 | Attack Dogs | 11 | - | yes | Ten bite events in a 16-bot match after a controlled grant. Check paths, counterplay, presentation and exit. |
@@ -210,3 +210,39 @@ threshold. No qualifying sample missed a five-degree step.
 
 These trials verify particular views. They do not cover every map,
 icon, aspect ratio or deployment path.
+
+## Motors in remote views
+
+The original five-device client exercise on Rust recorded engine start
+and stop events, damage or marking, and the matching return to the
+FAMAS. The sound mixer showed no track or rotor loop for the Dragonfire,
+Assault Drone or Recon Drone. The Assault Drone still played its start
+cue. The RC-XD, which remains visible to its driver, played both engine
+states in the same exercise.
+
+IW4 suppresses the pilot's loop on a model hidden from that pilot.
+For the three internal views a single spatial emitter now follows the
+physical vehicle. The model stays hidden from the operator. Bots retain
+their existing on-model sound. Each remote session owns its emitter
+and explicitly stops it before removal. A stationary turret has no
+travel loop.
+
+On the repeated run, all three vehicles switched from idle to motion
+and back exactly once. Each active segment used a single mixer slot.
+The motion cue began 1.77 to 1.80 seconds after deployment and the
+coast back to idle completed around 3.18 seconds. The client reported
+no matching motor between 220 ms and 2.25 seconds after each release.
+The three session emitters, three units and three remote states were
+gone on the subsequent server check. The RC-XD retained the same
+two transitions. The mounted gun and both armed drones killed their
+targets, the Recon Drone marked its target and the RC-XD detonated.
+All five exits returned the original rifle.
+
+The separate pilot recording of the Assault Drone includes the start,
+track motion, firing and return. The idle bed uses a BO2 sample, the
+moving track uses the supplied MW3 recording. The two small flying
+drones currently share an idle and flight pair. A second isolated pilot
+recording included both Dragonfire states mixed with a suspense cue.
+Both recordings returned the test session to its muted state and
+reported zero lost audio blocks. Check observer distance, destruction,
+late viewers and a concurrent second unit independently.

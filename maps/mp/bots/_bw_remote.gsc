@@ -227,11 +227,7 @@ takeControl( id, launcher )
 			unit scriptmodelplayanim( "bw_scout_spin" );
 		else
 			unit scriptmodelplayanim( "bw_dragon_spin" );
-		if ( !level.bw_localAudio )
-			unit maps\mp\bots\_bw_sound::motor( "bw_rotors" );
 	}
-	if ( level.bw_localAudio )
-		unit maps\mp\bots\_bw_sound::remote( id );
 	session = spawnstruct();
 	session.unit = unit;
 	session.user = self;
@@ -316,6 +312,7 @@ takeControl( id, launcher )
 		}
 	}
 
+	unit maps\mp\bots\_bw_sound::remote( session );
 	if ( session.bot )
 	{
 		session.frozen = self BotIsFrozen();
@@ -471,6 +468,7 @@ release( s )
 		return;
 	s.closed = true;
 	s.feed.stopped = gettime();
+	maps\mp\bots\_bw_sound::shutdown( s );
 	if ( guided( s.id ) )
 		maps\mp\bots\_bw_guided::silence( s );
 	s.pressed = false;
@@ -546,7 +544,11 @@ control( s )
 		else
 		{
 			if ( mobile( s.id ) )
+			{
 				drive( s, now );
+				if ( isdefined( s.engine ) )
+					s.engine.origin = s.unit.origin;
+			}
 			if ( s.id == "gunship" )
 				fly( s, now );
 			else if ( ( s.id == "rcxd" || s.id == "assaultdrone" ) && isdefined( s.slope ) )
