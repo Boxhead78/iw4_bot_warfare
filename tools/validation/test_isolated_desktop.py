@@ -62,6 +62,27 @@ class PrivateDesktopTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 lab.free_bounds()
 
+    def test_only_the_failed_rectangle_is_reported_with_utc_time(self):
+        observations = iter([(0, 0, 3440, 1440), (0, 0, 800, 600), (0, 0, 3440, 1440)])
+
+        def read(rect):
+            r = rect._obj
+            r.left, r.top, r.right, r.bottom = next(observations)
+            return 1
+
+        metrics = {76: 0, 77: 0, 78: 3440, 79: 1440}
+        with patch.object(lab, "bounds_api", return_value=(metrics.get, read)):
+            guard = lab.BoundsCheck()
+            wait = Mock(return_value=258)
+            with self.assertRaises(RuntimeError) as failure:
+                guard.wait(wait, 1000)
+            wait.assert_called_once_with(25)
+            self.assertEqual(guard.samples, 1)
+            self.assertEqual(lab.free_bounds(), guard.initial)
+        message = str(failure.exception)
+        self.assertIn("expected bounds (0, 0, 3440, 1440), observed (0, 0, 800, 600)", message)
+        self.assertRegex(message, r"T\d\d:\d\d:\d\d\.\d{3}\+00:00")
+
     def test_wait_stops_on_first_change_including_child_exit(self):
         for result in (258, 0):
             with (

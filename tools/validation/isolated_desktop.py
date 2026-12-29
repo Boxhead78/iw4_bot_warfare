@@ -12,6 +12,7 @@ import os
 import secrets
 from contextlib import contextmanager
 from ctypes import wintypes as wt
+from datetime import datetime, timezone
 from functools import lru_cache
 
 ENVIRONMENT = "IW4X_ISOLATED_INPUT_V2"
@@ -119,6 +120,18 @@ def bounds_api():
     return metric, read
 
 
+def bounds_changed(reason, expected, actual):
+    """Retain the first failed measurement even if cleanup sees a free display."""
+    when = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+    raise RuntimeError(f"{reason} at {when}, expected bounds {expected}, observed {actual}")
+
+
+def check_display(expected, stage):
+    current = free_bounds()
+    if current != expected:
+        bounds_changed(f"The user's screen bounds changed during {stage}", expected, current)
+
+
 def free_bounds():
     """Read only Windows' clipping bounds. Never obtain a cursor position."""
     metric, read = bounds_api()
@@ -127,7 +140,7 @@ def free_bounds():
     require(read(ct.byref(rect)))
     result = (rect.left, rect.top, rect.right, rect.bottom)
     if width <= 0 or height <= 0 or result != (x, y, x + width, y + height):
-        raise RuntimeError("The user's cursor bounds are not free")
+        bounds_changed("The user's cursor bounds are not free", (x, y, x + width, y + height), result)
     return result
 
 
@@ -207,15 +220,13 @@ def isolated_desktop():
             require(select(previous))
         if current() != previous:
             raise RuntimeError("Cannot restore the launcher's original station")
-        if free_bounds() != bounds:
-            raise RuntimeError("The user's screen bounds changed during setup")
+        check_display(bounds, "setup")
         os.environ[ENVIRONMENT] = name + "\\" + title
         try:
             yield os.environ[ENVIRONMENT]
         finally:
             del os.environ[ENVIRONMENT]
-            if free_bounds() != bounds:
-                raise RuntimeError("The user's screen bounds changed during the test")
+            check_display(bounds, "the test")
     finally:
         try:
             if desk:
@@ -232,8 +243,7 @@ class BoundsCheck:
         self.samples = 1
 
     def check(self):
-        if self.initial != free_bounds():
-            raise RuntimeError("The user's screen bounds changed during the test")
+        check_display(self.initial, "the test")
         self.samples += 1
 
     def wait(self, wait_ms, duration):
