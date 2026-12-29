@@ -81,10 +81,14 @@ def compile_set(inputs, weapon, cache):
     return profiles, sounds, reel
 
 
-def extend(inputs, program, weapon, cache, order, base, *, handling=None, motions=None):
+def extend(inputs, program, weapon, cache, order, base, *, handling=None, motions=None, fit_hands=False):
     root = cache / "timelines"
     root.mkdir()
     profiles, sounds, reel = compile_set(inputs, weapon, root)
+    if fit_hands:
+        import field_sleeves
+
+        field_sleeves.classic(reel, profiles, loc.Zone(weapon))
     extras = {}
     if handling is not None:
         import field_cues
@@ -105,6 +109,10 @@ def extend(inputs, program, weapon, cache, order, base, *, handling=None, motion
             import field_transfer
 
             extras["transfer.json"] = field_transfer.apply(reel, revised, motions, track=field_cues.Track(bank, sounds))
+            if fit_hands:
+                import field_shells
+
+                field_shells.update(reel, revised, loc.Zone(weapon))
             field_handling.with_events(expected["profiles"])
             if field_handling.plan(revised, native) != field_handling.plan(expected["profiles"], expected["installed"]):
                 raise ValueError("The transferred notetracks do not match the reviewed local weapon set")

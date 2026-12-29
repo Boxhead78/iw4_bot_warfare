@@ -419,6 +419,32 @@ and retest every compatible attachment. Update the local plan, digests
 and coverage with the same build. Keep each substitution explicit and
 compare the class, hand, world and replay views separately.
 
+### Fitting the receiving view hands
+
+Append `--fit-hands` when building with the full IW3 and T5 inputs.
+The importer checks the static mount between the right thumb and index
+finger against the receiving glove. It keeps an animated attachment intact
+by rejecting an unreviewed movement. The R700 uses its own imported idle,
+so its reference comes from the same IW4 glove on a mounted shotgun.
+
+The sleeve adjustment keeps the wrist in place. It moves the shoulder
+within the reach of the two arm segments and carries the bend of the elbow
+with the arm. It only acts on profiles where the edge of the sleeve
+entered the view. Apply this step once to the imported actions, before
+adding tracks that only operate an optic. An edited camera angle or a new
+hand model requires another review. The option is off for reproducing a
+previous build. See [the in-game checks](validation/Arms.md#view-hands).
+
+With `--motions` the same option also fits the R870, KSG and KSG 12
+using the mounted hand and shell trajectory. The receiving weapon
+determines the loading port and the orientation of the hand. The port
+stays fixed relative to the gun as it rolls. The transfer keeps the
+three original time spans, the ammunition schedule and every sound cue.
+When using the separate T5 Stakeout body, apply `field_shells.stakeout`
+to its three load clips before the view-hand fit. Its forward gate and
+shell offset are specific to that body. Keep this adjustment out of the
+older assembly with a different mesh.
+
 ### Fitted IW4 actions and installed weapons
 
 Append `--handling` to the complete local command above to extend the

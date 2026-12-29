@@ -81,3 +81,66 @@ and Paris. The separate reference set passed 2,628 combinations across
 324 referenced models. These results cover mesh visibility only.
 Inspect hand placement, optics, reloads and world views in play before
 adopting a model. Keep local sources, captures and builds outside Git.
+
+## View hands
+
+The strip protruding from the Olympia on Rust came from a fixed skin
+attachment between the thumb and index finger. The imported position was
+on the other side of the hand. The same issue affected 320 T5 and 156 IW3
+actions. The 556 transferred actions already had the receiving position.
+A second defect let the cut end of the sleeve enter the view, especially
+on the PM63 and G11.
+
+The optional fitting step takes the static position from the receiving
+idle pose. The sleeve pass keeps both hand orientations and the effective
+wrist positions. On 69 actions with 2,432 sampled poses, the largest
+wrist displacement after packing was 0.0093 game units and the largest
+angular difference was below 0.007 degrees. A new reconstruction of all
+476 imported actions matched the in-game candidate to 0.0093 units across
+15,317 poses, including the first pose. All 887 note names and times
+matched, including end markers. A scan of the linked weapon definitions
+found the expected glove positions on all 1,032 actions with hands.
+The other 56 actions only operate sights.
+
+The isolated Rust client showed the strip while aiming the Olympia.
+It disappeared in the same position after fitting. The four accompanying
+pistols were the ASP, Makarov, Python and CZ75. A second run covered the
+HS10, L96A1, PSG1, Stakeout and M60. On Paris, the G11, PM63, HK21 and
+Olympia used a different set of sleeves. Each run checked partial and
+empty reloads in the game and sampled the grip, sights and reload poses
+in the captured frames. These are first-person samples. They do not
+establish third-person, audio or complete attachment coverage.
+
+The five-weapon Rust and Paris groups and a final three-weapon Rust
+group covered the 13 IW3 profiles. All completed both load tests.
+On the M249 the server credited the empty reload 5.65 seconds after
+the request. The captured Paris view showed an open cover and an empty
+belt display at 125.75 seconds. About 0.11 seconds later the cover was
+shut and the belt was full, with no loose reserve remaining. The gap
+between captures limits the precision of this visual check.
+
+## Shotgun reloads
+
+The original transfer left a loose shell on the previous receiver's
+path while the right hand moved to a different gate. That difference
+was easiest to see during a jump. An early correction followed the hand
+but also showed a second insert on the way in or a new shell as the gun
+came back up. The later sequence puts the entry hand at the belt, seats
+one shell in the loop and returns empty. The bullpups roll around their
+loading gate. The Stakeout uses a separate, shorter correction to the
+shell path on its T5 model.
+
+The prepared R870, KSG, KSG 12 and T5 Stakeout were compared across
+12 clips, 368 poses and 51 event markers. The maximum differences between
+the reconstructed and in-game packages were below 0.002 game units and
+0.006 degrees. Durations, event labels and times matched.
+
+On Rust the isolated client jumped during a reload, switched away
+during a second reload and fired the last shot to start an empty reload.
+The KSG 12 and KSG no longer showed a loose shell at the bottom of the
+tested closing poses. The R870 and Stakeout also completed their loads.
+An earlier Stakeout sample had a 1.32 unit gap from the closest sampled
+finger joint to the cartridge. A corrected sample measured 0.073 units.
+These measurements use the joint centres and a capsule around the round.
+They do not measure glove surface contact. Review hand placement, sound
+and the ammunition display in motion whenever the geometry changes.

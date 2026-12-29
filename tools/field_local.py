@@ -498,7 +498,7 @@ def local_order():
 
 
 def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_assets.RUNTIME,
-               *, sound_roots=None, classic=None, handling=False, motions=None, text_cues=False):
+               *, sound_roots=None, classic=None, handling=False, motions=None, text_cues=False, fit_hands=False):
     """Emit one private fastfile outside the repository and game installation."""
     out = out.absolute()
     game = game.resolve()
@@ -524,6 +524,8 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
         import field_transfer
 
         field_transfer.preflight(motions)
+    if fit_hands and classic is None:
+        raise ValueError("Hand fitting requires both classic weapon inputs")
     if handling and classic is None:
         raise ValueError("Additional weapon handling requires both classic weapon inputs")
     if classic is not None:
@@ -581,7 +583,7 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
             updated, cards, cues, extras = extend(
                 classic, program, weapon, cache, order, updated,
                 handling=(game, bank, sound_roots[1]) if handling else None,
-                motions=motions,
+                motions=motions, fit_hands=fit_hands,
             )
             if hashlib.sha256(plan(cards)).hexdigest() != field_bindings.PLAN_SHA:
                 raise ValueError("Private animation cues do not match the reviewed weapon bindings")
@@ -598,6 +600,8 @@ if __name__ == "__main__":
     parser.add_argument("game", type=Path)
     parser.add_argument("linker", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--fit-hands", action="store_true",
+                        help="Fit imported hands and transferred shotgun reloads to the receiving IW4 rig")
     parser.add_argument("--text-cues", action="store_true",
                         help="Include the native MW2 typewriter sounds for map ports")
     parser.add_argument("--mw3-main", type=Path)
@@ -623,5 +627,6 @@ if __name__ == "__main__":
 
         classic = Inputs(*rig)
     result = make_local(args.game, args.linker, args.output, sound_roots=roots if all(roots) else None,
-                        classic=classic, handling=args.handling, motions=args.motions, text_cues=args.text_cues)
+                        classic=classic, handling=args.handling, motions=args.motions, text_cues=args.text_cues,
+                        fit_hands=args.fit_hands)
     print("Private mod.ff SHA-256", result)
