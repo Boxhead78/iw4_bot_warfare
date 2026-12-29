@@ -403,3 +403,37 @@ of those pixels have all three channels above 231. The earlier 13 dark
 previews fail this check. Inspect the cells in addition to the counts.
 These sheets test loading and contrast. Test the actual kill feed and
 action slot separately for aspect ratio, reward identity and timing.
+
+## Attachment contact after linking
+
+From the repository root, run the linked geometry check on a matched
+private pair. It requires NumPy and SciPy.
+
+```text
+python -B tools/validation/weapon_mount_contact.py <mod.ff> <bw_arsenal.iwd>
+```
+
+With 352 directly stored weapon models the test checks 2,828 active
+mount and visibility combinations. It ignores unrelated optics as
+supports. A heartbeat sensor needs a physical bridge between its moving
+housing and its own fixed hinge. Acceptance requires a nonempty
+inventory and zero disconnected housings. These counts describe
+combinations, so one missing bracket can affect many variants.
+
+| Private input | Disconnected combinations |
+| --- | ---: |
+| Combined loadout with the previous mounts | 367 |
+| After fitting 35 surfaces on 23 models | 250 |
+| After the sensor and M14 Classic mounting pass on 38 models | 0 |
+
+All three results were reproduced with the public checker on the
+finished private files. The last build retains 1,389 clips, 2,932 action
+markers and 10,958 valid visibility masks. It adds one reference to the
+mounted MW2 sensor material. The M4 sensor uses its original housing,
+screen coordinates and support with a fitted pivot. Models without the
+M4 switch omit the cable that would end in open space. A rail section
+from the M14 Classic closes the gap under its external mount.
+
+This check runs at rest. A passing result says nothing about display
+updates or hand position during movement. Review those separately on
+the actual rig and compare first person, third person and replay views.
