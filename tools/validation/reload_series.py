@@ -176,7 +176,7 @@ def digest(path):
     return value.hexdigest()
 
 
-def audit(key, model, runs):
+def audit(key, model, runs, *, axes=False):
     fit = FITS[key]
     info = arsenal_profiles.PROFILES[key]
     variants = combinations(key)
@@ -197,7 +197,8 @@ def audit(key, model, runs):
             actions = list(trials(source))
         if not actions:
             raise ValueError("No reload probes")
-        for shot, window in stream(actions, contact.trace(poses)):
+        poses_for_run = contact.recording(poses, fit.joint, axes=axes)
+        for shot, window in stream(actions, poses_for_run):
             if shot.name not in variants:
                 raise ValueError("Unrecognized attachment combination")
             extended = "xmags" in variants[shot.name]
@@ -210,6 +211,7 @@ def audit(key, model, runs):
         "profile": key,
         "source": digest(model),
         "inputs": inputs,
+        **({"axes": "BWAXIS92"} if axes else {}),
         **summarize(variants, results),
         "details": results,
     }
@@ -221,8 +223,11 @@ def main():
     parser.add_argument("model", type=Path)
     parser.add_argument("runs", type=Path, nargs="+")
     parser.add_argument("--details", action="store_true")
+    parser.add_argument(
+        "--axes", action="store_true", help="require the live BWAXIS92 transform on every sample"
+    )
     args = parser.parse_args()
-    result = audit(args.profile, args.model, args.runs)
+    result = audit(args.profile, args.model, args.runs, axes=args.axes)
     if not args.details:
         del result["details"]
     print(json.dumps(result, sort_keys=True))

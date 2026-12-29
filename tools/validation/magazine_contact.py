@@ -161,6 +161,17 @@ def trace(path):
                 stamp, joints = None, {}
 
 
+def recording(path, joint="tag_clip", *, axes=False):
+    """Use a single measurement method for a whole recording."""
+    if not axes:
+        return trace(path)
+    if __package__:
+        from . import magazine_axes
+    else:
+        import magazine_axes
+    return magazine_axes.trace(path, joint)
+
+
 def fingers(hand):
     if hand not in ("le", "ri"):
         raise ValueError("Specify the hand that actually carries the magazine")
@@ -253,11 +264,21 @@ def main():
     parser.add_argument("--finish", type=int, help="nominal end of this action in game ms")
     parser.add_argument("--joint", default="tag_clip")
     parser.add_argument("--part")
+    parser.add_argument(
+        "--axes", action="store_true", help="require the live BWAXIS92 transform on every sample"
+    )
     parser.add_argument("--hand", choices=["le", "ri"], default="le")
     args = parser.parse_args()
     mesh = mesh_triangles(args.model, args.part or args.joint, args.joint)
     result = inspect(
-        trace(args.log), args.weapon, args.start, args.end, mesh, args.joint, args.hand, finish=args.finish
+        recording(args.log, args.joint, axes=args.axes),
+        args.weapon,
+        args.start,
+        args.end,
+        mesh,
+        args.joint,
+        args.hand,
+        finish=args.finish,
     )
     print(json.dumps(result, sort_keys=True))
     return {"contact": 0, "detached": 1, "incomplete": 2}[result["status"]]
