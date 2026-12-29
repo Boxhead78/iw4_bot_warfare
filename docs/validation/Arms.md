@@ -464,3 +464,30 @@ M9 when no suitable sidearm was available. An existing USP stayed
 available. Tests of interrupted switches and the full set of moves
 remain separate. Builds without the pair of left-hand models leave
 the attachment path off.
+
+### Heartbeat sensor alignment
+
+Use `tools/validation/tracker_projection.py` with an unobstructed stock
+M4 reference and saved lossless frames from the same scene. A frame
+must show the display at hip height. The script checks the scan arc,
+white origin and obstruction separately. It rejects ambiguous displays
+and bad controls. Six automated cases include synthetic measurements
+at 1024 x 768, 1280 x 720, 1920 x 1080 and 3440 x 1440.
+
+On Rust at 1280 x 720, the Commando glove covered 557 and 565 interior
+pixels with two different sights. Moving the casing alone cleared both
+but lost the white origin and put the top of the scan at 30.5 and
+31.2 percent of the screen height. The private correction moves the
+bracket and all eight joints of the sensor together in four models.
+Both cases then showed no overlap, an origin around 85.4 percent down
+the display and a scan starting at 13.0 percent. The stock control
+measured 85.9 and 12.7 percent. The M4 grip lead would end behind
+these mounts and stays specific to its original assembly.
+
+Independent repeat measurements of twelve saved frames from each of
+the three builds caught both regressions and accepted the corrected
+set. The final in-game check covered 92 display samples, 14 local
+and 14 nearby cases, 25 local shots and 23 nearby shots. The test
+clients were muted. Mixer triggers and ammunition changes were
+observed. Sound balance, motion outside those actions and other
+resolutions require separate in-game review.
