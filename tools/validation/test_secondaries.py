@@ -245,6 +245,34 @@ class SecondaryTests(unittest.TestCase):
         self.assertIn("player.laststand", blade)
         self.assertIn("player.infinalstand", blade)
 
+    def test_only_packs_with_separate_tips_control_the_loaded_blade(self):
+        blade = (ROOT / "maps/mp/bots/_bw_hand.gsc").read_text("ascii")
+        setup = blade.split("setup()", 1)[1].split("standChanges()", 1)[0]
+        self.assertIn('0, "loaded_blades", 1 ) == "ballistic|knife2"', setup)
+        self.assertLess(setup.index('0, "left_blades"'), setup.index('0, "loaded_blades"'))
+        self.assertIn('if ( !separate )\n\t\t\tcontinue;', setup)
+        self.assertLess(setup.index("!separate"), setup.index('tip = "weapon_bw_tip_" + id;'))
+        self.assertLess(setup.index("precachemodel( tip )"), setup.index("level.bw_tips[gun] = tip;"))
+        self.assertIn("isdefined( level.bw_tips ) && isdefined( level.bw_tips[gun] )", blade)
+        self.assertIn("self thread followClip( gun, level.bw_tips[gun] );", blade)
+
+    def test_only_the_right_blade_tracks_real_ammunition(self):
+        blade = (ROOT / "maps/mp/bots/_bw_hand.gsc").read_text("ascii")
+        clear = blade.split("clearBlade()\n{", 1)[1].split("untilSwitch()\n{", 1)[0]
+        self.assertTrue(clear.lstrip().startswith("self clearTip();"))
+        self.assertEqual(clear.count('self attach( tip, "tag_weapon_right", true );'), 1)
+        self.assertEqual(clear.count('self detach( tip, "tag_weapon_right" );'), 1)
+        self.assertIn('self getattachmodelname( i ) == tip && self getattachtagname( i ) == "tag_weapon_right"', clear)
+        self.assertIn("if ( count >= 18 )", clear)
+        monitor = clear.split("followClip( gun, tip )", 1)[1]
+        self.assertIn('self endon( "bw_hand_changed" );', monitor)
+        self.assertIn("isdefined( self.bw_handBlade ) && isalive( self ) && !downed( self )", monitor)
+        self.assertIn("self getcurrentweapon() == gun && self hasweapon( gun )", monitor)
+        self.assertIn("if ( self getweaponammoclip( gun ) <= 0 )", monitor)
+        self.assertIn("else if ( !isdefined( self.bw_loadedTip ) )", monitor)
+        self.assertNotIn("setweaponammo", monitor)
+        self.assertNotIn("clearBlade()", monitor)
+
     def test_only_direct_secondary_hits_override_the_generic_impact_icon(self):
         display = (ROOT / "maps/mp/bots/_bw_display.gsc").read_text("ascii")
         branch = display.split("isdefined( level.bw_feed[id] )", 1)[1]
