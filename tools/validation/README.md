@@ -594,3 +594,33 @@ proximity. It cannot certify grip, glove penetration, perspective, clipping
 or visible timing. Inspect a sequence in the game and compare the HUD and
 sound at normal speed. Use the appropriate cartridge, belt or regrip
 trajectory for feeds that do not use a rigid removable box.
+
+### Repeated magazine tests
+
+Use `reload_series.py` for repeatable comparison across the whole
+attachment list of a calibrated profile. The inputs below are private.
+Each client run has a sibling named after it with the suffix `_server`.
+The module reads the recorded client poses from `stdout.txt` and the
+server events from `bw_uiqa.log` in that sibling.
+
+```powershell
+py -3 -B tools/validation/reload_series.py m4commando $model $runA $runB $runC --details
+```
+
+Record one `QA <ms> readySlot <slot> <position> <weapon> <loaded>`
+per action, followed by `QA <ms> count <weapon> <loaded> <reserve>`
+at the start and at each change. End with
+`QA <ms> reloadend <slot> <weapon> <loaded> <reserve>`. Start the
+partial test nine rounds below capacity. Start the empty test with
+one round, fire it and reload. Supply two magazines in reserve.
+Include both actions for every mounted variant, with the appropriate
+capacity and visible mesh for extended magazines. Rerun after changing
+the profile, rig, attachment set, animation or client.
+
+Newly added variants automatically become outstanding. A measured gap,
+wrong ammunition transfer or refill outside the mechanical sequence
+fails the series even if a later attempt passes. Incomplete samples stay
+in the counts and can be repeated. The results include SHA-256 digests
+of the inputs. The server transfer time is separate from the on-screen
+counter. Review both with the actual audio and animation. Only the
+Commando has calibrated rigid magazine intervals in this check so far.
