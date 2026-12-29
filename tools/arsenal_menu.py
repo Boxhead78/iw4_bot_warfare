@@ -592,7 +592,10 @@ def transfer(gun, mount1, mount2):
 
 
 def transfers(labels):
-    out = child("bw_stage", stage(False))
+    # The native editor re-reads both base weapons when it opens. Apply the
+    # same preview as the class list only after that read has completed.
+    out = child("bw_editor_preview", match_preview(labels, lobby=True))
+    out += child("bw_stage", stage(False))
     out += child("bw_write", stage(True) + branch(MATCHED, 'open "bw_sync";'))
     for f, fields, slot in (("p", "pabv", "primary"), ("s", "scd", "secondary")):
         reset = "".join(put(k, "none") for k in fields)

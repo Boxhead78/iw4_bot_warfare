@@ -101,7 +101,7 @@ def name_rows(raw, filename):
         fill = (b'if ( getplayerdata( "customClasses", itemNum, "name" ) == "" ) { '
                 b'setlocalvarstring bwEmptySlot ( localvarstring("bwSlotTitle" + string( itemNum + 1 )) ); '
                 b'setPlayerData( "customClasses", itemNum, "name", "localVarString" ( "bwEmptySlot" ) ); } ')
-        data = data.replace(launch, fill + launch)
+        data = data.replace(launch, fill + launch + b' open "bw_editor_preview";')
     if filename == ONE_MENU:
         return data.replace(b"onRequestClose", b"onOpen { " + opening + b" }\n\t\tonRequestClose", 1)
     return re.sub(rb"onOpen\s*\{", lambda m: m[0] + b" " + opening, data, count=1)

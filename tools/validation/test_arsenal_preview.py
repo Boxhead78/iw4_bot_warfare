@@ -79,7 +79,12 @@ class ClassPreview(unittest.TestCase):
             write = b'setPlayerData( "customClasses", itemNum, "name", "localVarString" ( "bwEmptySlot" ) );'
             self.assertEqual(updated.count(write), 1)
             self.assertIn(b'action { if ( getplayerdata( "customClasses", itemNum, "name" ) == "" ) { ', updated)
-            self.assertIn(write + b' } open "menu_cac_assault";', updated)
+            self.assertIn(write + b' } open "menu_cac_assault"; open "bw_editor_preview";', updated)
+            self.assertEqual(updated.count(b'open "bw_editor_preview";'), 1)
+            refresh = menu.match_preview(menu.catalog()[1], lobby=True)
+            self.assertIn(menu.child("bw_editor_preview", refresh).encode("ascii"), updated)
+            for forbidden in ("setplayerdata", "setdvar", "scriptmenuresponse", "exec ", "execnow "):
+                self.assertNotIn(forbidden, refresh.lower())
             self.assertNotIn(b'bwEmptySlot', menu.files()[menu.MATCH])
             self.assertIn(preview.class_name('localvarint("classIndex")').encode(), updated)
             self.assertIn(titles.encode() + b' focusFirst;', updated)
