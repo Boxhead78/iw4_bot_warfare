@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import struct
 import zipfile
 from pathlib import Path
@@ -72,7 +73,7 @@ def conflicts(pieces, hidden):
         yield "<whole model>", sorted(hidden), []
 
 
-def choices(arsenal):
+def choices(arsenal, *, all_models=False):
     masks = {}
     with zipfile.ZipFile(arsenal) as catalog:
         for record in catalog.infolist():
@@ -84,10 +85,13 @@ def choices(arsenal):
             if fields[0] != "WEAPONFILE" or len(fields) % 2 != 1:
                 raise ValueError(f"{record.filename}: invalid weapon definition")
             w = dict(zip(fields[1::2], fields[2::2], strict=True))
-            for slot in ("gunModel", "worldModel"):
-                key = w.get(slot)
+            mask = frozenset(w.get("hideTags", "").split())
+            for slot, key in w.items():
+                if slot not in ("gunModel", "worldModel") and not (
+                    all_models and re.fullmatch(r"(?:gunModel|worldModel)[1-9][0-9]*", slot)
+                ):
+                    continue
                 if key:
-                    mask = frozenset(w.get("hideTags", "").split())
                     masks.setdefault(key, {}).setdefault(mask, record.filename)
     return masks
 

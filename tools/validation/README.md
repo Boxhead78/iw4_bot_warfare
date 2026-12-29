@@ -663,6 +663,25 @@ A silent waveform cannot establish that an effect was audible. File
 checks cannot establish visual or acoustic parity on their own.
 Keep the manifest, extracted data, recordings and gameplay logs private.
 
+### Final weapon surfaces
+
+Run the following check on the three-file private candidate after the
+last link or rebase. Use the actual pair from the same package.
+
+```powershell
+py -3 -B tools\validation\weapon_surface_visibility.py $zone $arsenal
+if ($LASTEXITCODE) { throw 'Check linked weapon surfaces' }
+```
+
+The check reads the weapon definitions in the IWD and the single-LOD
+XModels in the linked Fastfile. It applies the hide tags of each
+attachment and finish to the bone mask of each surface. A combined
+receiver and removable sight can disappear together even when the mesh
+before linking looked complete. A missing model, an unsupported layout
+or inconsistent references to shared geometry stop the check. Review
+both views and each affected attachment in game. This test cannot
+judge alignment, color, reflections, hand contact or reload timing.
+
 ### Reward credit and kill feed
 
 Check `play.credit` with a real victim, the kill record and the reward
