@@ -1,5 +1,36 @@
 namespace Components::PortLighting
 {
+    // On the parked FA-38s the direct sun pass clips the fuselage and
+    // wing markings to solid white. Retain the indirect light.
+    // Only alter these five draw instances. The material and the wreckage
+    // on deck are shared with other objects and must keep their settings.
+    static void parkedJets(Game::GfxWorld& world)
+    {
+        if (world.dpvs.smodelCount != 1048u || !world.dpvs.smodelDrawInsts) return;
+        static constexpr float spots[][2] = {
+            {-1127.2f, -1219.8f}, {-1561.2f, -1184.8f}, {-2035.2f, -1122.8f},
+            {-5112.0f, -721.0f}, {-5489.2f, -713.8f}
+        };
+        auto* slots = world.dpvs.smodelDrawInsts + 1035;
+        for (size_t i = 0; i < std::size(spots); ++i)
+        {
+            const auto& item = slots[i];
+            const auto* model = item.model;
+            const auto* origin = item.placement.origin;
+            if (!model || !model->name || std::strcmp(model->name, "bo2_mlv_veh_t6_air_fa38_no_cockpit_alt") ||
+                model->numsurfs != 16 || !model->materialHandles || item.placement.scale != 1.f ||
+                std::abs(origin[0] - spots[i][0]) > 1.f || std::abs(origin[1] - spots[i][1]) > 1.f ||
+                std::abs(origin[2] - 139.f) > 1.f || item.primaryLightIndex != 1 ||
+                item.reflectionProbeIndex != (i < 3 ? 3 : 7)) return;
+            const auto* body = model->materialHandles[0];
+            if (!body || !body->info.name || std::strcmp(body->info.name, "mc/bo2_mtl_veh_t6_air_fa38_body_alt") ||
+                !body->techniqueSet || !body->techniqueSet->name ||
+                std::strcmp(body->techniqueSet->name, "mc_l_sm_r0c0")) return;
+        }
+        for (size_t i = 0; i < std::size(spots); ++i)
+            slots[i].primaryLightIndex = 0;
+    }
+
     // Match the shipped geometry and material before changing a draw surface.
     // Probe 5 reflects the island's dark interior across the sea.
     // Use the existing outside-deck capture without changing any mesh
@@ -22,6 +53,7 @@ namespace Components::PortLighting
             std::abs(probe[2] - 354.f) > 1.f)
             return;
         water.laf.fields.reflectionProbeIndex = 7;
+        parkedJets(world);
 
         // The direct sun pass clips the metal ledge below the rack to
         // white. Retain the authored texture and baked lighting there.

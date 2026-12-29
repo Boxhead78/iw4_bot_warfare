@@ -69,3 +69,36 @@ and distant ships. The horizon metric above was 158.0 and 155.0.
 Direct highlights on the parked aircraft were still too bright from
 a nearby elevated position. The water and ledge changes do not cover
 aircraft materials. No device loss was forced during these passes.
+
+## Aircraft on the flight deck
+
+A separate 1280 by 720 comparison used a player position of
+(-5527.4, -743.2, 167.13), yaw 42 and pitch 9 to 9.6 degrees. The
+private test used the small pitch changes to select one setting at a
+time. These are counts of pixels with **every** RGB channel at least 250.
+The two samples cover x 939 through 1140 and y 425 through 514 on one
+aircraft and x 472 through 577 and y 586 through 639 on the other.
+
+| In-game condition | Wing | Near panel |
+| --- | ---: | ---: |
+| Original | 6,283 | 4,934 |
+| Direct light off on parked jets | 0 | 0 |
+| Different reflection probe only | 6,440 | 4,955 |
+| Reduced ground light only | 6,506 | 5,005 |
+| Direct light off and reduced ground light | 0 | 0 |
+| Material tint reduced to 28 percent only | 6,537 | 5,030 |
+| Direct light off and reduced tint | 0 | 0 |
+| Original restored | 6,283 | 4,979 |
+
+The wing panels and markings became visible with only the direct light
+pass removed. The mean RGB value in the deck control region varied from
+112.4 to 113.0 across the eight views. The client checks the positions,
+model, scale, material, technique and reflection probes of all five parked
+aircraft before changing the light index on those instances. It preserves
+the material, probes, ground light and separate wreckage models.
+
+The standalone C++20 test in `tools/validation/test_port_lighting.cpp`
+also checks mismatched map data, another mod, a missing final model,
+two extra instances sharing the model, repeated recovery notifications,
+and Creek texture row padding. A simulated notification only exercises
+the callback. A physical graphics device reset remains untested.
