@@ -127,6 +127,14 @@ shieldAtSpawn()
 	self setShieldModel( weapon, true );
 }
 
+// A direct projectile hit can kill before an explosion or a planted bolt.
+// The obituary and the challenge ledger must recognize the same cases.
+directImpact( id, method )
+{
+	return method == "MOD_IMPACT" && ( id == "ballistic" || id == "knife2" || id == "chinalake" ||
+		id == "m320" || id == "xm25" || id == "crossbow" || id == "crossbow3" );
+}
+
 isLockOnly( name )
 {
 	return name == "stinger_mp" || name == "stinger_none_none_bwstrela_mp" || name == "stinger_none_none_bwfhj18_mp";

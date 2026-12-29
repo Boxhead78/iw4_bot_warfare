@@ -541,6 +541,7 @@ advance( id, data, hit )
 		else if ( method != "MOD_PROJECTILE" && method != "MOD_PROJECTILE_SPLASH" &&
 			method != "MOD_GRENADE" && method != "MOD_GRENADE_SPLASH" &&
 			method != "MOD_EXPLOSIVE" && method != "MOD_HEAD_SHOT" &&
+			!maps\mp\bots\_bw_secondary::directImpact( id, method ) &&
 			!( maps\mp\bots\_bw_secondary::record( id ) == "ballistic" && method == "MOD_MELEE" ) )
 			return;
 	}

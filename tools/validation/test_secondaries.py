@@ -205,7 +205,17 @@ class SecondaryTests(unittest.TestCase):
     def test_only_direct_secondary_hits_override_the_generic_impact_icon(self):
         display = (ROOT / "maps/mp/bots/_bw_display.gsc").read_text("ascii")
         branch = display.split("isdefined( level.bw_feed[id] )", 1)[1]
-        cases = branch.split('cause == "MOD_IMPACT" && (', 1)[1].split('cause = "MOD_PROJECTILE";', 1)[0]
+        source = (ROOT / "maps/mp/bots/_bw_secondary.gsc").read_text("ascii")
+        cases = source.split("directImpact( id, method )", 1)[1].split("}", 1)[0]
+        self.assertIn('method == "MOD_IMPACT" && (', cases)
+        self.assertIn(r"if ( maps\mp\bots\_bw_secondary::directImpact( id, cause ) )", branch)
+        ledger = (ROOT / "maps/mp/bots/_bw_challenges.gsc").read_text("ascii")
+        allowed = ledger.split("method = data.sMeansOfDeath;", 1)[1].split("self credit(", 1)[0]
+        self.assertIn(r"!maps\mp\bots\_bw_secondary::directImpact( id, method ) &&", allowed)
+        self.assertIn('method != "MOD_PROJECTILE_SPLASH"', allowed)
+        self.assertIn('if ( method != "MOD_MELEE" )', allowed)
+        self.assertIn('record( id ) == "ballistic" && method == "MOD_MELEE"', allowed)
+        self.assertNotIn("throwingknife", cases)
         expected = {key for key, item in side.ITEMS.items() if item.platform in ("m79", "usp")}
         self.assertEqual(len(expected), 7)
         self.assertCountEqual(re.findall(r'id == "([a-z0-9]+)"', cases), expected)

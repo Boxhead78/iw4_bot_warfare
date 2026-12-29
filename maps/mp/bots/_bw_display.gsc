@@ -39,8 +39,7 @@ announce( victim, attacker, source, weapon, cause )
 			cause = "MOD_EXPLOSIVE";
 		// MW2 replaces the visible weapon with a ricochet on direct hits.
 		// Keep the actual damage cause for scoring and the match log.
-		if ( cause == "MOD_IMPACT" && ( id == "ballistic" || id == "knife2" || id == "chinalake" ||
-			id == "m320" || id == "xm25" || id == "crossbow" || id == "crossbow3" ) )
+		if ( maps\mp\bots\_bw_secondary::directImpact( id, cause ) )
 			cause = "MOD_PROJECTILE";
 		weapon = level.bw_feed[id];
 		victim notify( "bw_feed", id, weapon );

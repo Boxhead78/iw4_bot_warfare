@@ -437,3 +437,30 @@ from the M14 Classic closes the gap under its external mount.
 This check runs at rest. A passing result says nothing about display
 updates or hand position during movement. Review those separately on
 the actual rig and compare first person, third person and replay views.
+
+## Direct projectiles and the second blade
+
+Seven lethal hits on Rust reported MOD_IMPACT. The kill feed selected
+the correct silhouette but the challenge filter previously discarded
+that cause. The two paths now use the same seven-entry condition. A
+controlled client fired a China Lake, both crossbows, both ballistic
+knives, an M320 and an XM25 at test opponents. Each direct kill advanced
+exactly one counter by one. The two knife designs share the Ballistic
+Knife entry. The crossbows have separate entries. Eleven other sampled
+counters were unchanged after each shot, including the USP platform.
+An ordinary throwing knife remains outside this rule.
+
+Three additional kills went through Last Stand. A G18, an MP5 Compact
+and a USP each received one kill after a weapon switch. The MP5K stayed
+at zero. The stock match log identifies some underlying weapons. The
+assertions checked the actual challenge counters on the private profile.
+
+In the private build with both left-hand blade models, the third-person
+view showed both grips. The extra blade disappeared on a primary swap,
+returned on re-equipping and was absent in Last Stand. A separate
+dedicated comparison caught a ballistic knife remaining active while
+downed. With the corrected secondary selection, the fallback was an
+M9 when no suitable sidearm was available. An existing USP stayed
+available. Tests of interrupted switches and the full set of moves
+remain separate. Builds without the pair of left-hand models leave
+the attachment path off.
