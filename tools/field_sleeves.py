@@ -7,6 +7,7 @@ from math import dist, hypot, sqrt
 from types import SimpleNamespace
 
 import field_classic_pose as hand
+import field_magazines
 from field_contacts import animated
 from field_feed import (
     add,
@@ -140,7 +141,8 @@ def native_glove(zone, uid):
 
 def adjust_import(pose, reference, uid, stage):
     fitted = fit(pose, uid, stage)
-    return fit_webbing(animated(pose, fitted), reference)
+    gloved = fit_webbing(animated(pose, fitted), reference)
+    return field_magazines.carry(animated(pose, gloved), uid, stage)
 
 
 def update_actions(reel, entries, change):

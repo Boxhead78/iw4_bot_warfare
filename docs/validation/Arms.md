@@ -144,3 +144,54 @@ finger joint to the cartridge. A corrected sample measured 0.073 units.
 These measurements use the joint centres and a capsule around the round.
 They do not measure glove surface contact. Review hand placement, sound
 and the ammunition display in motion whenever the geometry changes.
+
+## Commando magazine handoff
+
+The installed Commando used one moving magazine for the ejection and
+insertion. Its original path included a return below the source camera.
+In the MW2 view that path was exposed before the fingers closed. Both
+the start and the end could look right and the ammunition transfer could
+still be on time. Checking the weapon name, clip and events missed this.
+
+The fitted reload preserves the ejection velocity and lets the outgoing
+box fall out of frame. The replacement follows the support wrist until
+the magazine enters the well. Shoulder, elbow, wrist and fingers follow
+the insertion. Both actions keep their original duration, events and
+ammunition transfer. The independent rebuild compared 187 poses and 11
+events against the private package. Maximum differences were below 0.001
+game units and 0.00001 degrees.
+
+On Bog at 3440 x 1440, with the installed weapon archives in the isolated
+client, the FMJ case lost contact in 23 of 34 samples. The worst measured
+gap was 8.02 game units. At the same spot the fitted FMJ case peaked at
+0.46. Ten complete ultrawide reloads and five complete 1920 x 1080 reloads
+passed the carry check across 515 sampled poses. These include two jumps
+with the extended magazine. An interrupted suppressed reload retained
+21 in the magazine and 60 in reserve through the switch to a USP. A new
+reload finished at 30 and 51. The interrupted action was checked
+separately and excluded from complete reloads.
+
+On Rust, 31 distinct mounted combinations were tested with 9 rounds
+missing and again after firing the last round. The first run provided
+53 complete carry intervals and nine inconclusive intervals. The latter
+remain recorded as incomplete. Five were covered in a repeat of the
+first 20 combinations and four in a separate seven-combination run.
+The repeat stopped at its time limit after 40 complete actions. No
+later actions from that run count. Across the 62 distinct completed
+checks there were 2134 sampled poses. The largest sample interval was
+43 ms and the largest distance was 0.758 game units rounded up. Both the
+magazine and reserve matched the expected counts for 30 and 45 round
+magazines. These distances refer to finger joints and the surface of
+the linked magazine. Glove appearance still requires visual review.
+
+The Rust listening check used the isolated client process, with its own
+sound session restored after the test. The first attempt stopped at the
+process check before unmuting. The repeat recorded both actions without a
+discontinuity. The mechanical release and seating were audible, followed
+by the bolt cue on the empty action. The HUD changed from 60 reserve to
+51 and 30 respectively at insertion. Relative to the local start of the
+reload, the first sampled images with the new counts were near 1.53 s
+and 1.51 s. Sampling resolution was about 44 ms. The server observed
+both transfers on the following simulation ticks. The two preview files
+use a constant 34 dB gain. This trial covers the operator's perspective.
+It does not settle comparative loudness, third person or killcam quality.

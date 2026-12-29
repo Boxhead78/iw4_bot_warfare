@@ -538,3 +538,35 @@ block radar, remove the block, change Cold-Blooded and destroy the
 aircraft. Compare a moving and a fixed compass. A dot must stay at the
 last reported point until another observation or expiry. Check the
 full map, other players' views and the next match for stale contacts.
+
+## Magazine contact during a reload
+
+Use the mesh linked into the isolated build and the recorded first-person
+joint and playback traces. Check the equipped magazine, the actual hand
+and the action binding before choosing the interval. Use the complete
+carry phase from pickup to seating. Include the transition and release in
+the visual review. For the fitted Commando, the carry phase spans 645 to
+1407 ms of the 2060 ms tactical action, and 668 to 1434 ms of the 2470 ms
+empty action. Add the action start time in the trace. An example for the
+first-person FMJ capture of a tactical reload starts at 87358 ms.
+
+```powershell
+py -3 -B tools/validation/magazine_contact.py $log $model m4_fmj_none_bwm4commando_mp 88003 88765 --finish 89418 --part tag_mag_standard
+```
+
+Select `tag_xmags` for the extended box. Use `--hand ri` for a right-hand
+carry. For other rigs verify the actual joint and the geometry first.
+The test requires thumb joint proximity and index or middle finger
+proximity to the rigid surface within one game unit at every sample.
+A missing joint, mismatched model handle, interruption, skipped interval
+over 55 ms or clock discontinuity leaves the check incomplete. With
+`--finish` the live weapon countdown must also agree with its expected
+end. A renderer stall can otherwise make a falling discarded magazine
+appear to be in the carry phase.
+
+Exit codes are 0 for measured contact, 1 for a measured separation and
+2 for incomplete evidence or invalid invocation. The joint test measures
+proximity. It cannot certify grip, glove penetration, perspective, clipping
+or visible timing. Inspect a sequence in the game and compare the HUD and
+sound at normal speed. Use the appropriate cartridge, belt or regrip
+trajectory for feeds that do not use a rigid removable box.
