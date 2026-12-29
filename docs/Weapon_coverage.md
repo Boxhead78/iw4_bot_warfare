@@ -20,22 +20,27 @@ retargets actions from supplied material for 39 MW1 and BO1 profiles and
 53 MW3 and BO2 profiles. See [the per-weapon checks](validation/weapon_transfer.csv)
 for the actions, sound coverage and limitations of the latter group.
 
+The platform names below identify the base hand animations and challenge
+thresholds. See [independent weapon challenges](Arsenal.md#independent-weapon-challenges)
+for the progress rules. For example, MP44 kills advance the MP44 record.
+The FAL record stays unchanged.
+
 **Mounted** means a corresponding weapon is already available through IW4x.
 **Authored** means a new set of local and world models with its own artwork
-and handling. The M1911 uses USP hands and challenges. The G3 uses the FAL set.
-The G36C uses M4A1 hands and challenges in both of its reference groups.
-The MP44 shares FAL hands and challenges. The Skorpion uses the MP5K set
-and occupies one SMG slot across MW1, Black Ops and MW3. MW3 classifies it
-as a machine pistol. The Black Ops II Skorpion EVO is a separate weapon.
-The M60E4 uses RPD hands and challenges, the M249 SAW uses the M240 set.
+and handling. The M1911 uses the USP set. The G3 and MP44 use the FAL set.
+The G36C uses the M4A1 set in both of its reference groups.
+The Skorpion uses the MP5K set and occupies one SMG slot across MW1,
+Black Ops and MW3. MW3 classifies it as a machine pistol. The Black Ops II
+Skorpion EVO is a separate weapon.
+The M60E4 uses the RPD set and the M249 SAW uses the M240 set.
 The M60E4 is shared by MW1 and MW3. Black Ops has a separate M60 entry.
-The W1200, Stakeout and Remington 870 MCS use the SPAS-12 set. The R700 uses M40A3 hands, a fixed scope
-and Intervention attachment challenges. The L96A1 and L118A use
-Intervention hands and challenges with a separate detachable magazine.
+The W1200, Stakeout and Remington 870 MCS use the SPAS-12 set. The R700
+uses M40A3 hands, a fixed scope and Intervention attachment thresholds.
+The L96A1 and L118A use the Intervention set with a detachable magazine.
 The [additional SMGs](Arsenal.md#additional-smgs) use Mini-Uzi, MP5K,
 P90 and TAR-21 hand animations. Their silhouettes, sights and magazines
-are separate from the mounted weapons. The Chicom CQB shares MP5K
-challenges. Each of the twelve weapons has one Expert record.
+are separate from the mounted weapons. The Chicom CQB uses MP5K
+thresholds. Each of the twelve weapons has one Expert record.
 The [additional sidearms](Arsenal.md#additional-handguns-and-machine-pistols)
 use the USP, M9, .44 Magnum, M93 Raffica and G18 sets. The Five-seven
 serves both Black Ops II and MW3. All twelve occupy a secondary slot
@@ -51,8 +56,9 @@ belt feeds and six detachable magazines.
 The [seven additional shotguns](Arsenal.md#additional-shotguns) include
 three shell-fed bullpups, an over/under and three removable magazines.
 The MP5 uses one full-size model for MW1 and MW3. The MP9, SCAR-L
-and 30-round SCAR-H also have separate geometry. They share animation
-and attachment challenges with the TMP and the SCAR-H respectively.
+and 30-round SCAR-H also have separate geometry. The MP9 uses the TMP
+set. Both additional SCAR variants use the SCAR-H set.
+
 **Optional** entries need a matching private package on both client and
 server. The public source alone offers none of those 13 designs.
 **Related** means a different member of the family is playable. **Open**
@@ -73,10 +79,10 @@ Both additional rows use `extra` and an empty reference in the CSV. They
 are excluded from the 157 reference selections above.
 
 The level columns give the configured **IW4x** weapon thresholds. A weapon with
-level 1 still requires a usable class slot to edit. The original challenges,
-compatible attachments and perk restrictions also apply. An empty option
-has no announced unlock. The level test submits each weapon before its
-threshold where possible, at the threshold and after a rank reset.
+level 1 still requires a usable class slot to edit. Each weapon keeps its
+challenge requirements, compatible attachments and perk restrictions. An
+empty option has no announced unlock. The level test submits each weapon
+before its threshold where possible, at the threshold and after a rank reset.
 
 ## Optional launchers, special weapons and shield
 

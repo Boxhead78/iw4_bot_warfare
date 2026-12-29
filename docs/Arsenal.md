@@ -102,10 +102,10 @@ independent headshot credit is unavailable. Menu data cannot supply it.
 
 ### Independent weapon challenges
 
-The name in the in-game award belongs to the weapon that delivered
-the fatal hit. Each of the 92 added weapons tracks its own Marksman,
-Expert and attachment requirements. Attachments and Bling combinations
-on one weapon contribute to the same counters. For example, a kill with
+An in-game award identifies the weapon credited with the kill. The 92
+additional firearms each track their own Marksman, Expert and attachment
+requirements. Single attachments and Bling combinations on one weapon
+contribute to the same counters. For example, a kill with
 the KAP-40 cannot earn an optic on the G18. The class editor shows the
 progress and lock state for the selected weapon. The server verifies both
 slots again before issue.
@@ -126,7 +126,13 @@ The player then needs 20 aimed kills without a thermal optic.
 
 Prestige resets regular weapon and attachment progress. Veteran and
 Master begin with the first prestige and carry forward. The private
-class directory holds seven small weapon records per player and prestige.
+class directory stores the 92 weapon records across seven pages per
+player and prestige. With the optional launchers, special weapons and
+shield installed, an eighth page holds 11 more records. The two SMAWs
+share one record, as do the two Ballistic Knives. Each crossbow has its
+own record. The award card shows the design used for the kill.
+Switching designs preserves the progress on that weapon.
+
 The client stores an independent preview. A damaged or changed record
 cannot enable a new attachment or grant XP. Back up these files together
 with the classes when moving a server.
@@ -277,7 +283,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 35 | PP90M1 | New view and world models, MP5K hand animations |
 | 37 | Python | New view and world models, .44 Magnum hand animations |
 | 38 | QBB LSW | New view and world models, L86 LSW hand animations |
-| 39 | M14 | Walnut stock, rear aperture, FAL attachment challenges |
+| 39 | M14 | Walnut stock, rear aperture, FAL attachment thresholds |
 | 39 | Skorpion | New view and world models, MP5K hand animations |
 | 40 | SCAR-H 30 | New view and world models, 30 rounds |
 | 40 | S12 | New view and world models, AA-12 hand animations |
@@ -302,7 +308,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 58 | PKP Pecheneg | New view and world models, RPD hand animations |
 | 59 | PM63 | New view and world models, Mini-Uzi hand animations |
 | 60 | MSR | New view and world models, Intervention hand animations |
-| 61 | M21 | Leather cheek rest, fixed scope, Barrett attachment challenges |
+| 61 | M21 | Leather cheek rest, fixed scope, Barrett attachment thresholds |
 | 61 | M60E4 | New view and world models, RPD hand animations |
 | 62 | AUG | Rifle barrel and pivoting grip, AUG animations |
 | 63 | CZ75 | New view and world models, M9 hand animations |
@@ -334,7 +340,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 88 | MP9 | New view and world models, TMP hands, 32 rounds |
 | 89 | SMR | New view and world models, TAR-21 hand animations |
 | 91 | M8A1 | New view and world models, M4A1 hand animations |
-| 92 | MK14 | Adjustable stock, railed chassis, M21 EBR attachment challenges |
+| 92 | MK14 | Adjustable stock, railed chassis, M21 EBR attachment thresholds |
 | 93 | MP7 | New view and world models, Mini-Uzi hand animations |
 | 94 | HAMR | New view and world models, SCAR-H hand animations |
 | 95 | AN-94 | New view and world models, AK-47 hand animations |
@@ -357,13 +363,13 @@ after the appropriate weapon challenges.
 * The Skorpion uses 20 or 30 rounds. It uses MP5K attachment thresholds.
   The MP44 uses 30 or 45 rounds and uses FAL attachment thresholds.
   Both accept a Red Dot in place of iron sights.
-* The M60E4 uses the RPD attachment track. The faster M249 SAW uses
-  the M240 track. Both carry 100 rounds or 150 with Extended Mags.
+* The M60E4 uses RPD attachment thresholds. The faster M249 SAW uses
+  M240 thresholds. Both carry 100 rounds or 150 with Extended Mags.
   Each has a separate headshot counter. Red Dot replaces the iron sights.
 * The W1200 carries seven or ten shells, with eight pellets per shot.
-  It uses SPAS-12 challenges and accepts a Red Dot. It has a fixed finish.
+  It uses SPAS-12 thresholds and accepts a Red Dot. It has a fixed finish.
 * The R700 carries four or six rounds and uses a fixed magnified scope.
-  It follows the Intervention attachment track with its own Expert count.
+  It uses Intervention attachment thresholds and has its own Expert count.
   Both the R700 and W1200 load one round at a time. Firing interrupts
   the reload as soon as the action can close on a live round.
 * The [Stakeout](https://www.youtube.com/watch?v=b1VX9-6f0AY) carries four or
@@ -377,7 +383,7 @@ after the appropriate weapon challenges.
   Intervention attachment thresholds follow MW2 rules. The links describe
   the reference weapons. The exact handling and unlocks here are local.
 * The semi-automatic G3 uses 20 or 30 rounds. Red Dot replaces both iron
-  sights. Its default finish is olive. It shares the FAL attachment track.
+  sights. Its default finish is olive. It uses FAL attachment thresholds.
 * The M14 unlocks at 641,900 XP and holds 20 or 30 rounds. Red Dot
   replaces its aperture. The M21 unlocks at 1,770,500 XP with a ten-round
   magazine, or 15 with Extended Mags. Its dedicated sniper scope supports
@@ -414,8 +420,8 @@ The lobby shows the original IW4x
 stat bars for the mounted weapons. For each new choice it shows the same five
 comparison bars, the weapon preview, the rank requirement while locked
 and the weapon description after unlock. Bot trigger timing follows the
-weapon in hand, including automatic rifles with a burst or semi-automatic
-challenge parent.
+weapon in hand, even when an automatic rifle uses the challenge thresholds
+of a burst or semi-automatic rifle.
 
 ### MP5, MP9 and SCAR variants
 
@@ -423,7 +429,8 @@ The [MP5](https://www.heckler-koch.com/en/Products/Military%20and%20Law%20Enforc
 has a longer barrel and handguard than the MP5K, a fixed stock and
 a rotary rear sight. The [MP9](https://bt-ag.ch/en/product/bt-weapons/bt-mp-tp/bt-mp9-tp9/mp9-n/)
 has a foregrip, a side-folding stock and a magazine extending below the
-pistol grip. Both use the existing attachment and challenge tracks.
+pistol grip. The MP5 uses MP5K attachment thresholds and the MP9 uses
+TMP thresholds. Each weapon tracks its own progress.
 
 The [SCAR-L](https://fnherstal.com/app/uploads/technical-data-fn-scar-l-mk2.pdf)
 uses a curved magazine. The [SCAR-H](https://fnherstal.com/app/uploads/Technical-Data_fnscar-H.pdf)
@@ -471,7 +478,7 @@ finishes. Use Handguns for the six semi-automatics and three revolvers.
 Use Machine Pistols for B23R, KAP-40 and FMG9. Five-seven appears once
 with the same progress for Black Ops II and Modern Warfare 3.
 
-| Level | XP | Weapon | Standard | Extended | Hands and challenges |
+| Level | XP | Weapon | Standard | Extended | Base hands and thresholds |
 | ---: | ---: | --- | ---: | ---: | --- |
 | 5 | 6,200 | [ASP](https://www.youtube.com/watch?v=dRExhDKOCms) | 7 | 10 | USP .45 |
 | 13 | 53,100 | [Makarov](https://www.youtube.com/watch?v=jIeO1avHCnQ) | 8 | 12 | USP .45 |
@@ -517,9 +524,9 @@ damage and unlocks are tuned for this installation.
 
 The Galil and AN-94 follow SCAR-H thresholds. The AN-94 reduces the
 initial kick for two rounds. It has a fixed cyclic rate. The G11 uses
-the TAR-21 challenges and P90 top-feed animation. Its standard tube is
+TAR-21 thresholds and the P90 top-feed animation. Its standard tube is
 an unpowered sight. Red Dot and FMJ are its only optional mounts. For
-the other entries, the challenge platform matches the hand set. Burst
+the other entries, the thresholds follow the base hand set. Burst
 weapons use the engine's shot count for both the trigger test and bot
 handling.
 
@@ -527,7 +534,7 @@ handling.
 
 Choose these in Sniper Rifles. Each has an independent Expert record and
 a fixed telescopic sight. FMJ, Silencer and Extended Mags are available
-through the corresponding attachment track. Levels do not move existing
+through each rifle's own challenges. Levels do not move existing
 unlocks. Capacity, shot intervals and damage use local tuning.
 
 | Level | XP | Weapon | Fire mode | Rounds | Extended | Hand animations |
@@ -542,8 +549,8 @@ unlocks. Capacity, shot intervals and damage use local tuning.
 | 96 | 5,036,000 | [XPR-50](https://www.youtube.com/watch?v=wibzCCfwQkI) | Semi-auto | 8 | 12 | Barrett |
 
 The PSG1, AS50, RSASS and XPR-50 use Barrett attachment thresholds.
-The SVU-AS uses the WA2000 track. The Ballista, MSR and DSR-50 use
-Intervention challenges. The DSR-50 combines a rear magazine and a
+The SVU-AS uses WA2000 thresholds. The Ballista, MSR and DSR-50 use
+Intervention thresholds. The DSR-50 combines a rear magazine and a
 separate bolt cycle. Its forward box is a spare. All eight use the
 mounted M40A3 overlay. The faster SVU-AS and RSASS need a second hit to
 the upper chest at normal health. Every rifle can score a single-shot
@@ -552,9 +559,9 @@ headshot even with a suppressor.
 ## Light machine guns
 
 These eleven additions use the Light Machine Guns list. Each has a separate
-Expert record. The magazine-fed models use L86 LSW attachment challenges.
-The M60, PKP and Mk 48 follow the RPD track. The MK46 and LSAT follow
-the M240. Each offers a reflex sight, a suppressor, FMJ and extended
+Expert record. The magazine-fed models use L86 LSW attachment thresholds.
+The M60, PKP and Mk 48 use RPD thresholds. The MK46 and LSAT use
+M240 thresholds. Each offers a reflex sight, a suppressor, FMJ and extended
 magazines. Two attachments require Bling. Capacity and recoil use local
 tuning.
 
