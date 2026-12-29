@@ -1,4 +1,4 @@
-"""Red-dot alignment on synthetic tracks and stock-free weapon fixtures."""
+"""Sight alignment on synthetic tracks and stock-free weapon fixtures."""
 
 from dataclasses import replace
 from math import atan2, cos, degrees, radians, sin
@@ -34,12 +34,16 @@ def fixture(frames=13):
 
 class SightAlignmentTests(unittest.TestCase):
     def test_up_and_down_are_continuous(self):
-        for uid, (height, pitch) in align.REFLEX.items():
+        for sight, uid, (height, pitch) in (
+            (sight, uid, calibration)
+            for sight in ("reflex", "eotech")
+            for uid, calibration in align.reviewed(sight).items()
+        ):
             n = 12 if uid in {"hs10", "hk21"} else 13
             src = fixture(n)
             base = Motion(ZONE, src)
-            a = Motion(ZONE, align.fit(ZONE, src, uid, "up"))
-            b = Motion(ZONE, align.fit(ZONE, src, uid, "down"))
+            a = Motion(ZONE, align.fit(ZONE, src, uid, "up", sight=sight))
+            b = Motion(ZONE, align.fit(ZONE, src, uid, "down", sight=sight))
             for track in (a, b):
                 self.assertEqual(track.source.notes, src.notes)
                 self.assertEqual(track.source.frames, src.frames)
@@ -89,6 +93,39 @@ class SightAlignmentTests(unittest.TestCase):
                 fields["adsUpAnim"] = align.name(uid, "up")
                 with self.assertRaises(ValueError):
                     align.update(uid, encode(fields))
+
+    def test_commando_holographic_uses_a_separate_pair(self):
+        uid = "m4commando"
+        sight = "eotech"
+        selected = align.targets(sight=sight)
+        self.assertEqual(len(selected), 5)
+        self.assertEqual(set(selected.values()), {uid})
+        self.assertFalse(selected.keys() & align.targets().keys())
+        self.assertTrue(all("_eotech_" in key for key in selected))
+        original = {k: align.name(uid, d, sight=sight) for k, d in align.DIRECTIONS.items()}
+        corrected = {
+            k: align.name(uid, d, fitted=True, sight=sight)
+            for k, d in align.DIRECTIONS.items()
+        }
+        source = encode({**original, "idleAnim": "preserved"})
+        output = encode({**corrected, "idleAnim": "preserved"})
+        self.assertEqual(align.update(uid, source, sight=sight), output)
+        self.assertEqual(align.update(uid, output, sight=sight), output)
+        with self.assertRaises(ValueError):
+            align.update(uid, source)
+        with self.assertRaises(ValueError):
+            align.name("galil", "up", sight=sight)
+        with self.assertRaises(ValueError):
+            align.targets(sight="thermal")
+        stored = {}
+        reel = SimpleNamespace(slot=ZONE.slots.index, store=stored.__setitem__)
+        pairs = {key: fixture() for key in original.values()}
+        align.assemble(ZONE, pairs, reel, sight=sight)
+        self.assertEqual(set(stored), set(corrected.values()))
+        for key in stored:
+            self.assertEqual(stored[key].notes, fixture().notes)
+        with self.assertRaises(ValueError):
+            align.assemble(ZONE, pairs, reel)
 
     def test_only_the_approved_rail_inputs(self):
         with self.assertRaises(ValueError):
