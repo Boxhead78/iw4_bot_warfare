@@ -178,6 +178,30 @@ class SecondaryTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 side.augment({**data, **out}, keys)
 
+    def test_second_blade_is_optional_and_exclusive_to_the_left_hand(self):
+        import build
+        name = "maps/mp/bots/_bw_hand.gsc"
+        self.assertIn(name, build.SOURCES)
+        blade = (ROOT / name).read_text("ascii")
+        profiles = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text("ascii")
+        self.assertEqual(profiles.count(r"_bw_hand::setup();"), 1)
+        self.assertEqual(profiles.count(r"_bw_hand::watch();"), 1)
+        self.assertIn('0, "left_blades", 1 ) != "ballistic|knife2"', blade)
+        self.assertIn('!level.bw_side[id].active', blade)
+        self.assertLess(blade.index('"left_blades"'), blade.index("precachemodel("))
+        self.assertEqual(blade.count('self attach( model, "tag_weapon_left", true );'), 1)
+        self.assertEqual(blade.count('self detach( model, "tag_weapon_left" );'), 1)
+        self.assertIn('self getattachmodelname( i ) == model &&', blade)
+        self.assertIn('self getattachtagname( i ) == "tag_weapon_left"', blade)
+        self.assertNotIn("detachall", blade.lower())
+        self.assertNotIn("detachshield", blade.lower())
+        self.assertNotIn("tag_shield", blade)
+        for event in ("weapon_switch_started", "weapon_change", "death", "player_last_stand", "revive"):
+            self.assertIn(f'"{event}"', blade)
+        self.assertIn("!isalive( self ) || downed( self )", blade)
+        self.assertIn("player.laststand", blade)
+        self.assertIn("player.infinalstand", blade)
+
     def test_only_direct_secondary_hits_override_the_generic_impact_icon(self):
         display = (ROOT / "maps/mp/bots/_bw_display.gsc").read_text("ascii")
         branch = display.split("isdefined( level.bw_feed[id] )", 1)[1]

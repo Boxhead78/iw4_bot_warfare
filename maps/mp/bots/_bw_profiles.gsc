@@ -26,6 +26,7 @@ rosterAndWeapons()
 		reserveControllers();
 		preload();
 		maps\mp\bots\_bw_airburst::setup();
+		maps\mp\bots\_bw_hand::setup();
 		level.bw_weaponCacheReady = true;
 	}
 }
@@ -811,6 +812,8 @@ watch()
 	maps\mp\bots\_bw_secondary::load();
 	if ( isdefined( level.bw_airburstGun ) )
 		self thread maps\mp\bots\_bw_airburst::watch();
+	if ( isdefined( level.bw_blades ) )
+		self thread maps\mp\bots\_bw_hand::watch();
 	if ( level.bw_sideKeys.size && !self istestclient() )
 		self thread maps\mp\bots\_bw_secondary::shootdowns();
 	level endon( "game_ended" );
