@@ -223,6 +223,7 @@ start( id )
 	session = spawnstruct();
 	session.unit = unit;
 	session.user = self;
+	session.feed = spawnstruct();
 	session.body = self.origin;
 	session.home = base;
 	session.life = self.pers["deaths"];
@@ -445,6 +446,7 @@ release( s )
 	if ( isdefined( s.closed ) )
 		return;
 	s.closed = true;
+	s.feed.stopped = gettime();
 	s.pressed = false;
 	foreach ( key in getarraykeys( s.keys ) )
 		s.keys[key] = 0;

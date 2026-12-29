@@ -57,3 +57,25 @@ The analyzer requires one split, six actual traced impacts and at least
 850 ms after the final hit before release. It reports incomplete coverage
 separately from early camera release. Do not apply this fixed-exercise
 criterion to a player choosing direct impact or a pilot who dies.
+
+## Winning kill from a linked camera
+
+A second Carrier run with a human client and six test bots used the
+same view socket for all three launches. One direct launch, one manual
+split and one boosted approach each killed the intended target and
+left the teammate at 100 health. The five-second winning replay used
+the boosted launch. Before adjusting the replay window, the engine
+unlinked at 91,825 ms and the replay still showed a rifle at 91,938 ms.
+
+The server now records the camera release on the particular session that
+filmed the kill. If at least 550 ms of that view survives the impact,
+the replay ends at least three server frames before the unlink. The added
+footage comes from the approach when the archive allows it. A short
+archive can shorten the replay. An immediate RC-XD cut keeps the real
+transition to the driver's view of the explosion.
+
+On a repeat run, the overlay was active through 94,250 ms. The last
+captured frame still showed the explosion over the deck. The engine
+reported the unlinked state at 94,324 ms, after the replay. The LAN
+analyzer checks the recorded end against the final impact schedule
+and flags an early cut separately from an aborted replay.

@@ -181,6 +181,8 @@ remember( victim, attacker, weapon, index, birth, offset, at )
 	if ( isdefined( offset ) )
 		shot.offset = offset;
 	shot.at = at;
+	if ( !shot.posthumous && isdefined( attacker.bw_remote ) )
+		shot.feed = attacker.bw_remote.feed;
 	shot.side = "player_" + shot.shooter;
 	if ( level.teambased )
 		shot.side = attacker.team;
@@ -241,6 +243,19 @@ winningShot( result )
 
 // Wait for the game's own score and award phase. Starting during that
 // phase lets later server notifications draw on top of the playback.
+// An impact filmed through a linked camera has a finite view. Reserve
+// three snapshots before the operator returns to the ground. An immediate
+// release (e.g. the RC-XD) records the blast from the operator instead.
+feedTail( shot, tail )
+{
+	if ( !isdefined( shot.feed ) || !isdefined( shot.feed.stopped ) )
+		return tail;
+	visible = shot.feed.stopped - shot.at - 150;
+	if ( visible >= 400 && visible < tail )
+		return int( visible / 50 ) * 50;
+	return tail;
+}
+
 roundReplay()
 {
 	level waittill( "game_ended", result );
@@ -293,6 +308,7 @@ roundReplay()
 	tail = int( duration / 4 );
 	if ( tail > 1450 )
 		tail = 1450;
+	tail = feedTail( shot, tail );
 	while ( gettime() - shot.at < tail + 150 )
 		wait 0.05;
 
@@ -482,7 +498,7 @@ play( shot, duration, tail, special )
 		// A trimmed opening can still give us a full replay when the
 		// engine retained enough footage on both sides of the kill.
 		length = available - age + tail;
-		if ( available - age >= 800 && available >= duration + 100 )
+		if ( !isdefined( shot.feed ) && available - age >= 800 && available >= duration + 100 )
 			length = duration;
 		if ( length > available - 100 )
 			length = available - 100;
@@ -519,7 +535,10 @@ play( shot, duration, tail, special )
 	useFx = impactMs >= 150 && impactMs < length && !isdefined( level.doingFinalKillcamFx );
 	if ( useFx )
 		level thread stockImpact( impactMs / 1000.0 );
-	replayLog( "presentation", "result=" + getdvarint( "scr_gameended" ) + ",card_slot=7,impact_ms=" + impactMs + ",native_fx=" + useFx );
+	feed = -1;
+	if ( isdefined( shot.feed ) && isdefined( shot.feed.stopped ) )
+		feed = shot.feed.stopped - shot.at;
+	replayLog( "presentation", "result=" + getdvarint( "scr_gameended" ) + ",card_slot=7,impact_ms=" + impactMs + ",native_fx=" + useFx + ",feed_ms=" + feed );
 
 	ramp = 1000;
 	if ( impactMs < ramp )

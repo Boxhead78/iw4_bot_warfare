@@ -10,6 +10,12 @@ import json
 from report import audit, details, events, write_csv
 
 
+def feed_interrupted(feed_ms, end, impact):
+    """The pilot can keep watching a lingering impact without returning to their weapon."""
+    # The timestamp of an immediate cut belongs to the operator's view of the blast.
+    return feed_ms >= 550 and end - impact > feed_ms - 150
+
+
 def presentation_faults(index, states, target):
     """Check independent LAN probes. Old recordings do not include these signals."""
     problems = set()
@@ -61,6 +67,8 @@ def presentation_faults(index, states, target):
                 or not 0 < left < previous or abs(when + left - shot - archive) > 50):
             problems.add("bad_retime")
         last, due = when, when + left
+    if feed_interrupted(int(effect.get("feed_ms", "-1")), start + target, due):
+        problems.add("remote_view_ended")
     if index["trim_history"] or index["trim_test"]:
         trims = index["trim_history"]
         if [int(row[5]) for row in trims] != [600, 200]:

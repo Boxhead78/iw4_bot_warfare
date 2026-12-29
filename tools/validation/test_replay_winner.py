@@ -28,6 +28,14 @@ def round_case(winner="axis", sides=("axis", "allies"), use=0, skip=""):
 
 
 class ReplayWinnerTests(unittest.TestCase):
+    def test_terminal_view_requires_three_snapshots_before_unlink(self):
+        for feed in (-1, 50, 549, 1450):
+            self.assertFalse(replays.feed_interrupted(feed, 92000, 90750))
+        self.assertTrue(replays.feed_interrupted(1100, 92000, 90750))
+        self.assertFalse(replays.feed_interrupted(1100, 92000, 91050))
+        self.assertTrue(replays.feed_interrupted(950, 92000, 91150))
+        self.assertFalse(replays.feed_interrupted(950, 92000, 91200))
+
     def test_map_restart_with_the_same_clock_does_not_merge_replays(self):
         def event(time, state):
             k, a = ("map", "start") if state == "active" else ("server", "final_killcam")
