@@ -23,7 +23,7 @@ INTERNAL = "maps/mp/bots/_bot_internal.gsc"
 SCRIPT = "maps/mp/bots/_bot_script.gsc"
 SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
     "_bot", "_bot_chat", "_bot_internal", "_bot_script", "_bot_utility",
-    "_menu", "_wp_editor", "waypoints/_custom_map", "_bw_field", "_bw_armor", "_bw_intel", "_bw_air", "_bw_flight", "_bw_radio", "_bw_remote", "_bw_profiles", "_bw_classlink", "_bw_unlocks", "_bw_specialist",
+    "_menu", "_wp_editor", "waypoints/_custom_map", "_bw_field", "_bw_armor", "_bw_intel", "_bw_air", "_bw_flight", "_bw_radio", "_bw_remote", "_bw_profiles", "_bw_secondary", "_bw_classlink", "_bw_unlocks", "_bw_specialist",
     "_bw_patrol", "_bw_guided", "_bw_operations", "_bw_sound", "_bw_hounds", "_bw_ordnance", "_bw_display", "_bw_paint", "_bw_challenges", "_bw_package", "_bw_sites", "_bw_match",
 )) + tuple("scripts/mp/" + name + ".gsc" for name in (
     "bots", "bots_adapter_iw4x", "bots_chat", "bots_menu", "bots_wp_editor",

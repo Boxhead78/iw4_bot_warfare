@@ -77,6 +77,26 @@ class LandingTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "lobby key"):
                 rendering.preview_schema()
 
+    def test_optional_progress_and_weapon_slots_are_separate(self):
+        source = rendering.preview_schema()
+        expected = set("law72 strela chinalake ballistic crossbow smaw fhj18 m320 xm25".split())
+
+        def identifiers(name):
+            body = source.split(f"Names {name}{{", 1)[1].split("}", 1)[0]
+            return {key.strip().strip('"') for key in body.split(",")}
+
+        self.assertEqual(identifiers("extra"), expected)
+        self.assertEqual(identifiers("additions"), {"crossbow3", "ashield"})
+        expected.add("crossbow3")
+        for group in ("firearms", "primary"):
+            self.assertIn("ashield", identifiers(group))
+        for group in ("secondary", "parts", "expert", "rewards"):
+            self.assertNotIn("ashield", identifiers(group))
+        for group in ("firearms", "secondary"):
+            self.assertTrue(expected <= identifiers(group))
+        for group in ("primary", "parts", "expert", "rewards"):
+            self.assertFalse(expected & identifiers(group))
+
     def test_gain_belongs_to_the_local_theme_only(self):
         src = Path(rendering.__file__).with_name("frontend.inc").read_text(encoding="ascii")
         step = src.split("void selectTrack()", 1)[1].split("bool loadTables()", 1)[0]

@@ -4729,7 +4729,7 @@ getRocketAmmo()
 */
 getLockonAmmo()
 {
-	answer = undefined;
+	answer = self maps\mp\bots\_bw_secondary::heldLauncher( true );
 	
 	if ( self getammocount( "at4_mp" ) )
 	{
@@ -4931,7 +4931,7 @@ bot_get_enemy_air_streak()
 				if ( bird.bw_type == "stealthhelo" && ( !isReallyAlive( self ) ||
 					vectordot( anglestoforward( self getplayerangles() ), vectornormalize( bird.origin - self geteye() ) ) < 0.28 ||
 					!SmokeTrace( self geteye(), bird.origin, level.smokeradius ) ||
-					!bullettracepassed( self geteye(), bird.origin, false, self ) ) )
+					!bullettracepassed( self geteye(), bird.origin, false, bird ) ) )
 					continue;
 				return bird;
 			}
@@ -5305,11 +5305,11 @@ bot_get_air_defender_score( streak )
 
 	score = 3000;
 
-	if ( launcher == "stinger_mp" )
+	if ( maps\mp\bots\_bw_secondary::isLockOnly( launcher ) )
 	{
 		score += 900;
 	}
-	else if ( launcher == "at4_mp" )
+	else if ( maps\mp\bots\_bw_secondary::freeAim( launcher ) )
 	{
 		score += 650;
 	}
@@ -6760,6 +6760,8 @@ bot_use_grenade_think()
 bot_watch_think_mw2_loop()
 {
 	tube = self getValidTube();
+	if ( !isdefined( tube ) )
+		tube = self maps\mp\bots\_bw_secondary::heldLauncher( false );
 	
 	if ( !isdefined( tube ) )
 	{
@@ -6929,7 +6931,7 @@ bot_watch_riot_weapons_loop()
 				continue;
 			}
 			
-			if ( curWeap == weapon || weapon == "none" || weapon == "" || weapon == "javelin_mp" || weapon == "stinger_mp" || weapon == "onemanarmy_mp" )
+			if ( curWeap == weapon || weapon == "none" || weapon == "" || weapon == "javelin_mp" || maps\mp\bots\_bw_secondary::isLockOnly( weapon ) || weapon == "onemanarmy_mp" )
 			{
 				continue;
 			}
@@ -9195,7 +9197,7 @@ bot_weapon_think_loop( data )
 	}
 	else
 	{
-		if ( curWeap != "none" && self getammocount( curWeap ) && curWeap != "stinger_mp" && curWeap != "javelin_mp" && curWeap != "onemanarmy_mp" )
+		if ( curWeap != "none" && self getammocount( curWeap ) && !maps\mp\bots\_bw_secondary::isLockOnly( curWeap ) && curWeap != "javelin_mp" && curWeap != "onemanarmy_mp" )
 		{
 			if ( randomint( 100 ) > self.pers[ "bots" ][ "behavior" ][ "switch" ] )
 			{
@@ -9231,7 +9233,7 @@ bot_weapon_think_loop( data )
 			continue;
 		}
 		
-		if ( curWeap == weapon || weapon == "none" || weapon == "" || weapon == "javelin_mp" || weapon == "stinger_mp" || weapon == "onemanarmy_mp" )
+		if ( curWeap == weapon || weapon == "none" || weapon == "" || weapon == "javelin_mp" || maps\mp\bots\_bw_secondary::isLockOnly( weapon ) || weapon == "onemanarmy_mp" )
 		{
 			continue;
 		}
@@ -9368,7 +9370,7 @@ bot_get_vehicle_attack_score( target )
 			score += 900;
 		}
 
-		if ( rocketAmmo == "stinger_mp" )
+		if ( maps\mp\bots\_bw_secondary::isLockOnly( rocketAmmo ) )
 		{
 			score += 500;
 		}

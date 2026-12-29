@@ -109,12 +109,24 @@ namespace Components::LobbyCards
       if (data.contains("bwh_tier"))
       {
         const bool legacy = allowOlder && classicPreview(data);
+        // Old snapshots and servers without the optional weapon set have
+        // none of these pairs. If any pair is present require the entire
+        // group. The final field count rejects a missing first counter.
+        static const Names extra{@OPTIONAL_PROGRESS@};
+        static const Names additions{@OPTIONAL_EXTENSION@};
+        const bool extended = data.contains("bwd_" + extra.front());
+        const bool latest = data.contains("bwd_" + additions.front());
+        if (latest && !extended) return false;
         for (const auto& [key, type] : schema())
         {
           // Previously saved previews have no weapon ledger. Once a
           // server publishes one, require every field and the same tier.
           const bool progress = key.starts_with("bwd_") || key.starts_with("bwq_");
           if (progress && !data.contains("bwd_prestige")) continue;
+          if (progress && !extended &&
+              std::find(extra.begin(), extra.end(), key.substr(4)) != extra.end()) continue;
+          if (progress && !latest &&
+              std::find(additions.begin(), additions.end(), key.substr(4)) != additions.end()) continue;
           if (legacy && (key == "bwc_m14classic" || key == "bwc_m21classic")) continue;
           if (!progress && !key.starts_with("bwk_") && !key.starts_with("bwc_")) continue;
           if (!data.contains(key)) return false;

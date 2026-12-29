@@ -56,18 +56,28 @@ def compile_header(parent, fxc=None):
 
 
 
+# Keep an old class preview readable when the optional launchers and
+# special secondaries are present. This list only permits their IDs in
+# local drafts. The game server still checks its installed inventory.
+LEGACY_SPECIAL = frozenset("law72 strela chinalake ballistic crossbow smaw fhj18 m320 xm25".split())
+SPECIAL_SECONDARY = LEGACY_SPECIAL | {"crossbow3"}
+SPECIAL_PRIMARY = frozenset({"ashield"})
+
+
 def preview_schema():
     """Only copy menu keys and server-approved identifiers. No free text."""
     import arsenal_menu
     _, weapons, parts, ranks, series, _ = arsenal_menu.catalog()
     groups = {
-        "PRIMARY": sorted(set(weapons) - arsenal_menu.SECONDARY),
-        "SECONDARY": sorted(arsenal_menu.SECONDARY),
+        "PRIMARY": sorted((set(weapons) - arsenal_menu.SECONDARY) | SPECIAL_PRIMARY),
+        "SECONDARY": sorted(arsenal_menu.SECONDARY | SPECIAL_SECONDARY),
         "PART": sorted(set(parts) - {"none"}),
         "REWARD": sorted(series),
         "PAID": sorted(arsenal_menu.PAID),
         "EXPERT": sorted(set(ranks) - arsenal_menu.SECONDARY),
-        "FIREARMS": sorted(ranks),
+        "FIREARMS": sorted(set(ranks) | SPECIAL_SECONDARY | SPECIAL_PRIMARY),
+        "OPTIONAL_PROGRESS": sorted(LEGACY_SPECIAL),
+        "OPTIONAL_EXTENSION": sorted((SPECIAL_SECONDARY - LEGACY_SPECIAL) | SPECIAL_PRIMARY),
     }
     source = Path(__file__).with_name("lobby.inc").read_bytes().replace(b"\r\n", b"\n").decode("ascii")
     for group, names in groups.items():

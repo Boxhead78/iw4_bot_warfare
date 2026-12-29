@@ -2926,7 +2926,7 @@ getValidTube()
 			continue;
 		}
 		
-		if ( ( issubstr( weap, "gl_" ) && !issubstr( weap, "_gl_" ) ) || weap == "m79_mp" )
+		if ( ( issubstr( weap, "gl_" ) && !issubstr( weap, "_gl_" ) ) || maps\mp\bots\_bw_secondary::isTube( weap ) )
 		{
 			return weap;
 		}

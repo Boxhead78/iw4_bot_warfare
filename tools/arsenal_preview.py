@@ -177,8 +177,8 @@ WINDOW = 15
 START = 'localvarint("bwGunTop")'
 
 
-def row_window(index):
-    visible = f"{index} >= {START} && {index} < {START} + {WINDOW}"
+def row_window(index, rows=WINDOW):
+    visible = f"{index} >= {START} && {index} < {START} + {rows}"
     position = f"exp rect y ( 4 + 20 * ( {index} - {START} ) )"
     return visible, position
 
@@ -210,7 +210,10 @@ def menu(front, source):
     include = f'#include "{POPUP}"'.encode("ascii")
     if front.count(include) != 1 or hashlib.sha256(source.popup).hexdigest() != POPUP_SHA:
         raise ValueError("Unrecognized IW4x weapon buttons. Check local changes before updating.")
-    visible, position = (s.encode("ascii") for s in row_window("itemNum"))
+    # The optional launcher category keeps the stock nine-row popup. The
+    # local native button macros use the same height as their own menu.
+    rows = 'localvarint("bwGunRows")' if b'name "popup_cac_rocket_secondary"' in front else WINDOW
+    visible, position = (s.encode("ascii") for s in row_window("itemNum", rows))
     frame = rb"rect (?:-64|162) \(4 \+ \(itemNum\*20\)\) (?:336|40) 20 1 1"
     data, rects = re.subn(frame, lambda m: m[0] + b" " + position, source.popup)
     data, marks = re.subn(rb'visible when \( ', b'visible when ( ' + visible + b' && ', data)

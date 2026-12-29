@@ -1,0 +1,109 @@
+// Optional secondary equipment is listed once by the local menu builder.
+// Keep an unavailable item out of both the class picker and the precache.
+// The separate progress page is stable even if a local kit is reduced.
+load()
+{
+	if ( isdefined( level.bw_side ) )
+		return;
+	level.bw_side = [];
+	level.bw_sideKeys = [];
+	if ( !soundexists( "bw_sp_000" ) )
+		return;
+	names = tablelookup( "mp/bw_bling.csv", 0, "secondary", 1 );
+	if ( !isdefined( names ) || names == "" )
+		return;
+	foreach ( id in strtok( names, "|" ) )
+	{
+		row = "side_" + id;
+		item = spawnstruct();
+		item.platform = tablelookup( "mp/bw_bling.csv", 0, row, 1 );
+		item.rank = int( tablelookup( "mp/bw_bling.csv", 0, row, 2 ) );
+		item.label = tablelookup( "mp/bw_bling.csv", 0, row, 3 );
+		item.sourceTitle = tablelookup( "mp/bw_bling.csv", 0, row, 4 );
+		item.active = tablelookup( "mp/bw_bling.csv", 0, row, 5 ) == "1" &&
+			tablelookup( "mp/statstable.csv", 4, "bw_view_" + id, 6 ) == "card_bw_" + id;
+		if ( item.rank <= 1 || item.rank > 100 || item.label == "" ||
+			( item.platform != "at4" && item.platform != "stinger" && item.platform != "m79" && item.platform != "usp" ) )
+			continue;
+		item.weapon = item.platform + "_none_none_bw" + id + "_mp";
+		level.bw_side[id] = item;
+		level.bw_sideKeys[level.bw_sideKeys.size] = id;
+	}
+}
+
+known( id )
+{
+	if ( !isdefined( level.bw_side ) )
+		load();
+	return isdefined( id ) && isstring( id ) && isdefined( level.bw_side[id] );
+}
+
+append( list, title, ledger )
+{
+	load();
+	foreach ( id in level.bw_sideKeys )
+	{
+		item = level.bw_side[id];
+		if ( isdefined( title ) && item.sourceTitle != title )
+			continue;
+		if ( item.active || ( isdefined( ledger ) && ledger ) )
+			list[list.size] = id;
+	}
+	return list;
+}
+
+isLockOnly( name )
+{
+	return name == "stinger_mp" || name == "stinger_none_none_bwstrela_mp" || name == "stinger_none_none_bwfhj18_mp";
+}
+
+freeAim( name )
+{
+	return name == "at4_mp" || name == "at4_none_none_bwlaw72_mp" || name == "at4_none_none_bwsmaw_mp";
+}
+
+isTube( name )
+{
+	return name == "m79_mp" || name == "m79_none_none_bwchinalake_mp" ||
+		name == "m79_none_none_bwm320_mp" || name == "m79_none_none_bwxm25_mp";
+}
+
+// A picked-up launcher may no longer be the assigned secondary. Inspect the
+// inventory only on builds with mounted additional weapons.
+heldLauncher( aircraft )
+{
+	if ( !isdefined( level.bw_sideKeys ) || !level.bw_sideKeys.size )
+		return undefined;
+	if ( isdefined( self.secondaryweapon ) && ( freeAim( self.secondaryweapon ) ||
+		( aircraft && isLockOnly( self.secondaryweapon ) ) ) && self getammocount( self.secondaryweapon ) )
+		return self.secondaryweapon;
+
+	foreach ( name in self getweaponslistprimaries() )
+	{
+		if ( ( freeAim( name ) || ( aircraft && isLockOnly( name ) ) ) && self getammocount( name ) )
+			return name;
+	}
+	return undefined;
+}
+
+// A challenge needs an authoritative destruction event and the actual
+// missile that was credited. The owner may already have switched weapons.
+shootdowns()
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	for ( ;; )
+	{
+		self waittill( "destroyed_killstreak", weapon );
+		if ( !isdefined( weapon ) || !isLockOnly( weapon ) || weapon == "stinger_mp" )
+			continue;
+		foreach ( id in level.bw_sideKeys )
+		{
+			if ( level.bw_side[id].active && level.bw_side[id].weapon == weapon )
+			{
+				self maps\mp\bots\_bw_challenges::shootdown( id );
+				break;
+			}
+		}
+	}
+}

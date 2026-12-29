@@ -351,7 +351,8 @@ class ProfileTests(unittest.TestCase):
         options, = re.findall(r'strtok\( "([\w,]+)", "," \)', preload)
         options = options.split(",")
         self.assertEqual(options, sorted(set(options)))
-        keys = re.search(r'ids\(\)\n\{\n\s*return strtok\( "([\w,]+)"', PROFILE)[1].split(",")
+        self.assertIn(r'return maps\mp\bots\_bw_secondary::append( standardIDs() );', PROFILE)
+        keys = re.search(r'standardIDs\(\)\n\{\n\s*return strtok\( "([\w,]+)"', PROFILE)[1].split(",")
         self.assertEqual(Counter(keys), Counter(guns.PROFILES.keys()))
         expected = set()
         for key in keys:

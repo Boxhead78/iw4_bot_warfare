@@ -698,6 +698,10 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 	{
 		self [[ level.prevcallbackplayerdamage ]]( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoint, vDir, sHitLoc, timeOffset );
 
+		if ( iDamage > 0 && isdefined( self.lastStandParams ) && isdefined( self.lastStandParams.lastStandStartTime ) &&
+			self.lastStandParams.lastStandStartTime == gettime() )
+			self maps\mp\bots\_bw_profiles::recordStandHit( eAttacker, sWeapon, iDFlags );
+
 		if ( iDamage > 0 && isdefined( eAttacker ) && isplayer( eAttacker ) && eAttacker != self &&
 			isdefined( eAttacker.bw_live ) && eAttacker.bw_live.kind == "specialist" &&
 			isdefined( self.guid ) && isdefined( eAttacker.damagedPlayers ) &&

@@ -147,7 +147,7 @@ sync()
 	if ( self istestclient() )
 		return;
 	book = self progress();
-	keys = maps\mp\bots\_bw_profiles::ids();
+	keys = maps\mp\bots\_bw_profiles::standardIDs();
 	for ( i = 0; i + 3 < keys.size; i += 4 )
 	{
 		self setclientdvars( "bwc_" + keys[i], countFor( book, keys[i] ),
@@ -260,7 +260,7 @@ routeKill( data )
 			// Thumper challenges. Neither has a separate class weapon row.
 			if ( maps\mp\bots\_bw_profiles::profileLevel( hit.id ) > 1 )
 			{
-				player maps\mp\bots\_bw_challenges::advance( hit.id, data );
+				player maps\mp\bots\_bw_challenges::advance( hit.id, data, hit );
 				if ( data.sMeansOfDeath == "MOD_HEAD_SHOT" && primary( hit.id ) )
 					player notify( "bw_expert_routed", hit.id, platform );
 			}
@@ -276,8 +276,13 @@ routeKill( data )
 headshot( victim, id )
 {
 	if ( !primary( id ) || !isdefined( victim ) || !isplayer( victim ) || victim == self ||
-		level.gameEnded || victim maps\mp\gametypes\_damage::isSwitchingTeams() ||
+		victim maps\mp\gametypes\_damage::isSwitchingTeams() ||
 		maps\mp\gametypes\_damage::isFriendlyFire( victim, self ) )
+		return;
+	// The stock obituary can run after the winning headshot ends the round.
+	hit = victim.bw_mastery;
+	if ( !isdefined( hit ) || !isdefined( hit.inRound ) || !hit.inRound || hit.actor != self ||
+		hit.id != id || hit.at != gettime() )
 		return;
 	book = self progress();
 	count = countFor( book, id );
@@ -290,6 +295,8 @@ headshot( victim, id )
 		return;
 	self save( book );
 	self setclientdvars( "bwc_" + id, count, "bwc_prestige", book.prestige );
+	if ( level.gameEnded || isdefined( self.bw_replay ) )
+		return;
 	for ( i = 1; i <= 8; i++ )
 	{
 		if ( count != target( i ) )

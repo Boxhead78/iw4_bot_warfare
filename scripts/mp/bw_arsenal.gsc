@@ -552,6 +552,11 @@ weaponList( title )
 
 entries( title )
 {
+	return maps\mp\bots\_bw_secondary::append( standardEntries( title ), title );
+}
+
+standardEntries( title )
+{
 	switch ( title )
 	{
 		case "mw1": return strtok( "r700,w1200,m249saw,m60e4,skorpion,mp44,g36c,ak47classic,m16,m4classic,m4,g3,m14classic,mp5compact,ak74u,p90,uzi,rpd,m40a3,dragunov,barrett,m21classic,m21,m1014,beretta,usp,service,deserteagle,deserteaglegold,rpg", "," );
@@ -564,6 +569,8 @@ entries( title )
 
 gunName( gun )
 {
+	if ( maps\mp\bots\_bw_secondary::known( gun ) )
+		return level.bw_side[gun].label;
 	switch ( gun )
 	{
 		case "ak47classic": return "AK-47 Classic";

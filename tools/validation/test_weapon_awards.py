@@ -109,7 +109,7 @@ class WeaponAwards(unittest.TestCase):
             self.assertLessEqual(len(f"arms1,10,{index}" + rows), 1022, names)
 
     def test_counters_do_not_change_after_a_rejected_write(self):
-        body = LEDGER.split("\nadvance( id, data )", 1)[1]
+        body = LEDGER.split("\nadvance( id, data, hit )", 1)[1]
         self.assertIn("copyRecord( book.rows[id] )", body)
         persist = body.index("!self savePage( sheet )")
         for action in ("book.rows[id] = row;", "giveRankXpAfterWait(", "self setclientdvars("):
@@ -118,6 +118,73 @@ class WeaponAwards(unittest.TestCase):
         self.assertNotIn("setplayerdata(", LEDGER.lower())
         self.assertIn("previous == award.row.owned", LEDGER)
         self.assertIn("fileread( sheet.file ) != sheet.previous", LEDGER)
+
+    def test_final_kill_is_gated_at_death_and_consumed_once(self):
+        bots = ROOT / "maps/mp/bots"
+        caller = (bots / "_bot.gsc").read_text("ascii").split("\nonPlayerKilled(", 1)[1]
+        self.assertLess(caller.index("::statDeath("), caller.index("[[ level.prevcallbackplayerkilled ]]"))
+        death = (bots / "_bw_profiles.gsc").read_text("ascii").split("\nstatDeath(", 1)[1]
+        self.assertIn("self.bw_fatal.inRound = isdefined( level.gameEnded ) && !level.gameEnded;", death)
+        route = ROUTE.split("\nrouteKill( data )", 1)[1]
+        consume = route.index("data.victim.bw_mastery = undefined;")
+        for guard in ("data.attacker == hit.actor", "hit.stat == data.sWeapon", "data.time == hit.at"):
+            self.assertLess(route.index(guard), consume)
+        self.assertLess(consume, route.index("::advance( hit.id, data, hit )"))
+        paint = ROUTE.split("\nheadshot( victim, id )", 1)[1]
+        change = paint.index("book.counts[id] = count;")
+        self.assertIn("hit = victim.bw_mastery;", paint[:change])
+        for check in ("!isdefined( hit.inRound ) || !hit.inRound", "hit.actor != self",
+                      "hit.id != id", "hit.at != gettime()", "isSwitchingTeams()", "isFriendlyFire("):
+            self.assertIn(check, paint[:change])
+        self.assertLess(paint.index("self save( book );"), paint.index("level.gameEnded"))
+        self.assertLess(paint.index("level.gameEnded"), paint.index("::notice("))
+        # Stock challenge delivery can lag the death callback by several
+        # frames, after the next round has already been announced.
+        death_path = LEDGER.split("\nadvance( id, data, hit )", 1)[1]
+        gate, aircraft_path = death_path.split("\nshootdown( id )", 1)
+        aircraft = aircraft_path.split("\ncredit( id, data, hit )", 1)[0]
+        self.assertIn("self credit( id, data, hit );", gate)
+        self.assertIn("level.gameEnded", aircraft)
+        self.assertIn("self credit( id );", aircraft)
+        self.assertNotIn("hit.inRound", aircraft)
+        self.assertIn("!isdefined( hit.inRound ) || !hit.inRound", gate)
+        self.assertNotIn("level.gameEnded", gate)
+        for guard in ("mayProcessChallenges()", "rankingEnabled()", "isSwitchingTeams()", "isFriendlyFire("):
+            self.assertIn(guard, gate)
+        announce = LEDGER.split("\nannounce( id, event )", 1)[1].split("\nadvance(", 1)[0]
+        self.assertIn("level.gameEnded || isdefined( self.bw_replay )", announce)
+
+    def test_last_stand_keeps_the_accepted_aim_and_penetration(self):
+        bots = ROOT / "maps/mp/bots"
+        caller = (bots / "_bot.gsc").read_text("ascii")
+        callback = caller.split("\nonPlayerDamage(", 1)[1].split("\nonPlayerKilled(", 1)[0]
+        record = callback.index("::recordStandHit( eAttacker, sWeapon, iDFlags )")
+        self.assertLess(callback.index("[[ level.prevcallbackplayerdamage ]]"), record)
+        self.assertIn("self.lastStandParams.lastStandStartTime == gettime()", callback[:record])
+        profiles = (bots / "_bw_profiles.gsc").read_text("ascii")
+        saved, death = profiles.split("\nrecordStandHit(", 1)[1].split("\nstatDeath(", 1)
+        for guard in ("isdefined( params.bw_aimed )", "actor != params.attacker", "params.sWeapon != weapon"):
+            self.assertIn(guard, saved)
+        self.assertIn("params.bw_aimed = actor playerads() > 0", saved)
+        self.assertIn("params.bw_penetrated = ( flags & level.iDFLAGS_PENETRATION ) != 0", saved)
+        delayed = death.split("self.lastStandParams.lastStandStartTime != gettime()", 1)[1].split("else", 1)[0]
+        for key in ("aimed", "penetrated"):
+            self.assertIn(f"self.bw_fatal.{key} = isdefined( params.bw_{key} ) && params.bw_{key};", delayed)
+        self.assertNotIn("playerads()", delayed)
+        self.assertNotIn("self.iDFlags", delayed)
+        parts = LEDGER.split("\ncheckParts( award, data, hit )", 1)[1].split("\nannounce(", 1)[0]
+        self.assertEqual(parts.count("hit.aimed"), 3)
+        self.assertIn("if ( hit.penetrated )", parts)
+        self.assertNotIn("playerads()", parts)
+        self.assertNotIn("data.victim.iDFlags", parts)
+        # The secondary launcher branch shares the ledger, but an aircraft
+        # credit has no player hit. Keep the two paths distinct.
+        advance = LEDGER.split("\nadvance( id, data, hit )", 1)[1].split("\nshootdown(", 1)[0]
+        self.assertEqual(advance.count("self credit( id, data, hit );"), 1)
+        shootdown = LEDGER.split("\nshootdown( id )", 1)[1].split("\ncredit( id, data, hit )", 1)[0]
+        self.assertIn("self credit( id );", shootdown)
+        self.assertIn('if ( !maps\\mp\\bots\\_bw_secondary::known( id ) )\n\t\tself checkParts( award, data, hit );', LEDGER)
+        self.assertLess(ROUTE.index("data.victim.bw_mastery = undefined;"), ROUTE.index("::advance( hit.id, data, hit )"))
 
     def test_stock_challenges_resume_before_any_wait(self):
         body = ROUTE.split("\nrouteKill( data )", 1)[1].split("// Called once", 1)[0]
@@ -128,7 +195,7 @@ class WeaponAwards(unittest.TestCase):
         masked = body[begin:restore]
         self.assertIn("::ch_kills( data );", masked)
         self.assertNotRegex(masked, re.compile(r"\bwait(?:till|tillframeend)?\b"))
-        self.assertLess(restore, body.index("::advance( hit.id, data )"))
+        self.assertLess(restore, body.index("::advance( hit.id, data, hit )"))
 
 
 if __name__ == "__main__":

@@ -257,12 +257,15 @@ vehicleDamage( source, attacker, damage, flags, cause, weapon, point, dir, locat
 {
 	if ( !isdefined( attacker ) || !isplayer( attacker ) || !maps\mp\bots\_bw_field::hostile( self.owner, attacker ) )
 		return;
-	if ( weapon == "stinger_mp" || weapon == "javelin_mp" )
+	if ( maps\mp\bots\_bw_secondary::isLockOnly( weapon ) || weapon == "javelin_mp" )
 		damage = self.health;
 	attacker maps\mp\gametypes\_damagefeedback::updateDamageFeedback( "" );
 	if ( damage >= self.health )
 	{
-		attacker notify( "destroyed_killstreak" );
+		if ( weapon != "stinger_mp" && maps\mp\bots\_bw_secondary::isLockOnly( weapon ) )
+			attacker notify( "destroyed_killstreak", weapon );
+		else
+			attacker notify( "destroyed_killstreak" );
 		self depart( true );
 		return;
 	}

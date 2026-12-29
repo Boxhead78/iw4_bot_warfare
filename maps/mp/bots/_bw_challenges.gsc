@@ -27,6 +27,8 @@ bit( part )
 // with every weapon complete. Never renumber a gun when the list changes.
 page( id )
 {
+	if ( maps\mp\bots\_bw_secondary::known( id ) )
+		return 7;
 	head = getsubstr( id, 0, 1 );
 	if ( issubstr( "abcde", head ) )
 		return 0;
@@ -75,6 +77,15 @@ encode( sheet )
 		result += text;
 	}
 	return result;
+}
+
+// Only the anti-air prestige challenge reaches a fourth tier at 5000.
+// The ordinary seven-page ledger retains the original bounds.
+veteranLimit( id )
+{
+	if ( maps\mp\bots\_bw_secondary::known( id ) && level.bw_side[id].platform == "stinger" )
+		return 5000;
+	return 2500;
 }
 
 readCount( value, maxValue )
@@ -150,7 +161,7 @@ decode( data, prestige, index )
 		row.owned = readCount( fields[i + 3], 1023 );
 		row.tasks = readCount( fields[i + 4], 16777215 );
 		row.rapid = readCount( fields[i + 5], 30 );
-		row.veteran = readCount( fields[i + 6], 2500 );
+		row.veteran = readCount( fields[i + 6], veteranLimit( id ) );
 		row.master = readCount( fields[i + 7], 1000 );
 		if ( !validRecord( id, row ) )
 			return undefined;
@@ -248,6 +259,11 @@ seed( id, legacy, paint )
 	return row;
 }
 
+ledgerIDs()
+{
+	return maps\mp\bots\_bw_secondary::append( maps\mp\bots\_bw_profiles::standardIDs(), undefined, true );
+}
+
 progress()
 {
 	prestige = self getplayerdata( "prestige" );
@@ -258,9 +274,14 @@ progress()
 	book.pages = [];
 	book.rows = [];
 	paint = self maps\mp\bots\_bw_paint::progress();
-	for ( i = 0; i < 7; i++ )
+	// The seven existing pages retain their previous membership and keys.
+	maps\mp\bots\_bw_secondary::load();
+	pages = 7;
+	if ( level.bw_sideKeys.size )
+		pages++;
+	for ( i = 0; i < pages; i++ )
 		book.pages[i] = self loadPage( prestige, i );
-	foreach ( id in maps\mp\bots\_bw_profiles::ids() )
+	foreach ( id in ledgerIDs() )
 	{
 		sheet = book.pages[page( id )];
 		sheet.ids[sheet.ids.size] = id;
@@ -316,7 +337,7 @@ sync()
 	if ( self istestclient() || !getdvarint( "bw_weapon_profiles" ) )
 		return;
 	book = self progress();
-	keys = maps\mp\bots\_bw_profiles::ids();
+	keys = ledgerIDs();
 	for ( i = 0; i + 3 < keys.size; i += 4 )
 	{
 		a = keys[i];
@@ -433,7 +454,7 @@ mastery( award, previous )
 		finish( award, name, "mastery", 1, total );
 }
 
-checkParts( award, data )
+checkParts( award, data, hit )
 {
 	equipped = strtok( data.sWeapon, "_" );
 	for ( i = 1; i < equipped.size - 1; i++ )
@@ -441,18 +462,18 @@ checkParts( award, data )
 		switch ( equipped[i] )
 		{
 			case "fmj":
-				if ( data.victim.iDFlags & level.iDFLAGS_PENETRATION )
+				if ( hit.penetrated )
 					task( award, "fmj", 1, "xmags" );
 				break;
 			case "reflex":
-				if ( self playerads() )
+				if ( hit.aimed )
 					task( award, "reflex", 64, "eotech" );
 				break;
 			case "silencer":
 				task( award, "silencer", 4096, "heartbeat" );
 				break;
 			case "acog":
-				if ( self playerads() )
+				if ( hit.aimed )
 					task( award, "acog", 262144, "thermal" );
 				break;
 			case "rof":
@@ -462,7 +483,7 @@ checkParts( award, data )
 	}
 	// The MK14 is issued with a magnified sight. It has no separate
 	// ACOG option. Keep the M21's prerequisites and 20 aimed kills.
-	if ( award.id == "m14ebr" && self playerads() && !issubstr( data.sWeapon, "_thermal_" ) &&
+	if ( award.id == "m14ebr" && hit.aimed && !issubstr( data.sWeapon, "_thermal_" ) &&
 		award.row.kills >= level.challengeInfo["ch_marksman_m21"]["targetval"][2] )
 		task( award, "acog", 262144, "thermal" );
 }
@@ -490,16 +511,44 @@ announce( id, event )
 	self thread maps\mp\gametypes\_hud_message::actionNotify( card );
 }
 
-advance( id, data )
+advance( id, data, hit )
 {
 	if ( !getdvarint( "bw_weapon_profiles" ) || self istestclient() || !maps\mp\gametypes\_missions::mayProcessChallenges() ||
-		level.players.size < 2 || !self maps\mp\_utility::rankingEnabled() || level.gameEnded || data.victim == self ||
+		level.players.size < 2 || !self maps\mp\_utility::rankingEnabled() || data.victim == self ||
+		!isdefined( hit.inRound ) || !hit.inRound ||
 		data.victim maps\mp\gametypes\_damage::isSwitchingTeams() ||
 		maps\mp\gametypes\_damage::isFriendlyFire( data.victim, self ) )
 		return;
-	if ( data.sMeansOfDeath != "MOD_HEAD_SHOT" && data.sMeansOfDeath != "MOD_RIFLE_BULLET" &&
+	if ( maps\mp\bots\_bw_secondary::known( id ) )
+	{
+		// Lock-only launchers progress on credited aircraft, never on a
+		// splash casualty below a destroyed vehicle.
+		if ( level.bw_side[id].platform == "stinger" )
+			return;
+		method = data.sMeansOfDeath;
+		if ( method != "MOD_PROJECTILE" && method != "MOD_PROJECTILE_SPLASH" &&
+			method != "MOD_GRENADE" && method != "MOD_GRENADE_SPLASH" &&
+			method != "MOD_EXPLOSIVE" && method != "MOD_HEAD_SHOT" &&
+			!( id == "ballistic" && method == "MOD_MELEE" ) )
+			return;
+	}
+	else if ( data.sMeansOfDeath != "MOD_HEAD_SHOT" && data.sMeansOfDeath != "MOD_RIFLE_BULLET" &&
 		data.sMeansOfDeath != "MOD_PISTOL_BULLET" )
 		return;
+	self credit( id, data, hit );
+}
+
+shootdown( id )
+{
+	if ( !getdvarint( "bw_weapon_profiles" ) || self istestclient() || !maps\mp\gametypes\_missions::mayProcessChallenges() ||
+		level.players.size < 2 || !self maps\mp\_utility::rankingEnabled() || level.gameEnded ||
+		!maps\mp\bots\_bw_secondary::known( id ) || level.bw_side[id].platform != "stinger" )
+		return;
+	self credit( id );
+}
+
+credit( id, data, hit )
+{
 	if ( !self maps\mp\bots\_bw_profiles::reached( id ) )
 		return;
 	book = self progress();
@@ -514,18 +563,19 @@ advance( id, data )
 	award.base = maps\mp\bots\_bw_profiles::base( id );
 	// Use the attachments on the recorded fatal hit. A weapon switch or
 	// Last Stand can make getCurrentWeapon() refer to a different gun.
-	self checkParts( award, data );
+	if ( !maps\mp\bots\_bw_secondary::known( id ) )
+		self checkParts( award, data, hit );
 	if ( row.kills < 2500 )
 	{
 		row.kills++;
 		checkTier( award, "ch_marksman_", "m", row.kills );
 	}
-	if ( book.prestige && row.veteran < 2500 )
+	if ( book.prestige && row.veteran < veteranLimit( id ) )
 	{
 		row.veteran++;
 		checkTier( award, "pr_marksman_", "v", row.veteran );
 	}
-	if ( data.sMeansOfDeath == "MOD_HEAD_SHOT" )
+	if ( isdefined( data ) && data.sMeansOfDeath == "MOD_HEAD_SHOT" && ( !maps\mp\bots\_bw_secondary::known( id ) || id == "ballistic" ) )
 	{
 		if ( row.heads < 500 )
 		{

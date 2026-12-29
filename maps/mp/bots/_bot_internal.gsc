@@ -6006,7 +6006,7 @@ botAimAtVisibleTarget( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingR
 	canADS = self botTargetAds( dist, curweap, conedot, fireMode );
 	hipReady = !botFireModeUsesHipfire( fireMode ) || adsAmount <= 0.15;
 
-	if ( curweap == "at4_mp" && entIsVehicle( target ) && ( !isdefined( self.stingerstage ) || self.stingerstage != 2 ) )
+	if ( maps\mp\bots\_bw_secondary::freeAim( curweap ) && entIsVehicle( target ) && ( !isdefined( self.stingerstage ) || self.stingerstage != 2 ) )
 	{
 		return;
 	}

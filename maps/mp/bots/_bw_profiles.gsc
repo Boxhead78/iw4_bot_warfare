@@ -96,6 +96,8 @@ optic( item )
 
 base( id )
 {
+	if ( maps\mp\bots\_bw_secondary::known( id ) )
+		return level.bw_side[id].platform;
 	switch ( id )
 	{
 		case "famasauto": return "famas";
@@ -198,6 +200,8 @@ base( id )
 // A profile can never unlock before the platform if a mod changes its table.
 profileLevel( id )
 {
+	if ( maps\mp\bots\_bw_secondary::known( id ) )
+		return level.bw_side[id].rank;
 	switch ( id )
 	{
 		case "famasauto": return 6;
@@ -298,6 +302,8 @@ profileLevel( id )
 
 unlockLevel( id )
 {
+	if ( maps\mp\bots\_bw_secondary::known( id ) && !level.bw_side[id].active )
+		return -1;
 	gun = base( id );
 	// The shield is available with Create-a-Class and has no weapon row.
 	if ( gun == "riotshield" )
@@ -361,6 +367,11 @@ promotions()
 
 ids()
 {
+	return maps\mp\bots\_bw_secondary::append( standardIDs() );
+}
+
+standardIDs()
+{
 	return strtok( "famasauto,mp5compact,vectorfast,m4commando,scar30,scar556,falauto,tavorcqb,augrifle,acr68,m14ebr,mp932,service,m1216,ksg,hs10,olympia,s12,ksg12,usas12,hamr,stoner63,lsat,mk46,pkp,m60,mg36,qbb,mk48,rpk,hk21,xpr50,dsr50,rsass,msr,svuas,as50,ballista,psg1,g11,an94,m8a1,smr,cm901,galil,type95,fad,swat556,type25,enfield,m27,fmg9,kap40,b23r,executioner,mp412,python,tac45,fiveseven,p99,cz75,makarov,asp,chicom,pdw57,evo,pp90m1,spectre,kiparis,mpl,msmc,pm63,fulluzi,mac11,pm9,mp7,l96a1,r870,stakeout,l118a,r700,w1200,m249saw,m60e4,skorpion,mp44,m4classic,m16classic,g36c,g3,m14classic,m21classic", "," );
 }
 
@@ -377,6 +388,8 @@ retainsMounts( id )
 
 authored( id )
 {
+	if ( maps\mp\bots\_bw_secondary::known( id ) )
+		return level.bw_side[id].active;
 	switch ( id )
 	{
 		case "scar556":
@@ -481,6 +494,8 @@ authored( id )
 // IW4 weaponBurstCount is zero for both single-shot and automatic weapons.
 automatic( id )
 {
+	if ( maps\mp\bots\_bw_secondary::known( id ) )
+		return false;
 	gun = base( id );
 	return gun != "usp" && gun != "beretta" && gun != "beretta393" && gun != "coltanaconda" &&
 		gun != "spas12" && gun != "cheytac" && gun != "barrett" && gun != "wa2000" &&
@@ -491,6 +506,8 @@ automatic( id )
 
 supports( id, item )
 {
+	if ( maps\mp\bots\_bw_secondary::known( id ) )
+		return level.bw_side[id].active && item == "none";
 	if ( id == "g11" )
 		return item == "fmj" || item == "none" || item == "reflex";
 	if ( id == "olympia" || ( base( id ) == "coltanaconda" && id != "coltanaconda" ) )
@@ -546,6 +563,8 @@ manualCycle( name )
 	}
 	if ( parts.size != 5 )
 		return 0;
+	if ( name == "m79_none_none_bwchinalake_mp" )
+		return 3050;
 	switch ( parts[3] )
 	{
 		case "bww1200": return 922;
@@ -607,6 +626,20 @@ statWeapon( name )
 	return normal;
 }
 
+// The engine creates this record only after accepting the hit that put
+// the victim down. Bind the sight and penetration state to that same
+// record. A later impact or weapon switch must not rewrite them.
+recordStandHit( actor, weapon, flags )
+{
+	params = self.lastStandParams;
+	if ( isdefined( params.bw_aimed ) || !isdefined( actor ) || !isplayer( actor ) || actor == self ||
+		!isdefined( params.attacker ) || actor != params.attacker || !isdefined( weapon ) ||
+		!isstring( weapon ) || !issubstr( weapon, "_bw" ) || !isdefined( params.sWeapon ) || params.sWeapon != weapon )
+		return;
+	params.bw_aimed = actor playerads() > 0;
+	params.bw_penetrated = ( flags & level.iDFLAGS_PENETRATION ) != 0;
+}
+
 // Stock deaths can use a previous hit instead of the fatal shot. Keep
 // its damage and attribution intact when normalizing these weapon names.
 statDeath( attacker, name )
@@ -641,6 +674,21 @@ statDeath( attacker, name )
 		self.bw_fatal.actor = actor;
 		self.bw_fatal.stat = statWeapon( raw );
 		self.bw_fatal.id = special;
+		// The stock callback may end the round before its kill challenge runs.
+		self.bw_fatal.inRound = isdefined( level.gameEnded ) && !level.gameEnded;
+		if ( isdefined( self.useLastStandParams ) && isdefined( self.lastStandParams ) &&
+			self.lastStandParams.lastStandStartTime != gettime() )
+		{
+			// A missing snapshot must not credit the gun held at bleed-out.
+			params = self.lastStandParams;
+			self.bw_fatal.aimed = isdefined( params.bw_aimed ) && params.bw_aimed;
+			self.bw_fatal.penetrated = isdefined( params.bw_penetrated ) && params.bw_penetrated;
+		}
+		else
+		{
+			self.bw_fatal.aimed = isplayer( actor ) && actor playerads() > 0;
+			self.bw_fatal.penetrated = isdefined( self.iDFlags ) && ( self.iDFlags & level.iDFLAGS_PENETRATION ) != 0;
+		}
 	}
 	if ( isdefined( self.useLastStandParams ) && isdefined( self.lastStandParams ) &&
 		isdefined( self.lastStandParams.sWeapon ) )
@@ -664,6 +712,9 @@ statDeath( attacker, name )
 watch()
 {
 	self endon( "disconnect" );
+	maps\mp\bots\_bw_secondary::load();
+	if ( level.bw_sideKeys.size && !self istestclient() )
+		self thread maps\mp\bots\_bw_secondary::shootdowns();
 	level endon( "game_ended" );
 	for ( ;; )
 	{

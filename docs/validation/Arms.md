@@ -230,3 +230,40 @@ including level matching at distance, remains open.
   supplied 35 comparison frames. The 28 tested variants, including
   nine other optics, had 62 trigger reports and 62 mixer starts.
   This check does not cover every attachment, transition or resolution.
+
+## Per-weapon progression at death
+
+The independent counters use the weapon and aim state recorded at
+the end of the hit that put a player into Last Stand. A later swap
+must not give the new gun a penetration or sight award. In a Rust
+trial four deaths retained their original MP5 credit. The next session
+read four, killed another six bots with 24 MP5 rounds and displayed
+the first MP5 tier once at ten. Rapid Fire unlocked. MP5K and G18
+remained at zero, including after spectator entry and a respawn.
+
+In Search and Destroy the final headshot could close the round before
+the obituary, with the challenge callback another 150 ms later.
+Eligibility now comes from the live death. Matching the victim,
+attacker, weapon and event time precedes consumption. A separate path
+credits anti-air weapons for aircraft. The camouflage counter is updated
+in the synchronous obituary. Announcements stop at the result.
+
+Four isolated two-kill runs covered both teams and both head and body
+hits. The client aimed and fired at bots on Rust. MP5 went from 13 to
+21, with the two headshot records going from 1 to 5. All four inserted
+post-round events were rejected. The attachment persisted and MP5K
+and G18 stayed at zero. These were controlled target and log checks,
+with the individual award reviewed in game. The original account
+was not used.
+
+## Optional secondary menu
+
+Only a mounted package with matching definitions, cards and sound
+data can enable the additional choices. The five T5 trials used
+M72 LAW, Strela-3, China Lake, Ballistic Knife and Crossbow.
+The class picker retained all five on different test classes across a
+fresh client and server start. Lock-only launchers progress from a
+credited aircraft instead of a splash casualty. Retest the complete
+set, attachment exclusions, alternate forms and both perspectives
+after adding the remaining game-specific assets. Do not infer availability
+from a catalogue or from a recognized saved class identifier alone.
