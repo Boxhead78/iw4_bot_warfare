@@ -2218,14 +2218,20 @@ Auf Rust sank der gemessene Verbrauch bei ansonsten gleichen Inhalten
 von 3.216 auf 2.920 Plätze. Der Spielclient zeigte alle 296 Symbole
 auf den Prüftafeln an.
 
-Im anschließenden Lauf mit dem erweiterten Waffenpaket wechselte ein
-isolierter dedizierter Server durch alle 85 Karten der Rotation. Auf
-jeder Karte waren bei der Messung 16 von 16 Bots im Spiel. Paris mit
-Herrschaft hatte mit 3.744 Plätzen den höchsten Verbrauch und 352 freie
-Plätze. Es folgten Underground mit 3.710 und `mp_plaza2` mit 3.698.
-Alle 14 erfassten Speicherbereiche blieben unter ihrem jeweiligen Limit.
-Die [Messwerte je Karte](validation/field_capacity.csv) stehen in der
-Reihenfolge der Kartenwechsel.
+Ein isolierter dedizierter Server wechselte zweimal durch die 85 Karten
+der Rotation. Der erste Lauf mit dem erweiterten Waffenpaket erreichte
+auf Paris in Herrschaft 3.744 Materialien. Im zweiten Lauf kamen die
+überarbeiteten Magazine, die Einbindung der Funkansagen und die
+zusätzlichen Bewegungsgeräusche dazu. Auf jeder Karte waren in beiden
+Läufen bei der Messung 16 von 16 Bots im Spiel.
+
+Der zweite Lauf benötigte auf jeder Karte fünf weitere Materialien,
+15 Bilder, vier Tonnamen und zwölf geladene Klänge. Die anderen zehn
+erfassten Bereiche blieben gleich. Am meisten belegte Paris mit 3.749
+Materialien und 347 freien Plätzen. Es folgten Underground mit 3.715 und
+`mp_plaza2` mit 3.703. In keinem der 14 Bereiche wurde das jeweilige
+Limit erreicht. Die [Messwerte je Karte](validation/field_capacity.csv)
+stammen aus diesem zweiten Lauf.
 
 Der Lauf prüfte pro Karte einen zulässigen Modus. Jeder der elf Modi kam
 sieben- oder achtmal vor. Der Prüfablauf gab die Wechsel vor und wartete
@@ -2236,6 +2242,7 @@ anschließend den Testprozess nach dem Zeitlimit für den Beenden-Befehl.
 
 Ein separater Test mit verbundenem Spielclient umfasste Rust,
 Underground und Paris. Auf Paris belegte der Client 3.739 Plätze.
-Die Messwerte gelten für den jeweiligen Laborstand vor der gemeinsamen
-Einbindung der neuen Funkansagen. Die reguläre Installation blieb
-unverändert.
+Dieser Clientlauf fand vor der gemeinsamen Einbindung der neuen
+Funkansagen statt. Im zweiten Serverlauf war die Einbindung vorhanden.
+Beide Kartenläufe gingen der letzten Änderung an den räumlichen
+Waffengeräuschen voraus. Die reguläre Installation blieb unverändert.
