@@ -25,6 +25,7 @@ rosterAndWeapons()
 	{
 		reserveControllers();
 		preload();
+		maps\mp\bots\_bw_airburst::setup();
 		level.bw_weaponCacheReady = true;
 	}
 }
@@ -65,6 +66,8 @@ preload()
 		// preview material belongs to Create-a-Class.
 		precacheshader( promotionBadge( id ) );
 		precacheitem( weapon( id, parent + "_mp" ) );
+		if ( id == "ashield" )
+			precachemodel( "weapon_bw_ashield" );
 		parts = strtok( "acog,eotech,fmj,grip,heartbeat,reflex,rof,silencer,thermal,xmags", "," );
 		for ( i = 0; i < parts.size; i++ )
 		{
@@ -305,9 +308,10 @@ unlockLevel( id )
 	if ( maps\mp\bots\_bw_secondary::known( id ) && !level.bw_side[id].active )
 		return -1;
 	gun = base( id );
-	// The shield is available with Create-a-Class and has no weapon row.
+	// The native shield has no unlock table row. Its optional counterpart
+	// still has its own rank requirement.
 	if ( gun == "riotshield" )
-		return 1;
+		return profileLevel( id );
 	if ( tablelookup( "mp/unlocktable.csv", 0, gun, 1 ) != "weapon" )
 		return -1;
 	required = int( tablelookup( "mp/unlocktable.csv", 0, gun, 2 ) ) + 1;
@@ -350,6 +354,8 @@ promotions()
 		{
 			foreach ( id in ids() )
 			{
+				if ( maps\mp\bots\_bw_secondary::record( id ) != id )
+					continue;
 				parent = base( id );
 				required = unlockLevel( id );
 				if ( last < required && required <= now && self isitemunlocked( parent ) )
@@ -713,6 +719,8 @@ watch()
 {
 	self endon( "disconnect" );
 	maps\mp\bots\_bw_secondary::load();
+	if ( isdefined( level.bw_airburstGun ) )
+		self thread maps\mp\bots\_bw_airburst::watch();
 	if ( level.bw_sideKeys.size && !self istestclient() )
 		self thread maps\mp\bots\_bw_secondary::shootdowns();
 	level endon( "game_ended" );
@@ -728,7 +736,8 @@ botOptions( index, gun, normal )
 	choices = [];
 	foreach ( id in ids() )
 	{
-		if ( base( id ) == gun && isdefined( weapon( id, normal ) ) &&
+		if ( maps\mp\bots\_bw_secondary::record( id ) == id &&
+			base( id ) == gun && isdefined( weapon( id, normal ) ) &&
 			self scripts\mp\bw_arsenal::canEquip( id, index ) )
 			choices[choices.size] = id;
 	}
@@ -753,7 +762,20 @@ botChoice( index, normal )
 	pick = roll + "_pick";
 	if ( !isdefined( self.pers[pick] ) || self.pers[pick] >= choices.size )
 		self.pers[pick] = randomint( choices.size );
-	return choices[self.pers[pick]];
+	// Keep the same odds per weapon when a second body is available.
+	id = choices[self.pers[pick]];
+	form = maps\mp\bots\_bw_secondary::alternative( id );
+	if ( isdefined( form ) && maps\mp\bots\_bw_secondary::known( form ) &&
+		level.bw_side[form].active && isdefined( weapon( form, normal ) ) &&
+		self scripts\mp\bw_arsenal::canEquip( form, index ) )
+	{
+		key = roll + "_design";
+		if ( !isdefined( self.pers[key] ) )
+			self.pers[key] = randomint( 2 );
+		if ( self.pers[key] )
+			return form;
+	}
+	return id;
 }
 
 issue()

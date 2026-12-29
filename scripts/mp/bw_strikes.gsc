@@ -58,7 +58,7 @@ init()
 	maps\mp\bots\_bw_ordnance::setup();
 	foreach ( offer in level.bw_defs )
 	{
-		badge = rewardIcon( offer );
+		badge = actionIcon( offer );
 		if ( isdefined( badge ) && badge != "" )
 			precacheshader( badge );
 	}
@@ -239,7 +239,7 @@ promotions( last, now )
 				continue;
 			title = "Specialist perk unlocked";
 		}
-		self thread scripts\mp\bw_arsenal::notice( title, d.label + "   /   Level " + needed, rewardIcon( d ), true );
+		self thread scripts\mp\bw_arsenal::notice( title, d.label + "   /   Level " + needed, actionIcon( d ), true );
 	}
 }
 
@@ -294,6 +294,9 @@ draw()
 	{
 		p.current = "Assault";
 		p.next = "Select three rewards";
+		active = self nextReward();
+		if ( active != "" )
+			p.note = active;
 		if ( isdefined( current ) )
 		{
 			p.current = level.bw_defs[current[0]].label + " / " + level.bw_defs[current[1]].label;
@@ -491,7 +494,6 @@ watchTeam( event )
 			self maps\mp\bots\_bw_specialist::clear();
 			self.bw_live = undefined;
 			self hidePrompt();
-			self hideProgress();
 			self maps\mp\bots\_bw_intel::clear();
 		}
 	}
@@ -728,7 +730,7 @@ beginKit()
 {
 	self notify( "bw_kit_monitor" );
 	self maps\mp\bots\_bw_specialist::clear();
-	self hideProgress();
+	self hidePrompt();
 	self maps\mp\bots\_bw_armor::removeSuit();
 	self.bw_armor = undefined;
 	self.bw_absorb = undefined;
@@ -873,7 +875,6 @@ record( victim, source, attacker, cause, weapon )
 	victim.bw_armor = undefined;
 	victim.bw_absorb = undefined;
 	victim hidePrompt();
-	victim hideProgress();
 	victim maps\mp\bots\_bw_intel::clear();
 	victim maps\mp\bots\_bw_specialist::clear();
 	victim resetLife();
@@ -937,7 +938,6 @@ score( reason )
 	if ( set.kind == "specialist" && state.points + state.bonus >= 8 )
 		return;
 	state.points++;
-	state.updated = gettime();
 	value = state.points + state.bonus;
 	self notify( "bw_point", reason, state.points, state.direct );
 	if ( set.kind == "specialist" )
@@ -1009,7 +1009,7 @@ earnedNotice( def, value )
 	key = "bw_earned_" + def.id;
 	if ( tablelookup( "mp/splashtable.csv", 0, key, 0 ) != key )
 	{
-		self thread scripts\mp\bw_arsenal::notice( def.label + " ready", "[{+actionslot 4}]", rewardIcon( def ) );
+		self thread scripts\mp\bw_arsenal::notice( def.label + " ready", "[{+actionslot 4}]", actionIcon( def ) );
 		return;
 	}
 	card = spawnstruct();
@@ -1055,6 +1055,7 @@ reward( id, value )
 		if ( !self istestclient() )
 			self thread earnedNotice( def, value );
 	}
+	self updatePrompt();
 	self maps\mp\bots\_bw_radio::earned( id );
 	self notify( "bw_reward", id, value );
 }
@@ -1103,10 +1104,14 @@ deploy( chosen )
 	if ( !available( id ) || !isdefined( level.bw_defs[id].action ) )
 		return false;
 	self.bw_using = entry;
+	self hidePrompt();
 	ok = self [[ level.bw_defs[id].action ]]( id );
 	self.bw_using = undefined;
 	if ( !ok )
+	{
+		self updatePrompt();
 		return false;
+	}
 	// Map marking can take several seconds. Consume only the accepted
 	// receipt, preserving rewards earned during selection and team resets.
 	queue = self.pers["bw_ready"];
@@ -1121,6 +1126,7 @@ deploy( chosen )
 		queue[i] = queue[i + 1];
 	queue[queue.size - 1] = undefined;
 	self.pers["bw_ready"] = queue;
+	self updatePrompt();
 	self maps\mp\bots\_bw_radio::deployed( id );
 	self notify( "bw_deployed", id );
 	return true;
@@ -1133,10 +1139,9 @@ display()
 	while ( !level.gameEnded )
 	{
 		self updatePrompt();
-		wait 0.25;
+		wait 0.1;
 	}
 	self hidePrompt();
-	self hideProgress();
 }
 
 shutdown()
@@ -1145,70 +1150,27 @@ shutdown()
 	foreach ( player in level.players )
 	{
 		player hidePrompt();
-		player hideProgress();
 	}
 }
 
-hideProgress()
-{
-	if ( !isdefined( self.bw_meter ) )
-		return;
-	foreach ( piece in self.bw_meter )
-		piece destroy();
-	self.bw_meter = undefined;
-	self.bw_lastMeter = undefined;
-}
-
-meterPart( x, y, color )
-{
-	hud = newclienthudelem( self );
-	hud.horzalign = "right";
-	hud.vertalign = "bottom";
-	hud.alignx = "right";
-	hud.aligny = "bottom";
-	hud.x = x;
-	hud.y = y;
-	hud.font = "objective";
-	hud.fontscale = 1.22;
-	hud.color = color;
-	hud.hidewheninmenu = true;
-	hud.archived = false;
-	self.bw_meter[self.bw_meter.size] = hud;
-	return hud;
-}
-
-progress()
+nextReward()
 {
 	state = self.pers["bw_counter"];
 	set = self.bw_live;
-	// Keep the right side free for the native spawn perk cards, and
-	// only show progress briefly when the score actually changes.
-	if ( !isdefined( state ) || !isdefined( set ) || level.hardcoreMode || !enabled() ||
-		!state.points || !isdefined( state.updated ) || gettime() - state.updated > 5150 ||
-		( isdefined( self.spawntime ) && gettime() - self.spawntime < 6250 ) )
-	{
-		self hideProgress();
-		return;
-	}
-	key = state.key + "/" + state.points + "/" + state.bonus;
-	if ( isdefined( self.bw_lastMeter ) && self.bw_lastMeter == key )
-		return;
-	self hideProgress();
+	if ( !isdefined( state ) || !isdefined( set ) || !enabled() )
+		return "";
 	target = 100;
-	color = (0.95,0.77,0.41);
 	title = "ASSAULT";
 	if ( set.kind == "support" )
-	{
-		color = (0.53,0.85,1);
 		title = "SUPPORT";
-	}
 	label = "";
 	if ( set.kind == "specialist" )
 	{
 		title = "SPECIALIST";
-		color = (0.78,0.95,0.48);
 		target = 8 - state.bonus;
 		label = "Specialist Bonus";
+		if ( state.points >= target )
+			return "";
 		remaining = self remainingPerks();
 		for ( i = 0; i < set.ids.size && remaining.size; i++ )
 		{
@@ -1234,91 +1196,72 @@ progress()
 		}
 	}
 	if ( label == "" )
-		return;
-	self.bw_meter = [];
-	self.bw_lastMeter = key;
-	name = self meterPart( -20, -150, color );
-	name settext( title );
-	goal = self meterPart( -20, -134, (0.89,0.92,0.91) );
-	goal settext( label );
-	count = self meterPart( -132, -150, color );
-	count setvalue( state.points );
-	cost = self meterPart( -105, -150, (0.85,0.87,0.9) );
-	cost setvalue( target );
-	divider = self meterPart( -121, -150, (0.65,0.68,0.71) );
-	divider settext( "/" );
-	bar = self meterPart( -20, -131, (0.23,0.27,0.29) );
-	bar.sort = 1;
-	bar setshader( "white", 132, 2 );
-	if ( state.points )
-	{
-		width = int( 132 * state.points / target );
-		fill = self meterPart( -152 + width, -131, color );
-		fill.sort = 2;
-		fill setshader( "white", width, 2 );
-	}
+		return "";
+	return title + "   " + state.points + " / " + target + "   " + label;
 }
 
+// The engine already draws the current binding, tint and occupied slot.
+// Never give the player a feed-only weapon to make an icon appear.
 hidePrompt()
 {
-	if ( isdefined( self.bw_prompt ) )
-		self.bw_prompt destroy();
-	if ( isdefined( self.bw_readyIcon ) )
-		self.bw_readyIcon destroy();
-	self.bw_readyIcon = undefined;
-	self.bw_prompt = undefined;
-	self.bw_lastPrompt = undefined;
+	if ( !isdefined( self.bw_actionIcon ) )
+		return;
+	if ( self getweaponhudiconoverride( "actionslot4" ) == self.bw_actionIcon )
+		self setweaponhudiconoverride( "actionslot4", "none" );
+	self.bw_actionIcon = undefined;
+}
+
+actionReward()
+{
+	if ( !isReallyAlive( self ) || self.sessionstate != "playing" || level.gameEnded || level.hardcoreMode ||
+		self isUsingRemote() || self isUsingTurret() || isdefined( self.bw_panel ) || isdefined( self.bw_using ) ||
+		isdefined( self.selectingLocation ) || ( isdefined( self.killcam ) && self.killcam ) ||
+		( isdefined( self.menuopen ) && self.menuopen ) ||
+		( isdefined( level.showingFinalKillcam ) && level.showingFinalKillcam ) )
+		return undefined;
+
+	// Stock items always own the input while in front. The Osprey is
+	// the single shared seat which needs its own identifying symbol.
+	if ( isdefined( self.pers["killstreaks"][0] ) )
+	{
+		native = self.pers["killstreaks"][0];
+		if ( isdefined( native.bw_osprey ) && native.bw_osprey )
+			return "osprey";
+		return undefined;
+	}
+	if ( !self ready() )
+		return undefined;
+	queue = self.pers["bw_ready"];
+	return queue[queue.size - 1].id;
 }
 
 updatePrompt()
 {
-	if ( !isReallyAlive( self ) || self.sessionstate != "playing" ||
-		self isUsingRemote() || isdefined( self.bw_panel ) || isdefined( self.killcam ) && self.killcam ||
-		( isdefined( self.menuopen ) && self.menuopen ) || level.gameEnded ||
-		( isdefined( level.showingFinalKillcam ) && level.showingFinalKillcam ) )
-	{
-		self hidePrompt();
-		self hideProgress();
+	if ( self istestclient() )
 		return;
-	}
-	self progress();
-	if ( !self ready() || level.hardcoreMode || isdefined( self.selectingLocation ) ||
-		( isdefined( self.spawntime ) && gettime() - self.spawntime < 6250 ) )
+	id = self actionReward();
+	if ( !isdefined( id ) )
 	{
 		self hidePrompt();
 		return;
 	}
-	queue = self.pers["bw_ready"];
-	id = queue[queue.size - 1].id;
-	if ( isdefined( self.bw_lastPrompt ) && self.bw_lastPrompt == id )
-		return;
-	self hidePrompt();
-	hud = newclienthudelem( self );
-	hud.horzalign = "right";
-	hud.vertalign = "bottom";
-	hud.alignx = "right";
-	hud.aligny = "bottom";
-	hud.x = -56;
-	hud.y = -96;
-	hud.font = "objective";
-	hud.fontscale = 1.27;
-	hud.color = ( 0.96, 0.96, 0.9 );
-	hud.hidewheninmenu = true;
-	hud.archived = false;
-	hud settext( "[{+actionslot 4}]   " + level.bw_defs[id].label );
-	self.bw_prompt = hud;
-	icon = newclienthudelem( self );
-	icon.horzalign = "right";
-	icon.vertalign = "bottom";
-	icon.alignx = "right";
-	icon.aligny = "bottom";
-	icon.x = -20;
-	icon.y = -88;
-	icon.hidewheninmenu = true;
-	icon.archived = false;
-	icon setshader( rewardIcon( level.bw_defs[id] ), 30, 30 );
-	self.bw_readyIcon = icon;
-	self.bw_lastPrompt = id;
+	icon = actionIcon( level.bw_defs[id] );
+
+	// A different system may temporarily own this override. Do not
+	// clear it or restore a stale image after respawn or team changes.
+	active = self getweaponhudiconoverride( "actionslot4" );
+	if ( isdefined( active ) && active != "none" && active != "" )
+	{
+		if ( !isdefined( self.bw_actionIcon ) || active != self.bw_actionIcon )
+		{
+			self.bw_actionIcon = undefined;
+			return;
+		}
+		if ( icon == active )
+			return;
+	}
+	self setweaponhudiconoverride( "actionslot4", icon );
+	self.bw_actionIcon = icon;
 }
 
 startMoab( id )
@@ -1361,6 +1304,15 @@ detonate( owner, team )
 	level notify( "bw_moab_ended" );
 }
 
+// Ribbon art for the stock menus and splashes needs no shader index.
+// Share one HUD registration between the action key and unlock notice.
+actionIcon( def )
+{
+	if ( isdefined( level.bw_actionIcons ) && isdefined( level.bw_actionIcons[def.id] ) )
+		return level.bw_actionIcons[def.id];
+	return rewardIcon( def );
+}
+
 rewardIcon( def )
 {
 	// Osprey shares the mounted gun seat, never the ordinary gunner badge.
@@ -1392,7 +1344,9 @@ drawRewards()
 {
 	p = self.bw_panel;
 	p.heading = "READY REWARDS";
-	p.current = "Choose an earned reward";
+	p.current = self nextReward();
+	if ( p.current == "" )
+		p.current = "Choose an earned reward";
 	p.next = "ESC to go back";
 	p.note = "Select for the reward key or deploy immediately.";
 	p.items = [];
@@ -1472,6 +1426,7 @@ chooseReady( item )
 		list[0] = item;
 		self.pers["killstreaks"] = list;
 		self maps\mp\killstreaks\_killstreaks::giveOwnedKillstreakItem( true );
+		self updatePrompt();
 		if ( !self istestclient() )
 			self iprintln( level.bw_defs[item.bw_rewardId].label + "    [{+actionslot 4}]" );
 		return;

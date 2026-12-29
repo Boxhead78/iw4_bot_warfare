@@ -1,4 +1,4 @@
-// Optional secondary equipment is listed once by the local menu builder.
+// The local menu builder lists each optional launcher and shield once.
 // Keep an unavailable item out of both the class picker and the precache.
 // The separate progress page is stable even if a local kit is reduced.
 load()
@@ -23,12 +23,37 @@ load()
 		item.active = tablelookup( "mp/bw_bling.csv", 0, row, 5 ) == "1" &&
 			tablelookup( "mp/statstable.csv", 4, "bw_view_" + id, 6 ) == "card_bw_" + id;
 		if ( item.rank <= 1 || item.rank > 100 || item.label == "" ||
-			( item.platform != "at4" && item.platform != "stinger" && item.platform != "m79" && item.platform != "usp" ) )
+			( item.platform != "at4" && item.platform != "stinger" && item.platform != "m79" && item.platform != "usp" &&
+			!( id == "ashield" && item.platform == "riotshield" ) ) )
+			continue;
+		gun = record( id );
+		if ( gun != id && ( !isdefined( level.bw_side[gun] ) || !level.bw_side[gun].active ||
+			level.bw_side[gun].rank != item.rank || level.bw_side[gun].platform != item.platform ) )
 			continue;
 		item.weapon = item.platform + "_none_none_bw" + id + "_mp";
 		level.bw_side[id] = item;
 		level.bw_sideKeys[level.bw_sideKeys.size] = id;
 	}
+}
+
+// An alternate body has its own class ID and obituary card. Unlocks and
+// challenge progress belong to the weapon, even after changing its body.
+record( id )
+{
+	if ( id == "smaw2" )
+		return "smaw";
+	if ( id == "knife2" )
+		return "ballistic";
+	return id;
+}
+
+alternative( id )
+{
+	if ( id == "smaw" )
+		return "smaw2";
+	if ( id == "ballistic" )
+		return "knife2";
+	return undefined;
 }
 
 known( id )
@@ -46,10 +71,60 @@ append( list, title, ledger )
 		item = level.bw_side[id];
 		if ( isdefined( title ) && item.sourceTitle != title )
 			continue;
+		if ( isdefined( ledger ) && ledger && record( id ) != id )
+			continue;
 		if ( item.active || ( isdefined( ledger ) && ledger ) )
 			list[list.size] = id;
 	}
 	return list;
+}
+
+// Shields use engine attachments for protection. Retain the actual model
+// until it is detached, including a drop or a swap in the same frame.
+shield( name )
+{
+	return isdefined( name ) && ( name == "riotshield_mp" || name == "riotshield_none_none_bwashield_mp" );
+}
+
+hasShield()
+{
+	return self hasweapon( "riotshield_mp" ) || ( known( "ashield" ) && level.bw_side["ashield"].active &&
+		self hasweapon( level.bw_side["ashield"].weapon ) );
+}
+
+shieldModel()
+{
+	if ( isdefined( self.bwShieldModel ) )
+		return self.bwShieldModel;
+	return "weapon_riot_shield_mp";
+}
+
+setShieldModel( name, reset )
+{
+	if ( name == "riotshield_none_none_bwashield_mp" )
+		model = "weapon_bw_ashield";
+	else
+		model = "weapon_riot_shield_mp";
+
+	if ( !reset && isdefined( self.hasRiotShield ) && self.hasRiotShield && model != self shieldModel() )
+	{
+		tag = "tag_shield_back";
+		if ( self.hasRiotShieldEquipped )
+			tag = "tag_weapon_left";
+		self detachshieldmodel( self shieldModel(), tag );
+		self.hasRiotShieldEquipped = false;
+		self.hasRiotShield = false;
+	}
+	self.bwShieldModel = model;
+}
+
+shieldAtSpawn()
+{
+	weapon = self.currentWeaponAtSpawn;
+	if ( !shield( weapon ) && known( "ashield" ) && level.bw_side["ashield"].active &&
+		self hasweapon( level.bw_side["ashield"].weapon ) )
+		weapon = level.bw_side["ashield"].weapon;
+	self setShieldModel( weapon, true );
 }
 
 isLockOnly( name )
@@ -59,7 +134,8 @@ isLockOnly( name )
 
 freeAim( name )
 {
-	return name == "at4_mp" || name == "at4_none_none_bwlaw72_mp" || name == "at4_none_none_bwsmaw_mp";
+	return name == "at4_mp" || name == "at4_none_none_bwlaw72_mp" || name == "at4_none_none_bwsmaw_mp" ||
+		name == "at4_none_none_bwsmaw2_mp";
 }
 
 isTube( name )

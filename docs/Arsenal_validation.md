@@ -1,8 +1,8 @@
 # Arsenal and strike package verification
 
 These are private LAN tests of the [IW4x implementation](Arsenal.md).
-The [weapon inventory](Weapon_coverage.md) describes the remaining gaps in
-the four reference rosters. No test establishes visual equivalence to another
+The [weapon inventory](Weapon_coverage.md) distinguishes the base rosters
+from the optional designs. No test establishes visual equivalence to another
 game, or certifies that a player will like the controls or the balance.
 
 ## Combined package release, 26 December

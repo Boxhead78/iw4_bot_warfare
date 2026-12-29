@@ -295,3 +295,37 @@ extra nearby clicks. The ordinary MW2 controls retained their events.
 This establishes timing and event dispatch. It does not certify the
 mix or the separate melee sounds. A gap in one observer trace requires
 another run for the latter.
+
+## Start ammunition and cycling check
+
+The supplied MW3 multiplayer tables, including the patch, agree on
+32 rounds for the PM-9. With the local Extended Mags rule the clip
+holds 48. Reserve ammunition on a clean spawn is 64 or 48. The BO2
+FAL OSW starts with 25 and 50 spare. Its 1.345 multiplier gives 33.625,
+so this build rounds to 34 with 41 spare. That rounding choice is for
+IW4. M8A1 remains at 32 or 40. Two isolated issue passes covered both
+ends of all 186 initial grants, including seven stock controls. The
+second pass supplied the 37 client observations missed on the first.
+
+The M60 now uses its own BO1 hip and aimed clips for the final round in
+all 11 variants. Repeating the client enumeration on Rust after merging
+the changes found 800 eligible variants across 62 profiles. All 1,111
+labels agreed with the independent action list after accounting for the
+M60. The other 54 definitions kept their original durations.
+
+The empty B23R, Five-seven, P99 and TAC-45 already start locked back in
+IW4. Applying the full source displacement again moved the slide beyond
+its rails. Fit the source release to the existing open and closed stops
+around the actual insertion. The isolated action pass had 354 slide
+samples within the stops. The ammunition transitions were at most 20 ms
+from seating. The merged zone retained all 38 events, the other movement
+tracks and 95 separately checked actions. A correctly moving joint does
+not establish that an optic or barrel mesh follows the right joint.
+The B23R sight and P99 barrel still require review in the new model pass.
+
+The optional local sound pass updates 60 definitions and adds nine BO2
+swing takes across two alias lists. The nearby-player repeat covered all
+21 final-shot, separate empty-trigger and melee cases, including the three
+previously missed controls. The eleven MP7 variants still share a distant
+mechanism sound. The mixer was muted in these measurements. Listening
+at equal distances remains a separate check.

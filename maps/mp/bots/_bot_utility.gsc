@@ -6398,9 +6398,9 @@ botGiveLoadout( team, class, allowCopycat )
 	self _giveweapon( primaryName, self.loadoutprimarycamo );
 	
 	// fix changing from a riotshield class to a riotshield class during grace period not giving a shield
-	if ( primaryName == "riotshield_mp" && level.ingraceperiod )
+	if ( maps\mp\bots\_bw_secondary::shield( primaryName ) && level.ingraceperiod )
 	{
-		self notify ( "weapon_change", "riotshield_mp" );
+		self notify ( "weapon_change", primaryName );
 	}
 	
 	if ( self hasperk( "specialty_extraammo", true ) )

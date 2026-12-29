@@ -153,7 +153,8 @@ decode( data, prestige, index )
 	for ( i = 3; i < fields.size; i += 8 )
 	{
 		id = fields[i];
-		if ( maps\mp\bots\_bw_profiles::profileLevel( id ) <= 1 || page( id ) != index || isdefined( rows[id] ) )
+		if ( maps\mp\bots\_bw_secondary::record( id ) != id ||
+			maps\mp\bots\_bw_profiles::profileLevel( id ) <= 1 || page( id ) != index || isdefined( rows[id] ) )
 			return undefined;
 		row = emptyRecord();
 		row.kills = readCount( fields[i + 1], 2500 );
@@ -381,7 +382,7 @@ finish( award, name, task, tier, target )
 	event.ref = name;
 	event.stage = tier;
 	event.goal = target;
-	event.card = "bwgun_" + award.id + "_" + task;
+	event.card = "bwgun_" + award.appearance + "_" + task;
 	award.items[award.items.size] = event;
 }
 
@@ -390,6 +391,12 @@ finish( award, name, task, tier, target )
 checkTier( award, stem, code, count )
 {
 	name = stem + award.base;
+	if ( award.id == "ashield" )
+	{
+		if ( code != "m" )
+			return;
+		name = "ch_shieldvet";
+	}
 	if ( !isdefined( level.challengeInfo[name] ) )
 		return;
 	goals = level.challengeInfo[name]["targetval"];
@@ -397,7 +404,7 @@ checkTier( award, stem, code, count )
 	{
 		if ( count != goals[i] )
 			continue;
-		if ( code == "m" )
+		if ( code == "m" && award.id != "ashield" )
 		{
 			part = tablelookup( "mp/unlockTable.csv", 0, name, i + 3 );
 			grant( award.row, award.id, part );
@@ -526,10 +533,15 @@ advance( id, data, hit )
 		if ( level.bw_side[id].platform == "stinger" )
 			return;
 		method = data.sMeansOfDeath;
-		if ( method != "MOD_PROJECTILE" && method != "MOD_PROJECTILE_SPLASH" &&
+		if ( id == "ashield" )
+		{
+			if ( method != "MOD_MELEE" )
+				return;
+		}
+		else if ( method != "MOD_PROJECTILE" && method != "MOD_PROJECTILE_SPLASH" &&
 			method != "MOD_GRENADE" && method != "MOD_GRENADE_SPLASH" &&
 			method != "MOD_EXPLOSIVE" && method != "MOD_HEAD_SHOT" &&
-			!( id == "ballistic" && method == "MOD_MELEE" ) )
+			!( maps\mp\bots\_bw_secondary::record( id ) == "ballistic" && method == "MOD_MELEE" ) )
 			return;
 	}
 	else if ( data.sMeansOfDeath != "MOD_HEAD_SHOT" && data.sMeansOfDeath != "MOD_RIFLE_BULLET" &&
@@ -551,6 +563,8 @@ credit( id, data, hit )
 {
 	if ( !self maps\mp\bots\_bw_profiles::reached( id ) )
 		return;
+	appearance = id;
+	id = maps\mp\bots\_bw_secondary::record( id );
 	book = self progress();
 	sheet = book.pages[page( id )];
 	if ( isdefined( sheet.invalid ) )
@@ -558,6 +572,7 @@ credit( id, data, hit )
 	row = copyRecord( book.rows[id] );
 	award = spawnstruct();
 	award.id = id;
+	award.appearance = appearance;
 	award.row = row;
 	award.items = [];
 	award.base = maps\mp\bots\_bw_profiles::base( id );
@@ -570,7 +585,7 @@ credit( id, data, hit )
 		row.kills++;
 		checkTier( award, "ch_marksman_", "m", row.kills );
 	}
-	if ( book.prestige && row.veteran < veteranLimit( id ) )
+	if ( book.prestige && id != "ashield" && row.veteran < veteranLimit( id ) )
 	{
 		row.veteran++;
 		checkTier( award, "pr_marksman_", "v", row.veteran );
@@ -600,6 +615,6 @@ credit( id, data, hit )
 	foreach ( event in award.items )
 	{
 		self thread maps\mp\gametypes\_missions::giveRankXpAfterWait( event.ref, event.stage );
-		self thread announce( id, event );
+		self thread announce( appearance, event );
 	}
 }

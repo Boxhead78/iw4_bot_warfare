@@ -552,7 +552,20 @@ weaponList( title )
 
 entries( title )
 {
-	return maps\mp\bots\_bw_secondary::append( standardEntries( title ), title );
+	list = standardEntries( title );
+	if ( title == "bo2" && maps\mp\bots\_bw_secondary::known( "ashield" ) && level.bw_side["ashield"].active )
+	{
+		// The BO2 catalogue previously borrowed the stock MW2 shield.
+		// Keep the native weapon available in all its original locations.
+		filtered = [];
+		foreach ( gun in list )
+		{
+			if ( gun != "riotshield" )
+				filtered[filtered.size] = gun;
+		}
+		list = filtered;
+	}
+	return maps\mp\bots\_bw_secondary::append( list, title );
 }
 
 standardEntries( title )

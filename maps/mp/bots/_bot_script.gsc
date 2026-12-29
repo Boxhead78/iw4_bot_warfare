@@ -1774,7 +1774,7 @@ onDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon, vPoin
 	// immediately protect themselves again instead of waiting up to four seconds
 	// for the ordinary weapon-selection interval.
 	if ( getdvarint( "bots_play_combat_classes" ) && self BotCombatClassIs( "shield_breacher" ) &&
-		self hasweapon( "riotshield_mp" ) && self getcurrentweapon() != "riotshield_mp" )
+		self maps\mp\bots\_bw_secondary::hasShield() && !maps\mp\bots\_bw_secondary::shield( self getcurrentweapon() ) )
 	{
 		self.bot.shield_guard_until = gettime() + 2600;
 		self notify( "bot_force_check_switch" );
@@ -8797,7 +8797,7 @@ bot_get_emergency_reload_weapon( currentWeapon, targetDist )
 	{
 		weapon = weapons[ i ];
 
-		if ( weapon == currentWeapon || weapon == "none" || weapon == "" || weapon == "riotshield_mp" || !maps\mp\gametypes\_weapons::isprimaryweapon( weapon ) || getweaponclass( weapon ) == "weapon_projectile" )
+		if ( weapon == currentWeapon || weapon == "none" || weapon == "" || maps\mp\bots\_bw_secondary::shield( weapon ) || !maps\mp\gametypes\_weapons::isprimaryweapon( weapon ) || getweaponclass( weapon ) == "weapon_projectile" )
 		{
 			continue;
 		}
@@ -9053,12 +9053,12 @@ bot_get_combat_class_weapon( targetDist )
 			weakTarget = isdefined( self.bot.target ) && self.bot.target.hit_confirmed_until > gettime();
 			safeOpening = weakTarget || !threatFacing || !threatFiring;
 
-			if ( weapon == "riotshield_mp" &&
+			if ( maps\mp\bots\_bw_secondary::shield( weapon ) &&
 				( forcedGuard || self.health <= 45 || targetDist >= 420 || targetDist <= 220 || ( threatFacing && threatFiring ) ) )
 			{
 				score = 140;
 			}
-			else if ( weapon == "riotshield_mp" )
+			else if ( maps\mp\bots\_bw_secondary::shield( weapon ) )
 			{
 				score = 55;
 			}

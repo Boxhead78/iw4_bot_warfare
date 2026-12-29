@@ -3413,7 +3413,7 @@ tryThrowingKnife( obj, target, usingRemote )
 	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
 	range = distance( self.origin, target.origin );
 	maxRange = 800 + skill * 115;
-	shieldBreacher = self BotCombatClassIs( "shield_breacher" ) && self getcurrentweapon() == "riotshield_mp";
+	shieldBreacher = self BotCombatClassIs( "shield_breacher" ) && maps\mp\bots\_bw_secondary::shield( self getcurrentweapon() );
 
 	if ( self BotCombatClassIs( "knife_runner" ) )
 	{
@@ -3459,7 +3459,7 @@ tryThrowingKnife( obj, target, usingRemote )
 		chance = 95;
 	}
 
-	if ( target getcurrentweapon() == "riotshield_mp" && getConeDot( self.origin, target.origin, target getplayerangles() ) > 0.5 )
+	if ( maps\mp\bots\_bw_secondary::shield( target getcurrentweapon() ) && getConeDot( self.origin, target.origin, target getplayerangles() ) > 0.5 )
 	{
 		return false;
 	}
@@ -4528,7 +4528,7 @@ botGetWeaponFamily( curweap )
 		return "none";
 	}
 
-	if ( curweap == "riotshield_mp" || curweap == "onemanarmy_mp" || curweap == "throwingknife_mp" )
+	if ( maps\mp\bots\_bw_secondary::shield( curweap ) || curweap == "onemanarmy_mp" || curweap == "throwingknife_mp" )
 	{
 		return "specialist";
 	}
@@ -5031,7 +5031,7 @@ botApplyFireModeAim( obj, aimpos, eyePos, fireMode )
 */
 canSuppressWithWeapon( curweap )
 {
-	if ( curweap == "none" || curweap == "riotshield_mp" || curweap == "onemanarmy_mp" || curweap == "throwingknife_mp" )
+	if ( curweap == "none" || maps\mp\bots\_bw_secondary::shield( curweap ) || curweap == "onemanarmy_mp" || curweap == "throwingknife_mp" )
 	{
 		return false;
 	}
@@ -5838,7 +5838,7 @@ botAimAtVisibleTarget( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingR
 	fireMode = self botGetCombatFireMode( obj, curweap, dist );
 	nadeAimOffset = self botProjectileAimOffset( curweap, dist );
 	reactionTime = self getEffectiveTargetReactionTime( obj, self.pers[ "bots" ][ "skill" ][ "reaction_time" ], false );
-	shieldGuardAim = self BotCombatClassIs( "shield_breacher" ) && curweap == "riotshield_mp";
+	shieldGuardAim = self BotCombatClassIs( "shield_breacher" ) && maps\mp\bots\_bw_secondary::shield( curweap );
 	usingStationaryTurret = isdefined( self.turret ) && isdefined( self.bot.stationary_turret ) && self.turret == self.bot.stationary_turret;
 
 	if ( !isdefined( offset ) )
@@ -6856,7 +6856,7 @@ canFire( curweap )
 		return false;
 	}
 	
-	if ( curweap == "riotshield_mp" || curweap == "onemanarmy_mp" )
+	if ( maps\mp\bots\_bw_secondary::shield( curweap ) || curweap == "onemanarmy_mp" )
 	{
 		return false;
 	}
@@ -6913,7 +6913,7 @@ canAds( dist, curweap )
 		return false;
 	}
 	
-	if ( curweap == "riotshield_mp" || curweap == "onemanarmy_mp" )
+	if ( maps\mp\bots\_bw_secondary::shield( curweap ) || curweap == "onemanarmy_mp" )
 	{
 		return false;
 	}
@@ -6948,7 +6948,7 @@ isInRange( dist, curweap )
 		return false;
 	}
 	
-	if ( curweap == "riotshield_mp" && dist > level.bots_maxknifedistance )
+	if ( maps\mp\bots\_bw_secondary::shield( curweap ) && dist > level.bots_maxknifedistance )
 	{
 		return false;
 	}
@@ -7166,7 +7166,7 @@ botReloadEvasion()
 botShieldCombatMovement( target )
 {
 	if ( !getdvarint( "bots_play_combat_classes" ) || !self BotCombatClassIs( "shield_breacher" ) ||
-		self getcurrentweapon() != "riotshield_mp" || !isdefined( target ) || !isplayer( target ) || !isalive( target ) ||
+		!maps\mp\bots\_bw_secondary::shield( self getcurrentweapon() ) || !isdefined( target ) || !isplayer( target ) || !isalive( target ) ||
 		self.bot.prio_objective || self.bot.climbing || self.bot.prone_route || self isonladder() || self ismantling() )
 	{
 		return false;

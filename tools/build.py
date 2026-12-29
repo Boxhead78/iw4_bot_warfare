@@ -23,7 +23,7 @@ INTERNAL = "maps/mp/bots/_bot_internal.gsc"
 SCRIPT = "maps/mp/bots/_bot_script.gsc"
 SOURCES = tuple("maps/mp/bots/" + name + ".gsc" for name in (
     "_bot", "_bot_chat", "_bot_internal", "_bot_script", "_bot_utility",
-    "_menu", "_wp_editor", "waypoints/_custom_map", "_bw_field", "_bw_armor", "_bw_intel", "_bw_air", "_bw_flight", "_bw_radio", "_bw_remote", "_bw_profiles", "_bw_secondary", "_bw_classlink", "_bw_unlocks", "_bw_specialist",
+    "_menu", "_wp_editor", "waypoints/_custom_map", "_bw_field", "_bw_armor", "_bw_intel", "_bw_air", "_bw_flight", "_bw_radio", "_bw_remote", "_bw_profiles", "_bw_secondary", "_bw_airburst", "_bw_classlink", "_bw_unlocks", "_bw_specialist",
     "_bw_patrol", "_bw_guided", "_bw_operations", "_bw_sound", "_bw_hounds", "_bw_ordnance", "_bw_display", "_bw_paint", "_bw_challenges", "_bw_package", "_bw_sites", "_bw_match",
 )) + tuple("scripts/mp/" + name + ".gsc" for name in (
     "bots", "bots_adapter_iw4x", "bots_chat", "bots_menu", "bots_wp_editor",
@@ -131,9 +131,25 @@ def instrument(data: dict[str, bytes], probes: set[str]) -> None:
                      marker + b'\n\t\tif ( player istestclient() && getdvarint( "sv_lanonly" ) && '
                      b'getdvarint( "bw_arsenal_meter" ) ) player thread display();')
         marker = b"self.bw_lastMeter = key;"
-        replace_once(data, "scripts/mp/bw_strikes.gsc", marker,
-                     marker + b"\n\t" + b'if ( isdefined( level.bw_testmeter ) ) self [[ level.bw_testmeter ]]( "meter", title + "|" + '
-                     b'state.points + "|" + target + "|" + label );')
+        src = "scripts/mp/bw_strikes.gsc"
+        if marker in data[src]:
+            # Archived comparison build with the earlier HUD meter.
+            replace_once(data, src, marker,
+                         marker + b"\n\t" + b'if ( isdefined( level.bw_testmeter ) ) self [[ level.bw_testmeter ]]( "meter", title + "|" + '
+                         b'state.points + "|" + target + "|" + label );')
+        else:
+            # Exercise the menu readout in the LAN probe only. Bot clients
+            # never create HUD elements and cannot overwrite a player's key.
+            marker = b"self updatePrompt();\n\t\twait 0.1;"
+            replace_once(data, src, marker,
+                         b'if ( self istestclient() && getdvarint( "bw_arsenal_meter" ) ) self nextReward();\n\t\t' + marker)
+            marker = b'return title + "   " + state.points + " / " + target + "   " + label;'
+            replace_once(data, src, marker,
+                         b'if ( isdefined( level.bw_testmeter ) && state.points )\n\t{\n'
+                         b'\t\tline = title + "|" + state.points + "|" + target + "|" + label;\n'
+                         b'\t\tif ( !isdefined( self.bw_measurement ) || self.bw_measurement != line )\n'
+                         b'\t\t\tself [[ level.bw_testmeter ]]( "meter", line );\n'
+                         b'\t\tself.bw_measurement = line;\n\t}\n\t' + marker)
 
 
 def build(output: Path, base: Path | None = None, adapters: Path | None = None,

@@ -189,15 +189,16 @@ unlock tokens or bindings.
 
 ## Weapon coverage
 
-The four groups contain **133 distinct choices** including 41 weapons
+The four base groups contain **133 distinct choices** including 41 weapons
 mounted by IW4x and 92 additional configurations with dedicated models
 and inventory art. The MK14 retains the existing M14 EBR save key.
-See the [reference list](Weapon_coverage.md) for missing entries and
-substitutions. See [field assets](Field_assets.md#transferred-actions-and-multiplayer-sound)
+The optional private package adds 11 unlocks and two alternate designs
+inside existing choices. See the [reference list](Weapon_coverage.md) for
+the models and levels. See [field assets](Field_assets.md#transferred-actions-and-multiplayer-sound)
 for the additional first-person actions and audio checks.
 A weapon listed in two groups has the same unlock and challenge
 history in both. The labels identify the IW4x configuration you will actually
-receive. The rosters are partial. The optional local install pairs a private
+receive. This table lists the base rosters. The local install pairs a private
 sound plan with the matching zone. Supplied recordings and animation data
 stay outside the public packages.
 
@@ -208,8 +209,8 @@ stay outside the public packages.
 | Black Ops II (40) | M1216, KSG, S12, Mk 48, QBB LSW, LSAT, HAMR, Ballista, SVU-AS, DSR-50, XPR-50, M27, Type 25, SWAT-556, SMR, M8A1, AN-94, TAC-45, Five-seven, B23R, KAP-40, Executioner, PDW-57, Skorpion EVO, Chicom CQB, MSMC, MP7, Peacekeeper, SCAR-H 30, Vector K10, FAL OSW, MTAR, SCAR-H, TAR-21, FAL, Vector, Remington 870 MCS, Riot Shield, M93 Raffica, RPG-7 |
 | Modern Warfare 3 (49) | KSG 12, USAS 12, MG36, PKP Pecheneg, MK46, AS50, MSR, RSASS, FAD, Type 95, CM901, P99, Five-seven, MP412, FMG9, PP90M1, PM-9, MP7, M4A1, G36C, ACR 6.8, MK14, M16A4, SCAR-L, AK-47, ACR, MP5, UMP45, P90, L86 LSW, M60E4, Barrett .50cal, Dragunov, L118A, Riot Shield, SPAS-12, AA-12, Striker, Model 1887, USP .45, .44 Magnum, Desert Eagle, G18, TMP, MP9, Skorpion, Javelin, Stinger, RPG-7 |
 
-The [multiplayer coverage table](Weapon_coverage.md) identifies the missing
-weapons and maps every available option to its measured level.
+The [multiplayer coverage table](Weapon_coverage.md) separates the optional
+designs from the base rosters and gives the unlock level of each option.
 
 The five green class bars use the same positions and labels as the stock
 cards. For the added weapons they are comparative ratings calculated from
@@ -289,7 +290,7 @@ the schedule below. All other base items use the same [local generator](../tools
 | 48 | SVU-AS | New view and world models, WA2000 hand animations |
 | 49 | Five-seven | New view and world models, USP .45 hand animations |
 | 51 | MAC11 | New view and world models, Mini-Uzi hand animations |
-| 52 | FAL OSW | Folding stock, separate magazine exchange, automatic setup |
+| 52 | FAL OSW | Folding stock, separate magazine exchange, automatic setup, 25 rounds or 34 with Extended Mags |
 | 52 | M60 | New view and world models, RPD hand animations |
 | 53 | SWAT-556 | New view and world models, M4A1 hand animations |
 | 53 | B23R | New view and world models, M93 Raffica hand animations |
@@ -453,7 +454,7 @@ sizes below describe this mod. The same MP7 and progress serve both games.
 | 51 | 1,175,000 | [MAC11](https://callofduty.neoseeker.com/wiki/MAC11) | 20 | 30 | Mini-Uzi |
 | 59 | 1,639,400 | [PM63](https://www.youtube.com/watch?v=u1imtJKYa8o) | 20 | 30 | Mini-Uzi |
 | 69 | 2,354,900 | [MSMC](https://www.youtube.com/watch?v=Wxg3Q3Yr19o) | 30 | 40 | Mini-Uzi |
-| 73 | 2,683,100 | [PM-9](https://www.youtube.com/watch?v=jLacdooFdss) | 36 | 54 | Mini-Uzi |
+| 73 | 2,683,100 | [PM-9](https://www.youtube.com/watch?v=jLacdooFdss) | 32 | 48 | Mini-Uzi |
 | 93 | 4,684,100 | [MP7](https://callofduty.jp/mw3/weapons/submachine_gun/mp7.html) | 40 | 60 | Mini-Uzi |
 
 The Chicom CQB fires three rounds per trigger press with a full magazine.

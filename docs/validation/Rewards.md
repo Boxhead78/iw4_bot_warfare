@@ -410,5 +410,29 @@ saw the sizes return from 0.01 to 36, 36, 25 and 12 after 989 ms.
 A separate round ended with two actual MP5 kills. The five-second
 winning replay included the last kill and its card without objective
 markers. The next round showed the bomb and both attack markers.
-The time display reached zero before the end of the slow-motion tail.
+The countdown reached zero at the last hit. The remaining slow-motion
+tail follows IW4, whose timer covers the approach to impact.
 These trials cover one map, two sides and one display resolution.
+
+## Action slot and native weapon priority
+
+The local build generates 30 action silhouettes with
+`strike_slots.prepare` in a fresh linker directory. Merge its returned
+images into the local weapon archive and use `strike_slots.bind` on
+the matching feed registration before packaging. The registration runs
+before init. Registering both each menu ribbon and the action version
+on the server exhausted the shared shader table in the first Rust test.
+The action replaces that registration, leaving the full ribbon in the
+menu and award splash. A package without these resources retains its
+existing icon path.
+
+In isolated Rust TDM at 1280 x 720 all 30 distinct keys appeared beside
+the native action binding. These were controlled queue displays. A
+separate grant put Hellstorm, Dragonfire and Reaper in order. A stocked
+UAV temporarily took priority, deployed, and returned the display to
+Reaper. The dog command dispatched once, left no queue entry or display
+weapon and produced two combat kills. A separate Osprey test wrote an
+independent, already registered dog icon to the same slot. Hiding the
+reward left that icon alone. Releasing it restored the Osprey. These
+checks cover rendering and input ownership. They do not establish that
+every item can be earned and activated in ordinary play.

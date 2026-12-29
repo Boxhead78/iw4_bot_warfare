@@ -10,7 +10,7 @@ import arsenal_menu as menu
 import arsenal_secondaries as side
 
 BO = ("law72", "chinalake", "ballistic", "strela", "crossbow")
-REMAINING = ("smaw", "fhj18", "m320", "xm25")
+REMAINING = ("smaw", "fhj18", "m320", "xm25", "crossbow3", "ashield")
 
 
 def fixture(keys):
@@ -24,6 +24,15 @@ def fixture(keys):
         fields = dict(displayName=item.label, gunModel="viewmodel_bw_" + key, worldModel="weapon_bw_" + key,
                       idleAnim="idle", fireAnim="shot", reloadAnim="reload", fireSound="fire",
                       fireSoundPlayer="owner", killIcon="kill", hudIcon="hud", clipSize=1)
+        if key == "ashield":
+            fields.update(weaponType="riotshield", playerAnimType="riotshield", weaponClass="rifle", meleeDamage=70,
+                          adsFire=1, aimDownSight=0, clipOnly=0, fireTime=0,
+                          meleeAnim="strike", meleeChargeAnim="run", meleeHitSound="hit",
+                          meleeSwipeSound="swing", meleeSwipeSoundPlayer="swing_owner")
+        if key in side.FORMS:
+            fields.update(projectileModel="projectile_bw_" + key)
+        if key == "crossbow3":
+            fields.update(clipSize=3, weaponType="grenade", projectileModel="projectile_bw_crossbow")
         if item.platform in ("stinger", "at4"):
             fields.update(guidedMissileType="Sidewinder", lockonSupported=1,
                           requireLockonToFire=int(item.platform == "stinger"), maxSteeringAccel=10000)
@@ -44,13 +53,14 @@ class SecondaryTests(unittest.TestCase):
             self.assertNotIn(f'name "bw_pick_{key}"'.encode(), front)
 
     def test_mounted_order_names_and_levels(self):
-        self.assertEqual(tuple(side.ITEMS), BO + REMAINING)
-        self.assertEqual([x.level for x in side.ITEMS.values()], [16, 27, 37, 44, 53, 62, 74, 84, 94])
+        self.assertEqual(side.LEDGER, BO + REMAINING)
+        self.assertEqual(tuple(side.ITEMS), BO + REMAINING + ("smaw2", "knife2"))
+        self.assertEqual([x.level for x in side.ITEMS.values()], [16, 27, 37, 44, 53, 62, 74, 84, 94, 68, 46, 62, 37])
         self.assertEqual(side.offered(reversed(BO)), BO)
         for invalid in [("law72", "law72"), ("missing",)]:
             with self.assertRaises(ValueError):
                 menu.catalog(secondaries=invalid)
-        for keys in [BO, BO + REMAINING, ("xm25",)]:
+        for keys in [BO, BO + REMAINING, ("xm25",), side.ITEMS]:
             groups, names, _, levels, *_ = menu.catalog(secondaries=keys)
             self.assertEqual(set(side.ITEMS).intersection(names), set(keys))
             for key in keys:
@@ -59,7 +69,7 @@ class SecondaryTests(unittest.TestCase):
                 self.assertEqual(item.level, levels[key])
                 self.assertEqual([name for name, guns in groups.items() if key in guns], [item.game])
                 self.assertEqual(menu.parent(key), item.platform)
-                self.assertTrue(menu.is_secondary(key))
+                self.assertEqual(menu.is_secondary(key), key != "ashield")
 
     def test_no_attachment_dialog_and_both_selection_paths(self):
         for keys in [BO, BO + REMAINING]:
@@ -77,12 +87,13 @@ class SecondaryTests(unittest.TestCase):
                 self.assertEqual(len(entries), len(rows))
                 for line in entries:
                     self.assertIn(menu.variant_ready(key, levels), line)
-                    self.assertIn(f'setDvar "bwe_s" "{key}"', line)
-                    self.assertIn('setDvar "bwe_c" "none"', line)
-                    self.assertIn('setDvar "bwe_d" "none"', line)
+                    field, clear = ("p", "abv") if key == "ashield" else ("s", "cd")
+                    self.assertIn(f'setDvar "bwe_{field}" "{key}"', line)
+                    for token in clear:
+                        self.assertIn(f'setDvar "bwe_{token}" "none"', line)
                     self.assertNotIn("menu_challenge_details", line)
                 if entries:
-                    self.assertEqual(sum('open "bw_commit_s"' in row for row in entries), 1)
+                    self.assertEqual(sum(f'open "bw_commit_{field}"' in row for row in entries), 1)
 
     def test_mixed_launcher_list_keeps_one_scroll_range(self):
         for keys in [BO, BO + REMAINING]:
@@ -95,11 +106,53 @@ class SecondaryTests(unittest.TestCase):
             for item in ("up", "down"):
                 self.assertIn(f'name "bw_scroll_{item}"', popup)
                 self.assertIn(f'name "bw_key_bw_scroll_{item}"', popup)
-            for key in keys:
+            secondary = set(keys) & side.SECONDARY
+            for key in secondary:
                 self.assertIn(f'name "bw_key_bw_pick_{key}"', popup)
+            self.assertNotIn("ashield", popup)
             self.assertEqual(popup.count("BW_HIT_CAC_SECONDARY_WEAPON("), 5)
             self.assertEqual(popup.count("BW_KEY_CAC_SECONDARY_WEAPON("), 5)
-            self.assertIn(f"setLocalVarInt bwGunTop {len(keys) + 5 - 9};", popup)
+            self.assertIn(f"setLocalVarInt bwGunTop {len(secondary) + 5 - 9};", popup)
+
+    def test_alternate_models_occupy_one_slot_in_both_lists(self):
+        names = menu.catalog(secondaries=side.ITEMS)[1]
+        front = menu.files(secondaries=side.ITEMS)[menu.FRONT].decode("ascii")
+        for key, base in side.FORMS.items():
+            self.assertEqual(side.ITEMS[key].level, side.ITEMS[base].level)
+            self.assertEqual(side.ITEMS[key].platform, side.ITEMS[base].platform)
+            self.assertNotIn(key, side.LEDGER)
+            self.assertIn(base, side.LEDGER)
+            self.assertEqual(side.choices(base, names), [base, key])
+            self.assertEqual(front.count(f'name "bw_pick_{base}"'), 2)
+            self.assertNotIn(f'name "bw_pick_{key}"', front)
+            buttons = [line for line in front.splitlines() if f'open "bw_model_{base}";' in line]
+            self.assertEqual(len(buttons), 2)
+            for value in (0, 1):
+                self.assertEqual(sum(f'setDvar "bwe_inline" "{value}"' in line for line in buttons), 1)
+            panel = front.split(f'name "bw_model_{base}"', 1)[1].split("menuDef", 1)[0]
+            for choice in (key, base):
+                self.assertIn(f'name "bw_design_{choice}"', panel)
+                self.assertIn(f'setDvar "bwe_s" "{choice}";', panel)
+                self.assertIn(f'setLocalVarString bwViewKey "{choice}";', panel)
+            self.assertIn(f'setLocalVarString bwViewProgress "{base}";', panel)
+            self.assertNotIn(f'setLocalVarString bwViewProgress "{key}";', panel)
+            self.assertIn('open "bw_commit_s";', panel)
+            self.assertIn('close "bw_list_rocket_secondary";', panel)
+            self.assertEqual(set(side.category_list({}, names)[side.MENU][1].split()),
+                             set(side.LEDGER) - side.PRIMARY)
+            with self.assertRaises(ValueError):
+                menu.catalog(secondaries=(key,))
+
+    def test_server_uses_the_shared_sheet_but_shows_the_actual_model(self):
+        gsc = (ROOT / "maps/mp/bots/_bw_secondary.gsc").read_text("ascii")
+        ledger = (ROOT / "maps/mp/bots/_bw_challenges.gsc").read_text("ascii")
+        for key, base in side.FORMS.items():
+            self.assertIn(f'if ( id == "{key}" )\n\t\treturn "{base}";', gsc)
+        self.assertIn('isdefined( ledger ) && ledger && record( id ) != id', gsc)
+        self.assertIn("award.appearance = appearance;", ledger)
+        self.assertIn('event.card = "bwgun_" + award.appearance', ledger)
+        self.assertLess(ledger.index("id = maps\\mp\\bots\\_bw_secondary::record( id );"),
+                        ledger.index("row = copyRecord( book.rows[id] );"))
 
     def test_staged_activation_preserves_the_progress_sheet(self):
         data = fixture(BO + REMAINING)
@@ -108,9 +161,9 @@ class SecondaryTests(unittest.TestCase):
             out = side.augment(data, keys)
             self.assertEqual(before, data)
             index = out["mp/bw_bling.csv"].decode("ascii").splitlines()
-            self.assertEqual(index[1], "secondary," + "|".join(side.ITEMS))
-            self.assertEqual(len(index), 11)
-            for row, key in zip(index[2:], side.ITEMS, strict=True):
+            self.assertEqual(index[1], "secondary," + "|".join(side.LEDGER))
+            self.assertEqual(len(index), 13)
+            for row, key in zip(index[2:], side.LEDGER, strict=True):
                 item = side.ITEMS[key]
                 self.assertEqual(row.split(","), [
                     "side_" + key, item.platform, str(item.level), item.label, item.game, str(int(key in keys))])
@@ -133,13 +186,40 @@ class SecondaryTests(unittest.TestCase):
             ("chinalake", "rechamberTime\\2.05", "rechamberTime\\0"),
             ("ballistic", "fireSoundPlayer\\owner", "fireSoundPlayer\\"),
             ("crossbow", "clipSize\\1", "clipSize\\0"),
+            ("crossbow3", "clipSize\\3", "clipSize\\1"),
+            ("crossbow3", "projectile_bw_crossbow", "grenade"),
+            ("knife2", "projectile_bw_knife2", "projectile_bw_ballistic"),
+            ("smaw2", "projectile_bw_smaw2", "projectile_bw_smaw"),
+            ("ashield", "meleeDamage\\70", "meleeDamage\\0"),
+            ("ashield", "adsFire\\1", "adsFire\\0"),
+            ("ashield", "weaponClass\\rifle", "weaponClass\\item"),
+            ("ashield", "meleeSwipeSoundPlayer\\swing_owner", "meleeSwipeSoundPlayer\\"),
         ]:
-            data = fixture(BO)
+            data = fixture(side.ITEMS)
             entry = "weapons/mp/" + side.raw_name(key)
             self.assertIn(old.encode(), data[entry])
             data[entry] = data[entry].replace(old.encode(), bad.encode())
             with self.subTest(key=key, bad=bad), self.assertRaises(ValueError):
-                side.augment(data, BO)
+                side.augment(data, side.ITEMS)
+
+    def test_shield_category_does_not_displace_native_weapon(self):
+        for keys in [("ashield",), side.ITEMS]:
+            front = menu.files(secondaries=keys)[menu.FRONT].decode("ascii")
+            self.assertIn('name "bw_list_shield_primary"', front)
+            popup = front.split('name "popup_cac_shield_primary"', 1)[1].split("menuDef", 1)[0]
+            self.assertIn('name "cac_weapon_riotshield"', popup)
+            self.assertIn('open "bw_native_shield"', popup)
+            self.assertIn('name "bw_pick_ashield"', popup)
+            self.assertIn('open "bw_commit_p"', popup)
+            self.assertNotIn("bw_commit_s", popup)
+            self.assertNotIn("bw_paint", popup)
+            self.assertIn(">= 46", popup)
+        alone = menu.files(secondaries=["ashield"])[menu.FRONT].decode("ascii")
+        self.assertNotIn('name "bw_list_rocket_secondary"', alone)
+
+    def test_native_shield_requires_an_exact_local_source(self):
+        with self.assertRaises(ValueError):
+            side.shield_picker(b'open "bw_native_shield";', b"foreign")
 
     def test_notifications_keep_separate_weapon_ids(self):
         pairs = side.augment(fixture(side.ITEMS), side.ITEMS)
@@ -152,7 +232,11 @@ class SecondaryTests(unittest.TestCase):
             name, _, weapon, _, reference, *_ = row.split(",")
             key = name.split("_")[1]
             self.assertEqual(weapon, "BW_WEAPON_" + key.upper())
-            self.assertTrue(reference.endswith("_" + side.ITEMS[key].platform))
+            if key == "ashield":
+                self.assertEqual(reference, "ch_shieldvet")
+                self.assertIn(name, {"bwgun_ashield_m1", "bwgun_ashield_m2", "bwgun_ashield_m3"})
+            else:
+                self.assertTrue(reference.endswith("_" + side.ITEMS[key].platform))
             self.assertEqual("BW_GOAL_AIRCRAFT" in row, side.ITEMS[key].platform == "stinger")
             if "HEADSHOTS" in row:
-                self.assertEqual(key, "ballistic")
+                self.assertIn(key, ("ballistic", "knife2"))

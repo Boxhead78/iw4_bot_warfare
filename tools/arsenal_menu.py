@@ -139,7 +139,7 @@ def starter_lists():
 
 
 def is_secondary(gun):
-    return gun in SECONDARY or gun in special.ITEMS
+    return gun in SECONDARY or gun in special.SECONDARY
 
 
 def parent(gun):
@@ -309,8 +309,8 @@ def above_weapons(*menus, labels=()):
     # so the class list cannot bleed through an attachment or weapon picker.
     fits = sorted(set(map(category_fit, arsenal_profiles.PROFILES)))
     lists = ["bw_list_" + key for key in MATCH_FAMILIES]
-    if special.ITEMS.keys() & set(labels):
-        lists.append("bw_list_" + special.MENU)
+    lists.extend("bw_list_" + k for k in special.category_list({}, labels))
+    lists.extend(design_names(labels))
     return " && ".join(f'!menuisopen("{name}")' for name in (
         *menus, "bw_primary", "bw_secondary", *lists, "bw_paint", *fits))
 
@@ -506,8 +506,10 @@ MATCH_FAMILIES = {
 def match_families(field, levels=()):
     suffix = "_secondary" if field == "s" else "_primary"
     result = {key: title for key, title in MATCH_FAMILIES.items() if key.endswith(suffix)}
-    if field == "s" and special.ITEMS.keys() & set(levels):
+    if field == "s" and special.SECONDARY.intersection(levels):
         result[special.MENU] = "@MENU_LAUNCHERS_CAPS"
+    if field == "p" and special.PRIMARY.intersection(levels):
+        result[special.SHIELD_MENU] = "@MENU_RIOT_SHIELD_CAPS"
     return result
 
 
@@ -535,13 +537,14 @@ def variants(field, labels, levels):
         target = "bw_list_" + key
         # Show the selected weapon in its category on return. Other categories
         # use the first entry in rank order, including its locked state.
+        keys = [choice for gun in keys for choice in special.choices(gun, labels)]
         preview_script = variant_focus(keys[0], labels, levels)
         for gun in keys[1:]:
             preview_script += branch(f'{KEYS[field]} == "{gun}"', variant_focus(gun, labels, levels))
         body.append(mw.row("bw_family_" + key, 4 + 20*i, title, f'open "{target}";', preview_script, **row))
         focus += branch(member(KEYS[field], keys), f'setFocus "bw_family_{key}";')
-        children.append(match_list(target, field, keys, labels, levels))
-    body += variant_card(secondary=field == "s" and special.MENU in families)
+        children.append(match_list(target, field, [k for k in keys if k not in special.FORMS], labels, levels))
+    body += variant_card(secondary=(special.MENU if field == "s" else special.SHIELD_MENU) in families)
     body += [
         mw.words(-52, 4, 192, "CLASS WEAPON", anchor=2, font=9, show='localvarstring("ui_selected_ref") == "none"'),
         mw.words(-52, 29, 192, "Keep this class's original weapon and attachments.", anchor=2, wrap=True,
@@ -549,20 +552,24 @@ def variants(field, labels, levels):
     ]
     lists = ["bw_list_" + k for k in match_families(field, levels)]
     fits = sorted({category_fit(k) for k in levels if k not in special.ITEMS and is_secondary(k) == (field == "s")})
+    if field == "s":
+        lists.extend(design_names(labels))
     hidden = " && ".join(f'!menuisopen("{m}")' for m in [*lists, "bw_paint", *fits])
     return mw.panel(name, body, 9, top=92, focus=focus, hidden=hidden) + "".join(children)
 
 
 def match_list(name, field, keys, labels, levels):
     """Each family has its own scroll range and saved focus."""
-    targets, opening = weapon_scroll(keys, (), field)
+    targets, opening = weapon_scroll(keys, (), field, labels=labels)
     body = []
     focus = f'setFocus "bw_pick_{keys[0]}"; '
     for n, key in enumerate(keys):
         body += variant_row(key, n, labels, levels, False)
-        focus += branch(f'{KEYS[field]} == "{key}"', f'setFocus "bw_pick_{key}";')
+        focus += branch(selected_design(KEYS[field], key, labels), f'setFocus "bw_pick_{key}";')
     body += variant_card(secondary=bool(special.ITEMS.keys() & set(keys)))
     fits = ["bw_paint", *sorted({category_fit(k) for k in keys if k not in special.ITEMS})]
+    if field == "s":
+        fits.extend(design_names(labels))
     bar = list_controls(targets, body, "bwGunTop", arsenal_preview.WINDOW, 4)
     return mw.panel(name, body, max(9, min(len(keys), arsenal_preview.WINDOW)), opening, top=92, focus=focus, extra=bar,
                     hidden=" && ".join(f'!menuisopen("{fit}")' for fit in fits))
@@ -632,8 +639,8 @@ def mount_groups():
 
 
 def gun_level(gun, levels):
-    if gun == "riotshield":
-        return "1"
+    if parent(gun) == "riotshield":
+        return str(levels.get(gun, 1))
     required = f'1 + int(tablelookup("mp/unlocktable.csv", 0, "{parent(gun)}", 2))'
     return f'int(max({levels[gun]}, {required}))' if gun in levels else "( " + required + " )"
 
@@ -1070,7 +1077,7 @@ def scrollbar(options, body):
     return list_controls(["bw_offer_" + key for key, _ in options], body, "bwTop", VISIBLE_ROWS, 30)
 
 
-def weapon_scroll(order, native, slot, rows=arsenal_preview.WINDOW):
+def weapon_scroll(order, native, slot, rows=arsenal_preview.WINDOW, *, labels=()):
     """Open on the saved weapon, including native choices beyond the first page."""
     offset = max(len(order)-rows, 0)
     active = KEYS[slot]
@@ -1086,7 +1093,7 @@ def weapon_scroll(order, native, slot, rows=arsenal_preview.WINDOW):
         else:
             targets.append("bw_pick_" + key)
         if i >= rows:
-            test = f'{active} == "{key}"'
+            test = selected_design(active, key, labels)
             if key in native:
                 test = f'( {active} == "none" || {active} == "" ) && {stock} == "{key}"'
             opening += branch(test, f'setLocalVarInt bwGunTop {min(offset, i-rows//2)};')
@@ -1299,7 +1306,42 @@ def variant_focus(gun, labels, levels):
     focus += (f'setLocalVarString bwViewKey "{gun}"; setLocalVarString bwViewBase "{parent(gun)}"; '
               f'setLocalVarInt bwViewLevel ( {gun_level(gun, levels)} ); '
               f'setLocalVarString bwViewNote "{variant_note(gun, labels)}"; ')
+    if gun in special.ITEMS:
+        focus += f'setLocalVarString bwViewProgress "{special.FORMS.get(gun, gun)}"; '
     return focus
+
+
+def design_names(labels):
+    return ["bw_model_" + gun for key, gun in special.FORMS.items() if key in labels]
+
+
+def selected_design(value, gun, labels):
+    choices = special.choices(gun, labels)
+    if len(choices) > 1:
+        return member(value, choices)
+    return f'{value} == "{gun}"'
+
+
+def design_picker(gun, labels, levels):
+    """Offer the original and the alternate body under one weapon row."""
+    body = []
+    inline = 'dvarint("bwe_inline")'
+    focus = f'setFocus "bw_design_{gun}"; '
+    for n, key in enumerate(special.choices(gun, labels)):
+        ready = variant_ready(key, levels)
+        apply = put("s", key) + put("c", "none") + put("d", "none")
+        apply += 'close "self"; ' + branch(inline, 'open "bw_commit_s";', finish_slot("s", levels))
+        action = branch(ready, apply)
+        button = "bw_design_" + key
+        body.append(mw.row(button, 4 + n*20, special.DESIGNS[key], action, variant_focus(key, labels, levels),
+                           width=336, align=4, inset=68, bar="popup_button_selection_bar_short",
+                           disabled=f"!( {ready} )", extra='group "mw2_popup_button"'))
+        body.append(mw.art(172, 4 + n*20, 18, 18, "ks_button_check_fg", show=f'{KEYS["s"]} == "{key}"'))
+        if n:
+            focus += branch(f'{KEYS["s"]} == "{key}"', f'setFocus "{button}";')
+    body += variant_card(secondary=True)
+    return mw.panel("bw_model_" + gun, body, 9, push_title(f'"{labels[gun]}"'), top=0, focus=focus,
+                    closing=branch(inline, STEP_OUT), position=f'min( 220, 92 + {DEPTH} * 20 )')
 
 
 def variant_row(gun, index, labels, levels, inline, rows=arsenal_preview.WINDOW):
@@ -1315,10 +1357,14 @@ def variant_row(gun, index, labels, levels, inline, rows=arsenal_preview.WINDOW)
             put("inline", int(inline)))
     clear = f'setDvar "bwn_{gun}" "0"; '
     if gun in special.ITEMS:
-        # A launcher is selected directly, like a native secondary with
-        # no mounts. Clear both Bling fields before committing the slot.
-        data = clear + put("s", gun) + put("c", "none") + put("d", "none")
-        data += 'open "bw_commit_s";' if inline else finish_slot("s", levels)
+        # Commit unmounted equipment directly in its own slot. A shield
+        # must never receive the last rifle's paint or attachments.
+        slot, rest = ("s", "cd") if is_secondary(gun) else ("p", "abv")
+        data = clear + put(slot, gun) + "".join(put(f, "none") for f in rest)
+        data += f'open "bw_commit_{slot}";' if inline else finish_slot(slot, levels)
+        for key in special.choices(gun, labels)[1:]:
+            data = clear + put("inline", int(inline)) + f'open "bw_model_{gun}";'
+            focus += branch(f'{KEYS[slot]} == "{key}"', variant_focus(key, labels, levels))
         shortcut = ""
     else:
         data += clear + f'open "{category_fit(gun)}";'
@@ -1478,7 +1524,7 @@ def variant_card(*, secondary=False):
     ]
     if secondary:
         # Never route a new weapon to the base weapon's challenge page.
-        count = f'int( dvarint("bwd_" + {ref}) / 1024 )'
+        count = 'int( dvarint("bwd_" + localvarstring("bwViewProgress")) / 1024 )'
         for condition, caption in (("==", "BW_SEC_PLANES"), ("!=", "BW_SEC_KILLS")):
             show = f'{active} && {ready} && {extra} && {base} {condition} "stinger"'
             show += f' && dvarint("bwd_prestige") == {PRESTIGE}'
@@ -1544,11 +1590,13 @@ def categories(labels, levels):
         f = "s" if secondary else "p"
         group = "CAC_SECONDARY_WEAPON" if secondary else "CAC_PRIMARY_WEAPON"
         select = "CLASS_FOCUS_SECONDARY" if secondary else "CLASS_FOCUS"
-        order = sorted(native + guns, key=lambda k: levels[k] if k in special.ITEMS else career.LEVELS[k])
-        window = 9 if key == special.MENU else arsenal_preview.WINDOW
+        special_list = key in (special.MENU, special.SHIELD_MENU)
+        order = sorted(native + guns, key=lambda k: levels[k] if k in special.ITEMS else
+                       (1 if k == "riotshield" else career.LEVELS[k]))
+        window = 9 if special_list else arsenal_preview.WINDOW
         body, rows = [], max(9, min(len(order), window))
-        targets, scroll = weapon_scroll(order, native, f, window)
-        if special.MENU in groups:
+        targets, scroll = weapon_scroll(order, native, f, window, labels=labels)
+        if special.MENU in groups or special.SHIELD_MENU in groups:
             scroll = f"setLocalVarInt bwGunRows {window}; " + scroll
         # Selecting a native weapon replaces a previous variant. Simply
         # highlighting it or cancelling must not clear the player's kit.
@@ -1556,20 +1604,34 @@ def categories(labels, levels):
                        f'open "bw_reset_{f}";')
         body.append(f'#define setPlayerData {reset} setplayerdata')
         for n, gun in enumerate(order):
-            if gun in native:
+            if gun == "riotshield":
+                # The stock shield has its own class action with no
+                # attachment or camo dialog. The local menu adapter moves
+                # that action behind this row and keeps the original logic.
+                focus = ('setLocalVarString ui_selected_ref "riotshield"; '
+                         'setLocalVarBool ui_popupAButton 1; ')
+                challenge = 'tablelookup("mp/challengeTable.csv", 6, "riotshield", 4)'
+                shortcut = branch(f'{challenge} != ""', f'setLocalVarString ui_challengeTierTable ( {challenge} ); '
+                                  'open "menu_challenge_details";')
+                body.append(mw.row("cac_weapon_riotshield", 4, "@WEAPON_RIOTSHIELD",
+                                   'open "bw_reset_p"; open "bw_native_shield";', focus,
+                                   leave="setLocalVarBool ui_popupAButton 0;",
+                                   width=336, align=4, inset=68, bar="popup_button_selection_bar_short",
+                                   extra=f'group "mw2_popup_button" execKeyInt 168 {{ {shortcut} }}'))
+            elif gun in native:
                 macro = group + "_W_GOLD" if gun == "deserteaglegold" else group
                 body.append(f'{macro}({n},"{gun}")')
             else:
                 body += variant_row(gun, n, labels, levels, True, window)
         body.append('#undef setPlayerData')
         body.append(mw.art(-56, 0, 200, 4+rows*20, "small_box_lightfx", anchor=2, tint="1 1 1 .5"))
-        body += weapon_card(native) + variant_card(secondary=key == special.MENU)
+        body += weapon_card(native) + variant_card(secondary=special_list)
         hint = 'tablelookup("mp/challengeTable.csv", 6, localvarstring("ui_selected_ref"), 4)'
         body.append(mw.words(-52, 144, 190, "@PLATFORM_VIEW_CHALLENGES", anchor=2, color=mw.DIM,
                              show=f'isitemunlocked(localvarstring("ui_selected_ref")) && {hint} != ""'))
         opening = 'setLocalVarInt bwSlot ( localvarint("classIndex") ); open "bw_stage"; '
         focus = f'setFocus "cac_weapon_{native[0]}";\n' + "".join(f'{select}("{k}")\n' for k in native)
-        focus += "".join(branch(f'{KEYS[f]} == "{k}"', f'setFocus "bw_pick_{k}";') for k in guns)
+        focus += "".join(branch(selected_design(KEYS[f], k, labels), f'setFocus "bw_pick_{k}";') for k in guns)
         controls = list_controls(targets, body, "bwGunTop", window, 4)
         result += stacked("popup_cac_" + key, body, rows, opening + scroll, focus, controls)
     for macro in ("CAC_PRIMARY_WEAPON", "CAC_SECONDARY_WEAPON", "CAC_SECONDARY_WEAPON_W_GOLD",
@@ -1755,6 +1817,9 @@ def files(*, secondaries=()):
     front += package_actions() + child("bw_room_trio", accept_trio()) + package_picker(choices)
     front += class_picker(names, choices) + editor(names, choices)
     front += variants("p", names, levels) + variants("s", names, levels)
+    for key, gun in special.FORMS.items():
+        if key in names:
+            front += design_picker(gun, names, levels)
     for name, keys, options in mount_groups():
         if keys[0] in levels:
             front += mounts(name, keys[0], options, att)

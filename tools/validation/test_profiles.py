@@ -93,7 +93,14 @@ class ProfileTests(unittest.TestCase):
         self.assertNotIn("setplayerdata(", (LINK + PROFILE).lower())
 
     def test_multiplayer_coverage_only_counts_real_menu_options(self):
-        groups, names, _, levels, _, _ = ui.catalog()
+        base_groups, base_names, _, _, _, _ = ui.catalog()
+        groups, names, _, levels, _, _ = ui.catalog(secondaries=ui.special.ITEMS)
+        self.assertEqual(set(names) - set(base_names), set(ui.special.ITEMS))
+        self.assertEqual(set(base_names) & ui.special.ITEMS.keys(), set())
+        self.assertEqual(len(names) - len(ui.special.FORMS), 144)
+        self.assertIn("riotshield", base_groups["bo2"])
+        self.assertNotIn("riotshield", groups["bo2"])
+        self.assertIn("riotshield", groups["mw3"])
         with (ROOT / "docs/validation/weapon_coverage.csv").open(newline="", encoding="ascii") as src:
             rows = list(csv.DictReader(src))
         self.assertEqual(len({(r["game"], r["reference"]) for r in rows}), len(rows))
@@ -107,7 +114,11 @@ class ProfileTests(unittest.TestCase):
         ranks = dict(levels)
         for row in rows:
             status = row["status"]
-            self.assertIn(status, {"open", "profile", "mounted", "related", "extra", "authored"})
+            self.assertIn(status, {"open", "profile", "mounted", "related", "extra", "authored", "optional"})
+            self.assertEqual(status == "optional", row["option"] in ui.special.ITEMS)
+            if status == "optional":
+                self.assertEqual(ui.special.ITEMS[row["option"]].game, row["game"])
+                self.assertNotIn(row["option"], base_names)
             self.assertEqual(status == "extra", not row["reference"])
             self.assertEqual(status == "open", not row["option"])
             if status == "authored":
@@ -223,7 +234,7 @@ class ProfileTests(unittest.TestCase):
             extended = {"l96a1": 10, "r870": 11, "msmc": 40, "evo": 42, "pdw57": 65, "chicom": 48,
                         "tac45": 14, "kap40": 20, "b23r": 21, "m27": 40, "type25": 40, "swat556": 39,
                         "galil": 50, "smr": 26, "m8a1": 40, "an94": 40, "psg1": 10, "as50": 10,
-                        "msr": 10, "hk21": 60, "rpk": 80, "mk48": 135, "qbb": 100,
+                        "msr": 10, "hk21": 60, "rpk": 80, "mk48": 135, "qbb": 100, "falauto": 34,
                         "m60": 200, "lsat": 135, "stoner63": 60, "hamr": 100,
                         "ksg": 20, "ksg12": 16, "s12": 14, "m1216": 20}.get(key.removeprefix("bw"), info.magazine * 3 // 2)
             self.assertEqual(int(values["clipSize"]), extended if "xmags" in chosen else info.magazine)

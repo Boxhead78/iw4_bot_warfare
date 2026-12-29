@@ -1,4 +1,4 @@
-"""Class-menu metadata for complete, locally mounted secondary weapons.
+"""Class-menu metadata for locally mounted launchers and special equipment.
 
 The default build contains no imported game data and does not advertise an
 unavailable weapon. Duplicate references in different games have one slot.
@@ -6,6 +6,7 @@ unavailable weapon. Duplicate references in different games have one slot.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import hashlib
 import re
 
 
@@ -39,7 +40,28 @@ ITEMS = {
                       "Single shot. Break-action grenade launcher.", (72, 88, 59, 14, 66)),
     "xm25": Secondary("mw3", "m79", "XM25", 94,
                       "Semi-automatic. Fires airburst grenades.", (74, 73, 77, 38, 49)),
+    # Keep these IDs at the end of the optional ledger. Menu display order
+    # is separately derived from the rank, including native launchers.
+    "crossbow3": Secondary("bo2", "m79", "Repeating Crossbow", 68,
+                           "Three explosive bolts. Semi-automatic.", (77, 89, 73, 33, 65)),
+    "ashield": Secondary("bo2", "riotshield", "Assault Shield", 46,
+                         "Portable cover. Strike enemies at close range.", (50, 40, 50, 50, 50)),
+    "smaw2": Secondary("bo2", "at4", "SMAW - BO II", 62,
+                       "Single shot. Free aim or lock on to aircraft.", (79, 94, 86, 9, 50)),
+    "knife2": Secondary("bo2", "usp", "Ballistic Knife - BO II", 37,
+                        "Launches a blade. Fast melee attacks.", (52, 94, 29, 19, 100)),
 }
+# Keep the release's original IDs in saved classes and on the progress
+# sheet. These are separately modelled versions of the same weapons.
+FORMS = {"smaw2": "smaw", "knife2": "ballistic"}
+LEDGER = tuple(k for k in ITEMS if k not in FORMS)
+DESIGNS = {"smaw": "Modern Warfare 3", "ballistic": "Black Ops",
+           "smaw2": "Black Ops II", "knife2": "Black Ops II"}
+PRIMARY = frozenset(k for k, item in ITEMS.items() if item.platform == "riotshield")
+SECONDARY = ITEMS.keys() - PRIMARY
+SHIELD_MENU = "shield_primary"
+SHIELD_SOURCE = "ui_mp/popup_cac_weapon_primary.menu"
+SHIELD_SHA = "f35d7e86c9d63bb2149a1207f416dce70ebecb188197daebb89702eb00fc8c9f"
 MENU = "rocket_secondary"
 NATIVE = "at4 m79 stinger javelin rpg"
 
@@ -49,7 +71,13 @@ def offered(ids):
     requested = tuple(ids)
     if len(set(requested)) != len(requested) or set(requested) - ITEMS.keys():
         raise ValueError("Invalid secondary weapon selection")
+    if any(key in requested and base not in requested for key, base in FORMS.items()):
+        raise ValueError("A weapon design requires its original choice")
     return tuple(key for key in ITEMS if key in requested)
+
+
+def choices(key, labels):
+    return [key] + [k for k, base in FORMS.items() if base == key and k in labels]
 
 
 def raw_name(key):
@@ -57,14 +85,47 @@ def raw_name(key):
 
 
 def category_list(standard, labels):
-    selected = tuple(k for k in ITEMS if k in labels)
-    if not selected:
-        return standard
-    return {**standard, MENU: (NATIVE, " ".join(selected))}
+    groups = dict(standard)
+    for key, native, allowed in ((MENU, NATIVE, SECONDARY), (SHIELD_MENU, "riotshield", PRIMARY)):
+        selected = [k for k in LEDGER if k in allowed and k in labels]
+        if selected:
+            groups[key] = (native, " ".join(selected))
+    return groups
+
+
+def shield_picker(front, supplied):
+    """Retain the complete native shield action on the first row.
+
+    The original class category is a direct equip button. Borrow its
+    peers' existing tab handling for the new submenu. Never distribute
+    the stock menu or silently replace a locally modified source.
+    """
+    target = b'open "bw_native_shield";'
+    if front.count(target) != 1 or hashlib.sha256(supplied).hexdigest() != SHIELD_SHA:
+        raise ValueError("Check local primary category and shield action")
+    eol = b"\r\n" if b"\r\n" in supplied else b"\n"
+    lines = supplied.splitlines(keepends=True)
+    # Use the same action as the other weapon groups, keeping all focus
+    # effects, the icon, navigation and popup depth of the original row.
+    button = b"".join(lines[71:97]).replace(b"\\" + eol, eol)
+    button = button.replace(b"textArg", b'"@MENU_RIOT_SHIELD_CAPS"')
+    button = button.replace(b"menuArg", b'"popup_cac_shield_primary"')
+    if not button.strip().endswith(b'open "popup_cac_shield_primary";'):
+        raise ValueError("Invalid local weapon category")
+    # The new row already plays the click once. Use lower case for
+    # setplayerdata so it cannot expand the weapon reset macro twice.
+    equip = b"".join(lines[155:276]).replace(b"setPlayerData", b"setplayerdata")
+    parent = b"".join(lines[:154]) + button + b"".join(lines[276:])
+    return front.replace(target, equip), parent
 
 
 def register(games, labels, levels, selected):
-    for key in offered(selected):
+    active = offered(selected)
+    if "ashield" in active:
+        # The BO2 catalogue replaces its former reference to the stock
+        # shield. MW2's own row and the MW3 entry stay intact.
+        games["bo2"].remove("riotshield")
+    for key in active:
         item = ITEMS[key]
         if key in labels or key in levels or item.game not in games:
             raise ValueError(f"Duplicate or unknown weapon entry {key}")
@@ -95,7 +156,26 @@ def validate(data, selected):
                     "gunModel": "viewmodel_bw_" + key, "worldModel": "weapon_bw_" + key}
         if len(cfg) != len(fields) // 2 or any(cfg.get(k) != v for k, v in expected.items()):
             raise ValueError(f"Mismatched model for {key}")
-        required = ("idleAnim", "fireAnim", "reloadAnim", "fireSound", "fireSoundPlayer", "killIcon", "hudIcon")
+        required = ("idleAnim", "killIcon", "hudIcon")
+        if key in PRIMARY:
+            required += ("meleeAnim", "meleeChargeAnim", "meleeSwipeSound", "meleeSwipeSoundPlayer", "meleeHitSound")
+            # IW4 handles the shield through melee. An enabled generic
+            # shot instead drops the match with an unknown weapon type.
+            shield = {"weaponType": "riotshield", "playerAnimType": "riotshield", "weaponClass": "rifle",
+                      "adsFire": "1", "aimDownSight": "0", "clipOnly": "0", "fireTime": "0"}
+            if any(cfg.get(k) != v for k, v in shield.items()) or int(cfg.get("meleeDamage", 0)) <= 0:
+                raise ValueError(f"Missing shield action for {key}")
+        else:
+            required += ("fireAnim", "reloadAnim", "fireSound", "fireSoundPlayer")
+        if key in FORMS:
+            parent = ITEMS[FORMS[key]]
+            if parent.platform != ITEMS[key].platform or parent.level != ITEMS[key].level:
+                raise ValueError("A design must share its parent's unlock")
+            if cfg.get("projectileModel") != "projectile_bw_" + key:
+                raise ValueError("Missing projectile for weapon design")
+        if key == "crossbow3" and (cfg.get("clipSize") != "3" or cfg.get("weaponType") != "grenade"
+                                     or cfg.get("projectileModel") != "projectile_bw_crossbow"):
+            raise ValueError("Missing magazine or bolt for repeating crossbow")
         if not all(cfg.get(k) for k in required) or int(cfg["clipSize"]) < 1:
             raise ValueError(f"Missing weapon action for {key}")
         if ITEMS[key].platform in ("at4", "stinger"):
@@ -115,7 +195,11 @@ def awards(key):
     item = ITEMS[key]
     air = item.platform == "stinger"
     tasks = [("m", "ch_marksman_", "MARKSMAN", 8), ("v", "pr_marksman_", "PRESTIGE_MARKSMAN", 4 if air else 3)]
-    if key == "ballistic":
+    if key == "ashield":
+        # The stock shield has one 2/5/15-kill sequence and no separate
+        # prestige marksman challenge.
+        tasks = [("m", "ch_shieldvet", "MARKSMAN", 3)]
+    if FORMS.get(key, key) == "ballistic":
         tasks += [("e", "ch_expert_", "EXPERT", 8), ("x", "pr_expert_", "PRESTIGE_EXPERT", 3)]
     for code, stem, caption, tiers in tasks:
         for tier in range(1, tiers + 1):
@@ -124,8 +208,9 @@ def awards(key):
             verb = "Shoot down " if air else "Get "
             de = "Vernichte " if air else ("Erziele " if kind == "HEADSHOTS" else "Eliminiere ")
             splash = f"{ref},,,,3.5,0.25,0.75,0.25,1,mp_challenge_complete,,bw_marks"
+            native = stem if key == "ashield" else stem + item.platform
             details = [ref, f"CHALLENGE_{caption}_{tier}", "BW_WEAPON_" + key.upper(),
-                       "mp/allChallengesTable.csv", stem + item.platform, str(4 + 2 * tier),
+                       "mp/allChallengesTable.csv", native, str(4 + 2 * tier),
                        verb, de, "BW_GOAL_" + kind, "BW_DE_" + kind]
             yield splash, ",".join(details)
 
@@ -148,8 +233,10 @@ def augment(data, keys):
     pairs, stats, messages, tasks = paths
     # The progress sheet has a stable schema even during a staged local
     # rollout. Only enabled rows get class cards or an inventory slot.
-    rows[pairs].append("secondary," + "|".join(ITEMS))
-    for key, item in ITEMS.items():
+    registered = LEDGER + tuple(k for k in FORMS if k in selected)
+    rows[pairs].append("secondary," + "|".join(registered))
+    for key in registered:
+        item = ITEMS[key]
         rows[pairs].append(f"side_{key},{item.platform},{item.level},{item.label},{item.game},{int(key in selected)}")
     strings = ['REFERENCE "BW_SEC_KILLS"', 'LANG_ENGLISH "Kills"',
                'REFERENCE "BW_SEC_PLANES"', 'LANG_ENGLISH "Aircraft destroyed"',

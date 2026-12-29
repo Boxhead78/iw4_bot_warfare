@@ -54,6 +54,13 @@ def load(profiles):
         raise ValueError("Motion plan does not match the available profiles")
     for uid, entry in entries.items():
         validate(uid, entry)
+        if uid == "m60":
+            # The BO1 belt gun reuses its regular motions for the last
+            # cartridge. Otherwise the IW4 RPD clips remain on these slots.
+            for pose, last in (("fireAnim", "lastShotAnim"), ("adsFireAnim", "adsLastShotAnim")):
+                if pose not in entry["main"]:
+                    raise ValueError(f"Missing M60 firing pose {pose}")
+                entry["main"].setdefault(last, entry["main"][pose])
     return entries
 
 

@@ -3,7 +3,7 @@
 // Do not derive a finish from a platform challenge or a client dvar.
 primary( id )
 {
-	return isdefined( id ) && maps\mp\bots\_bw_profiles::profileLevel( id ) > 1 &&
+	return isdefined( id ) && id != "ashield" && maps\mp\bots\_bw_profiles::profileLevel( id ) > 1 &&
 		scripts\mp\bw_arsenal::weaponSlot( id ) == 0;
 }
 
@@ -237,6 +237,8 @@ routeKill( data )
 			fields[1] = "pr_marksman_" + platform;
 			fields[2] = "ch_expert_" + platform;
 			fields[3] = "pr_expert_" + platform;
+			if ( hit.id == "ashield" )
+				fields[fields.size] = "ch_shieldvet";
 			for ( i = 1; i < pieces.size - 1; i++ )
 				fields[fields.size] = "ch_" + platform + "_" + pieces[i];
 			saved = [];

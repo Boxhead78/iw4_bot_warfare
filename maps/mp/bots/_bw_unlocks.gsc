@@ -287,7 +287,7 @@ spend( requested )
 	if ( next.size == old + 1 )
 	{
 		d = level.bw_defs[next[old]];
-		self thread scripts\mp\bw_arsenal::notice( "Killstreak unlocked", d.label, scripts\mp\bw_strikes::rewardIcon( d ), true );
+		self thread scripts\mp\bw_arsenal::notice( "Killstreak unlocked", d.label, scripts\mp\bw_strikes::actionIcon( d ), true );
 	}
 	else
 		self thread scripts\mp\bw_arsenal::notice( "Killstreaks unlocked", ( next.size - old ) + " new rewards", undefined, true );
