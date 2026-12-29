@@ -136,6 +136,14 @@ def plan():
             checks.append({"view": "feed", "play": "credit"})
         if key == "hellstorm":
             checks.append({"view": "clusterfeed", "play": "clustercredit"})
+        if key == "gunship":
+            checks.append(
+                {
+                    "play": "cannon rocket offaxis cover ammunition",
+                    "view": "cannon rocket impact",
+                    "sound": "cannon rocket impact nearby",
+                }
+            )
         if key in strike_feed.HELD:
             checks.append({"play": "ammunition"})
         if key == "warmachine":

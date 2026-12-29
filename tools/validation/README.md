@@ -711,3 +711,21 @@ the direct and split Hellstorm paths independently. The split uses
 `play.clustercredit` and `view.clusterfeed`. Do not infer kill attribution
 from a forced obituary or from the name of the underlying damage weapon.
 A credit for a held weapon must not appear as a second vehicle kill.
+
+### Gunship flight and gunnery
+
+Confirm cannon and rocket fire separately. Hold one trigger at a time.
+Compare a fixed target along the nose with one across or behind the
+aircraft while the pilot can still see it. For `play.offaxis` require
+an impact along the aim ray in the second case. For `play.cover`,
+place a solid obstacle between the rack and the ground target, then
+move a target into cover after launch. A round must stop on the first
+surface. Check that allies and protected spawns survive. Use
+`play.ammunition` to cover a quick button press, a sustained press,
+cooldown, empty racks and rejected shots above the horizon.
+
+Inspect the launch, flight, impact and actual damage in the same trial.
+A vehicle credit, a counter decrement and a sound event by themselves
+cannot prove a hit. Review each weapon and the explosion in both
+the pilot and nearby listener recordings. Check for the return of
+the regular minimap, weapon and equipment after leaving the seat.

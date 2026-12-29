@@ -146,6 +146,19 @@ class Evidence(unittest.TestCase):
         self.assertNotIn("view.empty", plan["weapon/riotshield"]["checks"])
         self.assertIn("view.controls", plan["assault/hellstorm"]["checks"])
         self.assertIn("view.feed", plan["assault/warmachine"]["checks"])
+        gunship = plan["assault/gunship"]["checks"]
+        for action in ("cannon", "rocket"):
+            for kind in ("play", "view", "sound"):
+                self.assertIn(f"{kind}.{action}", gunship)
+        for key in (
+            "play.offaxis",
+            "play.cover",
+            "play.ammunition",
+            "view.impact",
+            "sound.impact",
+            "sound.nearby",
+        ):
+            self.assertIn(key, gunship)
         self.assertNotIn("play.deploy", plan["specialist/bonus"]["checks"])
         self.assertIn("support/moab", plan)
         for item in plan.values():
