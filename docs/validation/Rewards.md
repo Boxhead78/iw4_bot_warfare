@@ -145,9 +145,8 @@ the normal compass. A third opponent had Cold-Blooded. Turning the
 player by 45 degrees rotated the two bearings along with the map.
 The player radar-block flag obscured both contacts. The arrows returned
 on the sweep after the flag cleared. Removing Cold-Blooded revealed
-the third heading. The test used the real reward and a controlled
-interference flag. It did not shoot down the UAV or launch a hostile
-Counter-UAV. The normal UAV sweep can light up the center of an arrow.
+the third heading. The normal UAV sweep can light up the center of
+an arrow.
 
 A separate single report had no heading. Its dot stayed at the sampled
 position after the target moved, rotated with the player's view and
@@ -155,11 +154,27 @@ expired. The client receives no entity number or reference to track.
 The standalone C++ test exercises invalid packets, timing, clipping,
 fade and rotation. The Rust client check used 1280 by 720.
 
-For the flight checks, compare the rendered symbol to the server's
-aircraft position and yaw at the time of the frame. Exclude clipped
-and overlapping icons from the quantitative fit. Inspect the edges
-separately. The following counts are frames with a clear match to
-the expected icon. Orientation is measured in five-degree steps.
+A follow-up on Rust activated an opposing Counter-UAV through the
+game's UAV script. Its lifetime was set to nine seconds for the test.
+In all three runs the server reported an active jammer, the client
+showed static with no contacts, and contacts returned after the jammer
+left. Setting the Advanced UAV's health to zero and signaling its death
+removed the active UAV and the last arrows. This was an injected death
+on a live aircraft. A launcher hit is a separate check.
+
+* At 3440 by 1440, two contacts rotated with the player and a third
+  appeared on removal of Cold-Blooded.
+* At 1280 by 720 with compass rotation disabled, the heading-free
+  sample and both arrows stayed fixed as the player's arrow turned.
+* With 16 bots the pause menu showed the contacts on its larger
+  north-up map before and after the interference. Two views faced
+  45 and 190 degrees. Nearby enemy icons can overlap at this scale.
+
+Compare the rendered symbol with the aircraft position and yaw
+interpolated from the client's snapshots. Separate edge samples
+from interior measurements. The counts below are frames with a
+clear match to the expected icon. Orientation is measured in
+five-degree steps.
 
 * Overwatch and Escort Airdrop each had a median center error below
   0.6 pixels in 26 and 17 interior frames respectively. The largest
@@ -168,6 +183,30 @@ the expected icon. Orientation is measured in five-degree steps.
   interior samples stayed within 1.6 pixels. Each matched the expected
   orientation to the nearest tested step. Distant aircraft at the edge
   of the compass can appear bunched together.
+
+A four-aircraft trial on Rust launched a friendly Stealth Chopper
+and Gunship alongside an opposing AH-6 Overwatch and Escort Airdrop.
+All four calls succeeded. Of 92 interior samples, 87 matched the
+expected icon at a normalized correlation of at least 0.65. The
+largest center error among those matches was 1.17 pixels. A single
+five-degree measurement step was the largest heading difference.
+
+For Osprey Gunner, a player on the ground observed two bot pilots,
+one on each team. The friendly aircraft had five interior samples
+with a maximum center error of 0.89 pixels. The opposing aircraft
+remained outside the map's interior. In a separate pass, normalizing
+the image match over the visible part of clipped symbols gave 46
+friendly and 51 hostile edge samples. The maximum difference from
+the expected point on the edge was 0.62 pixels, with no detectable
+heading difference at five-degree resolution. These measurements
+use views from the ground at 1280 by 720. The engine clips icons at
+the screen boundaries.
+
+An opposing Gunship produced 10 clear interior matches within one
+pixel. Of 34 edge samples, 33 passed the same correlation threshold.
+The largest edge error in these 33 was 0.69 pixels. The remaining
+sample lay in the lower right corner and measured 0.642, below the
+threshold. No qualifying sample missed a five-degree step.
 
 These trials verify particular views. They do not cover every map,
 icon, aspect ratio or deployment path.
