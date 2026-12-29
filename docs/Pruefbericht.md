@@ -2207,3 +2207,35 @@ Abfragen waren erfolgreich. Die absichtlich fehlende Tonkennung schlug
 Musikgruppen. Diese Prüfung deckt die Zuordnung und Verfügbarkeit auf
 dem Server ab. Die Hörtests im Client beschränken sich auf die oben
 beschriebenen Situationen.
+
+## 29. Dezember 2026 – Materialgrenze auf allen 85 Karten
+
+Auf Paris brach der Testserver vor dem Beitritt des ersten Spielers mit
+`Exceeded limit of 4096 'material' assets` ab. IW4 verwendet für den
+sortierten Materialindex zwölf Bit. Die Grenze bleibt bei 4.096.
+Die neue Version verwaltet 296 reine 2D-Symbole der Mod separat.
+Auf Rust sank der gemessene Verbrauch bei ansonsten gleichen Inhalten
+von 3.216 auf 2.920 Plätze. Der Spielclient zeigte alle 296 Symbole
+auf den Prüftafeln an.
+
+Im anschließenden Lauf mit dem erweiterten Waffenpaket wechselte ein
+isolierter dedizierter Server durch alle 85 Karten der Rotation. Auf
+jeder Karte waren bei der Messung 16 von 16 Bots im Spiel. Paris mit
+Herrschaft hatte mit 3.744 Plätzen den höchsten Verbrauch und 352 freie
+Plätze. Es folgten Underground mit 3.710 und `mp_plaza2` mit 3.698.
+Alle 14 erfassten Speicherbereiche blieben unter ihrem jeweiligen Limit.
+Die [Messwerte je Karte](validation/field_capacity.csv) stehen in der
+Reihenfolge der Kartenwechsel.
+
+Der Lauf prüfte pro Karte einen zulässigen Modus. Jeder der elf Modi kam
+sieben- oder achtmal vor. Der Prüfablauf gab die Wechsel vor und wartete
+auf die Bots. Abstimmungen, vollständige Partien und alle 935 Kombinationen
+waren hier nicht Teil der Prüfung. Die letzte Statusabfrage vor dem
+Beenden bestätigte 16 Bots auf `mp_six_ss`. Der Prüfablauf beendete
+anschließend den Testprozess nach dem Zeitlimit für den Beenden-Befehl.
+
+Ein separater Test mit verbundenem Spielclient umfasste Rust,
+Underground und Paris. Auf Paris belegte der Client 3.739 Plätze.
+Die Messwerte gelten für den jeweiligen Laborstand vor der gemeinsamen
+Einbindung der neuen Funkansagen. Die reguläre Installation blieb
+unverändert.
