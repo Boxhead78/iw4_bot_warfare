@@ -356,6 +356,30 @@ aircraft, reward notifications and three M1216 mechanism sounds. The presence of
 not verify its trigger in a match. See the [runtime report](Arsenal_validation.md)
 for the reviewed cases. Never publish the inputs or the local fastfile.
 
+### Loaded projectile and vehicle loops
+
+The private T5 reader supports the short Microsoft ADPCM recordings in
+the supplied multiplayer zone. A block stores 512 frames in 262 bytes
+per channel. Preserve the individual sample rate before conversion to
+the engine mix, including the small offsets from 48 kHz. Validate both
+channel predictors, reject unexpected seek tables and require an exact
+decoded frame count for these loops. Existing XWMA recordings keep their
+own codec, packet size and padding checks.
+
+The reader decoded the 61 mono and six stereo recordings in this format.
+Both initial samples per channel matched the stored seeds in every one of
+10,959 blocks, for a total of 5,611,008 frames. This includes two general
+flight loops, two close passes and four tones from the guided launcher.
+These measurements verify the source conversion. Check the mix, loop
+seams, distance and cleanup separately in a private game.
+
+Some aliases also refer to separate streams. Resolve the specific alias
+through the local table before loading the recording. The main impact
+event of the guided launcher points to a file labelled for Sabotage.
+The supplied stream passed the padded-header checks and all 290 blocks
+decoded to 148,480 mono frames at 48 kHz. Keep the stream, private package
+and listening samples outside the repository.
+
 ### Shotgun actions
 
 The compact build uses eleven additional view clips from the supplied

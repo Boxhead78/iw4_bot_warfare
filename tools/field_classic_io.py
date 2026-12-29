@@ -471,6 +471,59 @@ def xwma(h, dpds, data, codec, bitrate):
     return chunk(b"RIFF", b"XWMA" + chunk(b"fmt ", fmt) + chunk(b"dpds", dpds) + chunk(b"data", data))
 
 
+def msadpcm(header, raw):
+    """Wrap T5 weapon, projectile and vehicle loops in a Microsoft ADPCM WAVE stream."""
+    if len(header) != 15 or header[11] or header[12]:
+        raise ValueError("Invalid local ADPCM header or unexpected seek table")
+    frames, rate, channels = header[2:5]
+    if (
+        header[8] != 6
+        or channels not in (1, 2)
+        or not 32000 <= rate <= 50000
+        or not raw
+        or len(raw) != header[13]
+        or frames <= 0
+        or len(raw) * 512 != 262 * channels * frames
+    ):
+        raise ValueError("Invalid local ADPCM size or channel count")
+    width = 262 * channels
+    if len(raw) % width or any(c > 6 for i in range(0, len(raw), width) for c in raw[i : i + channels]):
+        raise ValueError("Invalid Microsoft ADPCM predictor block")
+    # Seven predictor pairs defined by Microsoft ADPCM. Each 262-byte
+    # channel contains two seed samples and 510 four-bit differences.
+    coefficients = (256, 0, 512, -256, 0, 0, 192, 64, 240, 0, 460, -208, 392, -232)
+    fmt = struct.pack(
+        "<HHIIHHHHH14h", 2, channels, rate, rate * width // 512, width, 4, 32, 512, 7, *coefficients
+    )
+
+    def chunk(tag, b):
+        return tag + struct.pack("<I", len(b)) + b
+
+    return chunk(
+        b"RIFF",
+        b"WAVE" + chunk(b"fmt ", fmt) + chunk(b"fact", struct.pack("<I", frames)) + chunk(b"data", raw),
+    )
+
+
+def streamed_adpcm(recording):
+    """Read a T5 streamed effect with a padded, fixed-size ADPCM header."""
+    if len(recording) < 56:
+        raise ValueError("Truncated T5 stream")
+    header = (0, *struct.unpack_from("<14I", recording))
+    start = header[5]
+    if (
+        header[1] != 1
+        or (start, header[6], header[7]) != (2096, 67072, 536576)
+        or header[14]
+        or len(recording) != start + header[13]
+        or any(recording[56:start])
+    ):
+        raise ValueError("Unexpected T5 stream layout")
+    payload = recording[start:]
+    msadpcm(header, payload)
+    return header, b"", payload
+
+
 class Voices:
     def __init__(self, iw3, bo, locale):
         self.mw = iw3
@@ -488,12 +541,17 @@ class Voices:
             return frs.pcm(b, h[6]), h[4]
         h, s, w = self.waves[path]
         frames, rate, chan = h[2:5]
-        if h[8] != 7:
+        if h[8] == 6 and not s:
+            d = msadpcm(h, w)
+            container, tolerance = "wav", 0
+        elif h[8] == 7 and h[11]:
+            block = len(w) // h[11]
+            if (chan, rate, block) not in [(1, 44100, 2230), (2, 48000, 4096)]:
+                raise ValueError((chan, rate, block))
+            d = xwma(h, s, w, 0x161, 6000 if chan == 1 else 16000)
+            container, tolerance = "xwma", 2048
+        else:
             raise ValueError((path, h[8], h[2:5]))
-        block = len(w) // h[11]
-        if (chan, rate, block) not in [(1, 44100, 2230), (2, 48000, 4096)]:
-            raise ValueError((chan, rate, block))
-        d = xwma(h, s, w, 0x161, 6000 if chan == 1 else 16000)
         r = subprocess.run(
             [
                 "ffmpeg.exe",
@@ -501,7 +559,7 @@ class Voices:
                 "-loglevel",
                 "error",
                 "-f",
-                "xwma",
+                container,
                 "-threads",
                 "1",
                 "-i",
@@ -514,13 +572,14 @@ class Voices:
             ],
             input=d,
             capture_output=True,
+            check=False,
             timeout=24,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
         if r.returncode or r.stderr:
             raise ValueError((path, r.returncode, r.stderr[:126]))
         arr = np.frombuffer(r.stdout, dtype="<f4").reshape(-1, chan).astype(float)
-        if not arr.size or abs(len(arr) - frames) > 2048 or not np.isfinite(arr).all() or abs(arr).max() > 2.5:
+        if not arr.size or abs(len(arr) - frames) > tolerance or not np.isfinite(arr).all() or abs(arr).max() > 2.5:
             raise ValueError((path, len(arr), frames))
         return arr, rate
 
