@@ -6,13 +6,11 @@ file describes silhouettes in a 32-unit square independent of screen
 resolution. No player controls or inventory slots are reassigned.
 """
 
-import json
 import math
-import struct
-from hashlib import sha256
 from pathlib import Path
 
 import strike_assets
+import strike_stencil as stencil
 
 ORDER = tuple(k for group in ("package", "operations") for k in strike_assets.ATLASES[group])
 NAMES = {key: "bw_key_" + key for key in ORDER}
@@ -21,31 +19,7 @@ FEED = "scripts/mp/bw_feed.gsc"
 
 def design(key):
     """Return solid and recessed shapes, from back to front."""
-    parts = []
-
-    def shape(*points, solid=True):
-        if len(points) < 3:
-            raise ValueError("An outline needs three vertices")
-        parts.append((solid, points))
-
-    def rect(x, y, w, h, solid=True):
-        shape((x, y), (x + w, y), (x + w, y + h), (x, y + h), solid=solid)
-
-    def disc(x, y, r, solid=True):
-        shape(
-            *[(x + r * math.cos(i * math.pi / 16), y + r * math.sin(i * math.pi / 16)) for i in range(32)],
-            solid=solid,
-        )
-
-    def line(x, y, u, v, weight=1.6, solid=True):
-        half = weight / (2 * math.hypot(u - x, v - y))
-        dx = (v - y) * half
-        dy = (x - u) * half
-        shape((x + dx, y + dy), (u + dx, v + dy), (u - dx, v - dy), (x - dx, y - dy), solid=solid)
-
-    def ring(x, y, r, width=1.6):
-        disc(x, y, r)
-        disc(x, y, r - width, False)
+    parts, shape, rect, disc, line, ring = stencil.drawing()
 
     def drone(cx, cy, s):
         def hull(*xy):
@@ -353,59 +327,11 @@ def design(key):
 
 def mask(key, edge=64):
     """Scan convert the shape at 4x, keeping the key and count clear."""
-    ss = 4
-    width = edge * ss
-    scale = 1.5 * ss
-    centre = width / 2
-    coverage = bytearray(width * width)
-    for solid, xy in design(key):
-        points = [(centre + (x - 16) * scale, centre + (y - 16) * scale) for x, y in xy]
-        loop = list(zip(points, points[1:] + points[:1]))
-        start = math.floor(min(y for x, y in points))
-        end = math.ceil(max(y for x, y in points))
-        for row in range(start, end):
-            mid = row + 0.5
-            hits = sorted(
-                u + (x - u) * (mid - v) / (y - v) for (u, v), (x, y) in loop if min(v, y) <= mid < max(v, y)
-            )
-            if len(hits) % 2:
-                raise ValueError(f"Unpaired vertices for {key}")
-            for a, b in zip(hits[::2], hits[1::2], strict=True):
-                left = math.ceil(a - 0.5)
-                right = math.ceil(b - 0.5)
-                if not 0 <= row < width or not 0 <= left <= right <= width:
-                    raise ValueError(f"Clipped {key}")
-                coverage[row * width + left : row * width + right] = bytes([int(solid)]) * (right - left)
-    return bytes(
-        (sum(sum(coverage[j : j + ss]) for j in range(i, i + width * ss, width)) * 255 + 8) // 16
-        for y in range(0, width, ss)
-        for i in range(y * width, (y + 1) * width, ss)
-    )
+    return stencil.raster(key, design(key), edge, edge, 1.5)
 
 
 def texture(key):
-    """One unlit IWi. Keep a soft dark stroke against bright terrain."""
-    n = 64
-    matte = mask(key, n)
-    shadow = bytearray(n * n)
-    radial = [
-        (dy * n + dx, round(244 * max(0, min(1, (4.55 - math.hypot(dx, dy - 0.55)) / 2.6))))
-        for dx in range(-4, 5)
-        for dy in range(-4, 6)
-    ]
-    for i, alpha in enumerate(matte):
-        if not alpha:
-            continue
-        for offset, weight in radial:
-            at = i + offset
-            shadow[at] = max(shadow[at], (alpha * weight + 127) // 255)
-    pixels = bytearray()
-    for a, b in zip(matte, shadow, strict=True):
-        border = (b * (255 - a) + 127) // 255
-        total = a + border
-        shade = (255 * a + 9 * border + total // 2) // total if total else 0
-        pixels.extend((shade, shade, shade, total))
-    return struct.pack("<4sIBB3H4I", b"IWi\x08", 0x173, 1, 0, n, n, 1, *([32 + len(pixels)] * 4)) + pixels
+    return stencil.sprite(mask(key), 64, 64)
 
 
 def bind(data):
@@ -423,23 +349,4 @@ def bind(data):
 
 def prepare(folder: Path, order):
     """Return additional IWD images and append the matching zone inputs."""
-    raw = folder / "raw"
-    if not folder.is_absolute() or folder.resolve() != folder or raw.exists():
-        raise ValueError("Expected an unused action slot staging folder")
-    extra = ["material," + name for name in NAMES.values()]
-    if set(order).intersection(extra) or len(set(extra)) != len(ORDER):
-        raise ValueError("Duplicate action material")
-    files = {}
-    seen = set()
-    for key, name in NAMES.items():
-        image = texture(key)
-        digest = sha256(image).hexdigest()
-        if digest in seen:
-            raise ValueError(f"Duplicate action symbol {key}")
-        seen.add(digest)
-        material = json.dumps(strike_assets.material(name), separators=(",", ":")).encode("ascii")
-        files["images/" + name + ".iwi"] = image
-        strike_assets.save(raw / "images" / (name + ".iwi"), image)
-        strike_assets.save(raw / "materials" / (name + ".json"), material)
-    order.extend(extra)
-    return files
+    return stencil.stage(folder, order, NAMES, texture)

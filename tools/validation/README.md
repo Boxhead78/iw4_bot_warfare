@@ -662,3 +662,13 @@ or stale review stays open. Use the detailed results to select reruns.
 A silent waveform cannot establish that an effect was audible. File
 checks cannot establish visual or acoustic parity on their own.
 Keep the manifest, extracted data, recordings and gameplay logs private.
+
+### Reward credit and kill feed
+
+Check `play.credit` with a real victim, the kill record and the reward
+owner. For `view.feed`, examine both names and the silhouette at normal
+size, with several consecutive messages on contrasting terrain. Check
+the direct and split Hellstorm paths independently. The split uses
+`play.clustercredit` and `view.clusterfeed`. Do not infer kill attribution
+from a forced obituary or from the name of the underlying damage weapon.
+A credit for a held weapon must not appear as a second vehicle kill.

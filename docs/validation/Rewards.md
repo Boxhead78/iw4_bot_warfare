@@ -436,3 +436,46 @@ independent, already registered dog icon to the same slot. Hiding the
 reward left that icon alone. Releasing it restored the Osprey. These
 checks cover rendering and input ownership. They do not establish that
 every item can be earned and activated in ordinary play.
+
+## Kill feed and Assault chain
+
+Use `strike_obituaries.prepare` on an empty staging directory, append
+the returned images to the private IWD and run `strike_obituaries.bind`
+on exactly the 25 weapon records in `RECIPES`. The two Valkyrie entries
+share a silhouette. The action key, full menu ribbon and feed have
+different artwork. Only `killIcon` and `killIconRatio` change. Retain
+the native renderer, including team colours, names and the message fade.
+There are no feed-only weapons in the player's inventory.
+
+In two isolated Rust matches, the client displayed all 24 silhouettes
+in four-row groups, with stock helicopter, missile and aircraft controls
+at 1280 x 720 and 3440 x 1440. These were scripted obituary events.
+In the first design the taller glyphs touched adjacent rows. After
+resizing, the bright areas fit within 23 px at a 27 px row pitch at
+720p. Test the stroke against bright and dark terrain as well.
+
+Three separate guided shots on Carrier credited the player once each.
+The ordinary flight took 5.45 seconds and the boosted shot took 3.80.
+The split produced six independently timed impacts and one credited
+kill. The adjacent ally retained 100 health on every pass. The original
+rifle returned and the pilot saw the Hellstorm silhouette in each case.
+These three passes used controlled grants.
+
+A separate level 100 lab profile started with 40 free points. A server
+transaction bought Hellstorm, Dragonfire and Reaper and saved all three.
+After restarting both endpoints and changing from Rust to Carrier, the
+active kit matched the saved order and the balance was 37. In a single
+life the player fired the FAMAS at positioned bots. Six kills earned
+Hellstorm, its cluster contributed the seventh point, another rifle kill
+earned Dragonfire and its gun earned Reaper. The Reaper hit started the
+next cycle at one, while the direct count remained seven. The score log
+credited all ten deaths to the operator. Each deployment consumed one
+receipt through the bound action, drew its own feed icon and returned
+the FAMAS. No Predator appeared. This sequence tests the server purchase,
+persistence and real input path after spawn. It does not test the act
+of clicking a purchase in a menu or leaving it with Escape.
+
+A separate candidate with the expanded weapons exceeded the material
+pool on Paris (mp_paris). Recheck these render and credit cases on the combined
+build after resolving that limit. Keep the remote control presentation
+and map inspection open.

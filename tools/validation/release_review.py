@@ -20,6 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import arsenal_menu
 import arsenal_profiles
 import arsenal_secondaries
+import strike_feed
 from validation import reload_series
 
 # A case with several requirements needs a separate observation of each.
@@ -76,7 +77,28 @@ SINGLE = {
     "crossbow",
     "m320",
     "ballistic",
+    "smaw2",
+    "knife2",
 }
+# Keep direct credit and the visible silhouette independent. Stock effects
+# also serve as controls for the same obituary renderer. A scripted preview
+# of an icon alone cannot certify who received the actual kill.
+KILL_FEED = (
+    set(strike_feed.DEVICES)
+    | set(strike_feed.HELD)
+    | {
+        "predator",
+        "sentry",
+        "precision",
+        "heli",
+        "ac130",
+        "pave",
+        "harrier",
+        "chopper",
+        "nuke",
+        "bomber",
+    }
+)
 
 
 def cases(*groups):
@@ -110,8 +132,12 @@ def plan():
             checks.append({"play": "exit", "view": "controls pilot replay", "sound": "pilot"})
         if key in EQUIPMENT:
             checks.append({"view": "world hands killcam", "sound": "nearby"})
-        if key in {"deathmachine", "warmachine"}:
-            checks.append({"view": "feed", "play": "ammunition"})
+        if key in KILL_FEED:
+            checks.append({"view": "feed", "play": "credit"})
+        if key == "hellstorm":
+            checks.append({"view": "clusterfeed", "play": "clustercredit"})
+        if key in strike_feed.HELD:
+            checks.append({"play": "ammunition"})
         if key == "warmachine":
             checks.append({"play": "interrupt", "view": "interrupt", "sound": "reload interrupt"})
         result[reward.kind + "/" + key] = {"name": reward.name, "checks": cases(*checks)}

@@ -123,6 +123,22 @@ class Evidence(unittest.TestCase):
             with self.assertRaises(ValueError):
                 review.input_hashes(self.root, components, self.subjects)
 
+    def test_reward_credits_need_actual_and_visual_evidence(self):
+        plan = review.plan()
+        by_key = {
+            key.split("/")[1]: row["checks"] for key, row in plan.items() if not key.startswith("weapon/")
+        }
+        self.assertEqual({key for key, data in by_key.items() if "view.feed" in data}, review.KILL_FEED)
+        for key in ("hellstorm", "osprey", "dogs", "valkyrie", "ac130", "predator", "heli"):
+            self.assertIn("play.credit", by_key[key])
+            self.assertIn("view.feed", by_key[key])
+        self.assertIn("play.clustercredit", by_key["hellstorm"])
+        self.assertIn("view.clusterfeed", by_key["hellstorm"])
+        self.assertNotIn("view.feed", by_key["uav"])
+        for key in ("knife2", "smaw2", "ashield"):
+            self.assertNotIn("view.partial", plan["weapon/" + key]["checks"])
+        self.assertIn("view.partial", plan["weapon/crossbow3"]["checks"])
+
     def test_plan_separates_equipment_and_specialist(self):
         plan = review.plan()
         self.assertIn("play.contact", plan["weapon/m4commando"]["checks"])
