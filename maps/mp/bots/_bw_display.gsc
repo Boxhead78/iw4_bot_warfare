@@ -37,6 +37,11 @@ announce( victim, attacker, source, weapon, cause )
 		// replaces its weapon material with a knife.
 		if ( id == "dogs" && cause == "MOD_MELEE" )
 			cause = "MOD_EXPLOSIVE";
+		// MW2 replaces the visible weapon with a ricochet on direct hits.
+		// Keep the actual damage cause for scoring and the match log.
+		if ( cause == "MOD_IMPACT" && ( id == "ballistic" || id == "knife2" || id == "chinalake" ||
+			id == "m320" || id == "xm25" || id == "crossbow" || id == "crossbow3" ) )
+			cause = "MOD_PROJECTILE";
 		weapon = level.bw_feed[id];
 		victim notify( "bw_feed", id, weapon );
 	}

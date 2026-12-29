@@ -1,6 +1,7 @@
 """Independent checks for the optional, locally built secondary package."""
 from pathlib import Path
 import math
+import re
 import sys
 import unittest
 
@@ -176,6 +177,20 @@ class SecondaryTests(unittest.TestCase):
             self.assertTrue(out["localizedstrings/bw_arms.str"].endswith(b"ENDMARKER\n"))
             with self.assertRaises(ValueError):
                 side.augment({**data, **out}, keys)
+
+    def test_only_direct_secondary_hits_override_the_generic_impact_icon(self):
+        display = (ROOT / "maps/mp/bots/_bw_display.gsc").read_text("ascii")
+        branch = display.split("isdefined( level.bw_feed[id] )", 1)[1]
+        cases = branch.split('cause == "MOD_IMPACT" && (', 1)[1].split('cause = "MOD_PROJECTILE";', 1)[0]
+        expected = {key for key, item in side.ITEMS.items() if item.platform in ("m79", "usp")}
+        self.assertEqual(len(expected), 7)
+        self.assertCountEqual(re.findall(r'id == "([a-z0-9]+)"', cases), expected)
+        self.assertEqual(display.count('"MOD_PROJECTILE"'), 1)
+        self.assertLess(branch.index('cause = "MOD_PROJECTILE"'), branch.index("weapon = level.bw_feed[id]"))
+        self.assertLess(branch.index("weapon = level.bw_feed[id]"), branch.index("obituary( victim, attacker, weapon, cause )"))
+        routes = side.augment(fixture(expected), expected)["scripts/mp/bw_feed.gsc"].decode("ascii")
+        for key in expected:
+            self.assertIn(f'level.bw_feed["{key}"] = "{side.raw_name(key)}";', routes)
 
     def test_reject_incomplete_or_incorrect_models_and_guidance(self):
         with self.assertRaises(KeyError):
