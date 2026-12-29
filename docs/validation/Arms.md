@@ -461,9 +461,17 @@ returned on re-equipping and was absent in Last Stand. A separate
 dedicated comparison caught a ballistic knife remaining active while
 downed. With the corrected secondary selection, the fallback was an
 M9 when no suitable sidearm was available. An existing USP stayed
-available. Tests of interrupted switches and the full set of moves
-remain separate. Builds without the pair of left-hand models leave
+available. Builds without the pair of left-hand models leave
 the attachment path off.
+
+The interrupted-switch test exposed another error. Cancelling at
+50, 200 or 350 ms could remove the BO1 left blade for the rest of the
+equip period. Detachment now follows the actual weapon change. In the
+repeat on Rust, both ballistic knives retained exactly one left blade
+at all three cancellation points. A full switch at 1,250 ms removed
+the blade on the M4 and restored it once on return. The four USP
+controls had no blade. This test checks attachment state separately
+from animation quality.
 
 ### Heartbeat sensor alignment
 

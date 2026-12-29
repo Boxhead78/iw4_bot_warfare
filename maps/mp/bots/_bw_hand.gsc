@@ -67,7 +67,9 @@ untilSwitch()
 	self endon( "disconnect" );
 	level endon( "game_ended" );
 	self endon( "bw_hand_changed" );
-	self waittill_any( "weapon_switch_started", "grenade_pullback", "death", "joined_spectators" );
+	// Reversing a switch during the drop keeps the current weapon and never
+	// sends a change event. Keep both hands together until the actual swap.
+	self waittill_any( "weapon_change", "grenade_pullback", "death", "joined_spectators" );
 	self clearBlade();
 }
 

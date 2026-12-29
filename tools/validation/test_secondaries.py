@@ -196,7 +196,9 @@ class SecondaryTests(unittest.TestCase):
         self.assertNotIn("detachall", blade.lower())
         self.assertNotIn("detachshield", blade.lower())
         self.assertNotIn("tag_shield", blade)
-        for event in ("weapon_switch_started", "weapon_change", "death", "player_last_stand", "revive"):
+        self.assertNotIn('"weapon_switch_started"', blade)
+        self.assertIn('self waittill_any( "weapon_change", "grenade_pullback", "death", "joined_spectators" );', blade)
+        for event in ("weapon_change", "offhand_end", "death", "player_last_stand", "revive"):
             self.assertIn(f'"{event}"', blade)
         self.assertIn("!isalive( self ) || downed( self )", blade)
         self.assertIn("player.laststand", blade)
