@@ -369,7 +369,7 @@ The combined candidate had 105 class cards, 105 weapon silhouettes,
 32 badges, 30 action icons and 24 kill feed images. The game resolved
 all 296 on a private set of nine display sheets on Resistance. Every
 entry drew pixels. Thirteen special weapon HUD icons still used dark
-previews in this build. Those require a separate appearance check.
+previews in this build.
 
 With these assets the client showed 2,920 registered materials on Rust
 instead of 3,216. The same client continued to Underground (3,705) and
@@ -385,3 +385,21 @@ to Underground S&D, Nightshift TDM, Creek Domination, Carrier One Flag,
 Resistance S&D and Rust TDM. Each of the seven stages reached 16 live
 bots. This was an accelerated sequence of real loads with a fixed test
 order, separate from full matches and player voting.
+
+In the expanded build with the Type 25 camouflage revision, compare
+the two archives with the previous candidate. The changed members
+are 13 HUD images out of 576 files and two SMAW definitions out of
+1,261 files. Both weapons change three image aspect fields each. The
+class images, 92 earlier silhouettes, reward graphics and all other
+weapon records match. The zone source has eight additional camouflage
+materials. The two-dimensional set still has the same 296 keys.
+
+On Resistance with the new images, the private 1280 by 720 comparison
+again exercised all nine sheets. The engine found every material. All
+296 cells have at least 495 foreground pixels, measured more than 12
+levels away from the gray background in at least one channel. In each
+of the 159 weapon, action and kill feed silhouettes at least 15 percent
+of those pixels have all three channels above 231. The earlier 13 dark
+previews fail this check. Inspect the cells in addition to the counts.
+These sheets test loading and contrast. Test the actual kill feed and
+action slot separately for aspect ratio, reward identity and timing.

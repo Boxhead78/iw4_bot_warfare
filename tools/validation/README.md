@@ -673,6 +673,16 @@ images outside the sorted table against those actually resolved in the
 client. Treat the in-game count as a snapshot. Missing images, stale
 pointers and collisions with real materials need separate checks.
 
+Use `python tools/validation/hud_sheets.py mod.zone --menus` to print
+the test menus for the active zone. Add those to the isolated client only.
+Open each from the numbered test script and save one settled frame per page
+in order. Log each unique successful lookup as
+`BWDRAW88 find <name> <image-zone-index> -1 1` from the test build.
+Use `python tools/validation/hud_sheets.py mod.zone --log stdout.txt`
+followed by the capture paths. The test checks registration, visibility,
+contrast and missing or repeated pages. It cannot identify a swapped
+image, judge the shape or replace the real menu and kill tests.
+
 ### Final weapon surfaces
 
 Run the following check on the three-file private candidate after the
