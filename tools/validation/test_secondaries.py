@@ -128,23 +128,64 @@ class SecondaryTests(unittest.TestCase):
             self.assertEqual(side.choices(base, names), [base, key])
             self.assertEqual(front.count(f'name "bw_pick_{base}"'), 2)
             self.assertNotIn(f'name "bw_pick_{key}"', front)
-            buttons = [line for line in front.splitlines() if f'open "bw_model_{base}";' in line]
-            self.assertEqual(len(buttons), 2)
-            for value in (0, 1):
-                self.assertEqual(sum(f'setDvar "bwe_inline" "{value}"' in line for line in buttons), 1)
-            panel = front.split(f'name "bw_model_{base}"', 1)[1].split("menuDef", 1)[0]
-            for choice in (key, base):
-                self.assertIn(f'name "bw_design_{choice}"', panel)
-                self.assertIn(f'setDvar "bwe_s" "{choice}";', panel)
-                self.assertIn(f'setLocalVarString bwViewKey "{choice}";', panel)
-            self.assertIn(f'setLocalVarString bwViewProgress "{base}";', panel)
-            self.assertNotIn(f'setLocalVarString bwViewProgress "{key}";', panel)
-            self.assertIn('open "bw_commit_s";', panel)
-            self.assertIn('close "bw_list_rocket_secondary";', panel)
+            self.assertEqual(names[key], names[base])
+            self.assertNotIn("bw_model_", front)
+            self.assertNotIn("bw_design_", front)
+            self.assertNotIn("Black Ops", front)
+            self.assertNotIn("Modern Warfare 3", front)
+            self.assertNotIn(" - BO II", front)
+            rows = [line for line in front.splitlines() if f'name "bw_key_bw_pick_{base}"' in line]
+            self.assertEqual(len(rows), 2)
+            for row in rows:
+                self.assertIn(f'setLocalVarString bwViewProgress "{base}";', row)
+                self.assertNotIn(f'setLocalVarString bwViewProgress "{key}";', row)
+                for choice in (key, base):
+                    self.assertIn(f'setDvar "bwe_s" "{choice}";', row)
+                    self.assertIn(f'setLocalVarString bwViewKey "{choice}";', row)
+                self.assertIn('setDvar "bwe_c" "none";', row)
+                self.assertIn('setDvar "bwe_d" "none";', row)
+            self.assertIn('open "bw_commit_s";', "".join(rows))
+            self.assertIn('close "bw_list_rocket_secondary";', "".join(rows))
             self.assertEqual(set(side.category_list({}, names)[side.MENU][1].split()),
                              set(side.LEDGER) - side.PRIMARY)
             with self.assertRaises(ValueError):
                 menu.catalog(secondaries=(key,))
+
+    def test_equipment_preview_and_commit_refer_to_the_same_version(self):
+        for selected in (("smaw", "ballistic"), side.ITEMS):
+            _, names, _, levels, _, _ = menu.catalog(secondaries=selected)
+            for base, alt in (("smaw", "smaw2"), ("ballistic", "knife2")):
+                default = "knife2" if base == "ballistic" and alt in selected else base
+                self.assertEqual(side.preferred(base, names), default)
+                other = base if default == alt else alt
+                for inline in (False, True):
+                    row = "".join(menu.variant_row(base, 0, names, levels, inline))
+                    self.assertIn(menu.put("s", default), row)
+                    self.assertIn(f'setLocalVarString bwViewKey "{default}";', row)
+                    if alt not in selected:
+                        self.assertNotIn(f'"{alt}"', row)
+                        continue
+                    active = f'{menu.KEYS["s"]} == "{other}"'
+                    self.assertIn(menu.branch(active, menu.put("s", other), menu.put("s", default)), row)
+                    self.assertIn(menu.branch(active, menu.variant_focus(other, names, levels),
+                                              menu.variant_focus(default, names, levels)), row)
+                    self.assertIn(menu.variant_ready(base, levels), row)
+
+    def test_fresh_bot_choice_uses_the_same_body_as_the_weapon_row(self):
+        items = (ROOT / "maps/mp/bots/_bw_secondary.gsc").read_text("ascii")
+        mapping = items.split("preferredBody( id )", 1)[1].split("\n}", 1)[0]
+        changes = dict(re.findall(r'if \( id == "(\w+)" \)\s+return "(\w+)";', mapping))
+        self.assertIn("return id;", mapping)
+        for key in side.LEDGER:
+            self.assertEqual(changes.get(key, key), side.preferred(key, side.ITEMS))
+        profile = (ROOT / "maps/mp/bots/_bw_profiles.gsc").read_text("ascii")
+        choose = profile.split("botChoice( index, normal )", 1)[1].split("\n}", 1)[0]
+        self.assertIn("_bw_secondary::preferredBody( id )", choose)
+        self.assertIn("level.bw_side[form].active", choose)
+        self.assertIn("isdefined( weapon( form, normal ) )", choose)
+        self.assertIn("::canEquip( form, index )", choose)
+        self.assertIn("return id;", choose)
+        self.assertNotIn('"_design"', choose)
 
     def test_server_uses_the_shared_sheet_but_shows_the_actual_model(self):
         gsc = (ROOT / "maps/mp/bots/_bw_secondary.gsc").read_text("ascii")

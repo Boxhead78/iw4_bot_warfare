@@ -855,19 +855,13 @@ botChoice( index, normal )
 	pick = roll + "_pick";
 	if ( !isdefined( self.pers[pick] ) || self.pers[pick] >= choices.size )
 		self.pers[pick] = randomint( choices.size );
-	// Keep the same odds per weapon when a second body is available.
+	// Each row has one set of stats for new classes, including bots.
 	id = choices[self.pers[pick]];
-	form = maps\mp\bots\_bw_secondary::alternative( id );
-	if ( isdefined( form ) && maps\mp\bots\_bw_secondary::known( form ) &&
+	form = maps\mp\bots\_bw_secondary::preferredBody( id );
+	if ( form != id && maps\mp\bots\_bw_secondary::known( form ) &&
 		level.bw_side[form].active && isdefined( weapon( form, normal ) ) &&
 		self scripts\mp\bw_arsenal::canEquip( form, index ) )
-	{
-		key = roll + "_design";
-		if ( !isdefined( self.pers[key] ) )
-			self.pers[key] = randomint( 2 );
-		if ( self.pers[key] )
-			return form;
-	}
+		return form;
 	return id;
 }
 

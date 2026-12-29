@@ -47,13 +47,13 @@ record( id )
 	return id;
 }
 
-alternative( id )
+// Match the single direct choice in the weapon list. The original
+// class IDs still work when restoring a saved loadout.
+preferredBody( id )
 {
-	if ( id == "smaw" )
-		return "smaw2";
 	if ( id == "ballistic" )
 		return "knife2";
-	return undefined;
+	return id;
 }
 
 known( id )

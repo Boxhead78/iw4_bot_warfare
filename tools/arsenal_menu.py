@@ -309,7 +309,6 @@ def above_weapons(*menus, labels=()):
     fits = sorted(set(map(category_fit, arsenal_profiles.PROFILES)))
     lists = ["bw_list_" + key for key in MATCH_FAMILIES]
     lists.extend("bw_list_" + k for k in special.category_list({}, labels))
-    lists.extend(design_names(labels))
     return " && ".join(f'!menuisopen("{name}")' for name in (
         *menus, "bw_primary", "bw_secondary", *lists, "bw_paint", *fits))
 
@@ -551,8 +550,6 @@ def variants(field, labels, levels):
     ]
     lists = ["bw_list_" + k for k in match_families(field, levels)]
     fits = sorted({category_fit(k) for k in levels if k not in special.ITEMS and is_secondary(k) == (field == "s")})
-    if field == "s":
-        lists.extend(design_names(labels))
     hidden = " && ".join(f'!menuisopen("{m}")' for m in [*lists, "bw_paint", *fits])
     return mw.panel(name, body, 9, top=92, focus=focus, hidden=hidden) + "".join(children)
 
@@ -567,8 +564,6 @@ def match_list(name, field, keys, labels, levels):
         focus += branch(selected_design(KEYS[field], key, labels), f'setFocus "bw_pick_{key}";')
     body += variant_card(secondary=bool(special.ITEMS.keys() & set(keys)))
     fits = ["bw_paint", *sorted({category_fit(k) for k in keys if k not in special.ITEMS})]
-    if field == "s":
-        fits.extend(design_names(labels))
     bar = list_controls(targets, body, "bwGunTop", arsenal_preview.WINDOW, 4)
     return mw.panel(name, body, max(9, min(len(keys), arsenal_preview.WINDOW)), opening, top=92, focus=focus, extra=bar,
                     hidden=" && ".join(f'!menuisopen("{fit}")' for fit in fits))
@@ -1313,37 +1308,11 @@ def variant_focus(gun, labels, levels):
     return focus
 
 
-def design_names(labels):
-    return ["bw_model_" + gun for key, gun in special.FORMS.items() if key in labels]
-
-
 def selected_design(value, gun, labels):
     choices = special.choices(gun, labels)
     if len(choices) > 1:
         return member(value, choices)
     return f'{value} == "{gun}"'
-
-
-def design_picker(gun, labels, levels):
-    """Offer the original and the alternate body under one weapon row."""
-    body = []
-    inline = 'dvarint("bwe_inline")'
-    focus = f'setFocus "bw_design_{gun}"; '
-    for n, key in enumerate(special.choices(gun, labels)):
-        ready = variant_ready(key, levels)
-        apply = put("s", key) + put("c", "none") + put("d", "none")
-        apply += 'close "self"; ' + branch(inline, 'open "bw_commit_s";', finish_slot("s", levels))
-        action = branch(ready, apply)
-        button = "bw_design_" + key
-        body.append(mw.row(button, 4 + n*20, special.DESIGNS[key], action, variant_focus(key, labels, levels),
-                           width=336, align=4, inset=68, bar="popup_button_selection_bar_short",
-                           disabled=f"!( {ready} )", extra='group "mw2_popup_button"'))
-        body.append(mw.art(172, 4 + n*20, 18, 18, "ks_button_check_fg", show=f'{KEYS["s"]} == "{key}"'))
-        if n:
-            focus += branch(f'{KEYS["s"]} == "{key}"', f'setFocus "{button}";')
-    body += variant_card(secondary=True)
-    return mw.panel("bw_model_" + gun, body, 9, push_title(f'"{labels[gun]}"'), top=0, focus=focus,
-                    closing=branch(inline, STEP_OUT), position=f'min( 220, 92 + {DEPTH} * 20 )')
 
 
 def variant_row(gun, index, labels, levels, inline, rows=arsenal_preview.WINDOW):
@@ -1362,11 +1331,18 @@ def variant_row(gun, index, labels, levels, inline, rows=arsenal_preview.WINDOW)
         # Commit unmounted equipment directly in its own slot. A shield
         # must never receive the last rifle's paint or attachments.
         slot, rest = ("s", "cd") if is_secondary(gun) else ("p", "abv")
-        data = clear + put(slot, gun) + "".join(put(f, "none") for f in rest)
+        # Treat both shapes as a single weapon. Preserve the actual saved
+        # model when reselecting it. Use the same ID for focus and equip.
+        default = special.preferred(gun, labels)
+        focus = variant_focus(default, labels, levels)
+        choose = put(slot, default)
+        for key in special.choices(gun, labels):
+            if key != default:
+                selected = f'{KEYS[slot]} == "{key}"'
+                choose = branch(selected, put(slot, key), choose)
+                focus = branch(selected, variant_focus(key, labels, levels), focus)
+        data = clear + choose + "".join(put(f, "none") for f in rest)
         data += f'open "bw_commit_{slot}";' if inline else finish_slot(slot, levels)
-        for key in special.choices(gun, labels)[1:]:
-            data = clear + put("inline", int(inline)) + f'open "bw_model_{gun}";'
-            focus += branch(f'{KEYS[slot]} == "{key}"', variant_focus(key, labels, levels))
         shortcut = ""
     else:
         data += clear + f'open "{category_fit(gun)}";'
@@ -1821,9 +1797,6 @@ def files(*, secondaries=()):
     front += package_actions() + child("bw_room_trio", accept_trio()) + package_picker(choices)
     front += class_picker(names, choices) + editor(names, choices)
     front += variants("p", names, levels) + variants("s", names, levels)
-    for key, gun in special.FORMS.items():
-        if key in names:
-            front += design_picker(gun, names, levels)
     for name, keys, options in mount_groups():
         if keys[0] in levels:
             front += mounts(name, keys[0], options, att)

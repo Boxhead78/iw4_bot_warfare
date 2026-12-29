@@ -198,8 +198,9 @@ unlock tokens or bindings.
 The four base groups contain **133 distinct choices** including 41 weapons
 mounted by IW4x and 92 additional configurations with dedicated models
 and inventory art. The MK14 retains the existing M14 EBR save key.
-The optional private package adds 11 unlocks and two alternate designs
-inside existing choices. See the [reference list](Weapon_coverage.md) for
+The optional private package adds 11 unlocks. SMAW and Ballistic Knife
+equip directly in one step. The game also reads the two earlier class
+identifiers. See the [reference list](Weapon_coverage.md) for
 the models and levels. See [field assets](Field_assets.md#transferred-actions-and-multiplayer-sound)
 for the additional first-person actions and audio checks.
 A weapon listed in two groups has the same unlock and challenge

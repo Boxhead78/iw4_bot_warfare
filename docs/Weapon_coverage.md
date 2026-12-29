@@ -89,16 +89,22 @@ before its threshold where possible, at the threshold and after a rank reset.
 * **Black Ops** adds the M72 LAW, China Lake, Ballistic Knife, Strela-3 and
   single-shot Crossbow.
 * **Black Ops II** adds the Assault Shield, Repeating Crossbow and FHJ-18 AA.
-  Its Ballistic Knife and SMAW are selectable inside the respective weapon
-  choices. Either design uses the same unlock level and challenge record.
 * **MW3** adds the SMAW, M320 GLM and XM25. The XM25 range control uses
   the existing Use input while aiming.
 
 The extra shield has its own model, class card and collision geometry.
 The MW2 Riot Shield remains available. Without the package the original
 category still equips that shield directly. The repeating and single-shot
-crossbows have different capacities and separate progress. The two
-alternate designs retain distinct identifiers in saved classes.
+crossbows have different capacities and separate progress.
+
+SMAW and Ballistic Knife each occupy one row in the regular weapon list.
+Selecting the row equips the weapon immediately. With the full package,
+a fresh selection uses the MW3 SMAW or the Black Ops II Ballistic Knife.
+The first available body is used if a package omits the preferred one.
+A saved class keeps its equipped body on inspection and reselection.
+Both bodies of a weapon share one unlock level and one challenge record.
+Their distinct identifiers still resolve to their own art and handling.
+Neither the selector nor the pickup name includes a game title.
 
 The M14 in MW1 and Black Ops shares one level 39 selection. The MW1 M21
 at level 61, the mounted M21 EBR at 72 and the MW3 MK14 at 92 are separate

@@ -47,17 +47,18 @@ ITEMS = {
                            "Three explosive bolts. Semi-automatic.", (77, 89, 73, 33, 65)),
     "ashield": Secondary("bo2", "riotshield", "Assault Shield", 46,
                          "Portable cover. Strike enemies at close range.", (50, 40, 50, 50, 50)),
-    "smaw2": Secondary("bo2", "at4", "SMAW - BO II", 62,
+    "smaw2": Secondary("bo2", "at4", "SMAW", 62,
                        "Single shot. Free aim or lock on to aircraft.", (79, 94, 86, 9, 50)),
-    "knife2": Secondary("bo2", "usp", "Ballistic Knife - BO II", 37,
+    "knife2": Secondary("bo2", "usp", "Ballistic Knife", 37,
                         "Twin blades for melee. Fires one blade.", (52, 94, 29, 19, 100)),
 }
 # Keep the release's original IDs in saved classes and on the progress
 # sheet. These are separately modelled versions of the same weapons.
 FORMS = {"smaw2": "smaw", "knife2": "ballistic"}
 LEDGER = tuple(k for k in ITEMS if k not in FORMS)
-DESIGNS = {"smaw": "Modern Warfare 3", "ballistic": "Black Ops",
-           "smaw2": "Black Ops II", "knife2": "Black Ops II"}
+# A single row equips one weapon. Saved IDs continue to select the
+# matching model. A smaller package may offer only the base version.
+PREFERRED = {"smaw": "smaw", "ballistic": "knife2"}
 PRIMARY = frozenset(k for k, item in ITEMS.items() if item.platform == "riotshield")
 SECONDARY = ITEMS.keys() - PRIMARY
 SHIELD_MENU = "shield_primary"
@@ -79,6 +80,11 @@ def offered(ids):
 
 def choices(key, labels):
     return [key] + [k for k, base in FORMS.items() if base == key and k in labels]
+
+
+def preferred(key, labels):
+    choice = PREFERRED.get(key, key)
+    return choice if choice in labels else key
 
 
 def raw_name(key):

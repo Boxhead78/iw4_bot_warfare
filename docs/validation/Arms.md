@@ -517,11 +517,24 @@ outside this comparison. These counts describe the definitions only.
 Spawn ammunition needs an observation after class assignment.
 
 All 15 edited descriptions were visible in the isolated 1280 by 720
-selector. It opened directly against a blank front menu for these
-checks. A return from XM25 to SMAW left the correct description
-selected but failed to open the two designs on click. The BO II
-knife preview still showed one blade. Navigation, previews and
-the complete front menu require separate checks.
+selector. That early check used a blank front menu. A return from
+XM25 to SMAW lost the click, and the knife preview showed one blade.
+
+The new list equips each weapon directly. Two independent builds
+agreed on all 1,263 files in the local archive. Six entries changed,
+including the two menus, both pickup names and the two label tables.
+The complete front menu ran on an isolated client at 1280 by 720.
+One click changed class four from Strela-3 to SMAW. In class five
+one click changed a crossbow to Ballistic Knife. The two blades
+appeared in the row preview and on the class card. The test account
+retained its two knife kills. Both tests reopened the list, cancelled
+on another weapon with Escape and reselected the original row.
+The saved identifiers were `smaw` and `knife2`.
+
+Fresh bot classes choose the same body as the menu and still check
+the mounted weapon and rank. The bodies differ in reload time, recoil
+or ammunition, so alternating them randomly would give bots access
+to different stats under the same name.
 
 ## Timing the weapon sounds
 
