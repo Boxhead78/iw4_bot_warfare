@@ -39,7 +39,8 @@ FIELDS = {
     "issue_ready": 10, "issue_done": 13, "trail": 12,
     "calling": 6, "called": 8, "gunner": 7, "native": 9, "input": 10, "remote_exit": 11,
     "counterfire": 11, "blocked_site": 7, "stored": 8, "protected": 9, "allowance": 6,
-    "air_kit": 6, "pilot": 14, "opponent_kill": 7,
+    "air_kit": 6, "pilot": 14, "opponent_kill": 7, "bw_choice": 11,
+    "socket_linked": 6, "socket_retained": 6, "replay_frame": 10,
     "crate_route": 8, "crate_unreachable": 6, "crate_walk": 13,
     "airspace": 14, "airspace_done": 6, "open_site": 6,
     "services": 12, "crate_empty": 6, "crate_flight": 7, "crate_landed": 7, "crate_claimed": 9, "flight": 11,
@@ -226,6 +227,30 @@ def check_cluster(rows, calls, failures):
             continue
         if not (start[0] + 700 <= split[0] < min(impacts) and max(impacts) + 850 <= release[0]):
             failures["cluster_timing"] += 1
+
+
+def check_remote_replay(rows, bots, failures):
+    """Treat a new map load during the requested replay as an aborted test."""
+    links = rows["socket_linked"]
+    if len(rows["init"]) != 1 or rows["socket_restart"]:
+        failures["remote_restart"] += 1
+    if len(links) != 1 or [v[4:6] for v in rows["socket_retained"]] != [v[4:6] for v in links]:
+        failures["remote_socket"] += 1
+        return
+    owner, socket = links[0][4:6]
+    actions = [v for v in rows["bw_remote"] if v[4] == owner]
+    if (not socket.isdigit() or not 18 <= int(socket) < 2046 or
+            [(r[5], r[6]) for r in actions] != [("start", "rcxd"), ("impact", "1"), ("release", "rcxd")]):
+        failures["remote_sequence"] += 1
+        return
+    if not any(r[2] == actions[1][2] and r[4] == owner for r in rows["opponent_kill"]):
+        failures["remote_kill"] += 1
+    starts = Counter(r[4] for r in rows["replay_begin"])
+    samples = Counter(r[4] for r in rows["replay_frame"] if r[5] == "spectator" and r[6] == owner)
+    if (len(starts) != bots or any(n != 1 for n in starts.values()) or set(samples) != set(starts)
+            or any(n < 19 for n in samples.values()) or starts != Counter(r[4] for r in rows["replay_exit"])
+            or any(int(r[2]) <= int(actions[-1][2]) for r in rows["replay_begin"])):
+        failures["remote_replay"] += 1
 
 
 def check_exercise(probe, bots, rows, failures, *, extended=True, field_sha256=None):
@@ -781,6 +806,8 @@ def summarize(run, audit, *, require_match=False):
     controlled = probe == 23 or (probe == 20 and run.get("exercise") != ["scan"])
     if probe == 4:
         check_ordnance(rows, failures)
+    if probe == 33:
+        check_remote_replay(rows, run["bots"], failures)
     if probe == 23:
         check_pilot(rows, run.get("exercise"), run["bots"], failures)
     if probe == 20:

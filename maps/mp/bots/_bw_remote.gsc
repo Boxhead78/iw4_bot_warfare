@@ -26,6 +26,7 @@ setup()
 	precachemodel( "bw_operator_eye" );
 	precachemodel( "sentry_minigun" );
 	precachemodel( "bw_scout" );
+	precacheshader( "remotemissile_target_hostile" );
 	precachempanim( "bw_scout_spin" );
 	precachemodel( "bw_rover" );
 	precachemodel( "vehicle_uav_static_mp" );
@@ -257,11 +258,24 @@ start( id )
 	if ( guided( id ) )
 		maps\mp\bots\_bw_guided::arm( session, angles );
 	session.eye = base + ( 0, 0, height );
-	session.camera = spawn( "script_model", session.eye );
-	// Weapon views need a real player socket. Put it at the exact server trace origin.
-	session.camera setmodel( "bw_operator_eye" );
-	session.camera hide();
-	session.camera notsolid();
+	// IW4 resolves the view parent of an archived player by its current
+	// entity number. Deleting the socket on exit can restart the map
+	// during a death or round replay. Keep one hidden socket per slot
+	// for this level, even when the owner disconnects or changes class.
+	slot = self getentitynumber();
+	if ( !isdefined( level.bw_viewSockets ) )
+		level.bw_viewSockets = [];
+	session.camera = level.bw_viewSockets[slot];
+	if ( !isdefined( session.camera ) )
+	{
+		session.camera = spawn( "script_model", session.eye );
+		session.camera setmodel( "bw_operator_eye" );
+		session.camera hide();
+		session.camera notsolid();
+		level.bw_viewSockets[slot] = session.camera;
+	}
+	else
+		session.camera.origin = session.eye;
 	session.camera.angles = (0,0,0);
 	session.bot = self istestclient() && self is_bot();
 	session.hud = [];
@@ -393,6 +407,30 @@ interface( s )
 		s.status setvalue( s.rockets );
 }
 
+// Briefly frame the pilot's reticle for a confirmed scan. The server
+// sends a sampled position to teammates, never a live entity link.
+// Reuse this one HUD slot and let release handle an immediate exit.
+confirmMark( s )
+{
+	if ( s.bot || !isdefined( s.user ) || isdefined( s.closed ) )
+		return;
+	if ( !isdefined( s.confirmation ) )
+	{
+		s.confirmation = s.user piece( s, 0, 0, "middle" );
+		s.confirmation.sort = 6;
+		s.confirmation.color = ( 1, 0.21, 0.13 );
+		s.confirmation setshader( "remotemissile_target_hostile", 39, 39 );
+	}
+	hud = s.confirmation;
+	hud.alpha = 1;
+	wait 0.35;
+	if ( isdefined( hud ) && !isdefined( s.closed ) )
+	{
+		hud fadeovertime( 0.4 );
+		hud.alpha = 0;
+	}
+}
+
 active( s )
 {
 	return !level.gameEnded && !isdefined( s.closed ) && isdefined( s.unit ) && gettime() < s.unit.bw_expires &&
@@ -443,8 +481,7 @@ release( s )
 		}
 		player notify( "bw_remote", "release", s.id );
 	}
-	if ( isdefined( s.camera ) )
-		s.camera delete();
+	s.camera = undefined;
 }
 
 control( s )
@@ -1055,7 +1092,6 @@ shoot( s, now )
 	eye = s.camera.origin;
 	if ( s.id == "rcxd" )
 	{
-		unit playsound( "sentry_explode" );
 		maps\mp\bots\_bw_field::blast( s.user, unit.origin + (0,0,10), 215, 245, unit );
 		s.user notify( "bw_remote", "impact", 1 );
 		s.rounds = 0;
@@ -1094,6 +1130,7 @@ shoot( s, now )
 		target.bw_mark = now + 5500;
 		target shellshock( "concussion_grenade_mp", 0.45 );
 		s.user maps\mp\bots\_bw_intel::report( target, false, 5000 );
+		thread confirmMark( s );
 		s.user notify( "bw_tagged", target getentitynumber(), s.id );
 		s.user playlocalsound( "sentry_gun_beep" );
 		s.nextFire = now + 900;

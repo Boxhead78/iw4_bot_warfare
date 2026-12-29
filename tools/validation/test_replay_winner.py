@@ -28,6 +28,18 @@ def round_case(winner="axis", sides=("axis", "allies"), use=0, skip=""):
 
 
 class ReplayWinnerTests(unittest.TestCase):
+    def test_map_restart_with_the_same_clock_does_not_merge_replays(self):
+        def event(time, state):
+            k, a = ("map", "start") if state == "active" else ("server", "final_killcam")
+            return time, -1, k, a, state, "", None
+
+        events = [event(50, "active"), event(8200, "record"), event(50, "active"),
+                  event(6200, "record"), event(14100, "finished")]
+        split = replays.replay_segments(events, [0, 0, 0])
+        self.assertEqual([[r[0] for r in block] for block in split], [[8200], [6200, 14100], []])
+        continuous = replays.replay_segments(events[:2] + events[-1:], [0, 10300])
+        self.assertEqual([[r[0] for r in block] for block in continuous], [[8200], [14100]])
+
     def test_defender_wins_then_loses_a_late_trade(self):
         self.assertEqual(round_case(), [])
         self.assertEqual(round_case("allies", use=1), [])

@@ -415,6 +415,21 @@ class names, translated stock strings, art, live HUD layers, display scaling and
 mouse or controller navigation need separate checks. The offline unit tests
 also check that every page keeps its game title as the user navigates.
 
+## Remote replay regression on Rust
+
+Choose `--equipment 33 --maps mp_rust --modes war --bots 16` with the
+equipment probe in a private LAN copy. Keep the five-second final camera
+enabled. The exercise drives an RC-XD along a fixed line, triggers it and
+waits until its operator has returned to the rifle before ending the match.
+The trial supplies the reward. Do not count this as an earned streak.
+
+Check the same operator and vehicle action in the start, impact, release
+and opposing kill records. The same camera entity must be retained for
+the archive. All spectators must follow the correct attacker, see the
+duration and return cleanly. A reload of Rust is a failure even if its
+second match eventually advances to the sentinel map. Review both
+`analyze_armory.py` and `replays.py` for this test.
+
 ## Check sight alignment in a disposable client
 
 Use a separate test mount and an empty directory outside the game. Run

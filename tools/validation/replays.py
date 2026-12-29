@@ -146,6 +146,8 @@ def summarize(rows, messages, *, strict=True):
     durations = [int(r[5]) for r in end]
     faults = set()
     reason = ""
+    if begin and not end:
+        faults.add("aborted")
     if not expected:
         faults.add("missing_end")
     if decided and tagged and (any(len(r) < 10 for r in kills)
@@ -226,19 +228,34 @@ def summarize(rows, messages, *, strict=True):
                 skipped=reason, issues=" ".join(sorted(faults)), **hud_metrics(index, states))
 
 
+def replay_segments(events_iter, starts):
+    """Match the audit to each map start even if a restart resets the server clock."""
+    recorded = []
+    cuts = []
+    for time, _, kind, action, state, data, _ in events_iter:
+        if (kind, action) == ("map", "start"):
+            cuts.append(len(recorded))
+        if (kind, action) == ("server", "final_killcam"):
+            recorded.append((time, state, data))
+    if any(b <= a for a, b in zip(starts, starts[1:])):
+        # Keep a partial final round empty if the server never reached its
+        # first map-start tick. Never borrow the next round's cleanup.
+        return [recorded[cuts[i]:cuts[i + 1] if i + 1 < len(cuts) else None] if i < len(cuts) else []
+                for i in range(len(starts))]
+    return [[r for r in recorded if low <= r[0] < high]
+            for low, high in zip(starts, starts[1:] + [float("inf")])]
+
+
 def inspect(path: Path, *, strict=True):
     info = json.loads((path / "run.json").read_text())
     name, mode = info["map"], info["mode"]
     raw = [r for r in audit(path / "audit.log") if r[:2] == [name, mode]]
-    records = [(t, state, data) for t, _, kind, action, state, data, _ in
-               events(path / "bot_ai_test.log", name, mode) if (kind, action) == ("server", "final_killcam")]
     cuts = [i for i, row in enumerate(raw) if row[3] == "init"]
+    messages = replay_segments(events(path / "bot_ai_test.log", name, mode), [int(raw[i][2]) for i in cuts])
     result = []
     for order, start in enumerate(cuts, 1):
         segment = raw[start:cuts[order]] if order < len(cuts) else raw[start:]
-        low = int(segment[0][2])
-        high = int(raw[cuts[order]][2]) if order < len(cuts) else float("inf")
-        report = summarize(segment, [r for r in records if low <= r[0] < high], strict=strict)
+        report = summarize(segment, messages[order - 1], strict=strict)
         result.append(dict(map=name, mode=mode, round=order, **report))
     return result
 

@@ -9,6 +9,12 @@ init()
 	level.bw_testmeter = ::audit;
 	level thread devices();
 	level thread watchHardpoints();
+	if ( getdvarint( "bw_arsenal_test" ) == 33 && getdvar( "mapname" ) == "mp_rust" &&
+		getdvar( "g_gametype" ) == "war" )
+	{
+		replacefunc( maps\mp\bots\_bw_remote::autopilot, ::driveTestCar );
+		level thread remoteReplayTrial();
+	}
 	if ( getdvarint( "bw_arsenal_test" ) == 20 )
 		level thread mapSupport();
 	for ( ;; )
@@ -17,6 +23,71 @@ init()
 		if ( player istestclient() )
 			player thread exercise();
 	}
+}
+
+// End a Rust match after the car has been released. A spectator must
+// still be able to resolve the operator's archived view-link socket.
+remoteReplayTrial()
+{
+	level endon( "game_ended" );
+	level waittill( "prematch_over" );
+	if ( getdvarint( "bw_socket_ran" ) )
+	{
+		// If the engine restarts the map on an error, fail once instead
+		// of launching the same exercise indefinitely.
+		wait 1;
+		scripts\mp\bw_observer::emit( "socket_restart", "1" );
+		thread maps\mp\gametypes\_gamelogic::endGame( "tie", game["strings"]["time_limit_reached"] );
+		return;
+	}
+	setdvar( "bw_socket_ran", 1 );
+	wait 5;
+	pilot = undefined;
+	victim = undefined;
+	foreach ( player in level.players )
+	{
+		if ( !player istestclient() )
+			return;
+		if ( !isalive( player ) || player.sessionstate != "playing" )
+			continue;
+		player maps\mp\bots\_bot_utility::BotFreezeControls( true );
+		if ( player.team == "allies" && !isdefined( pilot ) )
+			pilot = player;
+		if ( player.team == "axis" && !isdefined( victim ) )
+			victim = player;
+	}
+	if ( !isdefined( pilot ) || !isdefined( victim ) )
+		return;
+	pilot setorigin( (1504,1101,-232) );
+	pilot maps\mp\bots\_bot_utility::BotBuiltinBotAngles( (0,90,0) );
+	victim setorigin( (1504,1539,-230) );
+	wait 0.6;
+	pilot scripts\mp\bw_strikes::reward( "rcxd", 3 );
+	wait 1.7;
+	pilot scripts\mp\bw_strikes::deploy();
+	if ( !isdefined( pilot.bw_remote ) )
+		return;
+	socket = pilot.bw_remote.camera;
+	pilot audit( "socket_linked", socket getentitynumber() );
+	for ( i = 0; i < 125 && isdefined( pilot.bw_remote ); i++ )
+		wait 0.05;
+	wait 3.5;
+	if ( isdefined( socket ) && !isdefined( pilot.bw_remote ) && !isdefined( pilot.usingRemote ) )
+		pilot audit( "socket_retained", socket getentitynumber() );
+	thread maps\mp\gametypes\_gamelogic::endGame( "allies", game["strings"]["time_limit_reached"] );
+}
+
+driveTestCar( session, now )
+{
+	if ( !isdefined( session.testStart ) )
+		session.testStart = now;
+	elapsed = now - session.testStart;
+	session.heading = (0,90,0);
+	session.keys["go"] = 0;
+	if ( elapsed >= 1700 && elapsed < 3650 && session.unit.origin[1] < 1480 )
+		session.keys["go"] = 1;
+	if ( elapsed >= 3850 )
+		session.keys["fire"] = 1;
 }
 
 // LAN play has no ranked challenge callback. Observe the actual native
@@ -898,6 +969,18 @@ events( name )
 		if ( !isdefined( value ) )
 			value = -1;
 		self audit( name, arg + "|" + value );
+		if ( name == "bw_equipped" && self istestclient() && isdefined( self.bw_live ) &&
+			( !isdefined( self.auditPackage ) || self.auditPackage != self.bw_live.key ) )
+		{
+			// A choice, a point award and a deployment are separate observations.
+			kit = self.bw_live;
+			self.auditPackage = kit.key;
+			rank = maps\mp\gametypes\_rank::getrankforxp( self getplayerdata( "experience" ) ) + 1;
+			skill = -1;
+			if ( isdefined( self.pers["bots"]["skill"]["base"] ) )
+				skill = self.pers["bots"]["skill"]["base"];
+			self audit( "bw_choice", kit.kind + "|" + rank + "|" + skill + "|" + kit.ids[0] + "|" + kit.ids[1] + "|" + kit.ids[2] );
+		}
 	}
 }
 

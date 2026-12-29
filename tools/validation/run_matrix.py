@@ -132,8 +132,8 @@ def check_lab(root: Path, drill: bool = False, walking: bool = False, equipment:
 
 def equipment_settings(test, ids="", chance=None):
     """Keep simulated inputs separate from observations of unassisted combat."""
-    if test not in range(1, 33):
-        raise ValueError("Choose an equipment probe from 1 to 32")
+    if test not in range(1, 34):
+        raise ValueError("Choose an equipment probe from 1 to 33")
     if test == 20 and ids not in ("scan", "heli", "pave", "osprey", "airdrop", "sentry", "airdrop,sentry",
                                   "emergency", "escort,reaper"):
         raise ValueError("Choose scan, one helicopter, a native delivery test or escort,reaper")
@@ -158,6 +158,10 @@ def equipment_settings(test, ids="", chance=None):
     # The native class builder drops the second attachment without perks.
     if test in (31, 32):
         values.update(scr_game_perks=1)
+    if test == 33:
+        values.update(bots_play_move=0, bots_play_aim=0, bots_weapon_profile_chance=0,
+                      scr_game_hardpoints=1, scr_finalkillcam_addon=1, scr_finalkillcam_time=5,
+                      scr_war_scorelimit=20000, scr_war_timelimit=.8, bw_hud_test=1, bots_matchmaking=0)
     if test == 23:
         values.update(scr_war_scorelimit=100, scr_war_timelimit=1.5, bw_hud_test=1)
     if test in (27, 30):
@@ -391,7 +395,7 @@ def main() -> None:
     parser.add_argument("--spawn-check", action="store_true", help="Log spawn exposure and lifetimes on the LAN")
     parser.add_argument("--archive-trim", action="store_true", help="Shorten a test viewer history twice during a replay")
     parser.add_argument("--late-hud", action="store_true", help="Test native cleanup of delayed result elements")
-    parser.add_argument("--equipment", type=int, choices=range(1, 33), help="Isolated arsenal probe number")
+    parser.add_argument("--equipment", type=int, choices=range(1, 34), help="Isolated arsenal probe number")
     parser.add_argument("--walk-crates", action="store_true", help="Require a physical bot approach before Use")
     parser.add_argument("--exercise", default="", help="Comma-separated field rewards in slot order")
     parser.add_argument("--package-chance", type=int, help="Override the package percentage in a combat trial")
@@ -423,6 +427,8 @@ def main() -> None:
     if args.capture_check:
         overrides.update(capture_settings())
     if args.equipment:
+        if args.equipment == 33 and (tasks != [("mp_rust", "war")] or args.bots < 2):
+            parser.error("Use --maps mp_rust --modes war and at least two bots for the remote replay trial")
         if args.scenario:
             parser.error("Use --equipment in an independent run")
         if len(args.exercise.split(",")) > args.bots:

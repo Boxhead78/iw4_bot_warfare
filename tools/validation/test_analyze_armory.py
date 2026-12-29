@@ -25,6 +25,30 @@ def run(rows, match=True, extra=None):
 
 
 class AuditTests(unittest.TestCase):
+    def test_remote_camera_must_survive_release_and_cover_every_viewer(self):
+        def sample(keep=True, restart=False, owner="0", count=20):
+            def event(t, text):
+                return "mp_rust|war|" + str(t) + "|" + text
+
+            audit = [event(0, "init|ready"), event(250, "arms|0|m4_mp|1|usp_mp|1|m4_mp"),
+                     event(1100, "socket_linked|0|312"), event(1100, "bw_remote|0|start|rcxd"),
+                     event(5000, "opponent_kill|0|1|sentry_minigun_mp"), event(5000, "bw_remote|0|impact|1"),
+                     event(5050, "bw_remote|0|release|rcxd"), event(8100, "replay_begin|0|1")]
+            if keep:
+                audit.append(event(7100, "socket_retained|0|312"))
+            audit.extend(event(8200 + 250 * i, f"replay_frame|0|spectator|{owner}|6800|-1|1")
+                         for i in range(count))
+            audit.append(event(13200, "replay_exit|0|0|-1|0|-1"))
+            if restart:
+                audit.append(event(0, "init|ready"))
+            return summarize(dict(RUN, equipment=33), audit)["failures"]
+
+        self.assertFalse(sample())
+        self.assertIn("remote_socket", sample(keep=False))
+        self.assertIn("remote_restart", sample(restart=True))
+        self.assertIn("remote_replay", sample(owner="1"))
+        self.assertIn("remote_replay", sample(count=4))
+
     def test_six_impacts_after_camera_release_are_a_failure(self):
         def sample(exit_ms=6550, times=(5300, 5350, 5350, 5400, 5400, 5550)):
             def event(t, name, value):

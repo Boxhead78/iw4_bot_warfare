@@ -177,8 +177,6 @@ barrage( id, points, yaw, team, life )
 				if ( !isdefined( fall ) || abs( fall[2] - point[2] ) > 185 )
 					continue;
 				shell = self marker( id, fall, life );
-				shell playsound( "exp_airstrike_bomb" );
-				playfx( level.mortareffect, fall );
 				maps\mp\bots\_bw_field::blast( self, fall, 182, 198, shell, "artillery_mp" );
 				self notify( "bw_impact", id, fall );
 				wait 0.35;
@@ -204,7 +202,6 @@ barrage( id, points, yaw, team, life )
 burn()
 {
 	level endon( "game_ended" );
-	self playsound( "exp_airstrike_bomb" );
 	maps\mp\bots\_bw_field::blast( self.owner, self.origin, 132, 155, self, "artillery_mp" );
 	playfxontag( level.bw_flame, self, "tag_origin" );
 	for ( t = 0; t < 34 && maps\mp\bots\_bw_field::hasOwner( self ); t++ )
@@ -451,7 +448,6 @@ hunt( heading )
 			if ( cast["surfacetype"] != "sky" )
 			{
 				hit = cast["position"] - heading * 5;
-				self playsound( "exp_airstrike_bomb" );
 				maps\mp\bots\_bw_field::blast( self.owner, hit, 148, 214, self, "artillery_mp" );
 				self.owner notify( "bw_impact", self.bw_type, hit );
 			}

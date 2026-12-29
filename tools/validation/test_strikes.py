@@ -32,6 +32,54 @@ SUPPORT = {
 
 
 class StrikeTests(unittest.TestCase):
+    def test_charges_own_one_spatial_cue_and_guided_effects_remain_separate(self):
+        field = MODULES["_bw_field.gsc"]
+        guided = MODULES["_bw_guided.gsc"]
+        operations = MODULES["_bw_operations.gsc"]
+        remote = MODULES["_bw_remote.gsc"]
+        cue = field.split("\nchargeEffect( origin, source )", 1)[1].split("\nblast( owner,", 1)[0]
+        self.assertEqual(cue.count("playsoundinspace( cue, origin )"), 1)
+        self.assertIn('level.chopper_fx["explode"]["large"]', cue)
+        self.assertIn("playfx( level.mortareffect, origin )", cue)
+        self.assertIn('kind != "napalm"', cue)
+        self.assertIn('kind == "mortar" && isdefined( level.mortareffect )', cue)
+        for key, name in (("car", "small_vehicle_explosion"), ("charge", "grenadeexp_default"),
+                          ("drone", "clusterbomb_exp")):
+            self.assertIn(f'level.bw_{key}Burst = loadfx( "explosions/{name}" );', field)
+            self.assertEqual(cue.count(f"playfx( level.bw_{key}Burst,"), 1)
+        self.assertIn("if ( isdefined( effect ) )\n\t\tplayfx( effect, origin );\n\telse\n"
+                      "\t\tchargeEffect( origin, source );", field)
+        self.assertEqual(guided.count('playsoundinspace( "exp_airstrike_bomb", spot )'), 1)
+        self.assertIn('"remotemissile_projectile_mp", level.mortareffect', guided)
+        self.assertNotIn('playsound( "exp_airstrike_bomb" )', operations)
+        self.assertNotIn('unit playsound( "sentry_explode" )', remote)
+        self.assertNotIn('self playsound( "sentry_explode" );\n\t\tblast(', field)
+
+    def test_drone_confirms_only_an_accepted_hit_with_a_fixed_reticle(self):
+        remote = MODULES["_bw_remote.gsc"]
+        confirm = remote.split("\nconfirmMark( s )", 1)[1].split("\nactive( s )", 1)[0]
+        self.assertIn('precacheshader( "remotemissile_target_hostile" )', remote)
+        self.assertIn("s.confirmation = s.user piece(", confirm)
+        self.assertIn("hud fadeovertime(", confirm)
+        self.assertNotIn("settargetent", confirm.lower())
+        hit = remote.split('cast = bullettrace( eye, eye + forward * 2100, true, unit );', 1)[1]
+        self.assertLess(hit.index("specialty_coldblooded"), hit.index("confirmMark("))
+        self.assertLess(hit.index("target.bw_mark ="), hit.index("confirmMark("))
+        self.assertEqual(remote.count('thread confirmMark( s )'), 1)
+
+    def test_remote_exit_preserves_the_archived_view_socket_per_slot(self):
+        remote = MODULES["_bw_remote.gsc"]
+        self.assertIn("slot = self getentitynumber();", remote)
+        self.assertIn("session.camera = level.bw_viewSockets[slot];", remote)
+        self.assertIn("level.bw_viewSockets[slot] = session.camera;", remote)
+        self.assertIn("session.camera.origin = session.eye;", remote)
+        self.assertEqual(remote.count("session.camera = spawn("), 1)
+        self.assertIn("session.camera hide();", remote)
+        self.assertIn("session.camera notsolid();", remote)
+        self.assertIn("s.camera = undefined;", remote)
+        self.assertNotIn(".camera delete();", remote)
+        self.assertNotIn("bw_viewSockets[slot] delete();", remote)
+
     def test_rewards_are_unique_and_have_one_backend(self):
         groups = {}
         ids = []
@@ -231,7 +279,10 @@ class StrikeTests(unittest.TestCase):
         self.assertEqual(run_matrix.equipment_settings(31)["bots_play_fire"], 0)
         self.assertEqual(run_matrix.equipment_settings(32)["bots_play_fire"], 0)
         self.assertEqual(run_matrix.equipment_settings(32)["scr_game_perks"], 1)
-        for args in [(33,), (32, "uav"), (31, "uav"), (30, "uav"), (29, "uav"), (28, "uav"), (27, "uav"), (26, "uav"), (24, "sentry"), (23,), (23, "osprey"), (22, "heli"), (21, "scan"), (20,), (20, "heli,pave"), (20, "ims"), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
+        car = run_matrix.equipment_settings(33)
+        self.assertEqual(car["bots_play_move"], 0)
+        self.assertEqual(car["scr_finalkillcam_time"], 5)
+        for args in [(34,), (33, "rcxd"), (32, "uav"), (31, "uav"), (30, "uav"), (29, "uav"), (28, "uav"), (27, "uav"), (26, "uav"), (24, "sentry"), (23,), (23, "osprey"), (22, "heli"), (21, "scan"), (20,), (20, "heli,pave"), (20, "ims"), (1, "sam"), (5,), (11, "sam,,sam"), (1, "", 101), (3, "", 44)]:
             with self.assertRaises(ValueError):
                 run_matrix.equipment_settings(*args)
 

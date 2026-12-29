@@ -12,6 +12,9 @@ setup()
 	scripts\mp\bw_strikes::register( "sam", "support", 8, "SAM Turret", "Engage hostile aircraft", "", ::place );
 	scripts\mp\bw_strikes::register( "reconarmor", "support", 18, "Recon Juggernaut", "Armor, shield and radar", "", ::place );
 	maps\mp\bots\_bw_armor::setup();
+	level.bw_carBurst = loadfx( "explosions/small_vehicle_explosion" );
+	level.bw_chargeBurst = loadfx( "explosions/grenadeexp_default" );
+	level.bw_droneBurst = loadfx( "explosions/clusterbomb_exp" );
 	precachemodel( "projectile_m67fraggrenade" );
 	precachemodel( "projectile_stinger_missile" );
 	precachemodel( "sentry_minigun_folded" );
@@ -383,6 +386,38 @@ fireRound( eye, direction, range, weapon, power )
 		weapon, trace["position"], direction, "none", 0 );
 }
 
+// Use the original small-vehicle flash, sparks and fragments for the car.
+// An artillery column would be taller than a nearby building and would
+// also draw a square of dirt in front of the returning camera.
+chargeEffect( origin, source )
+{
+	kind = "";
+	if ( isdefined( source ) && isdefined( source.bw_type ) )
+		kind = source.bw_type;
+	if ( kind == "rcxd" || kind == "ims" || kind == "trap" )
+		cue = "grenade_explode_default";
+	else
+		cue = "exp_airstrike_bomb";
+	// Keep the spatial sound alive when the car or shell is removed.
+	thread playsoundinspace( cue, origin );
+
+	if ( kind == "rcxd" )
+		playfx( level.bw_carBurst, origin, (0,0,1) );
+	else if ( kind == "ims" || kind == "trap" )
+		playfx( level.bw_chargeBurst, origin, (0,0,1) );
+	else if ( kind == "hunter" || kind == "swarm" )
+		playfx( level.bw_droneBurst, origin, (0,0,1) );
+	else if ( isdefined( level.chopper_fx ) && isdefined( level.chopper_fx["explode"] ) &&
+		isdefined( level.chopper_fx["explode"]["large"] ) )
+		playfx( level.chopper_fx["explode"]["large"], origin );
+	else
+		playfx( level._effect["sentry_explode_mp"], origin );
+
+	if ( kind == "mortar" && isdefined( level.mortareffect ) )
+		playfx( level.mortareffect, origin );
+	if ( kind != "napalm" )
+		earthquake( 0.18, 0.28, origin, 390 );
+}
 blast( owner, origin, range, peak, source, weapon, effect )
 {
 	if ( !isdefined( owner ) || level.gameEnded )
@@ -392,9 +427,10 @@ blast( owner, origin, range, peak, source, weapon, effect )
 		weapon = "sentry_minigun_mp";
 	else
 		cause = "MOD_PROJECTILE_SPLASH";
-	if ( !isdefined( effect ) )
-		effect = level._effect["sentry_explode_mp"];
-	playfx( effect, origin );
+	if ( isdefined( effect ) )
+		playfx( effect, origin );
+	else
+		chargeEffect( origin, source );
 	foreach ( enemy in level.players )
 	{
 		if ( !hostile( owner, enemy ) || ( isdefined( enemy.spawntime ) && gettime() - enemy.spawntime < 3000 ) )
@@ -443,7 +479,6 @@ mines()
 		item moveto( cast["position"], 0.33 );
 		wait 0.35;
 		item delete();
-		self playsound( "sentry_explode" );
 		blast( self.owner, cast["position"], 165, 190, self );
 		wait 1.35;
 	}

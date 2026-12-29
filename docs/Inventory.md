@@ -150,6 +150,21 @@ In the LAN test, each of the nine linked views followed a turn and
 returned control to the previous weapon. Movement and visibility are
 separate from camera placement.
 
+IW4 resolves a linked player's `tag_player` parent during snapshot
+playback. Deleting the parent on return to a weapon caused an engine
+error and a reload of Rust before the first replay frame. This happened
+at normal speed and in a faster test. Hiding or showing the parent did
+not affect the result. Preserving it allowed all 16 viewers to finish in
+both cases.
+
+The server now allocates one hidden, non-solid camera per player slot
+when first needed. The vehicle, inputs, HUD and player link still leave
+with their session. The camera survives until level teardown, including a
+disconnect, and moves to the next starting point on reuse. A Rust client
+used the same entity for two Recon Drone flights and the RC-XD. The last
+kill played through the explosion and the weapon return. In the 16-bot
+regression the server recorded all 320 spectator samples and 16 exits.
+
 ## Reload cue lifetime
 
 The private hand tracks add sound names to the script string pool when
