@@ -126,10 +126,25 @@ def bounds_changed(reason, expected, actual):
     raise RuntimeError(f"{reason} at {when}, expected bounds {expected}, observed {actual}")
 
 
+def complete_displays():
+    """Obtain the two whole-display layouts directly from the launcher's station."""
+    metric, _ = bounds_api()
+    x, y, width, height = (metric(index) for index in (76, 77, 78, 79))
+    return {(0, 0, metric(0), metric(1)), (x, y, x + width, y + height)}
+
+
 def check_display(expected, stage):
     current = free_bounds()
     if current != expected:
-        bounds_changed(f"The user's screen bounds changed during {stage}", expected, current)
+        # Windows can switch between the full primary monitor and the
+        # virtual display with no game running. Record only those exact
+        # transitions. A test-window-sized rectangle must still fail.
+        if {expected, current} <= complete_displays():
+            when = datetime.now(timezone.utc).isoformat(timespec="milliseconds")
+            print(f"Display change during {stage} at {when} from {expected} to {current}", flush=True)
+        else:
+            bounds_changed(f"The user's screen bounds changed during {stage}", expected, current)
+    return current
 
 
 def free_bounds():
@@ -241,14 +256,18 @@ def isolated_desktop():
 
 
 class BoundsCheck:
-    """Poll during the child wait and stop only the private child on any change."""
+    """Record full-display transitions and stop the private child on other changes."""
 
     def __init__(self):
-        self.initial = free_bounds()
+        self.initial = self.last = free_bounds()
         self.samples = 1
+        self.transitions = 0
 
     def check(self):
-        check_display(self.initial, "the test")
+        current = check_display(self.last, "the test")
+        if current != self.last:
+            self.transitions += 1
+            self.last = current
         self.samples += 1
 
     def wait(self, wait_ms, duration):

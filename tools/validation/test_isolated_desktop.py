@@ -117,10 +117,30 @@ class PrivateDesktopTests(unittest.TestCase):
         self.assertIn("expected bounds (0, 0, 3440, 1440), observed (0, 0, 800, 600)", message)
         self.assertRegex(message, r"T\d\d:\d\d:\d\d\.\d{3}\+00:00")
 
+    def test_full_display_transitions_are_recorded_in_both_directions(self):
+        span = (-2048, 0, 3440, 1440)
+        primary = (0, 0, 3440, 1440)
+        metrics = {0: 3440, 1: 1440, 76: -2048, 77: 0, 78: 5488, 79: 1440}
+        for start, alternate in ((span, primary), (primary, span)):
+            for bad in ((0, 0, 800, 600), (1, 0, 3440, 1440), (-100, 0, 3340, 1440)):
+                with (
+                    self.subTest(start=start, change=bad),
+                    patch.object(lab, "bounds_api", return_value=(metrics.get, None)),
+                    patch.object(lab, "free_bounds", side_effect=[start, alternate, alternate, start, bad]),
+                    patch("builtins.print") as log,
+                ):
+                    audit = lab.BoundsCheck()
+                    self.assertFalse(audit.wait(Mock(return_value=258), 75))
+                    self.assertEqual((audit.initial, audit.last), (start, start))
+                    self.assertEqual((audit.samples, audit.transitions, log.call_count), (4, 2, 2))
+                    with self.assertRaises(RuntimeError):
+                        audit.check()
+
     def test_wait_stops_on_first_change_including_child_exit(self):
         for result in (258, 0):
             with (
                 self.subTest(result=result),
+                patch.object(lab, "complete_displays", return_value={(0, 0, 3440, 1440)}),
                 patch.object(
                     lab, "free_bounds", side_effect=[(0, 0, 3440, 1440), (0, 0, 3440, 1440), (0, 0, 800, 600)]
                 ),
