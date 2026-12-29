@@ -474,3 +474,15 @@ targets, cover searches, supply runs and killcams between earning it and
 the end of the match. These can overlap. They cannot establish why a bot
 deferred a launch. An empty observations object can indicate missing
 telemetry. Keep controlled trials and unassisted matches separate.
+
+## Reconnaissance reports
+
+Compile `tools/validation/test_scout_reports.cpp` as a standalone C++20
+executable with assertions enabled in a separate build directory.
+It uses the same decoder and projection as the game. Exercise the
+native compass separately. Place targets ahead, to the side and near
+the edge. Turn the operator, move a target after a single report,
+block radar, remove the block, change Cold-Blooded and destroy the
+aircraft. Compare a moving and a fixed compass. A dot must stay at the
+last reported point until another observation or expiry. Check the
+full map, other players' views and the next match for stale contacts.

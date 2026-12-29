@@ -381,6 +381,29 @@ class StrikeTests(unittest.TestCase):
         self.assertIn('self notify( "bot_force_check_switch" )', guard)
         self.assertIn("distancesquared( mate.origin, threat.origin ) < 175 * 175", gear)
 
+    def test_scout_contacts_are_sampled_and_use_the_game_compass(self):
+        radio = MODULES["_bw_intel.gsc"]
+        reset = 'setclientdvar( "bw_radar_contacts", "0" );'
+        self.assertIn(reset, STRIKES)
+        self.assertIn(reset, radio)
+        for marker in ('_hasperk( "specialty_coldblooded" )', 'receiver jammed()',
+                       'self.team != receiver.team', 'track.pos = target.origin',
+                       'track.angle = -1', 'self.team != team', 'self thread clear();'):
+            self.assertIn(marker, radio)
+        scope = radio.split("\nscope()\n", 1)[1]
+        self.assertEqual(scope.count('setclientdvar('), 1)
+        self.assertIn("t.until - now", scope)
+        for forbidden in ('getentitynumber', 'target.', '.origin', 'newclienthudelem'):
+            self.assertNotIn(forbidden, scope.lower())
+        client = (ROOT / 'tools/scout_compass.inc').read_text(encoding="ascii")
+        self.assertLess(client.index('nativeEnemies(client'), client.index('decode(data'))
+        for gate in ('ps.radarBlocked', 'ps.clientNum != cg.clientNum', '!ps.radarEnabled',
+                     'cg.time < sweep.time', 'compassRotation', 'Game::COMPASS_TYPE_FULL',
+                     'Game::ScrPlace_ApplyRect', 'cg.compassMapWorldSize'):
+            self.assertIn(gate, client)
+        for forbidden in ('cg_entities', 'nextState', 'centity_t'):
+            self.assertNotIn(forbidden, client)
+
     def test_remote_view_and_scope_have_release_paths(self):
         remote = MODULES["_bw_remote.gsc"]
         for pair in [

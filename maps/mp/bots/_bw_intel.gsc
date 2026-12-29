@@ -5,7 +5,6 @@
 setup()
 {
 	scripts\mp\bw_strikes::register( "advanced", "support", 12, "Advanced UAV", "Sweep with facing indicators", "", ::advanced );
-	precacheShader( "white" );
 	level thread shutdown();
 }
 
@@ -75,8 +74,9 @@ report( target, heading, duration )
 	track.sample = gettime();
 	track.until = track.sample + duration;
 	track.pos = target.origin;
-	track.forward = anglestoforward( ( 0, ( target getplayerangles() )[1], 0 ) );
-	track.heading = heading;
+	track.angle = -1;
+	if ( heading )
+		track.angle = int( angleclamp180( ( target getplayerangles() )[1] ) + 360 ) % 360;
 	slot = target getentitynumber();
 	foreach ( receiver in level.players )
 	{
@@ -90,8 +90,12 @@ report( target, heading, duration )
 		if ( isdefined( previous ) && previous.until > track.until && !heading )
 			continue;
 		receiver.bw_tracks[slot] = track;
-		if ( !receiver istestclient() && !isdefined( receiver.bw_scope ) )
-			receiver thread scope();
+		if ( !receiver istestclient() )
+		{
+			receiver.bw_refresh = true;
+			if ( !isdefined( receiver.bw_scope ) )
+				receiver thread scope();
+		}
 	}
 	self notify( "bw_radar", slot, heading );
 }
@@ -106,100 +110,64 @@ shutdown()
 clear()
 {
 	self notify( "bw_clear_scope" );
-	if ( isdefined( self.bw_scope ) )
-	{
-		foreach ( item in self.bw_scope )
-			item destroy();
-	}
+	if ( isdefined( self.bw_scope ) && !self istestclient() )
+		self setclientdvar( "bw_radar_contacts", "0" );
 	self.bw_scope = undefined;
 	self.bw_tracks = undefined;
+	self.bw_refresh = undefined;
 }
 
-tile( x, y, width, height, color, alpha, order )
+// A map can rotate its north and expand its bounds to match an aspect
+// ratio. Both changes preserve the midpoint of the two authored corners.
+mapData()
 {
-	hud = newclienthudelem( self );
-	hud.horzalign = "center";
-	hud.vertalign = "top";
-	hud.alignx = "center";
-	hud.aligny = "middle";
-	hud.x = x;
-	hud.y = y;
-	hud.archived = false;
-	hud.hidewheninmenu = true;
-	hud.sort = order;
-	hud.color = color;
-	hud.alpha = alpha;
-	hud setshader( "white", width, height );
-	self.bw_scope[self.bw_scope.size] = hud;
-	return hud;
+	corners = getentarray( "minimap_corner", "targetname" );
+	label = "," + int( getnorthyaw() * 100 );
+	if ( corners.size != 2 )
+		return label + ",0,0,0";
+	center = ( corners[0].origin + corners[1].origin ) * 0.5;
+	return label + ",1," + int( center[0] ) + "," + int( center[1] );
 }
 
-// The native minimap still shows the whole UAV sweep. Below the compass,
-// show the closest five sampled headings relative to the viewer. The light
-// tip of each red mark points forward. The cross represents the viewer.
+// Coalesce reports from one sweep into one private message per player.
+// Never send an entity number, a future position or an unseen heading.
+// The compass expires each report by server time, even on a delayed link.
 scope()
 {
 	self endon( "disconnect" );
 	self endon( "bw_clear_scope" );
 	level endon( "game_ended" );
-	self.bw_scope = [];
-	self tile( 0, 60, 75, 58, (0.03,0.07,0.085), 0.62, 1 );
-	self tile( 0, 60, 9, 1, (0.65,0.95,0.75), 0.86, 2 );
-	self tile( 0, 60, 1, 9, (0.65,0.95,0.75), 0.86, 2 );
-	pips = [];
-	tips = [];
-	for ( i = 0; i < 5; i++ )
+	self.bw_scope = true;
+	team = self.team;
+	if ( !isdefined( level.bw_compass ) )
+		level.bw_compass = mapData();
+	last = 0;
+	for ( ;; )
 	{
-		pips[i] = self tile( 0, 60, 4, 4, (1,0.23,0.15), 0, 3 );
-		tips[i] = self tile( 0, 60, 2, 2, (1,0.95,0.71), 0, 4 );
-	}
-	while ( isdefined( self.bw_scope ) && !level.gameEnded && isReallyAlive( self ) &&
-		self.sessionstate == "playing" && !self isUsingRemote() && !self jammed() )
-	{
-		visible = [];
-		range = [];
+		wait 0.05;
+		if ( level.gameEnded || self.team != team || !isReallyAlive( self ) ||
+			self.sessionstate != "playing" || self jammed() )
+			break;
+		now = gettime();
+		if ( !isdefined( self.bw_refresh ) )
+		{
+			if ( now >= last )
+				break;
+			continue;
+		}
+		self.bw_refresh = undefined;
+		message = now + level.bw_compass;
 		foreach ( t in self.bw_tracks )
 		{
-			if ( t.until <= gettime() )
+			if ( t.until <= now )
 				continue;
-			dist = distancesquared( t.pos, self.origin );
-			i = visible.size;
-			while ( i > 0 && range[i - 1] > dist )
-			{
-				range[i] = range[i - 1];
-				visible[i] = visible[i - 1];
-				i--;
-			}
-			range[i] = dist;
-			visible[i] = t;
+			message += "," + int( t.pos[0] ) + "," + int( t.pos[1] ) + "," + t.angle + "," + ( t.until - now );
+			if ( t.until > last )
+				last = t.until;
 		}
-		if ( !visible.size )
+		if ( now >= last )
 			break;
-		yaw = ( self getplayerangles() )[1];
-		front = anglestoforward( ( 0, yaw, 0 ) );
-		right = anglestoforward( ( 0, yaw - 90, 0 ) );
-		for ( i = 0; i < 5; i++ )
-		{
-			pips[i].alpha = 0;
-			tips[i].alpha = 0;
-			if ( i >= visible.size )
-				continue;
-			t = visible[i];
-			scale = 0.018;
-			if ( range[i] > 1440000 )
-				scale = 22 / sqrt( range[i] );
-			delta = ( t.pos - self.origin ) * scale;
-			pips[i].x = vectordot( right, delta );
-			pips[i].y = 60 - vectordot( front, delta );
-			pips[i].alpha = 0.95;
-			if ( t.heading )
-			{
-				tips[i].x = pips[i].x + vectordot( right, t.forward ) * 3.5;
-				tips[i].y = pips[i].y - vectordot( front, t.forward ) * 3.5;
-				tips[i].alpha = 1;
-			}
-		}
-		wait 0.15;
+		self setclientdvar( "bw_radar_contacts", message );
 	}
 	self thread clear();
 }

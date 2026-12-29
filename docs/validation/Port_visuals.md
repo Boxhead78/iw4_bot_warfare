@@ -30,3 +30,42 @@ and the ships remained visible. A darker, violet reflection in the second
 view still needs separate investigation.
 
 Private captures, game content and diagnostic code are excluded.
+
+## Client-side lighting pass
+
+The map startup fog change above removed the broad strip but left a
+very dark violet patch at the near edge of the sea. Tracing the drawn
+water showed an indoor reflection probe on surface 1456. The client
+now selects the deck probe for that surface. The ocean shader stays
+intact. On a separate metal ledge below the rack, direct sunlight
+clipped the texture to white. The draw surface now keeps the baked
+light without this extra direct pass. Changing the two bindings
+independently isolated the causes. The material and geometry checks
+restrict both changes to the matching Carrier world.
+
+On Creek, points on the dark grid aligned with zero samples in the
+single-channel lightmaps. A reversible in-game test changed only the
+zeros to one on a 0 to 255 scale. The rectangles disappeared. Restoring
+the previous samples brought the rectangles back. This affected
+1,180,252 samples at 1024 by 2048 and 996,745 at 1024 by 1024.
+Nonzero samples and the separate color maps stayed untouched.
+
+Compare 20 fixed views at 1280 by 720 with the same FOV of 90. Measure
+absolute differences in RGB mean over the first 85 percent of the
+width and 25 to 81 percent of height. The median was zero in each
+view. At the affected cliff, 22 percent of this region increased by
+more than 24 brightness levels. At the second wall this was 4 percent.
+The first-person review confirmed restored cliff detail. A small
+median alone cannot rule out a local artifact.
+
+The changes apply in memory in the active bot mod. The client checks
+the map, geometry, material and texture formats before touching the
+draw data. A device recovery requests another check. Map archives,
+server collision data and global shader settings are unchanged.
+
+A 3440 by 1440 rerun with the combined client covered 20 views per
+map. No cliff grid appeared in these views. The water showed the sky
+and distant ships. The horizon metric above was 158.0 and 155.0.
+Direct highlights on the parked aircraft were still too bright from
+a nearby elevated position. The water and ledge changes do not cover
+aircraft materials. No device loss was forced during these passes.

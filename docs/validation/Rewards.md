@@ -43,8 +43,8 @@ not establish correct damage, presentation or balance.
 | Death Machine | 8 | - | yes | Sustained fire consumed all 150 rounds and returned the original weapon. A bot also hit two targets on Rust. |
 | Dragonfire | 8 | - | yes | Forward flight, manual fire, one rifle target killed and safe return to the FAMAS. Also launched during a bot match. |
 | AH-6 Overwatch | 9 | yes | yes | Six bursts, three cannon kills and departure. |
-| Reaper | 9 | - | yes | Five confirmed kills within the active session on Carrier. A separate Rust flight ended after 1.45 seconds. Investigate early release. |
-| Strafe Run | 9 | - | yes | Arrival and departure seen in server audit. Check strafing runs. |
+| Reaper | 9 | - | yes | Five confirmed kills within the active session on Carrier. A separate Rust flight ended 1.45 seconds after launch when a gunship rocket killed the pilot. |
+| Strafe Run | 9 | - | yes | Two passes by all five aircraft on Rust with separate friendly and hostile views. Review damage and the overlapping icons at long range. |
 | War Machine | 9 | - | yes | Six loaded and six in reserve. Direct hit, splash kill, reload and return verified. See launcher tests below. |
 | Assault Drone | 10 | - | yes | Moved over the ground and fired on command. Target at 164 units died. Release restored the original rifle. Check tracks and collision. |
 | Stealth Chopper | 10 | - | yes | Sixteen bursts, eight kills and departure. Four kills on Carrier. Hostile aircraft hidden on a Rust minimap. |
@@ -52,7 +52,7 @@ not establish correct damage, presentation or balance.
 | Attack Dogs | 11 | - | yes | Ten bite events in a 16-bot match after a controlled grant. Check paths, counterplay, presentation and exit. |
 | AC-130 | 12 | - | yes | One 105 mm and two kills each with 25 mm and 40 mm on Bog. Aircraft and native marker matched in 357 of 358 samples, within 10 units on the last frame. |
 | Pave Low | 12 | - | yes | Sixteen aircraft gun kills. SAM encounter measured. |
-| Gunship | 13 | - | yes | Four rocket kills in a controlled trial. Five gun and rocket kills combined in a Rust combat run. Operator release and departure recorded. |
+| Gunship | 13 | - | yes | Four rocket kills in a controlled trial. Rust logged four cannon and two rocket kills, including an opposing Reaper pilot. Operator release and departure recorded. |
 | Juggernaut | 15 | - | yes | Armor, weapon and health observed. Check world gear. |
 | Osprey Gunner | 17 | - | yes | Three cargo awards and 30 turret kills on Rust. Review body and contact. |
 | Swarm | 18 | - | yes | Twelve impacts in bot combat. Also twelve impacts and thirteen kills in a staged formation. |
@@ -71,7 +71,7 @@ not establish correct damage, presentation or balance.
 | Mortar Team | 8 | yes | yes | Nine impacts from one call in both a controlled run and a bot match. |
 | SAM Turret | 8 | yes | yes | Two intercepts and two tracked takedowns in the anti-air fixture. |
 | Recon Drone | 10 | yes | yes | The pilot received a red confirmation on a successful tag. Cold-Blooded prevented the same hit. An independent bot marked one target. Review the map display. |
-| Advanced UAV | 12 | - | yes | Activated with 31 sampled reports in combat on Highrise. Check enemy headings, visibility and countermeasures. |
+| Advanced UAV | 12 | - | yes | On Rust a real activation showed two enemy headings, lost both under radar block and recovered them on the next sweep. A third arrow appeared only after Cold-Blooded was removed. |
 | Remote Sentry | 12 | yes | yes | Fixed gun achieved a manual kill. Also called via the selected reward entry with a UAV already queued. Rifle restored on exit. |
 | Stealth Bomber | 14 | yes | yes | Five credited stealth bomb kills in the controlled attack. |
 | EMP | 18 | - | yes | Stock call accepted. Verify electronics, recovery and HUD. |
@@ -137,3 +137,37 @@ had 100 health. Other players' fire was disabled during the setup.
 
 These checks cover the AI trigger path. The range was staged. They
 do not establish the frequency of these situations in ordinary play.
+
+## Compass checks
+
+An Advanced UAV activation on Rust showed two sampled headings on
+the normal compass. A third opponent had Cold-Blooded. Turning the
+player by 45 degrees rotated the two bearings along with the map.
+The player radar-block flag obscured both contacts. The arrows returned
+on the sweep after the flag cleared. Removing Cold-Blooded revealed
+the third heading. The test used the real reward and a controlled
+interference flag. It did not shoot down the UAV or launch a hostile
+Counter-UAV. The normal UAV sweep can light up the center of an arrow.
+
+A separate single report had no heading. Its dot stayed at the sampled
+position after the target moved, rotated with the player's view and
+expired. The client receives no entity number or reference to track.
+The standalone C++ test exercises invalid packets, timing, clipping,
+fade and rotation. The Rust client check used 1280 by 720.
+
+For the flight checks, compare the rendered symbol to the server's
+aircraft position and yaw at the time of the frame. Exclude clipped
+and overlapping icons from the quantitative fit. Inspect the edges
+separately. The following counts are frames with a clear match to
+the expected icon. Orientation is measured in five-degree steps.
+
+* Overwatch and Escort Airdrop each had a median center error below
+  0.6 pixels in 26 and 17 interior frames respectively. The largest
+  observed error was below three pixels and one rotation step.
+* The strafe run showed five aircraft. The 29 friendly and 21 hostile
+  interior samples stayed within 1.6 pixels. Each matched the expected
+  orientation to the nearest tested step. Distant aircraft at the edge
+  of the compass can appear bunched together.
+
+These trials verify particular views. They do not cover every map,
+icon, aspect ratio or deployment path.

@@ -124,7 +124,8 @@ def bots(data):
 def menu(data):
     headers = ('#include "OAT/Shim.hpp"\n#include "Briefing.inc"\n\n' + preview_schema()
                + "\n\n" + extension("matchroom.inc") + "\n\n" + extension("briefing_projection.inc")
-               + "\n\n" + extension("intermission_art.inc"))
+               + "\n\n" + extension("intermission_art.inc") + "\n\n" + extension("port_lighting.inc")
+               + "\n\n" + extension("scout_reports.inc") + "\n\n" + extension("scout_compass.inc"))
     unload = "    Game::menuDef_t* replacement = isRemoval ? nullptr : OverridenMenus[name];"
     return patch_client(data, [
         ['#include "OAT/Shim.hpp"', headers],
@@ -145,7 +146,8 @@ def menu(data):
         [
             "    if (Dedicated::IsEnabled()) return;",
             "    if (Dedicated::IsEnabled()) return;\n    FrontEnd::init();\n    LobbyCards::init();"
-            "\n    MatchRoom::init();\n    IntermissionArt::init();",
+            "\n    MatchRoom::init();\n    IntermissionArt::init();"
+        "\n    PortLighting::init();\n    ScoutReports::init();",
         ],
         [
             "      return std::move(f.getBuffer());",

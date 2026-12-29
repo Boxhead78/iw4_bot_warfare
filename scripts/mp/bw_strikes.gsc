@@ -470,6 +470,7 @@ connections()
 		player thread watchTeam( "joined_spectators" );
 		if ( !player istestclient() )
 		{
+			player setclientdvar( "bw_radar_contacts", "0" );
 			player thread watchKey();
 			player thread display();
 		}

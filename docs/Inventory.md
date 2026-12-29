@@ -246,3 +246,19 @@ in use. Confirm a real connection on the loopback test server, the absence
 of the ordinary client mutex during the trial, an unchanged URL handler and
 normal release hashes. A dedicated server alone does not own the client
 mutex. Keep validation binaries and state outside all deployment targets.
+
+## Client compass and map lighting
+
+The generated menu module also includes `scout_reports.inc`,
+`scout_compass.inc` and `port_lighting.inc`. Update the generated
+Menus.cpp source hashes and the exact binary hash together. These
+callbacks are client-only and check the active mod. The engine draws
+its own contacts first. The additional sweep is private to each
+receiving player and contains sampled coordinates, an optional
+heading and a lifetime. Zero clears the last sweep.
+
+The map changes affect only a loaded world in memory. Geometry and
+material checks identify matching copies of Carrier and Creek.
+No map file, global shader or player graphics option is rewritten.
+See [map checks](validation/Port_visuals.md) and
+[reward checks](validation/Rewards.md).
