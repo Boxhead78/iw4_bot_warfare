@@ -118,10 +118,11 @@ class InstallTest(unittest.TestCase):
             records = [dict(role="client", file=k, before=None, after=v) for k, v in media.items()]
             pair = [dict(role=k, file=deploy.inventory.MODULE, after=deploy.inventory.RELEASE)
                     for k in ("client", "server")]
-            older = [dict(row, after=deploy.inventory.SCOUT_REPORTS) for row in pair]
-            deploy.check_menu_set(older + records)
-            self.assertIn(deploy.inventory.SCOUT_REPORTS, deploy.inventory_versions())
-            self.assertNotEqual(deploy.inventory.SCOUT_REPORTS, deploy.inventory.RELEASE)
+            for previous in (deploy.inventory.SCOUT_REPORTS, deploy.inventory.BARREL_MOTION):
+                older = [dict(row, after=previous) for row in pair]
+                deploy.check_menu_set(older + records)
+                self.assertIn(previous, deploy.inventory_versions())
+                self.assertNotEqual(previous, deploy.inventory.RELEASE)
             for bad in (records, pair + records[:1], pair + records * 2,
                         pair + [dict(row, role="server") for row in records],
                         pair + [dict(row, before="foreign") for row in records],

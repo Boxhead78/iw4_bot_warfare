@@ -454,6 +454,28 @@ class StrikeTests(unittest.TestCase):
         self.assertLess(run.index("issued.engine = undefined;"), run.index('owner playlocalsound('))
         self.assertIn('owner playsoundtoplayer( "bw_tail_world", viewer );', run)
 
+    def test_replay_motor_follows_the_archived_shooter_and_stops_on_skip(self):
+        sound = MODULES["_bw_sound.gsc"]
+        self.assertIn('level.bw_localAudio && soundexists( "bw_roll_replay" )', sound)
+        self.assertIn(r"player thread maps\mp\bots\_bw_sound::watchReplay();", STRIKES)
+        self.assertIn("run = owner rememberRun();", sound)
+        self.assertIn("run.stop = gettime();", sound)
+        self.assertIn("old.stop >= now - 65000", sound)
+        lookup = sound.split("\nrecordedRun( at )", 1)[1].split("\nfollowBarrel(", 1)[0]
+        self.assertIn("at < run.start", lookup)
+        self.assertIn("!isdefined( run.stop ) || at < run.stop", lookup)
+        follow = sound.split("\nfollowBarrel( playback )", 1)[1].split("\nendMotorReplay(", 1)[0]
+        self.assertIn("self.forcespectatorclient == actor getentitynumber()", follow)
+        self.assertIn('self endon( "killcam_ended" );', follow)
+        self.assertIn("gettime() - int( self.archivetime * 1000 + 0.5 )", follow)
+        self.assertIn("run = actor recordedRun( at );", follow)
+        self.assertIn("isdefined( run ) && !isdefined( playback.run )", follow)
+        self.assertEqual(follow.count('playlocalsound( "bw_roll_replay" )'), 1)
+        self.assertIn("at >= last.stop && at < last.stop + 100", follow)
+        for event in ("bw_roll_replay", "bw_tail_owner"):
+            self.assertIn(f'self stoplocalsound( "{event}" );', sound.split("\nendMotorReplay(", 1)[1])
+        self.assertIn('self waittill( "killcam_ended" );\n\t\tself endMotorReplay( playback );', sound)
+
     def test_internal_drone_loops_are_spatial_and_do_not_double(self):
         audio = MODULES["_bw_sound.gsc"]
         remote = MODULES["_bw_remote.gsc"]

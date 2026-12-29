@@ -198,6 +198,18 @@ def issued(key):
     return SHARED[key]
 
 
+def replay_motor(pcm, mix):
+    """Reuse the exact player cycle on a separate local channel."""
+    if not mix.get("loop") or mix.get("channels") != 2 or not isinstance(pcm, bytes):
+        raise ValueError("The replay needs the looped stereo motor")
+    rate = mix.get("rate", 22050)
+    if rate != 22050 or len(pcm) != round(rate * 32 * 0.052) * 4:
+        raise ValueError("Unexpected stereo motor cycle")
+    # The rifle channel stops its previous local voice on every shot.
+    # Preserve the loop flag so a camera cut ends the sound automatically.
+    return pcm, dict(mix, channel=17)
+
+
 def apply_reward(w, rotary):
     """Use the exact compact-zone keys for first and third person events."""
     if rotary:

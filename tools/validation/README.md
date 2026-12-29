@@ -54,6 +54,27 @@ release. Check the positional and owner channels independently in the
 mixer and in isolated recordings. Repeat with a weapon switch, a death
 and no remaining rounds. Confirm the original class ammunition survives.
 
+Run `tools/validation/test_replay_motor.cpp` with the same compiler flags.
+The mixer fixture checks inactive voices, multiple shooters, a different
+mod, clock rewind, an interrupted burst and playback on the last 2D
+channel. In the real client count distinct reports. Confirm a single
+sustained layer from the second shot, one natural rundown and no motor
+after the first rendered frame outside a skipped camera. Repeat with
+the score limit triggered during the burst. Compare the entire sequence
+in slow motion, including shots after the winning impact. An alias lookup
+or successful server request cannot establish playback.
+
+## Keeping test clients separate
+
+Use `client_isolation.overlay` only on a private checkout with exclusive
+build access. Give each lab a unique slot, a marked game directory and
+distinct local ports. Its singleton, both IPC endpoints and persistent
+identity must belong to that slot. Test clients neither register a URL
+handler nor publish Discord activity. Call `client_isolation.verify` on
+the resulting DLL before starting it. Confirm the test log contains no
+presence connection and that the ordinary client remains closed. Keep
+the original authentication and the release build intact.
+
 ## Installing a verified release
 
 For a fresh deployment, set `$client` and `$server` to distinct IW4x installations. Each needs its existing clean `mods/mp_bots/z_svr_bots.iwd` and stock navigation. The server needs its local `Unlinker.exe`, `DedicatedServerBots.bat`, `userraw/serverbots.cfg` and `mods/mp_bots/bots_names_raw.txt`. Use a private `$work` on the same volume as both games, outside both installations and the repository. Close both games before applying or restoring a release.

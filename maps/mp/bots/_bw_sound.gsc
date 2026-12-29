@@ -5,6 +5,7 @@ setup()
 	map = getdvar( "mapname" );
 	level.bw_localAudio = tablelookup( "mp/bw_hounds.csv", 0, map, 1 ) == "bw_patrol" &&
 		tablelookup( "mp/bw_hounds.csv", 0, map, 3 ) == "bw_sound";
+	level.bw_barrelReplay = level.bw_localAudio && soundexists( "bw_roll_replay" );
 }
 
 motor( name )
@@ -118,6 +119,9 @@ rotary( owner, issued )
 {
 	world = spawn( "script_origin", owner geteye() );
 	issued.engine = world;
+	run = undefined;
+	if ( level.bw_barrelReplay )
+		run = owner rememberRun();
 	world hide();
 	local = undefined;
 	if ( !owner istestclient() )
@@ -156,6 +160,13 @@ rotary( owner, issued )
 	world stoploopsound( "bw_roll_world" );
 	world delete();
 	issued.engine = undefined;
+	// A score limit can stop the live device at impact. The archived gun
+	// can continue firing into the slow-motion tail. Its pose owns the cut.
+	if ( isdefined( run ) && !level.gameEnded )
+	{
+		run.stop = gettime();
+		run.release = isdefined( owner ) && isalive( owner );
+	}
 	if ( level.gameEnded || !isdefined( owner ) )
 		return;
 	if ( !owner istestclient() && isalive( owner ) )
@@ -164,6 +175,109 @@ rotary( owner, issued )
 	{
 		if ( viewer != owner && !viewer istestclient() )
 			owner playsoundtoplayer( "bw_tail_world", viewer );
+	}
+}
+
+// IW4 archives the reports and poses, but personal loop emitters are
+// absent from the death camera. Save only confirmed running intervals,
+// on the shooter rather than on a slot that another client could take.
+rememberRun()
+{
+	now = gettime();
+	runs = [];
+	if ( isdefined( self.bw_barrelRuns ) )
+	{
+		foreach ( old in self.bw_barrelRuns )
+		{
+			if ( isdefined( old.stop ) && old.stop >= now - 65000 )
+				runs[runs.size] = old;
+		}
+	}
+	run = spawnstruct();
+	run.start = now;
+	runs[runs.size] = run;
+	self.bw_barrelRuns = runs;
+	return run;
+}
+
+recordedRun( at )
+{
+	for ( i = self.bw_barrelRuns.size - 1; i >= 0; i-- )
+	{
+		run = self.bw_barrelRuns[i];
+		if ( at < run.start )
+			continue;
+		if ( !isdefined( run.stop ) || at < run.stop )
+			return run;
+		break;
+	}
+	return undefined;
+}
+
+// Use the current archived instant, including any buffer trim. No fixed
+// sleep can follow both an ordinary skip and the final slow-motion cut.
+followBarrel( playback )
+{
+	self endon( "disconnect" );
+	self endon( "killcam_ended" );
+	wait 0.1;
+	actor = undefined;
+	foreach ( player in level.players )
+	{
+		if ( player getentitynumber() == self.forcespectatorclient )
+			actor = player;
+	}
+	if ( !isdefined( actor ) || !isdefined( actor.bw_barrelRuns ) )
+		return;
+	while ( isdefined( actor ) && isdefined( self.killcam ) && self.killcam &&
+		self.sessionstate == "spectator" && self.forcespectatorclient == actor getentitynumber() && self.archivetime > 0 )
+	{
+		at = gettime() - int( self.archivetime * 1000 + 0.5 );
+		run = actor recordedRun( at );
+		if ( isdefined( playback.run ) && ( !isdefined( run ) || playback.run != run ) )
+		{
+			self stoplocalsound( "bw_roll_replay" );
+			last = playback.run;
+			playback.run = undefined;
+			if ( !isdefined( run ) && isdefined( last.stop ) && last.release &&
+				at >= last.stop && at < last.stop + 100 )
+			{
+				self playlocalsound( "bw_tail_owner" );
+				playback.tail = true;
+			}
+		}
+		if ( isdefined( run ) && !isdefined( playback.run ) )
+		{
+			self playlocalsound( "bw_roll_replay" );
+			playback.run = run;
+		}
+		wait 0.05;
+	}
+	self endMotorReplay( playback );
+}
+
+endMotorReplay( playback )
+{
+	if ( isdefined( playback.run ) )
+		self stoplocalsound( "bw_roll_replay" );
+	if ( isdefined( playback.tail ) )
+		self stoplocalsound( "bw_tail_owner" );
+	playback.run = undefined;
+	playback.tail = undefined;
+}
+
+watchReplay()
+{
+	self endon( "disconnect" );
+	if ( !level.bw_barrelReplay )
+		return;
+	for ( ;; )
+	{
+		self waittill( "begin_killcam" );
+		playback = spawnstruct();
+		self thread followBarrel( playback );
+		self waittill( "killcam_ended" );
+		self endMotorReplay( playback );
 	}
 }
 

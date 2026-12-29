@@ -139,6 +139,10 @@ filter. The test only covers these controls at this size.
   module together. A rotor curve in the clip would reset on every shot.
   The original BO2 motor loop begins on consecutive rounds. The shooter
   gets a stereo layer and bystanders get a separate positional source.
+  A replay uses the same stereo recording on the handling channel.
+  It keeps the original loop bit and relies on the [client frame
+  callback](../tools/replay_motor.inc) for renewal. The native camera cut ends
+  it even when the shooter is no longer the listener.
   On the War Machine, the M79 hand tracks pull the spent cases out together
   and seat six new rounds in the open drum. The module moves a separate
   ammunition carrier along the third-person hand track. Without the local

@@ -472,6 +472,7 @@ connections()
 		{
 			player setclientdvar( "bw_radar_contacts", "0" );
 			player thread watchKey();
+			player thread maps\mp\bots\_bw_sound::watchReplay();
 			player thread display();
 		}
 	}

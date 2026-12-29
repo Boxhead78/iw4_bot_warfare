@@ -30,7 +30,8 @@ WEAPON_CUES = "975d81ea77574b8006da11bb460ab17f9eca3d0b8b73b69b19bcad5be1d9711c"
 ROTATION = "3ab38a641ee048bc6d09beb304f94a7bd0dd7a5a9cc44fc59fabb2de6baa8601"
 SERVICE_RECORD = "e97925d2e74b1ea9cf296b0048f019d2a6d6d0b45cd6a1558aaf9f016a20e5fd"
 SCOUT_REPORTS = "83c913c504da1a4508e6a5e4e4c0ab0294cc9ee92e7d35ed774233816520f4b5"
-RELEASE = "f337b173acb967726dafa944a1947efe74b8f53b24b7cd2b38eca428b9f1eee9"
+BARREL_MOTION = "f337b173acb967726dafa944a1947efe74b8f53b24b7cd2b38eca428b9f1eee9"
+RELEASE = "43f5caf443589ca212b6d5aa976804c6a0a889873e418e0fa366c3887a26ead6"
 PROTOCOL = 0x429D
 CAPACITY = 3072
 MODULE = "iw4x.dll"
@@ -61,7 +62,7 @@ SOURCES = {
     ),
     "Components/Modules/Debug.cpp": (
         "61b51606685c088f2918ace3659623ac48b6ad916ade40cd0ec6ab1bdc56ff22",
-        "3781f40b970ad96b8ee38c465f29df212f99d6b0d65a69ddaf6ea45f79789318",
+        "bba44bdbcc25a93ed527b0b9cab32323ed7421dec4f02341be623d7b362ce616",
     ),
     "Components/Modules/FileSystem.cpp": (
         "9c7cb9222e383a0ac2bea873090204d85756fe7979c762634d6e8f373ad05a9f",
@@ -189,9 +190,11 @@ def render(name: str, original: bytes) -> bytes:
         data = iw4x_frontend.scoreboard(data)
         marker = b"  // And then CG_AddLagometerFrameInfo()"
         labels = Path(__file__).with_name("replay_labels.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
-        data = data.replace(marker, labels + b"\n\n" + marker)
+        motor = Path(__file__).with_name("replay_motor.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
+        data = data.replace(marker, labels + b"\n\n" + motor + b"\n\n" + marker)
         tick = b"    Game::CG_AddLagometerFrameInfo(&Game::cgArray[localClientNum]);"
-        data = data.replace(tick, tick + b"\n    ReplayLabels::update(localClientNum);")
+        audio = b"    ReplayMotor::update(localClientNum, *reinterpret_cast<Game::snd_local_t*>(0x1465143B0));"
+        data = data.replace(tick, tick + b"\n    ReplayLabels::update(localClientNum);\n" + audio)
         start = b"    Events::OnDvarInit(CL_InitDebugDvars);"
         data = data.replace(start, start + b"\n    Events::OnCLDisconnected([](bool) { ReplayLabels::restore(); });"
                             b"\n    Events::OnCGameInit(ReplayLabels::restore);")

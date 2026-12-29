@@ -146,6 +146,24 @@ class LocalRecordings(unittest.TestCase):
             ["bw_drum_open", "bw_drum_eject", "bw_drum_load", "bw_drum_close"],
         )
 
+    def test_replay_motor_has_a_distinct_loop_on_the_handling_channel(self):
+        raw = struct.pack("<2h", 13, -9) * round(22050 * 32 * 0.052)
+        args = dict(channels=2, channel=25, loop=True, flags=4, duck=0.9, gain=0.63)
+        pcm, mix = sound.replay_motor(raw, args)
+        self.assertEqual(pcm, raw)
+        self.assertEqual(mix, dict(args, channel=17))
+        self.assertTrue(args["loop"])
+        self.assertEqual(args["channel"], 25)
+        label = "bw_roll_replay"
+        data = sound.alias(label, pcm, **mix)
+        flags = struct.unpack_from("<7i7fi", data, 13 + len(label))[-1]
+        self.assertEqual(flags, (17 << 9) | 0x80 | 4 | 1)
+        with self.assertRaisesRegex(ValueError, "cycle"):
+            sound.replay_motor(raw[:-4], args)
+        for replacement in (dict(loop=False), dict(channels=1)):
+            with self.assertRaisesRegex(ValueError, "looped stereo"):
+                sound.replay_motor(raw, {**args, **replacement})
+
     def test_shots_do_not_leak_between_equipment_variants(self):
         public = profiles.weapon_files()
         private = profiles.weapon_files(recordings=True)

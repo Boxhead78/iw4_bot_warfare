@@ -22,7 +22,7 @@ import zipfile
 import numpy as np
 from scipy import signal
 
-from field_audio import AWARD_MW, AWARD_BO, issued, FIRE, firearm
+from field_audio import AWARD_MW, AWARD_BO, issued, FIRE, firearm, replay_motor
 
 RATE = 22050
 FILES = (
@@ -316,6 +316,7 @@ def recordings(source):
     hand("bw_roll_up", clip(1619))
     plr("bw_shot_owner", clip(1617), 0.45)
     plr("bw_roll_owner", rotary(32, [(1615, 1.0), (1616, 0.53), (1625, 0.13)]), 0.63, True)
+    sounds["bw_roll_replay"] = replay_motor(*sounds["bw_roll_owner"])
     plr("bw_tail_owner", layer((0, clip(1618), 1.0), (0.005, clip(1624), 0.47)), 0.63)
     npc("bw_shot_world", clip(1628), 0.54)
     npc("bw_roll_world", rotary(28, [(1626, 1.0), (1623, 0.31)]), 0.68, True)

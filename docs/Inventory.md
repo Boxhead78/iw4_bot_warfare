@@ -104,9 +104,9 @@ is outside the minimap extent. This check covers position and heading.
 ## External equipment motion
 
 The source builder adds [equipment.inc](../tools/equipment.inc) to
-`Debug.cpp` beside the existing frame callback. The callback applies
-only to the two matching held models in `mods/mp_bots`. Each player has
-separate joint transforms. Meshes, materials and shared asset poses stay
+`Rumble.cpp` before the engine processes the refreshed entity models.
+It applies only to the two matching held models in `mods/mp_bots`.
+Each player has separate joint transforms. Meshes, materials and shared asset poses stay
 unchanged. The Death Machine turns one sixth of a revolution in 52 ms
 during sustained fire and stops at an indexed position. The War Machine
 opens and closes over the 2.4 second reload. A sequence of measured hand
@@ -131,6 +131,15 @@ killcam playback. The client restores the previous sizes when the view
 ends, on disconnect and on initialization. A change made independently
 during playback takes precedence. The killcam card and victim marker have
 their own rendering paths.
+
+The paired module also keeps the [replay motor](../tools/replay_motor.inc)
+alive on IW4's own sound clock. Its local stamp expires when the camera
+cuts, the owner changes or the gun stops firing. Only the matching
+two-dimensional replay voice is eligible. The weapon's normal reports
+and live positional loops keep their own playback rules. Compile
+[test_replay_motor.cpp](../tools/validation/test_replay_motor.cpp) as a
+standalone C++20 test with assertions enabled to exercise the selection
+and timeout with a synthetic mixer.
 
 ## Remote cameras
 

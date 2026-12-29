@@ -20,6 +20,7 @@ class TestIndependentClient(unittest.TestCase):
         self.folder = self.root / ci.MODULES
         self.folder.mkdir(parents=True)
         self.fragments = {
+            "Discord.cpp": b'    Discord_Initialize();\n    Discord_UpdatePresence();\n',
             "Singleton.cpp": b'    Mutex = CreateMutexA(nullptr, FALSE, "iw4x_mutex");\r\n',
             "IPCPipe.hpp": b'"IW4x-Server"\n"IW4x-Client"\n',
             "ConnectProtocol.cpp": b"    InstallProtocol();\n    EvaluateProtocol();\n",
@@ -44,6 +45,8 @@ class TestIndependentClient(unittest.TestCase):
                 content = {n: (self.folder / n).read_bytes() for n in self.fragments}
                 self.assertNotIn(b"InstallProtocol();", content["ConnectProtocol.cpp"])
                 self.assertNotIn(b"EvaluateProtocol();", content["ConnectProtocol.cpp"])
+                self.assertIn(b"Discord::Discord() = default;", content["Discord.cpp"])
+                self.assertNotIn(b"Discord_", content["Discord.cpp"])
                 self.assertIn(b"ready.txt", content["Singleton.cpp"])
                 self.assertIn(b"\r\n", content["Singleton.cpp"])
                 self.assertNotIn(b"global", content["FileSystem.cpp"])
@@ -57,6 +60,9 @@ class TestIndependentClient(unittest.TestCase):
         names = ci.symbols("main")
         binary = b"\0".join([*names.values(), b"iw4x-lab-state-main", b""])
         ci.verify(binary, "main")
+        for marker in (b"Discord: Connected as", b"Discord: Ignoring join request"):
+            with self.assertRaisesRegex(ValueError, "presence"):
+                ci.verify(binary + marker, "main")
         for shared, private in names.items():
             for wrong in (binary + shared + b"\0", binary.replace(private, b"")):
                 with self.assertRaises(ValueError):

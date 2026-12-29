@@ -53,7 +53,7 @@ not establish correct damage, presentation or balance.
 | AC-130 | 12 | - | yes | One 105 mm and two kills each with 25 mm and 40 mm on Bog. Aircraft and native marker matched in 357 of 358 samples, within 10 units on the last frame. |
 | Pave Low | 12 | - | yes | Sixteen aircraft gun kills. SAM encounter measured. |
 | Gunship | 13 | - | yes | Four rocket kills in a controlled trial. Rust logged four cannon and two rocket kills, including an opposing Reaper pilot. Operator release and departure recorded. |
-| Juggernaut | 15 | - | yes | Armor, weapon and health observed. Check world gear. |
+| Juggernaut | 15 | - | yes | M240, stowed pistol, suit and 550 protection observed. See [collection tests](#armor-and-collection). |
 | Osprey Gunner | 17 | - | yes | Three cargo awards and 30 turret kills on Rust. Review body and contact. |
 | Swarm | 18 | - | yes | Twelve impacts in bot combat. Also twelve impacts and thirteen kills in a staged formation. |
 | Tactical Nuke | 25 | - | yes | Twelve deaths on a 6v6 server, both teams included, match ended. |
@@ -76,7 +76,7 @@ not establish correct damage, presentation or balance.
 | Stealth Bomber | 14 | yes | yes | Five credited stealth bomb kills in the controlled attack. |
 | EMP | 18 | - | yes | Stock call accepted. Verify electronics, recovery and HUD. |
 | Escort Airdrop | 18 | - | yes | Five deliveries, gunfire, kill and departure recorded. |
-| Recon Juggernaut | 18 | - | yes | Recon suit, shield and health verified. Review outward appearance. |
+| Recon Juggernaut | 18 | - | yes | 425 protection, shield, stowed shield and radar observed. See [collection tests](#armor-and-collection). |
 | M.O.A.B. | 25 | - | yes | Six enemy deaths in a 6v6 trial. Owner and allies survived and play continued. |
 
 ## Bot-selected rewards
@@ -247,6 +247,29 @@ Both recordings returned the test session to its muted state and
 reported zero lost audio blocks. Check observer distance, destruction,
 late viewers and a concurrent second unit independently.
 
+## Armor and collection
+
+On Rust an opposing bot received separate test grants and used the
+interaction control to collect the supply box 72 units ahead. The same
+actor performed both trials so a stale helmet, body or holster from the
+first suit would be visible. The view from the ground covered eight
+orientations per suit. Switching to the USP exposed the stowed M240
+and, in the second trial, the shield attached to the back. Both suits
+use the MW2 Spec Ops body with a different MP carrier rig. They share
+the helmet and main armor. The shield, radio and loadout distinguish
+Recon. Depleting the separate 550 and 425 point pools in a controlled
+damage calculation returned the original head and body each time.
+
+A second run used the local player's view. Both hold-to-use interactions
+removed the crate. The M240 went from 100 rounds to 93. Switching to the
+USP and back preserved those 93 rounds. Recon switched from shield to
+pistol and back. Three pulses saw a nearby enemy before Cold-Blooded was
+enabled. No report was sent for that target during the next sweep. The
+first sweep after removing the perk saw the target again. The minimap
+showed the corresponding change. The 4.2 second measured interval
+includes the periodic armor check. Test shots against the shield,
+melee, death and respawn remain separate checks.
+
 ## Multi-barrel equipment
 
 On Rust, logging each rendered pose exposed a discontinuity hidden by
@@ -282,8 +305,45 @@ alone fixed the third-person lift. Matching the time-zero animation
 marker fixed the owner's first and subsequent draws. A repeat through
 the M4 registered one lift per draw. The archived death camera
 replayed the gun reports but initially omitted the extra motor. A
-direct local play request only lasted one frame. Treat motor playback
-during a replay separately from its confirmed live behavior.
+direct local loop request lasted only one frame. A long non-looping
+test voice then stopped at the next gunshot after 69 ms. Separating it
+from the reports fixed the burst, but that test voice could continue
+through a skip. The client had already reverted to its own sound owner.
+Sending additional stops after the switch did not help.
+
+The paired implementation keeps the original 1.664 second stereo cycle
+on the handling channel. The server records confirmed bursts on the
+shooter. An archived viewer follows the replay clock and the paired
+client renews that one loop while firing. The mixer discards a loop
+that receives no fresh stamp. A built-in use command skipped the normal
+replay during a burst. In this trial the motor stopped 12 ms after the
+cut, with no release triggered by the skip. At the score limit the
+original live device stopped at the decisive hit. The final replay
+preserved all 27 reports and the motion past that hit. The motor ran
+once over 2.755 seconds of game time including the slower frames.
+The 136 firing poses in that pass had no reversed step.
+
+The repeat on the paired build produced a single 730 ms loop for the
+nine replayed reports before a skip. The mixer dropped that loop on
+the first frame after the cut (5 ms). In the separate final replay it
+kept all 27 reports, a 2.736 second motor and 139 firing poses with
+no backwards step. The final card and YOU arrow remained visible
+without labels over the models. The timer, card and camera cleared
+together at intermission.
+
+The normal unskipped camera played all 27 reports and one 2.653 second
+loop. A process-only recording had zero discontinuities. The stereo
+loop and release matched the local BO2 layers with normalized
+correlations of 0.885 and 0.891 over the first 540 ms of each.
+The mixer dropped the motor at the start of rundown. The separate
+native release missed a strict 180 ms cutoff. Its voice ended 268 ms
+past the camera cut and 1.982 seconds before active play. The source
+had already fallen by about 37 dB at the cut. The remaining decay
+was below the background in this sample. The test retains the
+original rundown without truncating the recording. Compare world
+poses separately on each side of a replay clock rewind. In this run
+the live actor had 153 firing frames and the archived first person
+had 122, with no reversal within either interval.
 
 The War Machine test exhausted the initial six grenades and the six
 in reserve. All four loader markers played. In one first-person pass

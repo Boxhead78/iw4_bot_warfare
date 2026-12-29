@@ -2,6 +2,7 @@
 
 The release patcher does not import this module. Keep the client's singleton,
 IPC endpoints, URL handler and persistent identity separate from normal play.
+Keep the game activity of test clients out of Discord.
 Leave SteamUser, Auth, signatures and connection checks intact on both sides.
 """
 
@@ -14,6 +15,7 @@ from pathlib import Path
 
 MODULES = Path("src/Components/Modules")
 BASE = {
+    "Discord.cpp": "5be11d77006034fe20ebea1b8c1f7346b46b3d341240ab47a407795e155d302a",
     "Singleton.cpp": "97f302191c904065078690d631375891485f4891497ccd71664dc0ff64959c54",
     "IPCPipe.hpp": "37c8160f7be792c833c42b09dcdad6505d754f3cb702162e9004bf12e39b296f",
     "ConnectProtocol.cpp": "2c6a647cc48a87369ed3cb471657734e1a55350db8916fd1a870175eb2ff71bb",
@@ -45,7 +47,11 @@ def render(name: str, original: bytes, slot: str) -> bytes:
             raise ValueError(f"Unrecognized test client location in {name}")
         buf = buf.replace(old, new)
 
-    if name == "Singleton.cpp":
+    if name == "Discord.cpp":
+        # Separate engine IPC names alone cannot isolate rich presence.
+        # The pinned component has only one out-of-line method.
+        buf = b'#include "Discord.hpp"\n\nnamespace Components\n{\n  Discord::Discord() = default;\n}\n'
+    elif name == "Singleton.cpp":
         unique(b'"iw4x_mutex"', b'"' + names[b"iw4x_mutex"] + b'"')
         # Refuse to run a validation DLL outside a marked lab, even if copied by mistake.
         start = b"    Mutex = CreateMutexA("
@@ -84,6 +90,8 @@ def render(name: str, original: bytes, slot: str) -> bytes:
 
 
 def verify(data: bytes, slot: str):
+    if b"Discord: Connected as" in data or b"Discord: Ignoring join request" in data:
+        raise ValueError("Unexpected presence callbacks in test client")
     for shared, private in symbols(slot).items():
         if shared + b"\0" in data or private + b"\0" not in data:
             raise ValueError("Client singleton or IPC endpoint is not isolated")
