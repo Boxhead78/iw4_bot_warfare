@@ -28,7 +28,7 @@ ITEMS = {
     "chinalake": Secondary("bo1", "m79", "China Lake", 27,
                            "Pump action. Holds two explosive grenades.", (64, 86, 51, 24, 58)),
     "ballistic": Secondary("bo1", "usp", "Ballistic Knife", 37,
-                           "Launches a blade. Fast melee attacks.", (52, 94, 29, 19, 100)),
+                           "Twin blades for melee. Fires one blade.", (52, 94, 29, 19, 100)),
     "strela": Secondary("bo1", "stinger", "Strela-3", 44,
                         "Surface-to-air missile. Requires a lock.", (97, 98, 97, 8, 45)),
     "crossbow": Secondary("bo1", "m79", "Crossbow", 53,
@@ -50,7 +50,7 @@ ITEMS = {
     "smaw2": Secondary("bo2", "at4", "SMAW - BO II", 62,
                        "Single shot. Free aim or lock on to aircraft.", (79, 94, 86, 9, 50)),
     "knife2": Secondary("bo2", "usp", "Ballistic Knife - BO II", 37,
-                        "Launches a blade. Fast melee attacks.", (52, 94, 29, 19, 100)),
+                        "Twin blades for melee. Fires one blade.", (52, 94, 29, 19, 100)),
 }
 # Keep the release's original IDs in saved classes and on the progress
 # sheet. These are separately modelled versions of the same weapons.

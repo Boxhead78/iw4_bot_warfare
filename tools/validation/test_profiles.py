@@ -599,6 +599,31 @@ class MenuTests(unittest.TestCase):
                 offered[gun] += 1
         self.assertEqual(offered, Counter(guns.PROFILES.keys()))
 
+    def test_rifle_cards_describe_the_action_once(self):
+        for key in ("falauto", "m4commando", "m4classic", "m16classic", "scar556"):
+            action = "3-round burst" if key == "m16classic" else "Fully automatic"
+            with self.subTest(key=key):
+                note = ui.variant_note(key, {})
+                self.assertTrue(note.startswith(action + ". "))
+                details = note.split(". ", 1)[1]
+                self.assertNotRegex(details.lower(), r"\b(?:auto|automatic|burst)\b")
+                self.assertTrue(details.strip())
+
+    def test_weapon_cards_agree_with_the_base_magazine_and_action(self):
+        for key, info in guns.PROFILES.items():
+            with self.subTest(key=key):
+                note = ui.variant_note(key, {})
+                action, details = note.split(". ", 1)
+                self.assertNotRegex(details.lower(), r"\b(?:auto|automatic|bursts?)\b")
+                for count in re.findall(r"(\d+)-round magazine", details):
+                    self.assertEqual(int(count), info.magazine)
+                if info.platform == "coltanaconda":
+                    self.assertEqual(action, "Revolver")
+                if info.burst:
+                    self.assertEqual(action, f"{info.burst}-round burst")
+        for key in ("ballistic", "knife2"):
+            self.assertIn("Fires one blade", ui.variant_note(key, {}))
+
     def test_shotgun_cards_describe_the_action_once(self):
         for key, action in {"m1216": "4-round burst", "usas12": "Fully automatic",
                             "ksg": "Pump action", "ksg12": "Pump action", "s12": "Semi-automatic",

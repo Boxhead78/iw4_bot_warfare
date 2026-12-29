@@ -1383,19 +1383,19 @@ def variant_row(gun, index, labels, levels, inline, rows=arsenal_preview.WINDOW)
 
 
 DESCRIPTIONS = {
-    "falauto": "Full auto. High damage with a short barrel.",
+    "falauto": "High damage with a short barrel.",
     "acr68": "High damage. Low recoil at range.",
-    "m4commando": "Full auto. Fast handling at close range.",
-    "m4classic": "Full auto. Good accuracy and mobility.",
-    "m16classic": "Three round burst. Effective at long range.",
+    "m4commando": "Fast handling at close range.",
+    "m4classic": "Good accuracy and mobility.",
+    "m16classic": "Effective at long range.",
     "famasauto": "High rate of fire. Raised sight rail.",
     "augrifle": "High damage. Compact design.",
     "tavorcqb": "Compact rifle. Fast handling.",
     "vectorfast": "High rate of fire. Low recoil.",
-    "fulluzi": "Steady automatic fire. Folding stock.",
+    "fulluzi": "Steady fire. Folding stock.",
     "mp5compact": "Full-length submachine gun. High mobility.",
     "mp932": "Machine pistol with a folding stock.",
-    "scar556": "Light, fully automatic rifle.",
+    "scar556": "Light rifle. 30-round magazine.",
     "scar30": "Heavy rifle. 30-round magazine.",
     "service": "High damage at close range.",
     "m1216": "Rotating four-tube magazine.",
@@ -1404,7 +1404,7 @@ DESCRIPTIONS = {
     "olympia": "Two shots. High stopping power.",
     "s12": "Detachable box magazine.",
     "ksg12": "Twin tubes of buckshot.",
-    "usas12": "Large magazine.",
+    "usas12": "6-round magazine.",
     "hamr": "Low initial recoil. Drum feed.",
     "stoner63": "Fast fire. Small magazine.",
     "lsat": "Stable. Moderate fire rate.",
@@ -1424,7 +1424,7 @@ DESCRIPTIONS = {
     "as50": "Heavy recoil. Long range.",
     "ballista": "Quick to shoulder. Fixed scope.",
     "psg1": "Precise. Small magazine.",
-    "g11": "Fast cycling. Fixed magazine.",
+    "g11": "Fast cycling. 48-round magazine.",
     "an94": "Controlled opening shots.",
     "m8a1": "Rapid fire. Good control.",
     "smr": "High damage at range.",
@@ -1448,13 +1448,13 @@ DESCRIPTIONS = {
     "cz75": "Balanced range and fire rate.",
     "makarov": "Low recoil. Short range.",
     "asp": "Fast trigger. Small magazine.",
-    "chicom": "Short delay between bursts.",
+    "chicom": "Rapid cycling. Short delay.",
     "pdw57": "High capacity. Low recoil.",
     "evo": "Very high rate of fire.",
     "pp90m1": "Fast fire. Helical magazine.",
     "spectre": "Forward grip. Low recoil.",
     "kiparis": "Fast aim. Short magazine.",
-    "mpl": "Steady bursts. Open ring sight.",
+    "mpl": "Open ring sight. 32-round magazine.",
     "msmc": "High damage at close range.",
     "pm63": "Low recoil. Small magazine.",
     "mac11": "Quick draw. Short range.",
@@ -1488,6 +1488,8 @@ def variant_note(key, labels):
         action = f"{info.burst}-round burst"
     if key == "olympia":
         action = "Over-under"
+    elif key in ("executioner", "mp412", "python"):
+        action = "Revolver"
     note = DESCRIPTIONS[key] if info.authored else labels[info.platform].partition(" (")[0] + " variant."
     return f"{action}. {note}"
 

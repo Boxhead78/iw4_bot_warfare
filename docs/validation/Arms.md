@@ -499,3 +499,26 @@ and 14 nearby cases, 25 local shots and 23 nearby shots. The test
 clients were muted. Mixer triggers and ammunition changes were
 observed. Sound balance, motion outside those actions and other
 resolutions require separate in-game review.
+
+## Weapon descriptions in the native selector
+
+The selector used to print the firing mode twice for the Commando,
+FAL OSW, M4 Carbine, M16 and SCAR-L. The selector now prints it once.
+The revised descriptions also cover Uzi and Chicom handling, the
+default magazines of the MPL, G11 and USAS 12, the three revolvers
+and both ballistic knife designs. The knife designs share progress.
+
+The two private menu builds changed one of 1,263 archive entries.
+A separate comparison reproduced both edits from the previous text
+and checked all remaining entries byte for byte. It matched 319 menu
+occurrences to 105 selectable profiles, 1,111 generated definitions
+and 13 special definitions. The three weapons issued as rewards are
+outside this comparison. These counts describe the definitions only.
+Spawn ammunition needs an observation after class assignment.
+
+All 15 edited descriptions were visible in the isolated 1280 by 720
+selector. It opened directly against a blank front menu for these
+checks. A return from XM25 to SMAW left the correct description
+selected but failed to open the two designs on click. The BO II
+knife preview still showed one blade. Navigation, previews and
+the complete front menu require separate checks.
