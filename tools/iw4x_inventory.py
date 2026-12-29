@@ -32,7 +32,7 @@ SERVICE_RECORD = "e97925d2e74b1ea9cf296b0048f019d2a6d6d0b45cd6a1558aaf9f016a20e5
 SCOUT_REPORTS = "83c913c504da1a4508e6a5e4e4c0ab0294cc9ee92e7d35ed774233816520f4b5"
 BARREL_MOTION = "f337b173acb967726dafa944a1947efe74b8f53b24b7cd2b38eca428b9f1eee9"
 REPLAY_MOTOR = "43f5caf443589ca212b6d5aa976804c6a0a889873e418e0fa366c3887a26ead6"
-RELEASE = "621b76a69284e097b1407a539b7d4031255daddb2d370c43467df92f0fc12e5d"
+RELEASE = "20713f36802f29525c31a99925266853b1919809c9c693ac20105c826a21b14d"
 PROTOCOL = 0x429D
 CAPACITY = 3072
 MODULE = "iw4x.dll"
@@ -83,7 +83,7 @@ SOURCES = {
     ),
     "Components/Modules/Weapon.cpp": (
         "1419d12371d4b452032f8eee4b07a45d6c098ee2556e20f94de5ca9c685ae7cd",
-        "0ca2f15429a195b4a1416470085259276c441b5fdadef667e6ebbac0811afa75",
+        "1e4be030ee8e1e47cf0c75dd8b9c91522212ce4646543c6cb3edaaa0b3cd3635",
     ),
     "Components/Modules/Weapon.hpp": (
         "d447253c78ac9e8f881acec79529ea8d6cd95bf971f28cad67c1855409aa95cc",
@@ -209,6 +209,11 @@ def render(name: str, original: bytes) -> bytes:
         source = b"      return static_cast<unsigned short>(Game::SL_GetString(text, 4));"
         cues = Path(__file__).with_name("weapon_cues.inc").read_bytes().replace(b"\r\n", b"\n")
         data = data.replace(source, cues.rstrip())
+        shot = Path(__file__).with_name("weapon_fire.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
+        scope = b"namespace Components\n{"
+        data = data.replace(scope, scope + b"\n" + shot + b"\n")
+        ready = b"      FixRawWeaponRumbles(weapon->weapon, header.weapon);"
+        data = data.replace(ready, ready + b"\n      ProfileFire::repair(name, weapon->weapon);")
         extra = Path(__file__).with_name("inventory.inc").read_bytes().replace(b"\r\n", b"\n")
         data = data.replace(b"  void Weapon::PatchLimit()", extra.rstrip() + b"\n\n  void Weapon::PatchLimit()")
         data = data.replace(b"      PatchLimit();\n",

@@ -267,3 +267,31 @@ credited aircraft instead of a splash casualty. Retest the complete
 set, attachment exclusions, alternate forms and both perspectives
 after adding the remaining game-specific assets. Do not infer availability
 from a catalogue or from a recognized saved class identifier alone.
+
+## Last-shot timing in the paired build
+
+When IW4x read the raw definitions the compiled last-shot duration was
+zero. A held trigger could issue a dry click after one fire interval
+while the last live round was still cycling. The paired build restores
+only a missing duration. It requires the four hip, aimed and last-shot
+clips to belong to that profile and to agree on frame count and rate.
+It keeps the rate of live fire and leaves existing nonzero values alone.
+
+On the first integrated Rust build the client enumerated all 1,165
+raw definitions. The independent clip inventory matched on all 1,111
+weapon variants. There were 789 corrections across 61 profiles, 133
+incompatible pairs, 97 bolt actions, 81 burst configurations and 11
+segmented reloads. The 29 other original or IW4x definitions, three
+held rewards and 22 feed descriptors did not change. The isolated
+server agreed on the eligible variants and their durations. This is
+a measured classification of that build, never a fixed list. Repeat
+the comparison after adding or replacing clips.
+
+The MP7 went from a 67 ms interval to a 200 ms last-shot hold. The
+PDW-57 and KAP-40 had a 166 ms hold and the Five-seven and TAC-45
+had a 291 ms hold. Two perspectives of the shot and dry-trigger
+exercise no longer logged the five extra owner clicks or the four
+extra nearby clicks. The ordinary MW2 controls retained their events.
+This establishes timing and event dispatch. It does not certify the
+mix or the separate melee sounds. A gap in one observer trace requires
+another run for the latter.
