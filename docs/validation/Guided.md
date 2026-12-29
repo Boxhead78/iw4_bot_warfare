@@ -79,3 +79,62 @@ captured frame still showed the explosion over the deck. The engine
 reported the unlinked state at 94,324 ms, after the replay. The LAN
 analyzer checks the recorded end against the final impact schedule
 and flags an early cut separately from an aborted replay.
+
+## Two ground launches
+
+The local equipment set supplies the launcher itself. Check for the matched
+flight and detonation aliases before precaching it. The standalone script
+path without that set still uses two automated flights. The equipped path
+grants the launcher directly. Package delivery, the projectile model and
+the explosion plume are differences from the reference. The latter two
+use IW4's Javelin assets. No donor files are included in this repository.
+
+The first test on Rust showed why timed rockets were unreliable. A second
+automatic launch could end at an obstruction before the operator aimed it.
+The new path waits for the equipped weapon to fire. A blocked muzzle leaves
+the native projectile under engine control. On an open shot it hands off
+once, reserves the spare round until release, and requires a fresh attack
+command for manual detonation. The launch trigger can stay held. Flight
+speed is 350 game units per second or 700 with boost after the arming
+interval. The feed brakes up to 274 units before an obstacle and holds
+through the explosion. Damage uses a 300-unit radius, 400 at the center
+and 100 at the edge, with the shared cover, team and spawn checks.
+
+On a private LAN client the temporary seven-point grant left one round
+loaded and one in reserve. It generated two distinct weapon fire events.
+A manual airburst and a separate boosted hit each killed the intended
+opponent. The teammate stayed at 100 health. The original M4 came back
+with its original 30/60 rounds and the queue was empty. On an open lane
+two unboosted flights took 2.10 seconds each. The client showed the fireball
+and smoke before returning to the operator. The scope was reviewed at
+1280 x 720 and 3440 x 1440. Earlier builds stretched the reticle or drew
+white margins. The private overlay now keeps the central artwork square.
+
+The private build uses the supplied launcher models in both views, 13
+distinct movement clips, the matching shot and handling cues, three flight
+layers and six components of the detonation. The observer reload uses the
+same source action placed at the weapon. In the first audio test the owner
+could not hear the motor on a model hidden from that owner. The loop now
+follows the projectile on its own spatial source. A recording of the test client contains
+the launch, flight, explosion and reload. In a 7.02-second comparison the
+shot starts at 0.34 s, the main blast at 1.32 s and the reload sound at
+4.66 s. The spawn channel was still active during the first two seconds.
+A separate recording is needed to evaluate the observer mix.
+
+In a four-bot Rust exercise the pilot used its own firing logic. The
+targets were held in place with their weapons disabled. The original bot
+search turn could send a perfectly aimed rocket 48 degrees off course per
+second when the feed had no target. The pilot now holds the last heading
+until it has a new sighting. The corrected exercise confirmed one tracked
+kill and two direct hits without acquiring a Cold-Blooded target. Both
+a teammate 59 units from the target and a 161-unit close encounter prompted
+the pilot to switch to a small arm, retaining one loaded round and one
+spare. These checks do not measure performance against a moving team.
+
+A separate client held the launch trigger, lifted it and used melee to
+exit after 1.25 seconds of flight. There was no detonation. The server
+confirmed release 100 ms after the request and a reload to 1/0. A second
+held shot flew for 2.10 seconds before impact. After each release, the
+motor, projectile, remote flag, active session, flight lock and loaned
+remote weapon were all absent at the 750 ms sample. The test ended with
+the original M4 at 30/60.

@@ -91,10 +91,32 @@ lane( ground, center )
 	self.score = score;
 }
 
+// An internal view hides its vehicle from the owner. The loop needs a
+// separate spatial source at the real projectile, including for the pilot.
+motor( s )
+{
+	s.motor = spawn( "script_origin", s.unit.origin );
+	s.motor playloopsound( s.cue );
+}
+
+silence( s )
+{
+	if ( !isdefined( s.motor ) )
+		return;
+	s.motor stoploopsound( s.cue );
+	s.motor delete();
+	s.motor = undefined;
+}
+
 arm( s, angles )
 {
 	s.rounds = 2;
 	s.heading = angles;
+	if ( isdefined( s.launcher ) )
+	{
+		s.rounds = 1;
+		thread trail( s.unit );
+	}
 	if ( s.id == "hellstorm" )
 	{
 		s.rounds = 1;
@@ -106,10 +128,12 @@ arm( s, angles )
 	s.launched = gettime();
 	s.course = anglestoforward( s.heading );
 	s.unit.angles = s.heading;
-	s.unit.bw_loop = "bw_glide";
+	s.cue = "bw_glide";
 	if ( level.bw_localAudio )
-		s.unit.bw_loop = "bw_m_cruise";
-	s.unit playloopsound( s.unit.bw_loop );
+		s.cue = "bw_m_cruise";
+	if ( isdefined( s.launcher ) )
+		s.cue = "bw_valk_flight";
+	motor( s );
 	s.nextFire = s.launched + 375;
 	if ( s.id == "hellstorm" )
 		s.nextFire = s.launched + 700;
@@ -140,6 +164,14 @@ blast( unit, spot, radius, damage, large )
 {
 	// Use a spatial sound whose lifetime is independent of the missile.
 	// Deleting a short-lived source must not cut off the explosion.
+	if ( unit.bw_type == "valkyrie" && level.bw_hasLauncher )
+	{
+		thread playsoundinspace( "bw_valk_hit", spot );
+		earthquake( 0.55, 0.5, spot, 850 );
+		maps\mp\bots\_bw_field::blast( unit.owner, spot, radius, damage, unit,
+			maps\mp\bots\_bw_ordnance::gun( "valkyrie" ), level.bw_tubeBlast, 100 );
+		return;
+	}
 	thread playsoundinspace( "exp_airstrike_bomb", spot );
 	// Pair a bright initial flash with the surface plume. Six small
 	// charges must not produce six full-size missile fireballs.
@@ -177,6 +209,8 @@ observe( s, spot, spread )
 	s.finished = gettime() + 1050;
 	s.nextFire = s.finished;
 	back = 448;
+	if ( isdefined( s.launcher ) )
+		back = min( 274, distance( spot, s.home ) );
 	if ( spread )
 		back = 110;
 	eye = bullettrace( spot, spot - s.course * back, false, s.unit )["position"];
@@ -248,7 +282,7 @@ step( s, now )
 		s.user setplayerangles( s.oldAngles );
 		s.course = anglestoforward( s.heading );
 		unit.angles = s.heading;
-		unit playloopsound( unit.bw_loop );
+		motor( s );
 		s.pressed = false;
 		s.focus = undefined;
 		s.launched = now;
@@ -277,6 +311,14 @@ step( s, now )
 	speed = min( 61, 17 + ms * 0.036 );
 	if ( s.id == "hellstorm" )
 		speed = dive( s, ms );
+	else if ( isdefined( s.launcher ) )
+	{
+		// 350 units/s at 20 Hz. Do not inherit the Predator's
+		// acceleration from the trigger used to launch the rocket.
+		speed = 17.5;
+		if ( s.keys["alt"] && ms >= 375 )
+			speed = 35;
+	}
 	if ( speed == 0 )
 		return true;
 	start = unit.origin;
@@ -284,6 +326,8 @@ step( s, now )
 	trace = bullettrace( start, next, true, unit );
 	impact = trace["position"];
 	split = ( s.pressed || s.keys["fire"] ) && now >= s.nextFire;
+	if ( isdefined( s.launcher ) )
+		split = ( s.pressed || ( s.bot && s.keys["fire"] ) ) && now >= s.nextFire;
 	if ( s.id == "hellstorm" )
 	{
 		split = ( s.pressed || ( s.bot && s.keys["fire"] ) ) && now >= s.nextFire;
@@ -301,7 +345,7 @@ step( s, now )
 	}
 	if ( ms > 9350 || trace["fraction"] < 1 || split )
 	{
-		unit stoploopsound( unit.bw_loop );
+		silence( s );
 		if ( trace["surfacetype"] != "sky" )
 		{
 			spot = impact - s.course * 10;
@@ -316,6 +360,11 @@ step( s, now )
 				else
 					blast( unit, spot, 348, 360, true );
 			}
+			else if ( isdefined( s.launcher ) )
+			{
+				observe( s, spot, false );
+				blast( unit, spot, 300, 400, true );
+			}
 			else
 				blast( unit, spot, 235, 265, true );
 			s.user notify( "bw_remote", "impact", s.rounds );
@@ -329,18 +378,23 @@ step( s, now )
 	}
 	unit.angles = vectortoangles( s.course );
 	unit moveto( impact, 0.05 );
+	if ( isdefined( s.motor ) )
+		s.motor.origin = impact;
 	// Follow the nose and keep the weapon model outside the near plane.
 	eye = impact + s.course * 24;
 	if ( !bullettracepassed( impact, eye, false, unit ) )
 		eye = impact;
 	// Brake the camera above the impact point instead of interpolating
 	// through a soldier, ground brush or roof for a single render frame.
-	if ( s.id == "hellstorm" )
+	if ( s.id == "hellstorm" || isdefined( s.launcher ) )
 	{
-		near = bullettrace( impact, impact + s.course * 472, false, unit );
+		brake = 448;
+		if ( isdefined( s.launcher ) )
+			brake = min( 274, distance( impact, s.home ) );
+		near = bullettrace( impact, impact + s.course * ( brake + 24 ), false, unit );
 		if ( near["fraction"] < 1 )
 		{
-			ideal = near["position"] - s.course * 448;
+			ideal = near["position"] - s.course * brake;
 			eye = bullettrace( impact, ideal, false, unit )["position"];
 		}
 	}

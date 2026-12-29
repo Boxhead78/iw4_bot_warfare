@@ -39,7 +39,7 @@ not establish correct damage, presentation or balance.
 | Precision Airstrike | 6 | yes | yes | Six enemy artillery kills in the isolated airstrike trial. |
 | Harrier Strike | 7 | yes | yes | Seven strike kills and five gun kills during the control run. |
 | Attack Helicopter | 7 | yes | yes | Cannon kill and point credit confirmed. |
-| Valkyrie Rockets | 7 | yes | yes | Two impacts and release on Matmata. Automatic second launch needs correction. |
+| Valkyrie Rockets | 7 | yes | yes | Private launcher on Rust. Separate shots, boost, manual detonation, two kills and original rifle restored. See [guided trials](Guided.md#two-ground-launches). |
 | Death Machine | 8 | - | yes | Sustained fire consumed all 150 rounds and returned the original weapon. A bot also hit two targets on Rust. |
 | Dragonfire | 8 | - | yes | Forward flight, manual fire, one rifle target killed and safe return to the FAMAS. Also launched during a bot match. |
 | AH-6 Overwatch | 9 | yes | yes | Six bursts, three cannon kills and departure. |

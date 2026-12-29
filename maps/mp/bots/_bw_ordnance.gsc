@@ -9,18 +9,29 @@ setup()
 	scripts\mp\bw_strikes::register( "warmachine", "assault", 9, "War Machine", "Rapid launcher with twelve grenades", "", ::issue );
 	precacheitem( gun( "deathmachine" ) );
 	precacheitem( gun( "warmachine" ) );
+	// This pair is linked exclusively with the local launcher kit.
+	level.bw_hasLauncher = soundexists( "bw_valk_flight" ) && soundexists( "bw_valk_hit" );
+	if ( level.bw_hasLauncher )
+	{
+		precacheitem( gun( "valkyrie" ) );
+		precachemodel( "projectile_javelin_missile" );
+		level.bw_tubeBlast = loadfx( "explosions/javelin_explosion" );
+	}
 }
 
 gun( id )
 {
 	if ( id == "deathmachine" )
 		return "m240_none_none_bwdeathmachine_mp";
+	if ( id == "valkyrie" )
+		return "rpg_none_none_bwvalkyrie_mp";
 	return "m79_none_none_bwwarmachine_mp";
 }
 
 isReward( name )
 {
-	return name == "m240_none_none_bwdeathmachine_mp" || name == "m79_none_none_bwwarmachine_mp";
+	return name == "m240_none_none_bwdeathmachine_mp" || name == "m79_none_none_bwwarmachine_mp" ||
+		name == "rpg_none_none_bwvalkyrie_mp";
 }
 
 issue( id )
@@ -41,6 +52,11 @@ issue( id )
 		ammo = 6;
 		reserve = 6;
 	}
+	else if ( id == "valkyrie" )
+	{
+		ammo = 1;
+		reserve = 1;
+	}
 	self setweaponammoclip( w, ammo );
 	self setweaponammostock( w, reserve );
 	if ( !self switchtoweapon( w ) )
@@ -55,9 +71,35 @@ issue( id )
 	issue.life = self.pers["deaths"];
 	issue.earned = self.bw_using.life;
 	self.bw_ordnance = issue;
+	if ( id == "valkyrie" )
+		self thread guide( issue );
 	self thread inventory( issue );
 	self notify( "bw_issued", id, ammo, reserve );
 	return true;
+}
+
+// An issued launcher waits for the weapon to fire. Awarding it, moving,
+// releasing ADS and returning from a flight never consume a second round.
+guide( issued )
+{
+	self endon( "disconnect" );
+	self endon( "death" );
+	self endon( "bw_returnLauncher" );
+	level endon( "game_ended" );
+	for ( ;; )
+	{
+		self waittill( "missile_fire", missile, weapon );
+		if ( !isdefined( self.bw_ordnance ) || self.bw_ordnance != issued )
+			return;
+		if ( !isdefined( missile ) || !isdefined( weapon ) || weapon != issued.weapon ||
+		     !self hasweapon( issued.weapon ) || self.pers["deaths"] != issued.life )
+			continue;
+		// Transfer only after a clear launch. A point-blank collision
+		// belongs to IW4, including splash damage to the operator.
+		if ( !self maps\mp\bots\_bw_remote::takeControl( "valkyrie", issued ) )
+			continue;
+		missile delete();
+	}
 }
 
 inventory( issued )
@@ -67,7 +109,7 @@ inventory( issued )
 	while ( isdefined( self.bw_ordnance ) && self.bw_ordnance == issued &&
 		isReallyAlive( self ) && self.pers["deaths"] == issued.life && self hasweapon( issued.weapon ) )
 	{
-		if ( self getammocount( issued.weapon ) <= 0 )
+		if ( !isdefined( issued.flying ) && self getammocount( issued.weapon ) <= 0 )
 		{
 			wait 0.4;
 			break;
@@ -84,6 +126,8 @@ revoke( restore )
 		return;
 	issued = self.bw_ordnance;
 	self.bw_ordnance = undefined;
+	if ( issued.id == "valkyrie" )
+		self notify( "bw_returnLauncher" );
 	if ( !self hasweapon( issued.weapon ) )
 		return;
 	active = self getcurrentweapon() == issued.weapon;
@@ -103,17 +147,26 @@ botPreference( threat )
 		return undefined;
 	if ( self isFlagCarrier() || self isBombCarrier() )
 		return gear.old;
-	if ( gear.id == "warmachine" && isdefined( threat ) && isplayer( threat ) )
+	if ( ( gear.id == "warmachine" || gear.id == "valkyrie" ) && isdefined( threat ) && isplayer( threat ) )
 	{
 		dist = distance( self.origin, threat.origin );
-		if ( dist < 290 || dist > 1780 )
+		minimum = 290;
+		maximum = 1780;
+		safe = 175;
+		if ( gear.id == "valkyrie" )
+		{
+			minimum = 420;
+			maximum = 3600;
+			safe = 305;
+		}
+		if ( dist < minimum || dist > maximum )
 			return gear.old;
 		if ( level.teambased )
 		{
 			foreach ( mate in level.players )
 			{
 				if ( mate != self && mate.team == self.team && isReallyAlive( mate ) &&
-					distancesquared( mate.origin, threat.origin ) < 175 * 175 )
+					distancesquared( mate.origin, threat.origin ) < safe * safe )
 					return gear.old;
 			}
 		}

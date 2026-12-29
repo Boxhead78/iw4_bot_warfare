@@ -379,7 +379,48 @@ class StrikeTests(unittest.TestCase):
         self.assertIn("self.bot.target.no_trace_time", guard)
         self.assertIn("self botPreference( self.bot.target.entity )", guard)
         self.assertIn('self notify( "bot_force_check_switch" )', guard)
-        self.assertIn("distancesquared( mate.origin, threat.origin ) < 175 * 175", gear)
+        self.assertIn("distancesquared( mate.origin, threat.origin ) < safe * safe", gear)
+        self.assertIn("safe = 175;", gear)
+        self.assertIn('if ( gear.id == "valkyrie" )', gear)
+        self.assertIn("safe = 305;", gear)
+        self.assertIn('self.bw_ordnance.id == "valkyrie"', firing)
+
+    def test_controlled_launcher_transfers_only_after_a_real_shot(self):
+        gear = MODULES["_bw_ordnance.gsc"]
+        guided = MODULES["_bw_guided.gsc"]
+        remote = MODULES["_bw_remote.gsc"]
+        self.assertIn('soundexists( "bw_valk_flight" ) && soundexists( "bw_valk_hit" )', gear)
+        self.assertIn('return "rpg_none_none_bwvalkyrie_mp";', gear)
+        self.assertIn('id == "valkyrie" && level.bw_hasLauncher && !isdefined( launcher )', remote)
+        self.assertIn("::issue( id )", remote)
+        listener = gear.split("\nguide( issued )", 1)[1].split("\ninventory(", 1)[0]
+        for gate in (
+            'waittill( "missile_fire", missile, weapon )',
+            "self.bw_ordnance != issued",
+            "weapon != issued.weapon",
+            'self.pers["deaths"] != issued.life',
+            'if ( !self maps\\mp\\bots\\_bw_remote::takeControl( "valkyrie", issued ) )',
+        ):
+            self.assertLess(listener.index(gate), listener.index("missile delete();"))
+        self.assertIn("!isdefined( issued.flying ) && self getammocount", gear)
+        self.assertIn("player.bw_ordnance == s.launcher", remote)
+        self.assertIn("player setweaponammostock( s.launcher.weapon, s.reserve );", remote)
+        self.assertIn("s.oldWeapon = s.launcher.old;", remote)
+        self.assertIn("s.rounds = 1;", guided.split("if ( isdefined( s.launcher ) )", 1)[1].split("}", 1)[0])
+        self.assertIn("speed = 17.5;", guided)
+        self.assertIn("s.pressed || ( s.bot && s.keys", guided)
+        self.assertIn('s.motor = spawn( "script_origin", s.unit.origin );', guided)
+        self.assertIn("s.motor.origin = impact;", guided)
+        self.assertIn("s.motor stoploopsound( s.cue );", guided)
+        self.assertIn("s.motor delete();", guided)
+        self.assertIn("::silence( s );", remote.split("\nrelease( s )", 1)[1].split("\ncontrol( s )", 1)[0])
+        self.assertIn('playsoundinspace( "bw_valk_hit", spot )', guided)
+        self.assertIn("blast( unit, spot, 300, 400, true );", guided)
+        self.assertIn("level.bw_tubeBlast, 100", guided)
+        coast = remote.split("!isdefined( sighting( s, s.focus ) )", 1)[1].split("if ( mobile( s.id )", 1)[0]
+        self.assertIn("if ( isdefined( s.launcher ) )", coast)
+        self.assertIn("s.heading = vectortoangles( s.course );", coast)
+        self.assertIn("return;", coast)
 
     def test_scout_contacts_are_sampled_and_use_the_game_compass(self):
         radio = MODULES["_bw_intel.gsc"]

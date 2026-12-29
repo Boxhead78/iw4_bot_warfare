@@ -102,9 +102,16 @@ buttons()
 
 start( id )
 {
+	return self takeControl( id, undefined );
+}
+
+takeControl( id, launcher )
+{
 	if ( isdefined( self.bw_remote ) || self isUsingRemote() || self inLastStand() || self isonladder() ||
 		self ismantling() || isdefined( self.bw_armor ) && self.bw_armor != "vest" )
 		return false;
+	if ( id == "valkyrie" && level.bw_hasLauncher && !isdefined( launcher ) )
+		return self maps\mp\bots\_bw_ordnance::issue( id );
 	angles = self getplayerangles();
 	base = self.origin;
 	path = undefined;
@@ -147,6 +154,11 @@ start( id )
 		model = "projectile_stinger_missile";
 		height = 0;
 		duration = 23;
+		if ( isdefined( launcher ) )
+		{
+			model = "projectile_javelin_missile";
+			duration = 20;
+		}
 	}
 	else
 	{
@@ -223,6 +235,16 @@ start( id )
 	session = spawnstruct();
 	session.unit = unit;
 	session.user = self;
+	if ( isdefined( launcher ) )
+	{
+		session.launcher = launcher;
+		unit.lifeId = launcher.earned;
+		launcher.flying = true;
+		// Hold only the remaining reserve. Otherwise IW4 begins a
+		// hidden automatic reload while the pilot is still in flight.
+		session.reserve = self getweaponammostock( launcher.weapon );
+		self setweaponammostock( launcher.weapon, 0 );
+	}
 	session.feed = spawnstruct();
 	session.body = self.origin;
 	session.home = base;
@@ -370,7 +392,7 @@ interface( s )
 	width = 342;
 	if ( mobile( s.id ) )
 		width = 408;
-	if ( s.id == "gunship" || s.id == "hellstorm" )
+	if ( s.id == "gunship" || s.id == "hellstorm" || isdefined( s.launcher ) )
 		width = 535;
 	panel setshader( "white", width, 39 );
 	label = self piece( s, 0, -72, "bottom" );
@@ -386,6 +408,8 @@ interface( s )
 		keys = "[{+attack}] Deploy cluster     [{+toggleads_throw}] Boost";
 	if ( s.id == "valkyrie" )
 		keys = "[{+attack}] Detonate";
+	if ( isdefined( s.launcher ) )
+		keys += "     [{+toggleads_throw}] Boost";
 	if ( s.id == "gunship" )
 		keys = "[{+attack}] Fire     [{+toggleads_throw}] Rockets";
 	if ( mobile( s.id ) || s.id == "gunship" )
@@ -447,6 +471,8 @@ release( s )
 		return;
 	s.closed = true;
 	s.feed.stopped = gettime();
+	if ( guided( s.id ) )
+		maps\mp\bots\_bw_guided::silence( s );
 	s.pressed = false;
 	foreach ( key in getarraykeys( s.keys ) )
 		s.keys[key] = 0;
@@ -478,6 +504,17 @@ release( s )
 			else
 				player setplayerangles( s.oldAngles );
 			player maps\mp\gametypes\_weapons::updateMoveSpeedScale( "primary" );
+			if ( isdefined( s.launcher ) && isdefined( player.bw_ordnance ) && player.bw_ordnance == s.launcher )
+			{
+				s.launcher.flying = undefined;
+				if ( s.reserve > 0 && player hasweapon( s.launcher.weapon ) )
+				{
+					player setweaponammostock( s.launcher.weapon, s.reserve );
+					s.oldWeapon = s.launcher.weapon;
+				}
+				else
+					s.oldWeapon = s.launcher.old;
+			}
 			if ( s.oldWeapon != "none" && player hasweapon( s.oldWeapon ) )
 				player switchtoweapon( s.oldWeapon );
 		}
@@ -522,7 +559,9 @@ control( s )
 		s.pressed = false;
 		if ( isdefined( s.status ) )
 		{
-			if ( s.id == "reaper" || guided( s.id ) )
+			if ( isdefined( s.launcher ) )
+				s.status setvalue( s.reserve );
+			else if ( s.id == "reaper" || guided( s.id ) )
 				s.status setvalue( s.rounds );
 			else if ( s.id == "gunship" )
 				s.status setvalue( s.rockets );
@@ -1022,6 +1061,15 @@ autopilot( s, now )
 	if ( !isdefined( s.focus ) || !maps\mp\bots\_bw_field::hostile( s.user, s.focus ) ||
 		!isdefined( sighting( s, s.focus ) ) )
 	{
+		// The rifle AI aimed a real launcher at a visible threat.
+		// When the feed loses sight or cannot mark a cold target,
+		// coast on that bearing instead of starting an aerial search.
+		if ( isdefined( s.launcher ) )
+		{
+			s.heading = vectortoangles( s.course );
+			s.user BotBuiltinBotAngles( s.heading );
+			return;
+		}
 		if ( mobile( s.id ) && patrol( s, now ) )
 		{
 			s.user BotBuiltinBotAngles( s.heading );

@@ -418,7 +418,7 @@ chargeEffect( origin, source )
 	if ( kind != "napalm" )
 		earthquake( 0.18, 0.28, origin, 390 );
 }
-blast( owner, origin, range, peak, source, weapon, effect )
+blast( owner, origin, range, peak, source, weapon, effect, outer )
 {
 	if ( !isdefined( owner ) || level.gameEnded )
 		return;
@@ -440,6 +440,8 @@ blast( owner, origin, range, peak, source, weapon, effect )
 		if ( dist >= range || !bullettracepassed( origin, point, false, source ) )
 			continue;
 		damage = int( peak * ( 1 - dist / range ) );
+		if ( isdefined( outer ) )
+			damage = int( outer + ( peak - outer ) * ( 1 - dist / range ) );
 		if ( damage > 0 )
 			enemy thread [[ level.callbackplayerdamage ]]( source, owner, damage, 0, cause, weapon, point, vectornormalize( point - origin ), "none", 0 );
 	}
