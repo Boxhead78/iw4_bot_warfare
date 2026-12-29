@@ -482,3 +482,36 @@ Rust, Underground and Resistance. See [weapon art](Arms.md) for the load
 sequence and limits. Repeat the earned streak and real kill cases after
 combining the art with the remaining equipment changes. Remote control
 presentation and map inspection remain open.
+
+## Rust equipment and cover
+
+Two controlled LAN exercises used twelve test clients on the dedicated
+server. The script fixed placement and issued use actions through the
+bot input path. No human input or rendered client was involved.
+
+* The Guardian at (1504, 1101, -232) facing 90 degrees dealt 14 per
+  tick to an enemy 185 units away and 7 per tick at 403 units. Both
+  friends in the beam retained 100 health. At 144 degrees, the visible
+  side and rear targets and the target behind a wall retained 100.
+  On a clear lane, the target 596 units away went to 72 while the
+  target 760 units away remained at 100. The two lethal contacts in
+  the first setup generated two Guardian credits.
+* The vest crate supplied 50 points to each of three teammates,
+  including the owner. Further requests from the same recipients
+  and a request from an opponent were ineligible. A teammate and a
+  brief enemy press left the trap armed. A full enemy press generated
+  one trap credit, consumed the box and left both nearby friends intact.
+* A metal panel between (1624.78, 1140.25, -217.26) and the position
+  (1696.28, 1141.15, -212.39) passed a trace toward the crate but
+  blocked the reverse trace at fraction 0.536. Earlier code spent the
+  trap without hitting the user. Checking both directions kept it armed
+  on this attempt. Moving from the open side around the corner while
+  holding use also cancelled the action. Seven checks over the next
+  second found the player still eligible and within 72 units but behind
+  cover. Returning for a full press consumed the trap with one kill.
+  A bot with the detection perk was ineligible before that test.
+
+The trap now emits its charge once. Shooting the device to destroy it
+still uses the equipment breakup effect. Audio and visibility need
+separate client review. This test covers capture and effects of the
+placed equipment. It does not rate autonomous site selection.

@@ -604,6 +604,20 @@ canTake( crate )
 	return !self isFlagCarrier() && !self isBombCarrier() && !self isUsingTurret();
 }
 
+holdingCrate( crate )
+{
+	if ( distancesquared( self.origin, crate.origin ) > 8100 ||
+		!self usebuttonpressed() || !self canTake( crate ) )
+		return false;
+
+	// Some metal panels block traces from only one side. The same
+	// physical path must be clear from the player and from the crate.
+	eye = self geteye();
+	handle = crate.origin + (0,0,18);
+	return bullettracepassed( eye, handle, false, crate ) &&
+		bullettracepassed( handle, eye, false, crate );
+}
+
 collect()
 {
 	self endon( "death" );
@@ -612,8 +626,7 @@ collect()
 		wait 0.1;
 		foreach ( player in level.players )
 		{
-			if ( distancesquared( self.origin, player.origin ) > 8100 || !player canTake( self ) ||
-				!player usebuttonpressed() || !bullettracepassed( player geteye(), self.origin + (0,0,18), false, self ) )
+			if ( !isdefined( player ) || !player holdingCrate( self ) )
 				continue;
 			need = 7;
 			if ( player == self.owner || self.bw_type == "vest" )
@@ -621,8 +634,7 @@ collect()
 			for ( i = 0; i < need; i++ )
 			{
 				wait 0.1;
-				if ( !isdefined( player ) || !player canTake( self ) || !player usebuttonpressed() ||
-					distancesquared( self.origin, player.origin ) > 8100 )
+				if ( !isdefined( player ) || !player holdingCrate( self ) )
 					break;
 			}
 			if ( i < need )
@@ -659,8 +671,10 @@ grant( player )
 		player armor( id );
 	if ( isdefined( player ) )
 		player notify( "bw_collected", id );
+	// A triggered trap has already played its charge and blast. Enemy
+	// fire still triggers the separate equipment breakup in hits().
 	if ( id != "vest" )
-		self dispose( id == "trap" );
+		self dispose( false );
 }
 
 armor( id )

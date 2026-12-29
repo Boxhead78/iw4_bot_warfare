@@ -55,6 +55,29 @@ class StrikeTests(unittest.TestCase):
         self.assertNotIn('unit playsound( "sentry_explode" )', remote)
         self.assertNotIn('self playsound( "sentry_explode" );\n\t\tblast(', field)
 
+    def test_supply_access_rechecks_cover_and_fires_only_one_charge(self):
+        field = MODULES["_bw_field.gsc"]
+        hold = field.split("\nholdingCrate( crate )", 1)[1].split("\ncollect()", 1)[0]
+        for rule in ("distancesquared( self.origin, crate.origin ) > 8100", "self usebuttonpressed()",
+                     "self canTake( crate )",
+                     "handle = crate.origin + (0,0,18)", "eye = self geteye()",
+                     "bullettracepassed( eye, handle, false, crate ) &&",
+                     "bullettracepassed( handle, eye, false, crate )"):
+            self.assertIn(rule, hold)
+        access = field.split("\ncollect()", 1)[1].split("\ngrant( player )", 1)[0]
+        check = "if ( !isdefined( player ) || !player holdingCrate( self ) )"
+        self.assertEqual(access.count(check), 2)
+        self.assertLess(access.index(check), access.index("need = 7;"))
+        self.assertLess(access.rindex("wait 0.1;"), access.rindex(check))
+        self.assertLess(access.rindex(check), access.index("if ( i < need )"))
+        self.assertLess(access.index("if ( i < need )"), access.index("self grant( player )"))
+        grant = field.split("\ngrant( player )", 1)[1].split("\n}", 1)[0]
+        self.assertEqual(grant.count("blast( self.owner,"), 1)
+        self.assertIn('if ( id != "vest" )\n\t\tself dispose( false );', grant)
+        self.assertEqual(grant.count("dispose("), 1)
+        hits = field.split("\nhits()", 1)[1].split("\ndispose(", 1)[0]
+        self.assertIn("self dispose( true );", hits)
+
     def test_drone_confirms_only_an_accepted_hit_with_a_fixed_reticle(self):
         remote = MODULES["_bw_remote.gsc"]
         confirm = remote.split("\nconfirmMark( s )", 1)[1].split("\nactive( s )", 1)[0]
