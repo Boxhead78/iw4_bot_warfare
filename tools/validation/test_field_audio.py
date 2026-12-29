@@ -128,9 +128,9 @@ class LocalRecordings(unittest.TestCase):
         parts = [unpack(data["weapons/mp/" + n]) for n in (equipment.BELT, equipment.LAUNCHER)]
         rotor, launcher = parts
         self.assertEqual(rotor["loopFireSoundPlayer"], "bw_roll_owner")
-        for suffix in ("", "Player"):
-            self.assertEqual(rotor["firstRaiseSound" + suffix], "bw_roll_up")
-            self.assertEqual(rotor["raiseSound" + suffix], "bw_roll_up")
+        for suffix, lift in (("", "bw_roll_lift_world"), ("Player", "bw_roll_up")):
+            self.assertEqual(rotor["firstRaiseSound" + suffix], lift)
+            self.assertEqual(rotor["raiseSound" + suffix], lift)
         notes = rotor["notetrackSoundMap"].splitlines()
         self.assertEqual(notes.count("weap_rpd_raise_plr bw_roll_up"), 1)
         self.assertIn("weap_rpd_drop_plr weap_rpd_drop_plr", notes)

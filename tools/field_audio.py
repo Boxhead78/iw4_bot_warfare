@@ -218,9 +218,9 @@ def apply_reward(w, rotary):
             loopFireSoundPlayer="bw_roll_owner",
             stopFireSound="bw_tail_world",
             stopFireSoundPlayer="bw_tail_owner",
-            raiseSound="bw_roll_up",
+            raiseSound="bw_roll_lift_world",
             raiseSoundPlayer="bw_roll_up",
-            firstRaiseSound="bw_roll_up",
+            firstRaiseSound="bw_roll_lift_world",
             firstRaiseSoundPlayer="bw_roll_up",
         )
         # Both first-person draws use the belt animation's time-zero

@@ -55,7 +55,9 @@ class Bank:
                     {"note": 0.425, "dry": 0.32, "lift": 0.315, "misc": 0.29, "cloth": 0.116}.get(typ, 0.36),
                 )
             else:
-                channel, near, reach, gain = 17, 12, 570, 0.351
+                # IW4 channel 16 is positional reload. Channel 17 is reload2d
+                # and would put a distant player's movements in the local mix.
+                channel, near, reach, gain = 16, 12, 570, 0.351
         variations = [arr]
         takes = [layers]
         if typ == "shot" and key[0] == "bo":

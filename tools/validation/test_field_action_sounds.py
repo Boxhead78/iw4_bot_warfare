@@ -92,7 +92,7 @@ class ActionSounds(unittest.TestCase):
             sounds, notes = effects.render(b"")
         self.assertEqual(tuple(sounds), effects.SWING)
         for i, (name, (takes, mix)) in enumerate(sounds.items()):
-            self.assertEqual((mix["channel"], mix["rate"], mix["channels"]), (17, 22050, 1))
+            self.assertEqual((mix["channel"], mix["rate"], mix["channels"]), (16 if i else 17, 22050, 1))
             self.assertEqual(len(takes), 3 if i else 6)
             self.assertEqual(len(set(takes)), len(takes))
             self.assertEqual({row["events"][0][0] for row in notes[name]}, {828, 829, 830})

@@ -612,3 +612,52 @@ to the other 82. The linked zone contained all twelve samples for four
 new aliases. This verifies the data. A fresh client test must still
 check playback, switching under interruption, adjacent listeners and
 the volume of each effect alongside the next draw.
+
+## Nearby weapon sounds
+
+The old build played other players' reloads and draws on the local
+`reload2d` channel. This could make a distant weapon sound close to the listener. The mounted game uses `reload` for all 39 standard world
+reloads checked. The private rebuild moved 390 takes in 360 world
+aliases to that channel. The Death Machine now uses a separate world
+alias for the lift. The original owner cue still runs on its own track.
+
+`tools/validation/weapon_sound_space.py` accepts the private weapons
+archive and linked zone. Add `--trace` with the isolated client log
+to check the channel table and each live binding. The pre-fix log
+failed on 361 bindings. Two Rust traces matched all 1,307 aliases
+and 1,700 takes. They include 548 world aliases, 310 owner aliases
+and 458 animation cues. Some fields share an alias. Eight cues have
+their own spatial layers. This comparison checks the mixer settings.
+It does not establish that each sound played at the right moment.
+
+A single nearby bot on Rust changed from Commando to AUG and back.
+The isolated stereo recording placed the two raises to the left at
+57.6 game units, then to the right when the listener turned 180 degrees.
+Matching the original waveform in the high band gave 7.4 and 10.4 dB
+more on the left, then 5.3 and 5.7 dB more on the right. The weapon
+changed twice more at 1,289 units. No corresponding playback started.
+The listener returned and heard a single AUG reload. The bot went
+from 14 rounds plus 60 in reserve to 30 plus 44. One earlier attempt
+exited in the client before joining. The repeat with sound and a
+separate silent run completed. The exit has no confirmed cause.
+
+A second Rust test compared the AUG, Commando and mounted FAMAS.
+A switch to the USP at 350 ms preserved the ammunition in all six
+cancelled reloads. Sleight of Hand moved the AUG transfer from
+1,800 to 950 ms and the Commando from 1,600 to 850 ms. Both world
+recordings still ran at normal speed. The local animation markers
+and the remote recording need separate timing checks.
+
+## Empty S12 magazines
+
+The old cartridge pose ended at frame 24 of the empty reload.
+The revised pose holds through frame 35, until the loaded magazine
+comes into view. The isolated test covered eleven attachment variants,
+44 carry intervals and 542 grip samples, including jumping, switching
+and cancellation. The cartridge was hidden in 16 sampled views of
+the empty magazine and visible in 50 loaded views. The HUD updated
+between 1,672 and 1,693 ms against a target of 1,671 ms. The combined
+private zone changed 33 bytes on one position track. It kept the ten
+animation markers, other bones and the list of 8,196 assets. The
+first test used the standalone motion build. Recheck the combined
+build before deploying.

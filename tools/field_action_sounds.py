@@ -163,7 +163,7 @@ def render(data):
             pcm, mix = bank.streams[key]
             if (
                 not isinstance(pcm, bytes) or pcm in variants
-                or (mix["channel"], mix["rate"], mix["channels"]) != (17, 22050, 1)
+                or (mix["channel"], mix["rate"], mix["channels"]) != (17 if owner else 16, 22050, 1)
                 or (notes and mix != notes[0]["mix"])
             ):
                 raise ValueError(f"Unexpected handling mix for {name}")

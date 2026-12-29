@@ -314,6 +314,9 @@ def recordings(source):
         return layer(*[(0, signal.resample(clean(clip(i), True), n, axis=0), gain) for i, gain in parts])
 
     hand("bw_roll_up", clip(1619))
+    # The belt lift shares its take with the owner, but is positional on
+    # another soldier. Keep the local time-zero animation cue separate.
+    add("bw_roll_lift_world", clip(1619), 16, 0.351, 12, 570, flags=4, duck=0.7)
     plr("bw_shot_owner", clip(1617), 0.45)
     plr("bw_roll_owner", rotary(32, [(1615, 1.0), (1616, 0.53), (1625, 0.13)]), 0.63, True)
     sounds["bw_roll_replay"] = replay_motor(*sounds["bw_roll_owner"])
