@@ -624,3 +624,41 @@ in the counts and can be repeated. The results include SHA-256 digests
 of the inputs. The server transfer time is separate from the on-screen
 counter. Review both with the actual audio and animation. Only the
 Commando has calibrated rigid magazine intervals in this check so far.
+
+### Keeping observations tied to the build
+
+Use `release_review.py --plan` to enumerate the candidate catalogue.
+It includes optional entries for planning. A row is neither proof of a
+mounted weapon nor a completed test. Review each row against the version
+actually running. For a compass check include a missing or hidden symbol
+when that is the intended behavior. Log a failed comparison even if the
+underlying action worked.
+
+Use a private working directory for the evidence and manifest. Begin with
+`components.common` listing the game package and matching client and server
+builds. Add subject-specific inputs such as a weapon mesh or animation
+under `components["weapon/m4commando"]`. All files use paths relative to
+the private root. Run the following to get each subject's current build
+fingerprint and outstanding observations.
+
+```powershell
+py -3 -B tools/validation/release_review.py --review $manifest --root $private --details
+```
+
+Record each observation under `reviews` with its exact key, for example
+`weapon/m4commando/view.empty`. Include the observed `build`, a `result`
+of `failed`, `incomplete` or `passed`, a specific `note` and a `files`
+object mapping evidence paths to their SHA-256 values. A passing row
+needs independent review of its relevant evidence. Use logs or JSON for
+play, a game PNG or video for appearance and an isolated WAV for sound.
+One clip can support several observations if it actually shows each
+one. Preserve the recorded build fingerprint when a file changes.
+
+The `play.contact` row also requires the combined detailed JSON from
+`reload_series.py`, the relative `model` path and a list of relative
+`runs` directories. The auditor repeats the measurement on the logs.
+A missing frame sequence, changed input, missing file, damaged recording
+or stale review stays open. Use the detailed results to select reruns.
+A silent waveform cannot establish that an effect was audible. File
+checks cannot establish visual or acoustic parity on their own.
+Keep the manifest, extracted data, recordings and gameplay logs private.
