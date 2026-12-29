@@ -106,8 +106,7 @@ def catalog(*, secondaries=()):
         guns[key] = lists[key].split(",")
     labels = dict(re.findall(r'case "(\w+)": return "([^"]+)";', arsenal.split("\ngunName( gun )")[1].split("\nattachmentName(")[0]))
     attachments = dict(re.findall(r'case "(\w+)": return "([^"]+)";', arsenal.split("\nattachmentName( att )")[1].split("\nicon(")[0]))
-    ranks = profiles.split("\nprofileLevel( id )\n", 1)[1].split("\n}", 1)[0]
-    levels = {k: int(v) for k, v in re.findall(r'case "(\w+)": return (\d+);', ranks)}
+    levels = special.profile_ranks(profiles)
     strikes = (ROOT / "scripts/mp/bw_strikes.gsc").read_text(encoding="ascii")
     schedule = strikes.split("\npackageLevel( id )")[1].split("\nunlocked( id )")[0]
     required = {k: int(v) for k, v in re.findall(r'case "(\w+)": return (\d+);', schedule)}
@@ -1827,7 +1826,10 @@ def files(*, secondaries=()):
     for kind, selection in defaults.items():
         front += package(kind, choices, selection)
     front += callsign() + lobby_buttons(names) + categories(names, levels)
+    ingame = match_buttons(names, choices) + "\n" + weapon_awards.menu()
+    if names.keys() & special.ITEMS.keys():
+        ingame += special.promotion_menu()
     return {path: (HEADER + data).encode("ascii") for path, data in (
-        (FRONT, front), (MATCH, match_buttons(names, choices) + "\n" + weapon_awards.menu()), (match_menu.PATH, match_menu.build()),
+        (FRONT, front), (MATCH, ingame), (match_menu.PATH, match_menu.build()),
         (SYNC, sync(names, att, choices)), (PACKET, packet(names, att, choices)), (LIVE, live()),
     )}

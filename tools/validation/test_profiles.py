@@ -260,9 +260,43 @@ class ProfileTests(unittest.TestCase):
         self.assertIn("precacheshader( badge )", strikes)
         self.assertIn("now > last + 2", PROFILE)
 
+    def test_confirmed_paint_awards_use_the_active_weapon_portrait(self):
+        paint = (ROOT / "maps/mp/bots/_bw_paint.gsc").read_text(encoding="ascii")
+        head = paint.split("\nheadshot( victim, id )\n", 1)[1]
+        self.assertIn("if ( count != target( i ) )", head)
+        self.assertIn("::paintPromotion( id, i );", head)
+        self.assertIn('row = "bw_skin_" + id + "_" + slot;', PROFILE)
+        self.assertIn("self presentCard( row, slot );", PROFILE)
+        self.assertIn('tablelookupistring( "mp/camoTable.csv", 0, "" + slot, 2 )', PROFILE)
+        self.assertNotIn("promotionBadge", head)
+
+    def test_promotions_wait_for_a_live_empty_slot_in_unlock_order(self):
+        card = PROFILE.split("\nweaponPromotion( id, required )\n", 1)[1].split("\npromotionBadge", 1)[0]
+        self.assertIn('level endon( "game_ended" );', card)
+        self.assertIn('self endon( "disconnect" );', card)
+        self.assertNotIn('endon( "death"', card)
+        self.assertIn("self.bw_weaponMail[self.bw_weaponMail.size] = card;", card)
+        self.assertIn("card = self.bw_weaponMail[i];", card)
+        self.assertIn("self.bw_weaponMail = undefined;", card)
+        self.assertIn('self.sessionstate == "playing" && isalive( self )', card)
+        self.assertIn("::isInKillcam()", card)
+        self.assertIn("!isdefined( self.bw_replay )", card)
+        self.assertLess(card.index("!self canReadPromotion() || isdefined( self.doingSplash[0] )"),
+                        card.index("::actionNotify( card );"))
+        self.assertIn("self.doingSplash[0] == card", card)
+        self.assertIn("if ( gettime() - start >= 2000 )", card)
+        self.assertNotIn("ShowHudSplash", card)
+        self.assertNotIn("postGameChallenges", card)
+
     def test_weapon_promotions_reuse_wide_card_only_for_the_active_profile(self):
         preload = PROFILE.split("\npreload()\n", 1)[1].split("\npromotionBadge( id )", 1)[0]
-        self.assertIn("precacheshader( promotionBadge( id ) );", preload)
+        self.assertIn("if ( !isdefined( promotionRow( id ) ) )\n"
+                      "\t\t\tprecacheshader( promotionBadge( id ) );", preload)
+        self.assertIn('row = "bw_view_" + maps\\mp\\bots\\_bw_secondary::record( id );', PROFILE)
+        self.assertIn('tablelookup( "mp/splashtable.csv", 0, row, 11 ) == "bw_weaponlevel"', PROFILE)
+        self.assertIn("self thread weaponPromotion( id, required );", PROFILE)
+        self.assertIn("card.name = row;", PROFILE)
+        self.assertIn("::actionNotify( card );", PROFILE)
         self.assertIn('return "cardicon_gun_" + base( id );', PROFILE)
         self.assertIn('return "card_bw_" + id;', PROFILE)
         notices = (ROOT / "scripts/mp/bw_arsenal.gsc").read_text(encoding="ascii")

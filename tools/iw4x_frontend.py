@@ -146,7 +146,8 @@ def menu(data):
             "      if (std::strcmp(menu->window.name, name) == 0)\n      {\n        return menu;",
             "      if (std::strcmp(menu->window.name, name) == 0)\n      {\n"
             "        // The text menu loader stores decodeEffect times but omits the enable flag.\n"
-            "        if (std::strcmp(name, \"bw_marks\") == 0 && menu->itemCount == 2 && menu->items)\n"
+            "        if (menu->items && ((std::strcmp(name, \"bw_marks\") == 0 && menu->itemCount == 2) ||\n"
+            "            (std::strcmp(name, \"bw_weaponlevel\") == 0 && menu->itemCount == 3)))\n"
             "        {\n"
             "          for (int line = 0; line < menu->itemCount; ++line)\n"
             "          {\n"

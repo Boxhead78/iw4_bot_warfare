@@ -6,6 +6,7 @@ unavailable weapon. Duplicate references in different games have one slot.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 import hashlib
 import re
 
@@ -173,6 +174,8 @@ def validate(data, selected):
                 raise ValueError("A design must share its parent's unlock")
             if cfg.get("projectileModel") != "projectile_bw_" + key:
                 raise ValueError("Missing projectile for weapon design")
+        if key == "knife2" and cfg.get("rocketModel") != "cartridge_bw_knife2":
+            raise ValueError("Missing loaded ballistic blade")
         if key == "crossbow3" and (cfg.get("clipSize") != "3" or cfg.get("weaponType") != "grenade"
                                      or cfg.get("projectileModel") != "projectile_bw_crossbow"):
             raise ValueError("Missing magazine or bolt for repeating crossbow")
@@ -215,6 +218,82 @@ def awards(key):
             yield splash, ",".join(details)
 
 
+def profile_ranks(profiles):
+    ranks = profiles.split("\nprofileLevel( id )\n", 1)[1].split("\n}", 1)[0]
+    return {k: int(v) for k, v in re.findall(r'case "(\w+)": return (\d+);', ranks)}
+
+
+def promotion_menu():
+    """Let the stock splash slot draw a weapon or camouflage unlock.
+
+    A splash widget may remain mounted while the current slot displays a
+    different event. Hide each item as soon as the slot ceases to be ours.
+    """
+    lookup = 'tablelookupbyrow("mp/splashTable.csv", splashrownum(0), {})'
+    active = f'visible when ( {lookup.format(11)} == "bw_weaponlevel" )'
+
+    def field(column):
+        return f'tablelookup("mp/bw_bling.csv", 0, {lookup.format(0)}, {column})'
+
+    de = '( ( dvarint("loc_language") == 2 ) && !dvarint("loc_forceEnglish") )'
+    name = f'tablelookup("mp/statstable.csv", 0, {field(2)}, 3)'
+    icon = f'tablelookup("mp/statstable.csv", 0, {field(2)}, 6)'
+    # For paint, resolve the localized finish from the same table and slot
+    # as Create-a-Class. Its identifier stays independent of unlock order.
+    title = f'locstring("@BW_ARM_UNLOCK_" + string({de} + 2 * ({field(3)} == "mp/camoTable.csv")))'
+    label = f'locstring("@" + tablelookup({field(3)}, 0, {field("4 + " + de)}, 2))'
+    return (
+        '{ menuDef { name "bw_weaponlevel" rect 0 0 640 1 1 0 decoration '
+        f'itemDef {{ rect -42 -177 84 42 2 2 style 3 decoration {active} forecolor 1 1 1 1 '
+        f'exp material ( {icon} ) }} '
+        f'itemDef {{ rect 0 -105 0 0 2 2 decoration {active} textfont 6 textalign 1 textscale .7 '
+        'textstyle 3 glowColor .32 .42 .12 1 decodeEffect 100 3000 500 '
+        f'exp text ( {title} ) }} '
+        f'itemDef {{ rect 0 -85 0 0 2 2 decoration {active} textfont 0 textalign 1 textscale .375 '
+        'textstyle 3 decodeEffect 50 3000 500 '
+        f'exp text ( locstring("@" + {name}) + "   /   " + {label} + " " + {field(1)} ) }} }} }}\n'
+    )
+
+
+def promotion_rows(levels):
+    """Provide one row per real unlock. Alternate designs share a level."""
+    import arsenal_finishes as finish
+
+    levels = dict(levels)
+    if not levels or any(not re.fullmatch(r"[a-z0-9]+", k) or type(v) is not int or
+                         not 1 <= v <= 100 for k, v in levels.items()):
+        raise ValueError("Invalid promotion levels")
+    # Keep the six columns of the mounted weapon table. The first two
+    # rows supply localized labels to the same lookup as camoTable.
+    ranks = ["bw_grade_0,,BW_ARM_LEVEL_0", "bw_grade_1,,BW_ARM_LEVEL_1"]
+    messages = []
+
+    def add(ref, level, name, source, english, german):
+        ranks.append(f"{ref},{level},{name},{source},{english},{german}")
+        # The triggering award has already sounded. This row provides
+        # only the presentation without a second level-up cue.
+        messages.append(f"{ref},,,,3.5,0.32,0.42,0.12,1,,,bw_weaponlevel")
+
+    for key, level in levels.items():
+        if key in FORMS:
+            if levels.get(FORMS[key]) != level:
+                raise ValueError("Alternate design has a different unlock")
+            continue
+        row = "bw_view_" + key
+        add(row, level, row, "mp/bw_bling.csv", "bw_grade_0", "bw_grade_1")
+        if "bw_" + key in finish.COAT:
+            for slot in finish.ORDER:
+                if finish.TARGETS[slot]:
+                    add(f"bw_skin_{key}_{slot}", "", row, "mp/camoTable.csv", slot, slot)
+    strings = ['REFERENCE "BW_ARM_UNLOCK_0"', 'LANG_ENGLISH "Weapon Unlocked"',
+               'REFERENCE "BW_ARM_UNLOCK_1"', 'LANG_ENGLISH "Waffe freigeschaltet"',
+               'REFERENCE "BW_ARM_UNLOCK_2"', 'LANG_ENGLISH "Camo Unlocked"',
+               'REFERENCE "BW_ARM_UNLOCK_3"', 'LANG_ENGLISH "Tarnung freigeschaltet"',
+               'REFERENCE "BW_ARM_LEVEL_0"', 'LANG_ENGLISH "Level"',
+               'REFERENCE "BW_ARM_LEVEL_1"', 'LANG_ENGLISH "Stufe"']
+    return ranks, messages, strings
+
+
 def augment(data, keys):
     """Build only the additive rows after verifying all supplied weapons.
 
@@ -253,6 +332,14 @@ def augment(data, keys):
         for notification, detail in awards(key):
             rows[messages].append(notification)
             rows[tasks].append(detail)
+
+    profiles = Path(__file__).resolve().parents[1] / "maps/mp/bots/_bw_profiles.gsc"
+    levels = profile_ranks(profiles.read_text(encoding="ascii"))
+    levels.update({k: ITEMS[k].level for k in selected})
+    unlocks, awards_list, words = promotion_rows(levels)
+    rows[pairs].extend(unlocks)
+    rows[messages].extend(awards_list)
+    strings.extend(words)
 
     result = {}
     for path, additions in rows.items():

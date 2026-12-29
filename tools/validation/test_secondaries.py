@@ -31,6 +31,8 @@ def fixture(keys):
                           meleeSwipeSound="swing", meleeSwipeSoundPlayer="swing_owner")
         if key in side.FORMS:
             fields.update(projectileModel="projectile_bw_" + key)
+        if key == "knife2":
+            fields.update(rocketModel="cartridge_bw_knife2")
         if key == "crossbow3":
             fields.update(clipSize=3, weaponType="grenade", projectileModel="projectile_bw_crossbow")
         if item.platform in ("stinger", "at4"):
@@ -162,8 +164,9 @@ class SecondaryTests(unittest.TestCase):
             self.assertEqual(before, data)
             index = out["mp/bw_bling.csv"].decode("ascii").splitlines()
             self.assertEqual(index[1], "secondary," + "|".join(side.LEDGER))
-            self.assertEqual(len(index), 13)
-            for row, key in zip(index[2:], side.LEDGER, strict=True):
+            records = [row for row in index if row.startswith("side_")]
+            self.assertEqual(len(records), 11)
+            for row, key in zip(records, side.LEDGER, strict=True):
                 item = side.ITEMS[key]
                 self.assertEqual(row.split(","), [
                     "side_" + key, item.platform, str(item.level), item.label, item.game, str(int(key in keys))])
@@ -189,6 +192,7 @@ class SecondaryTests(unittest.TestCase):
             ("crossbow3", "clipSize\\3", "clipSize\\1"),
             ("crossbow3", "projectile_bw_crossbow", "grenade"),
             ("knife2", "projectile_bw_knife2", "projectile_bw_ballistic"),
+            ("knife2", "cartridge_bw_knife2", "projectile_bw_knife2"),
             ("smaw2", "projectile_bw_smaw2", "projectile_bw_smaw"),
             ("ashield", "meleeDamage\\70", "meleeDamage\\0"),
             ("ashield", "adsFire\\1", "adsFire\\0"),
@@ -221,13 +225,69 @@ class SecondaryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             side.shield_picker(b'open "bw_native_shield";', b"foreign")
 
+    def test_promotion_cards_use_the_client_menu_and_current_rank_table(self):
+        for keys in [BO, ("smaw", "smaw2"), side.ITEMS]:
+            levels = menu.catalog(secondaries=keys)[3]
+            ranks, splashes, strings = side.promotion_rows(levels)
+            expected = {"bw_view_" + k: str(v) for k, v in levels.items() if k not in side.FORMS}
+            self.assertEqual(ranks[:2], ["bw_grade_0,,BW_ARM_LEVEL_0", "bw_grade_1,,BW_ARM_LEVEL_1"])
+            level_rows = [line.split(",") for line in ranks if line.startswith("bw_view_")]
+            self.assertEqual({name: level for name, level, *_ in level_rows}, expected)
+            self.assertEqual(len(expected), 92 + len(set(keys) - side.FORMS.keys()))
+            for name, _, ref, table, english, german in level_rows:
+                self.assertEqual((ref, table, english, german),
+                                 (name, "mp/bw_bling.csv", "bw_grade_0", "bw_grade_1"))
+            primaries = menu.arsenal_profiles.PROFILES.keys() - menu.SECONDARY
+            slots = {i for i, count in enumerate(menu.arsenal_finishes.TARGETS) if count > 0}
+            finish_rows = [line.split(",") for line in ranks if line.startswith("bw_skin_")]
+            self.assertEqual(len(primaries) * len(slots), len(finish_rows))
+            self.assertEqual({(ref, slot) for _, _, ref, _, slot, _ in finish_rows},
+                             {("bw_view_" + k, str(i)) for k in primaries for i in slots})
+            for name, level, ref, table, slot, german in finish_rows:
+                self.assertEqual((level, table, german), ("", "mp/camoTable.csv", slot))
+                self.assertEqual(name, f"bw_skin_{ref.removeprefix('bw_view_')}_{slot}")
+            self.assertEqual(len(expected) + len(finish_rows), len(splashes))
+            for mapping, row in zip(ranks[2:], splashes, strict=True):
+                name = mapping.split(",")[0]
+                cells = row.split(",")
+                self.assertEqual(cells[:4], [name, "", "", ""])
+                self.assertEqual(cells[9:], ["", "", "bw_weaponlevel"])
+            data = side.augment(fixture(keys), keys)
+            for path, additions in (("mp/splashtable.csv", splashes), ("mp/bw_bling.csv", ranks)):
+                actual = data[path].decode("ascii").splitlines()
+                self.assertEqual(actual[-len(additions):], additions)
+            labels = data["localizedstrings/bw_arms.str"].decode("ascii").splitlines()
+            for word in strings:
+                self.assertIn(word, labels)
+        package = menu.files(secondaries=side.ITEMS)
+        self.assertIn(side.promotion_menu().encode("ascii"), package[menu.MATCH])
+        self.assertEqual(sum(b.count(b'name "bw_weaponlevel"') for b in package.values()), 1)
+        self.assertEqual(sum(b.count(b'name "bw_unlock"') for b in package.values()), 1)
+        self.assertNotIn(b'name "bw_unlock"', package[menu.MATCH])
+        self.assertNotIn(b'name "bw_weaponlevel"', menu.files()[menu.MATCH])
+        splash = side.promotion_menu()
+        self.assertIn("splashrownum(0)", splash)
+        self.assertEqual(splash.count('visible when ( tablelookupbyrow("mp/splashTable.csv", '
+                                      'splashrownum(0), 11) == "bw_weaponlevel" )'), 3)
+        self.assertIn("mp/camoTable.csv", splash)
+        self.assertIn("exp material", splash)
+        self.assertIn("84 42", splash)
+        self.assertEqual(splash.count("itemDef"), 3)
+        self.assertEqual(splash.count("decodeEffect"), 2)
+        self.assertNotIn("setDvar", splash)
+        for levels in ({}, {"a": 0}, {"a": 101}, {"wrong,": 15}, {"knife2": 1},
+                       {"knife2": 40, "ballistic": 37}):
+            with self.assertRaises(ValueError):
+                side.promotion_rows(levels)
+
     def test_notifications_keep_separate_weapon_ids(self):
         pairs = side.augment(fixture(side.ITEMS), side.ITEMS)
         notice = pairs["mp/splashtable.csv"].decode("ascii").splitlines()[1:]
         tasks = pairs["mp/bw_awards.csv"].decode("ascii").splitlines()[1:]
         tags = {line.partition(",")[0] for line in notice}
         self.assertEqual(len(tags), len(notice))
-        self.assertEqual(tags, {line.partition(",")[0] for line in tasks})
+        self.assertEqual({tag for tag in tags if tag.startswith("bwgun_")},
+                         {line.partition(",")[0] for line in tasks})
         for row in tasks:
             name, _, weapon, _, reference, *_ = row.split(",")
             key = name.split("_")[1]

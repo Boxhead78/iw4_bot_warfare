@@ -62,9 +62,10 @@ preload()
 	foreach ( id in ids() )
 	{
 		parent = base( id );
-		// Native promotion cards use a square icon. The wider weapon
-		// preview material belongs to Create-a-Class.
-		precacheshader( promotionBadge( id ) );
+		// The expanded package draws these in the existing UI splash slot.
+		// Leave room for objectives and optics in the server shader table.
+		if ( !isdefined( promotionRow( id ) ) )
+			precacheshader( promotionBadge( id ) );
 		precacheitem( weapon( id, parent + "_mp" ) );
 		if ( id == "ashield" )
 			precachemodel( "weapon_bw_ashield" );
@@ -85,8 +86,97 @@ preload()
 	}
 }
 
+promotionRow( id )
+{
+	// A second design shares its base unlock. Use the same row for the
+	// fallback path even when a challenge displays an alternate design.
+	row = "bw_view_" + maps\mp\bots\_bw_secondary::record( id );
+	if ( tablelookup( "mp/splashtable.csv", 0, row, 11 ) == "bw_weaponlevel" )
+		return row;
+	return undefined;
+}
+
+weaponPromotion( id, required )
+{
+	row = promotionRow( id );
+	if ( !isdefined( row ) )
+	{
+		self thread scripts\mp\bw_arsenal::notice( "Weapon unlocked", scripts\mp\bw_arsenal::gunName( id ) + "   /   Level " + required, promotionBadge( id ), true );
+		return;
+	}
+	self presentCard( row, required );
+}
+
+paintPromotion( id, slot )
+{
+	row = "bw_skin_" + id + "_" + slot;
+	if ( tablelookup( "mp/splashtable.csv", 0, row, 11 ) == "bw_weaponlevel" )
+	{
+		self presentCard( row, slot );
+		return;
+	}
+	title = tablelookupistring( "mp/camoTable.csv", 0, "" + slot, 2 );
+	self thread scripts\mp\bw_arsenal::notice( scripts\mp\bw_arsenal::gunName( id ), title, promotionBadge( id ), true );
+}
+
+presentCard( row, required )
+{
+	self endon( "disconnect" );
+	level endon( "game_ended" );
+	// IW4 prepends every new challenge when another challenge is showing,
+	// and counts queued challenges as post-match awards. Deliver these in
+	// rank order, only into a free native slot. The rank-up retains priority.
+	if ( level.gameEnded || self istestclient() )
+		return;
+	card = spawnstruct();
+	card.type = "challenge";
+	card.name = row;
+	card.optionalNumber = required;
+	card.slot = 0;
+	if ( isdefined( self.bw_weaponMail ) )
+	{
+		self.bw_weaponMail[self.bw_weaponMail.size] = card;
+		return;
+	}
+	self.bw_weaponMail = [];
+	self.bw_weaponMail[0] = card;
+	wait .4;
+	for ( i = 0; i < self.bw_weaponMail.size && !level.gameEnded; i++ )
+	{
+		card = self.bw_weaponMail[i];
+		while ( !level.gameEnded )
+		{
+			if ( !self canReadPromotion() || isdefined( self.doingSplash[0] ) )
+			{
+				wait .1;
+				continue;
+			}
+			self thread maps\mp\gametypes\_hud_message::actionNotify( card );
+			start = gettime();
+			// A death can hide an entire card. Retry only when the text
+			// was interrupted before the native decode had time to finish.
+			wait .05;
+			while ( self canReadPromotion() && isdefined( self.doingSplash[0] ) &&
+				self.doingSplash[0] == card && gettime() - start < 2000 )
+				wait .05;
+			if ( gettime() - start >= 2000 )
+				break;
+		}
+	}
+	self.bw_weaponMail = undefined;
+}
+
+canReadPromotion()
+{
+	return self.sessionstate == "playing" && isalive( self ) &&
+		!isdefined( self.bw_replay ) && !self maps\mp\_utility::isInKillcam() &&
+		isdefined( self.splashQueue[0] );
+}
+
 promotionBadge( id )
 {
+	if ( isdefined( promotionRow( id ) ) )
+		return undefined;
 	if ( authored( id ) )
 		return "card_bw_" + id;
 	return "cardicon_gun_" + base( id );
@@ -361,7 +451,7 @@ promotions()
 				if ( last < required && required <= now && self isitemunlocked( parent ) )
 				{
 					self setclientdvar( "bwn_" + id, self getplayerdata( "prestige" ) + 1 );
-					self thread scripts\mp\bw_arsenal::notice( "Weapon unlocked", scripts\mp\bw_arsenal::gunName( id ) + "   /   Level " + required, promotionBadge( id ), true );
+					self thread weaponPromotion( id, required );
 				}
 			}
 		}

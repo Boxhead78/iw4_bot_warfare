@@ -150,7 +150,10 @@ class UnlockTests(unittest.TestCase):
         step = profiles.split("promotions()\n{", 1)[1].split("\nids()", 1)[0]
         self.assertLess(step.index("::promoted( last, now )"), step.index("foreach ( id in ids() )"))
         self.assertIn('if ( last < required && required <= now && self isitemunlocked( parent ) )', step)
-        self.assertIn('::notice( "Weapon unlocked"', step)
+        self.assertIn("self thread weaponPromotion( id, required );", step)
+        delivery = profiles.split("\nweaponPromotion( id, required )\n", 1)[1].split("\npromotionBadge", 1)[0]
+        self.assertIn('::notice( "Weapon unlocked"', delivery)
+        self.assertIn("::actionNotify( card );", delivery)
         self.assertNotIn("setplayerdata", (WALLET + STRIKES + LINK).lower())
         self.assertIn('self getplayerdata( "experience" )', WALLET)
         self.assertIn('self getplayerdata( "prestige" )', WALLET)

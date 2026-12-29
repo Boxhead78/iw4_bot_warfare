@@ -329,3 +329,24 @@ swing takes across two alias lists. The nearby-player repeat covered all
 previously missed controls. The eleven MP7 variants still share a distant
 mechanism sound. The mixer was muted in these measurements. Listening
 at equal distances remains a separate check.
+
+## Expanded weapon and finish notifications
+
+The expanded archive registers the three-item weapon notice alongside
+the normal award menu. A row selects the weapon in the class table and
+either the level or the finish in the camouflage table. The two alternate
+designs retain the base progression. The 103 level notices and 408
+weapon-specific finish notices use the same presentation. This keeps
+the 105 class cards out of the server shader configuration strings.
+When another splash takes over, all three items check the active row
+before drawing. The fallback for older packages remains available.
+
+An isolated Domination run on Rust showed the XM25 and shield unlocks,
+a regular challenge and an unrelated package notice. An earlier build
+left empty artwork and a level suffix on the next message. That case
+was clear in the repeat. Controlled headshot totals reached five for
+Type 25 and 75 for M14. The client showed Woodland and Blue Tiger,
+respectively. The LAW and SMAW notices were observed following a death.
+These were display checks with temporary counters, separate from the
+saved final-kill progression tests. The row count describes generated
+coverage. It does not imply 511 individually observed unlocks.

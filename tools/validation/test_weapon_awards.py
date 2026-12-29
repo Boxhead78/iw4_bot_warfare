@@ -137,7 +137,15 @@ class WeaponAwards(unittest.TestCase):
                       "hit.id != id", "hit.at != gettime()", "isSwitchingTeams()", "isFriendlyFire("):
             self.assertIn(check, paint[:change])
         self.assertLess(paint.index("self save( book );"), paint.index("level.gameEnded"))
-        self.assertLess(paint.index("level.gameEnded"), paint.index("::notice("))
+        show = "self thread maps\\mp\\bots\\_bw_profiles::paintPromotion( id, i );"
+        self.assertEqual(paint.count(show), 1)
+        self.assertLess(paint.index("level.gameEnded"), paint.index(show))
+        self.assertLess(paint.index("count != target( i )"), paint.index(show))
+        profiles = (bots / "_bw_profiles.gsc").read_text("ascii")
+        card = profiles.split("\npaintPromotion( id, slot )", 1)[1].split("\n}", 1)[0]
+        self.assertIn('row = "bw_skin_" + id + "_" + slot;', card)
+        self.assertIn("self presentCard( row, slot );\n\t\treturn;", card)
+        self.assertIn("::notice(", card)
         # Stock challenge delivery can lag the death callback by several
         # frames, after the next round has already been announced.
         death_path = LEDGER.split("\nadvance( id, data, hit )", 1)[1]

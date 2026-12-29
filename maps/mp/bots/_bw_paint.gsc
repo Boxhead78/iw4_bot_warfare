@@ -303,9 +303,7 @@ headshot( victim, id )
 	{
 		if ( count != target( i ) )
 			continue;
-		title = tablelookupistring( "mp/camoTable.csv", 0, "" + i, 2 );
-		self thread scripts\mp\bw_arsenal::notice( scripts\mp\bw_arsenal::gunName( id ),
-			title, maps\mp\bots\_bw_profiles::promotionBadge( id ), true );
+		self thread maps\mp\bots\_bw_profiles::paintPromotion( id, i );
 		break;
 	}
 }
