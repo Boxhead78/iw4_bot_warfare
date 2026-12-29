@@ -1,4 +1,4 @@
-"""Dry voice performances mixed as local, non-spatial English dispatch traffic."""
+"""Legacy public cues and the neutral event catalogue for local voice packs."""
 
 from __future__ import annotations
 
@@ -63,7 +63,7 @@ def sample(name: str) -> bytes:
             wav.getnchannels() != 1
             or wav.getsampwidth() != 2
             or wav.getframerate() != MIX["rate"]
-            or not 11025 <= wav.getnframes() <= 2 * MIX["rate"]
+            or not 11025 <= wav.getnframes() <= 32 * MIX["rate"]
         ):
             raise ValueError(f"Unexpected radio format or duration for {name}")
         pcm = wav.readframes(wav.getnframes())

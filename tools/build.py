@@ -16,6 +16,7 @@ import field_maps
 import strike_weapons
 import strike_notifications
 import strike_feed
+import radio_bank
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = "maps/mp/bots/_bot.gsc"
@@ -168,6 +169,8 @@ def build(output: Path, base: Path | None = None, adapters: Path | None = None,
                 if (key in data or ".." in Path(key).parts or key.startswith(("/", "\\"))
                         or ":" in key or "\\" in key):
                     raise ValueError(f"Invalid or duplicate package entry {key!r}")
+                if "bw_dispatch" in key.lower().split("/") or key.lower() == "scripts/mp/bw_radio_probe.gsc":
+                    raise ValueError("Private radio assets and diagnostics must stay out of the game archive")
                 if any(key == f"scripts/mp/bw_{name}.gsc" for name in PROBES):
                     raise ValueError("Refusing to use a test package as a production base")
                 # Retain unrelated local files, including optional local scripts.
@@ -175,6 +178,8 @@ def build(output: Path, base: Path | None = None, adapters: Path | None = None,
     if not baseline:
         for name in SOURCES:
             data[name] = (ROOT / name).read_bytes()
+        data[radio_bank.TABLE] = radio_bank.timing()
+        data[radio_bank.NATIVE_TABLE] = radio_bank.native_timing()
     if adapters:
         for path in sorted((adapters / "maps/mp").glob("*.ents")):
             if not re.fullmatch(r"mp_[a-z0-9_]+\.d3dbsp\.ents", path.name) or path.is_symlink():
