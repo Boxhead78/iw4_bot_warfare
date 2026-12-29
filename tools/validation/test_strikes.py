@@ -78,6 +78,62 @@ class StrikeTests(unittest.TestCase):
         hits = field.split("\nhits()", 1)[1].split("\ndispose(", 1)[0]
         self.assertIn("self dispose( true );", hits)
 
+    def test_operator_reticle_uses_the_mounted_camera_art_and_bound_keys(self):
+        remote = MODULES["_bw_remote.gsc"]
+        panel = remote.split("\ninterface( s )", 1)[1].split("\nconfirmMark( s )", 1)[0]
+        self.assertIn("setupSight();", remote)
+        for material in ("missilecam_reticle", "ac130_overlay_25mm"):
+            self.assertIn(f'precacheshader( "{material}" );', remote)
+            self.assertIn(f'lens setshader( "{material}",', panel)
+        self.assertNotIn('setshader( "white"', panel)
+        self.assertNotIn("self line(", panel)
+        self.assertIn('lens = self piece( s, 0, 0, "middle" );', panel)
+        self.assertIn('shadow = self piece( s, 0.55, 0.55, "middle" );', panel)
+        self.assertIn("shadow.sort = 4;", panel)
+        self.assertIn("shadow.color = ( 0, 0, 0 );", panel)
+        self.assertIn("lens.alpha = 1;", panel)
+        self.assertIn('shadow setshader( "ac130_overlay_25mm", 352, 264 );', panel)
+        self.assertNotIn('shadow setshader( "missilecam_reticle"', panel)
+        self.assertIn("foreach ( h in s.hud )", remote)
+        self.assertIn("s.hud[s.hud.size] = hud;", remote)
+        self.assertIn("key settext( keys[i] );", panel)
+        self.assertIn("s.status setvalue( s.rockets );", panel)
+        self.assertIn("s.status setvalue( s.reserve );", panel)
+        self.assertIn("s.timer = timer;", panel)
+        self.assertIn("self thermalvisionon();", panel)
+        release = remote.split("\nrelease( s )", 1)[1].split("\ncontrol( s )", 1)[0]
+        self.assertLess(release.index("player thermalvisionoff();"), release.index("player unlink();"))
+        for key in ("SPLIT", "DETONATE", "MARK", "FIRE", "BOOST", "ROCKETS", "MOVE", "EXIT", "RESERVE"):
+            self.assertIn(f'precachestring( &"BW_PILOT_{key}" );', remote)
+            self.assertIn(f'&"BW_PILOT_{key}"', panel)
+
+    def test_gunship_round_leaves_the_rack_once_and_follows_a_fixed_ray(self):
+        remote = MODULES["_bw_remote.gsc"]
+        fly = remote.split("\nfly( s, now )", 1)[1].split("\ndrive( s, now )", 1)[0]
+        launch, flight = fly.split("\nsalvo( bird, direction )", 1)
+        self.assertIn("s.camera.origin = s.eye;", launch)
+        self.assertNotIn("s.camera moveto", launch)
+        for term in ('!s.keys["alt"] && !s.altPressed', '!s.rockets', 's.nextRocket > now',
+                     'look[2] > -0.07', 'trace["surfacetype"] == "sky"',
+                     'bird gettagorigin( "tag_store_r_2" )',
+                     'bullettracepassed( rack, rack + direction * 64, false, bird )',
+                     'rocket.lifeId = bird.lifeId;', 'rocket.bw_type = "gunship";',
+                     'rocket.owner = s.user;', 'rocket.team = bird.team;'):
+            self.assertIn(term, launch)
+        self.assertEqual(launch.count("s.rockets--;"), 1)
+        self.assertLess(launch.index("rocket thread salvo("), launch.index("s.rockets--;"))
+        self.assertNotIn("fireweapon(", fly.lower())
+        self.assertNotIn("missile_settarget", fly.lower())
+        self.assertNotIn("s.heading", flight)
+        self.assertIn("hit = bullettrace( pos, pos + direction * 150, true, skip );", flight)
+        self.assertIn("wait 0.05;", flight)
+        self.assertIn("playfxontag( level.bw_rocketTrail,", flight)
+        self.assertIn('hit["surfacetype"] != "sky"', flight)
+        self.assertIn('hit["fraction"] == 1', flight)
+        self.assertGreaterEqual(flight.count("::hasOwner( self )"), 2)
+        self.assertEqual(flight.count("::blast("), 1)
+        self.assertIn('self delete();', flight)
+
     def test_drone_confirms_only_an_accepted_hit_with_a_fixed_reticle(self):
         remote = MODULES["_bw_remote.gsc"]
         confirm = remote.split("\nconfirmMark( s )", 1)[1].split("\nactive( s )", 1)[0]
@@ -508,6 +564,43 @@ class StrikeTests(unittest.TestCase):
         for event in ("bw_roll_replay", "bw_tail_owner"):
             self.assertIn(f'self stoplocalsound( "{event}" );', sound.split("\nendMotorReplay(", 1)[1])
         self.assertIn('self waittill( "killcam_ended" );\n\t\tself endMotorReplay( playback );', sound)
+
+    def test_burst_report_owns_one_emitter_separate_from_motor(self):
+        field = MODULES["_bw_field.gsc"]
+        sound = MODULES["_bw_sound.gsc"]
+        shot = field.split("\nfireRound(", 1)[1].split("\nchargeEffect(", 1)[0]
+        self.assertIn(r"self maps\mp\bots\_bw_sound::report( eye, weapon );", shot)
+        self.assertNotIn('playsound( "sentry_minigun_fire"', field)
+        report, burst = sound.split("\nreport( eye, weapon )", 1)[1].split("\nburst( unit, state )", 1)
+        burst = burst.split("\n// IW4 plays", 1)[0]
+        self.assertIn("self.bw_report.last = gettime();", report)
+        self.assertLess(report.index("return;"), report.index("level thread burst("))
+        self.assertIn('weapon == "cobra_20mm_mp" && level.bw_cannonReport', report)
+        self.assertIn('state.world = "sentry_minigun_fire";', report)
+        self.assertEqual(burst.count("world playloopsound( state.world );"), 1)
+        self.assertIn("!unit.bw_session.bot", burst)
+        self.assertIn("world hide();", burst)
+        self.assertIn("viewer != unit.owner && !viewer istestclient()", burst)
+        self.assertIn("pilot showtoplayer( unit.owner );", burst)
+        self.assertIn("gettime() - state.last < 175", burst)
+        self.assertIn("world.origin = unit.origin + state.offset;", burst)
+        for flag in ("unit.bw_gone", "unit.bw_disposed", "unit.bw_session.closed", "level.gameEnded"):
+            self.assertIn(flag, burst)
+        for source in ("pilot", "world"):
+            self.assertLess(burst.index(source + " stoploopsound"), burst.index(source + " delete()"))
+        self.assertNotIn("endon(", burst)
+        self.assertNotIn("bw_loop", burst)
+        self.assertIn("unit.bw_report = undefined;", burst)
+
+    def test_hind_rocket_audio_follows_the_launched_rocket(self):
+        remote = MODULES["_bw_remote.gsc"]
+        fire = remote.split("\nfly( s, now )", 1)[1].split("\ndrive( s, now )", 1)[0]
+        self.assertIn('thread playsoundinspace( "weap_hind_rocket_fire", rack );', fire)
+        self.assertIn('rocket playloopsound( "weap_hind_rocket_loop_close" );', fire)
+        self.assertIn('else\n\t\tthread playsoundinspace( "weap_harrier_missile_fire", rack );', fire)
+        self.assertLess(fire.index("self stoploopsound"), fire.index("self delete();"))
+        self.assertEqual(fire.count("if ( level.bw_hindReport )"), 2)
+        self.assertEqual(fire.count('playsoundinspace( "exp_airstrike_bomb", spot )'), 1)
 
     def test_internal_drone_loops_are_spatial_and_do_not_double(self):
         audio = MODULES["_bw_sound.gsc"]

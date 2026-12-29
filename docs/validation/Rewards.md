@@ -515,3 +515,55 @@ The trap now emits its charge once. Shooting the device to destroy it
 still uses the equipment breakup effect. Audio and visibility need
 separate client review. This test covers capture and effects of the
 placed equipment. It does not rate autonomous site selection.
+
+## Gunship, drone and missile controls
+
+A linked pilot now sees IW4's own missile or cannon sight. The RC-XD
+has no gun sight. Use the same input labels as the local game. A slight
+dark offset on the cannon mask keeps the centre visible on a bright
+deck. Only the backing moves. Releasing the controls restores the
+normal panels. The previous helicopter camera periodically entered
+the hull during a sharp turn. Updating the camera once per simulation
+step and keeping it below the fuselage cleared the view on Carrier.
+
+The Gunship fires from its rocket rack toward the sight's world point.
+Eight shots are available, at least 1.35 seconds apart. A press between
+two server updates also counts. The missile travels at 3,000 units per
+second. It follows one continuous movement while the server tests each
+segment for a hit. It does not follow a player who left the aim point.
+A hit checks both distance and cover before applying damage. The outer
+edge deals 35 damage. This is a gameplay setting for ground use.
+
+* Two dedicated Carrier runs each recorded eight launches. Repeated input
+  after 50 ms and a ninth attempt did not fire extra rounds. Seven
+  targets died. One moved after launch and survived. A nearby teammate
+  took no damage. These cases used staged targets and real projectiles.
+* In the isolated client, the model stayed within half a unit of the ray
+  in two sets of 22 and 55 samples. Four shots in the second run each
+  had one launch, one flight loop and one detonation. The pilot heard
+  a single continuous cannon burst in the separate stereo recording.
+  The helicopter motor and both radio calls are part of that recording.
+* In a 3440 by 1440 test, recon marked a target. The remote turret,
+  Assault Drone, RC-XD, Gunship and Dragonfire each earned a kill. The
+  player returned to the rifle after all six uses. The test supplied
+  these rewards. Follow-up checks on Carrier at 1280 by 720 and
+  3440 by 1440 compared the aim point on reflective and dark surfaces.
+  They do not establish sight clearance on every spawn or piece of cover.
+
+## Live bot match observations
+
+Two unaccelerated team deathmatches used 16 bots, the regular skill
+spread and a 7,500 point limit. No streaks were granted by the test.
+Rust recorded 18 earned and 16 used. Terminal recorded 22 earned and
+19 used. The counts cover streaks, with three Specialist perk awards
+counted separately. On Terminal a bot earned Hellstorm, launched it
+15.75 seconds later and killed a target with a submunition after another
+5.4 seconds. The hit and the feed matched the same victim. Another bot
+received the War Machine with six rounds. Receiving a weapon does not
+demonstrate a successful shot.
+
+Two Rust rewards arrived in the last seven seconds and Guardian arrived
+at the end of Terminal. An Emergency Airdrop and a SAM Turret waited
+much longer. Those cases require a separate deployment check. The two
+60-second votes ended at 4/8/1 and 6/5/4. Both transitions followed the
+winners. The bot slot lists were stable through the final five seconds.

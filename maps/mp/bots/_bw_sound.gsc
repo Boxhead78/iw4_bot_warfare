@@ -6,6 +6,8 @@ setup()
 	level.bw_localAudio = tablelookup( "mp/bw_hounds.csv", 0, map, 1 ) == "bw_patrol" &&
 		tablelookup( "mp/bw_hounds.csv", 0, map, 3 ) == "bw_sound";
 	level.bw_barrelReplay = level.bw_localAudio && soundexists( "bw_roll_replay" );
+	level.bw_cannonReport = soundexists( "weap_cobra_20mm_fire_npc" ) && soundexists( "weap_cobra_20mm_fire_plr" );
+	level.bw_hindReport = soundexists( "weap_hind_rocket_fire" ) && soundexists( "weap_hind_rocket_loop_close" );
 }
 
 motor( name )
@@ -83,6 +85,85 @@ shutdown( s )
 		s.engine stoploopsound( s.engine.bw_loop );
 	s.engine delete();
 	s.engine = undefined;
+}
+
+// Play one continuous, spatial report per burst. The vehicle itself
+// already carries its motor and can be hidden from the operator.
+report( eye, weapon )
+{
+	if ( isdefined( self.bw_report ) )
+	{
+		self.bw_report.last = gettime();
+		self.bw_report.offset = eye - self.origin;
+		return;
+	}
+
+	state = spawnstruct();
+	state.last = gettime();
+	state.offset = eye - self.origin;
+	state.world = "sentry_minigun_fire";
+	if ( weapon == "cobra_20mm_mp" && level.bw_cannonReport )
+		state.world = "weap_cobra_20mm_fire_npc";
+	self.bw_report = state;
+	level thread burst( self, state );
+}
+
+// The aircraft fires at 100 or 150 ms intervals. Keep both voices alive
+// across that gap. This thread must survive the deletion of its source.
+burst( unit, state )
+{
+	start = unit.origin + state.offset;
+	world = spawn( "script_origin", start );
+	if ( !isdefined( world ) )
+	{
+		unit.bw_report = undefined;
+		return;
+	}
+	pilot = undefined;
+	if ( state.world == "weap_cobra_20mm_fire_npc" && isdefined( unit.bw_session ) &&
+		!unit.bw_session.bot && isdefined( unit.owner ) && !unit.owner istestclient() )
+	{
+		pilot = spawn( "script_origin", start );
+		if ( isdefined( pilot ) )
+		{
+			pilot hide();
+			pilot showtoplayer( unit.owner );
+			pilot playloopsound( "weap_cobra_20mm_fire_plr" );
+			world hide();
+		}
+	}
+	world playloopsound( state.world );
+	refresh = 0;
+	while ( isdefined( unit ) && !level.gameEnded && !isdefined( unit.bw_disposed ) &&
+		!isdefined( unit.bw_gone ) && !isdefined( unit.bw_leaving ) &&
+		( !isdefined( unit.bw_session ) || !isdefined( unit.bw_session.closed ) ) &&
+		isdefined( unit.owner ) && gettime() - state.last < 175 )
+	{
+		world.origin = unit.origin + state.offset;
+		if ( isdefined( pilot ) )
+		{
+			pilot.origin = world.origin;
+			if ( gettime() >= refresh )
+			{
+				foreach ( viewer in level.players )
+				{
+					if ( viewer != unit.owner && !viewer istestclient() )
+						world showtoplayer( viewer );
+				}
+				refresh = gettime() + 250;
+			}
+		}
+		wait 0.05;
+	}
+	if ( isdefined( pilot ) )
+	{
+		pilot stoploopsound( "weap_cobra_20mm_fire_plr" );
+		pilot delete();
+	}
+	world stoploopsound( state.world );
+	world delete();
+	if ( isdefined( unit ) )
+		unit.bw_report = undefined;
 }
 
 // IW4 plays the individual trigger reports on this hand-held weapon.

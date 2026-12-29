@@ -387,7 +387,7 @@ fireRound( eye, direction, range, weapon, power )
 {
 	if ( !hasOwner( self ) || level.gameEnded )
 		return;
-	self playsound( "sentry_minigun_fire" );
+	self maps\mp\bots\_bw_sound::report( eye, weapon );
 	if ( isdefined( level._effect["coop_muzzleflash_40mm"] ) )
 		playfx( level._effect["coop_muzzleflash_40mm"], eye, direction );
 	trace = bullettrace( eye, eye + direction * range, true, self );

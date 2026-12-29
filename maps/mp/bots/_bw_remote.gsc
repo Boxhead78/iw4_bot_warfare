@@ -5,6 +5,7 @@
 
 setup()
 {
+	setupSight();
 	scripts\mp\bw_strikes::register( "reaper", "assault", 9, "Reaper", "Guide air-to-ground missiles", "", ::start );
 	scripts\mp\bw_strikes::register( "assaultdrone", "assault", 10, "Assault Drone", "Drive and fire a ground unit", "", ::start );
 	scripts\mp\bw_strikes::register( "recon", "support", 10, "Recon Drone", "Fly and mark visible enemies", "", ::start );
@@ -24,6 +25,8 @@ setup()
 	}
 	precachemodel( "tag_origin" );
 	precachemodel( "bw_operator_eye" );
+	precachemodel( "projectile_hellfire_missile" );
+	level.bw_rocketTrail = loadfx( "smoke/smoke_geotrail_hellfire" );
 	precachemodel( "sentry_minigun" );
 	precachemodel( "bw_scout" );
 	precacheshader( "remotemissile_target_hostile" );
@@ -75,6 +78,8 @@ watchButton( command, event, key, value )
 		self.bw_remote.keys[key] = value;
 		if ( key == "fire" && value )
 			self.bw_remote.pressed = true;
+		if ( key == "alt" && value )
+			self.bw_remote.altPressed = true;
 	}
 }
 
@@ -139,6 +144,7 @@ takeControl( id, launcher )
 		if ( id == "gunship" )
 		{
 			duration = 37;
+			height = -160;
 			base -= (0,0,240);
 		}
 	}
@@ -261,6 +267,7 @@ takeControl( id, launcher )
 	session.nextRocket = gettime() + 1200;
 	session.rockets = 8;
 	session.pressed = false;
+	session.altPressed = false;
 	session.burst = 0;
 	session.rounds = 12;
 	session.nextFire = gettime() + 850;
@@ -357,76 +364,106 @@ piece( s, x, y, anchor )
 	return hud;
 }
 
-line( s, x, y, w, h, light )
+setupSight()
 {
-	bar = self piece( s, x, y, "middle" );
-	if ( !light )
-	{
-		bar.color = ( 0, 0, 0 );
-		bar.alpha = 0.5;
-		bar.sort = 3;
-		bar setshader( "white", w + 2, h + 2 );
-	}
-	else
-		bar setshader( "white", w, h );
+	precacheshader( "missilecam_reticle" );
+	precacheshader( "ac130_overlay_25mm" );
+	precachestring( &"PLATFORM_PREDATOR_MISSILE_AIM" );
+	precachestring( &"BW_PILOT_SPLIT" );
+	precachestring( &"BW_PILOT_DETONATE" );
+	precachestring( &"BW_PILOT_MARK" );
+	precachestring( &"BW_PILOT_FIRE" );
+	precachestring( &"BW_PILOT_BOOST" );
+	precachestring( &"BW_PILOT_ROCKETS" );
+	precachestring( &"BW_PILOT_MOVE" );
+	precachestring( &"BW_PILOT_EXIT" );
+	precachestring( &"BW_PILOT_RESERVE" );
+}
+
+readout( s, x, y )
+{
+	text = self piece( s, x, y, "middle" );
+	text.font = "default";
+	text.fontscale = 1.44;
+	text.color = ( 1, 1, 1 );
+	text.alpha = 1;
+	return text;
 }
 
 interface( s )
 {
-	// A centre gap leaves the impact point visible. The dark keyline keeps
-	// the four sight marks legible over snow, bright sky and desert.
-	for ( i = 0; i < 2; i++ )
+	if ( s.id != "rcxd" )
 	{
-		self line( s, -8, 0, 11, 1, i );
-		self line( s, 8, 0, 11, 1, i );
-		self line( s, 0, -8, 1, 11, i );
-		self line( s, 0, 8, 1, 11, i );
+		lens = self piece( s, 0, 0, "middle" );
+		lens.color = ( 1, 1, 1 );
+		lens.alpha = 0.33;
+		if ( guided( s.id ) || s.id == "reaper" )
+			lens setshader( "missilecam_reticle", 640, 480 );
+		else
+		{
+			// Offset only the dark backing. Keep the actual aim point on the
+			// camera axis even against snow, sky and reflective decks.
+			shadow = self piece( s, 0.55, 0.55, "middle" );
+			shadow.sort = 4;
+			shadow.color = ( 0, 0, 0 );
+			shadow.alpha = 0.64;
+			shadow setshader( "ac130_overlay_25mm", 352, 264 );
+			lens.alpha = 1;
+			lens setshader( "ac130_overlay_25mm", 352, 264 );
+		}
 	}
-	panel = self piece( s, 0, -63, "bottom" );
-	panel.sort = 2;
-	panel.color = ( 0, 0, 0 );
-	panel.alpha = 0.48;
-	width = 342;
-	if ( mobile( s.id ) )
-		width = 408;
-	if ( s.id == "gunship" || s.id == "hellstorm" || isdefined( s.launcher ) )
-		width = 535;
-	panel setshader( "white", width, 39 );
-	label = self piece( s, 0, -72, "bottom" );
-	label settext( level.bw_defs[s.id].label );
-	prompt = self piece( s, 0, -54, "bottom" );
-	prompt.fontscale = 1.34;
-	keys = "[{+attack}] Fire";
-	if ( s.id == "recon" )
-		keys = "[{+attack}] Mark";
-	if ( s.id == "rcxd" )
-		keys = "[{+attack}] Detonate";
+	if ( s.id == "hellstorm" || s.id == "reaper" )
+	{
+		self visionsetthermalforplayer( "black_bw", 0 );
+		self thermalvisionon();
+		self visionsetthermalforplayer( game["thermal_vision"], 0.5 );
+		s.thermal = true;
+	}
+	keys = [];
+	if ( guided( s.id ) )
+		keys[keys.size] = &"PLATFORM_PREDATOR_MISSILE_AIM";
 	if ( s.id == "hellstorm" )
-		keys = "[{+attack}] Deploy cluster     [{+toggleads_throw}] Boost";
-	if ( s.id == "valkyrie" )
-		keys = "[{+attack}] Detonate";
-	if ( isdefined( s.launcher ) )
-		keys += "     [{+toggleads_throw}] Boost";
+		keys[keys.size] = &"BW_PILOT_SPLIT";
+	else if ( s.id == "valkyrie" || s.id == "rcxd" )
+		keys[keys.size] = &"BW_PILOT_DETONATE";
+	else if ( s.id == "recon" )
+		keys[keys.size] = &"BW_PILOT_MARK";
+	else
+		keys[keys.size] = &"BW_PILOT_FIRE";
+	if ( s.id == "hellstorm" || isdefined( s.launcher ) )
+		keys[keys.size] = &"BW_PILOT_BOOST";
 	if ( s.id == "gunship" )
-		keys = "[{+attack}] Fire     [{+toggleads_throw}] Rockets";
+		keys[keys.size] = &"BW_PILOT_ROCKETS";
 	if ( mobile( s.id ) || s.id == "gunship" )
-		keys += "     [{+forward}] [{+back}] Move";
-	prompt settext( keys + "     [{+melee}] Exit" );
-	timer = self piece( s, 110, -72, "bottom" );
+		keys[keys.size] = &"BW_PILOT_MOVE";
+	keys[keys.size] = &"BW_PILOT_EXIT";
+	for ( i = 0; i < keys.size; i++ )
+	{
+		key = self readout( s, 183, 135 - 19 * ( keys.size - 1 - i ) );
+		key.alignx = "left";
+		key settext( keys[i] );
+	}
+	timer = self readout( s, -183, 135 );
+	timer.alignx = "right";
+	timer.fontscale = 1.58;
 	if ( s.id == "hellstorm" )
 	{
 		s.timer = timer;
 		timer settimer( 5.45 );
 		return;
 	}
-	else
-		timer settimer( ( s.unit.bw_expires - gettime() ) / 1000 );
-	s.status = self piece( s, -110, -72, "bottom" );
-	s.status setvalue( s.unit.bw_hp );
-	if ( s.id == "reaper" || guided( s.id ) )
+	timer settimer( ( s.unit.bw_expires - gettime() ) / 1000 );
+	if ( s.id == "reaper" || s.id == "gunship" || s.id == "valkyrie" )
+	{
+		s.status = self readout( s, -183, 115 );
+		s.status.alignx = "right";
+		s.status.label = &"BW_PILOT_RESERVE";
 		s.status setvalue( s.rounds );
-	else if ( s.id == "gunship" )
-		s.status setvalue( s.rockets );
+		if ( s.id == "gunship" )
+			s.status setvalue( s.rockets );
+		if ( isdefined( s.launcher ) )
+			s.status setvalue( s.reserve );
+	}
 }
 
 // Briefly frame the pilot's reticle for a confirmed scan. The server
@@ -482,6 +519,11 @@ release( s )
 	if ( isdefined( s.user ) )
 	{
 		player = s.user;
+		if ( isdefined( s.thermal ) )
+		{
+			player thermalvisionoff();
+			player visionsetthermalforplayer( game["thermal_vision"], 0 );
+		}
 		if ( isdefined( s.overlay ) )
 			player ThermalVisionFOFOverlayOff();
 		player.bw_remote = undefined;
@@ -559,6 +601,7 @@ control( s )
 				shoot( s, now );
 		}
 		s.pressed = false;
+		s.altPressed = false;
 		if ( isdefined( s.status ) )
 		{
 			if ( isdefined( s.launcher ) )
@@ -620,7 +663,7 @@ fly( s, now )
 {
 	bird = s.unit;
 	s.eye = bird.origin + (0,0,s.height);
-	s.camera moveto( s.eye, 0.05 );
+	s.camera.origin = s.eye;
 	if ( now >= s.nextMove )
 	{
 		s.nextMove = now + 200;
@@ -644,7 +687,7 @@ fly( s, now )
 			goal = bird.origin;
 		bird setvehgoalpos( goal, true );
 	}
-	if ( !s.keys["alt"] || !s.rockets || s.nextRocket > now )
+	if ( ( !s.keys["alt"] && !s.altPressed ) || !s.rockets || s.nextRocket > now )
 		return;
 	look = anglestoforward( s.heading );
 	if ( look[2] > -0.07 )
@@ -652,26 +695,75 @@ fly( s, now )
 	trace = bullettrace( s.eye, s.eye + look * 4800, true, bird );
 	if ( trace["fraction"] == 1 || trace["surfacetype"] == "sky" )
 		return;
-	// FFAR rounds must be fired by the vehicle. Aim at a fixed point
-	// under the crosshair so the rocket cannot follow a runner behind
-	// cover. IW4's direct-fire helicopter script uses the Harrier FFAR.
-	bird setvehweapon( "harrier_FFAR_mp" );
-	target = spawn( "script_model", trace["position"] );
-	target setmodel( "tag_origin" );
-	rocket = bird fireweapon( "tag_store_r_2", target );
-	target delete();
-	if ( !isdefined( rocket ) )
-	{
-		s.nextRocket = now + 250;
+	// The steerable sight can be pointing behind the helicopter. Vehicle
+	// FireWeapon turns a homing missile from the nose, which overshoots a
+	// close ground target. Use the actual rack and a fixed departure vector.
+	rack = bird gettagorigin( "tag_store_r_2" );
+	if ( distancesquared( rack, trace["position"] ) < 64 * 64 )
 		return;
-	}
-	rocket missile_setflightmodedirect();
-	rocket missile_settargetpos( trace["position"] );
+	direction = vectornormalize( trace["position"] - rack );
+	if ( !bullettracepassed( rack, rack + direction * 64, false, bird ) )
+		return;
+	rocket = spawn( "script_model", rack );
+	if ( !isdefined( rocket ) )
+		return;
+	rocket setmodel( "projectile_hellfire_missile" );
+	rocket notsolid();
+	rocket.angles = vectortoangles( direction );
+	rocket.owner = s.user;
+	rocket.team = bird.team;
 	rocket.lifeId = bird.lifeId;
 	rocket.bw_type = "gunship";
+	if ( level.bw_hindReport )
+	{
+		thread playsoundinspace( "weap_hind_rocket_fire", rack );
+		rocket playloopsound( "weap_hind_rocket_loop_close" );
+	}
+	else
+		thread playsoundinspace( "weap_harrier_missile_fire", rack );
+	rocket thread salvo( bird, direction );
 	s.user notify( "bw_remote", "rocket", s.rockets );
 	s.rockets--;
 	s.nextRocket = now + 1350;
+}
+
+// A released round flies straight. Trace every 50 ms segment at the
+// native FFAR speed, including the final segment near the ground.
+// Keep the original owner's life even if the player leaves the seat.
+salvo( bird, direction )
+{
+	pos = self.origin;
+	// Schedule a single continuous movement. Reissuing MoveTo every
+	// frame can send the visible model beyond its own collision trace.
+	stop = bullettrace( pos, pos + direction * 9000, false, bird )["position"];
+	self moveto( stop, max( 0.05, distance( pos, stop ) / 3000.0 ) );
+	for ( i = 0; i < 60 && !level.gameEnded && maps\mp\bots\_bw_field::hasOwner( self ); i++ )
+	{
+		if ( i == 1 )
+			playfxontag( level.bw_rocketTrail, self, "tag_origin" );
+		skip = self;
+		if ( isdefined( bird ) )
+			skip = bird;
+		hit = bullettrace( pos, pos + direction * 150, true, skip );
+		pos = hit["position"];
+		wait 0.05;
+		if ( hit["fraction"] == 1 )
+			continue;
+		if ( hit["surfacetype"] != "sky" && !level.gameEnded && maps\mp\bots\_bw_field::hasOwner( self ) )
+		{
+			self.origin = pos;
+			spot = pos + hit["normal"] * 8;
+			thread playsoundinspace( "exp_airstrike_bomb", spot );
+			earthquake( 0.34, 0.34, spot, 610 );
+			maps\mp\bots\_bw_field::blast( self.owner, spot, 256, 300, self,
+				"harrier_FFAR_mp", level.bw_droneBurst, 35 );
+			self.owner notify( "bw_remote", "rocket_impact", i );
+		}
+		break;
+	}
+	if ( level.bw_hindReport )
+		self stoploopsound( "weap_hind_rocket_loop_close" );
+	self delete();
 }
 
 drive( s, now )
