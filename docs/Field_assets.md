@@ -311,7 +311,7 @@ No game archive, player profile or captured game frame is in this package.
 ## Optional local character and motion package
 
 The public release remains self-contained. Run the separate
-[local builder](../tools/field_local.py) only for the three exact sources
+[local builder](../tools/field_local.py) with the three required sources
 listed in its input table. It accepts the supplied staged MP archives and
 the English Spec Ops archive. It does not modify any of them. Use the
 unmodified OpenAssetTools 0.34.1 Linker for this step. The extended, private
@@ -573,6 +573,35 @@ the original map catalog and restores only the known dependency edit in
 each approved custom arena file, with backups. Unrecognized edits stop
 preparation. Keep the local build, source files, captures and installation
 recovery directories outside Git.
+
+### Original text cues on ports
+
+Some ports provide the general text beep but omit both events used by
+`setPulseFX`. The English staged Rust zone contains the two matching
+recordings. Add `--text-cues` to the private build to make them available
+independently of the map. This requires the exact source revision pinned
+in [field_text_audio.py](../tools/field_text_audio.py). There is no map
+dependency and no extra playback thread. The engine triggers each native
+alias in the existing HUD sequence. The samples use private names.
+
+The local conversion preserves both mono PCM16 recordings at 44.1 kHz.
+It retains each alias's minimum and maximum volume, pitch range, channel,
+flags, distances and delay. The builder checks the source hash, alias count,
+mix, sample format and size before linking. The optional switch makes a new
+private fastfile. The deployment allowlist remains separate from this build
+option.
+
+The isolated Search and Destroy comparison on Toujane used the same
+Rangers spawn and a recording of only the game process. Before the change
+neither alias resolved. The original writing sample matched 23 times
+during the regular team and mission messages after the change, with no
+matches in the control. This comparison used the 3.8 to 11.52 second
+interval of each recording, a pitch sweep over the source range, a 650 to
+9,300 Hz band and a normalized correlation threshold of 0.28. A separate
+timed text element and direct reference cues followed this interval.
+Both writing and erasure were audible. The team music remained audible
+through the regular sequence. A custom test element alone does not
+verify the complete end-of-match sequence.
 
 ### Checks for shared textures and loaded sounds
 

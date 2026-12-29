@@ -7,6 +7,11 @@ import struct
 from types import SimpleNamespace
 
 
+# Native typewriter dispatches these literal names on both spawn and game over.
+# Keep the rest of the private bank namespaced, including the actual samples.
+TEXT_CUES = ("ui_pulse_text_type", "ui_pulse_text_delete")
+
+
 def stereo_map():
     """Equal-power mono fold-down, preserving stereo left/right routing."""
     out = bytearray(struct.pack("<ii", 1, -1))
@@ -37,7 +42,7 @@ def alias(
     rate=22050,
 ):
     """Emit an IW4 alias list with one or more inline local recordings."""
-    if not re.fullmatch("bw_[a-z0-9_]{1,48}", name):
+    if name not in TEXT_CUES and not re.fullmatch("bw_[a-z0-9_]{1,48}", name):
         raise ValueError(f"Unrecognized local sound name {name}")
     variants = pcm if isinstance(pcm, tuple) else (pcm,)
     if not (
@@ -48,8 +53,14 @@ def alias(
                 and len(take) % (2 * channels) == 0 for take in variants)
     ):
         raise ValueError("Invalid signed 16-bit recording or sample rate")
+    if isinstance(gain, tuple):
+        if len(gain) != 2:
+            raise ValueError("Invalid gain range")
+        low, high = gain
+    else:
+        low = high = gain
     if not (
-        0 < gain <= 1
+        0 < low <= high <= 1
         and 0.5 <= pitch[0] <= pitch[1] <= 2
         and 0 <= near < reach <= 2500000
         and 0 <= channel < 64
@@ -70,8 +81,8 @@ def alias(
         0,
         -1,
         0,
-        gain,
-        gain,
+        low,
+        high,
         *pitch,
         near,
         reach,
@@ -100,6 +111,8 @@ def alias(
 
 
 def _sample_name(name, index):
+    if name in TEXT_CUES:
+        name = "bw_" + name[3:]
     suffix = f"_{index}" if index else ""
     return (name + suffix + ".wav\0").encode("ascii")
 

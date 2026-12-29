@@ -80,7 +80,7 @@ def payload(source: bytes) -> bytes:
 
 
 class Zone:
-    """Read names from the two supported 64-bit inputs. Never scan other zones."""
+    """Read names from the explicitly pinned 64-bit inputs."""
 
     def __init__(self, path: Path):
         self.b = payload(path.read_bytes())
@@ -498,7 +498,7 @@ def local_order():
 
 
 def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_assets.RUNTIME,
-               *, sound_roots=None, classic=None, handling=False, motions=None):
+               *, sound_roots=None, classic=None, handling=False, motions=None, text_cues=False):
     """Emit one private fastfile outside the repository and game installation."""
     out = out.absolute()
     game = game.resolve()
@@ -556,6 +556,10 @@ def make_local(game: Path, linker: Path, out: Path, runtime: Path = strike_asset
         del common
         order = local_order()
         inputs = [public, body, actions, suit]
+        if text_cues:
+            import field_text_audio
+
+            field_text_audio.append(game, cache, order, inputs)
         if sound_roots is not None:
             from field_recordings import Sources, recordings
             from field_audio import fixture
@@ -594,6 +598,8 @@ if __name__ == "__main__":
     parser.add_argument("game", type=Path)
     parser.add_argument("linker", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--text-cues", action="store_true",
+                        help="Include the native MW2 typewriter sounds for map ports")
     parser.add_argument("--mw3-main", type=Path)
     parser.add_argument("--bo2-sound", type=Path)
     parser.add_argument("--iw3-zone", type=Path)
@@ -617,5 +623,5 @@ if __name__ == "__main__":
 
         classic = Inputs(*rig)
     result = make_local(args.game, args.linker, args.output, sound_roots=roots if all(roots) else None,
-                        classic=classic, handling=args.handling, motions=args.motions)
+                        classic=classic, handling=args.handling, motions=args.motions, text_cues=args.text_cues)
     print("Private mod.ff SHA-256", result)
