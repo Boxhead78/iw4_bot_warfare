@@ -184,6 +184,7 @@ class Intermission(unittest.TestCase):
         gate = gsc.split("\nwaitForTravelers()\n", 1)[1].split("\n}\n", 1)[0]
         self.assertIn("!player istestclient()", gate)
         self.assertIn('player.sessionstate == "playing" && isalive( player )', gate)
+        self.assertIn("seconds = max( level.prematchPeriod, 90 )", gate)
         self.assertIn("ready >= level.bw_travelers", gate)
         self.assertIn("gettime() < deadline", gate)
         self.assertIn('::matchStartTimer( "match_starting_in", countdown )', gate)

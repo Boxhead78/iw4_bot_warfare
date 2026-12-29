@@ -274,7 +274,9 @@ prepareTravelers()
 
 waitForTravelers()
 {
-	seconds = max( level.prematchPeriod, 50 );
+	// Cold starts on large ports can take over a minute. End the wait
+	// immediately once the returning players have spawned.
+	seconds = max( level.prematchPeriod, 90 );
 	countdown = max( level.prematchPeriodEnd, 3 );
 	thread maps\mp\gametypes\_gamelogic::matchStartTimer( "waiting_for_teams", seconds + countdown );
 	deadline = gettime() + seconds * 1000;

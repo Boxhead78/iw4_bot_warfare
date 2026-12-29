@@ -392,6 +392,7 @@ def main() -> None:
     parser.add_argument("--all-hq", action="store_true", help="Exercise all stock radio triggers in one HQ drill")
     parser.add_argument("--approach", type=int, nargs=3, metavar=("X", "Y", "Z"),
                         help="Measure the travel time of both teams to a local objective")
+    parser.add_argument("--music", action="store_true", help="Record music and text cue lookups on the LAN")
     parser.add_argument("--spawn-check", action="store_true", help="Log spawn exposure and lifetimes on the LAN")
     parser.add_argument("--archive-trim", action="store_true", help="Shorten a test viewer history twice during a replay")
     parser.add_argument("--late-hud", action="store_true", help="Test native cleanup of delayed result elements")
@@ -449,6 +450,8 @@ def main() -> None:
         if args.equipment != 20 or args.exercise not in ("airdrop", "sentry", "airdrop,sentry"):
             parser.error("--walk-crates requires --equipment 20 and a native delivery exercise")
         overrides["bw_walk_crates"] = 1
+    if args.music:
+        overrides["bw_music_test"] = 1
     if args.spawn_check:
         overrides["bw_spawn_check"] = 1
     if args.late_hud or args.archive_trim:

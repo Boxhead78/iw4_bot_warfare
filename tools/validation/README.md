@@ -162,6 +162,27 @@ py -3 -B tools\validation\traversal.py "$walk" "$work\visits" mp_creek
 py -3 -B tools\validation\replays.py "$work\games" --csv "$work\viewers.csv"
 ```
 
+### Faction music and HUD sounds
+
+Use a combat test package with the intended private audio fastfile in the
+LAN copy. A complete run visits the selected map and a rotation target.
+Pass both names when checking a single log. Runs that start on Rust finish
+on Terminal. Other starting maps finish on Rust.
+
+```powershell
+py -3 -B tools\validation\run_matrix.py --root "$combat" --output "$work\music" --maps mp_toujane_v2 --modes war --music
+py -3 -B tools\validation\check_music.py "$work\music\mp_toujane_v2\war\audit.log" --maps mp_toujane_v2 mp_rust
+```
+
+The observer checks both factions' spawn, victory, defeat, lead and
+trailing aliases, the six suspense cues, the nuke and both HUD text
+effects. An intentionally absent alias must fail on every load.
+The checker rejects missing or duplicate events and mismatched groups.
+Test audible playback separately on a real client across successive
+rounds, including each side of a team switch, death and the final result.
+
+### Trial types
+
 - **Combat** keeps the AI, measures movement, shots, objectives, outcomes and transitions, and records the last eligible opponent kill independently. With `--late-hud`, the LAN observer stages a prior death prompt, a nested bot menu and a stale award on one test client. It also registers late results on all test viewers. The replay check compares the result boundary, title, countdown lifetime, slow motion and cleanup with the recorded frames. Camera state and HUD events cannot prove the final rendered frame.
 - **Late archive trim** adds `--archive-trim` to a combat run with a five-second replay. The LAN observer shortens one synthetic viewer's snapshot history by 600 ms before slow motion and another 200 ms during the ramp. The check requires two confirmed changes, a consistent timeline for every viewer and a single presentation. A camera with too little pre-impact history cannot exercise this case. Run a control match without the option as well.
 - **Scenario** directs actual bots to objectives with competing combat and strategy threads disabled. The game must accept interactions and award points. A controlled route establishes feasibility. Use `objective_play.py` to measure unscripted performance separately.

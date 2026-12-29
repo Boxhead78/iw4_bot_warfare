@@ -10,6 +10,8 @@ init()
 	level.bw_audit_rotation = getdvar( "mapname" ) + "|" + getdvar( "g_gametype" );
 	emit( "init", "ready" );
 	level thread monitor();
+	if ( getdvarint( "bw_music_test" ) && getdvarint( "sv_lanonly" ) && getdvarint( "bots_test_mode" ) )
+		level thread musicProbe();
 	level thread ended();
 	if ( getdvarint( "bw_hud_test" ) && getdvarint( "sv_lanonly" ) )
 	{
@@ -71,6 +73,36 @@ stageOldHud()
 		emit( "prior_hud", player getentitynumber() );
 		break;
 	}
+}
+
+// Test the selected aliases after the map and faction scripts finish.
+// A successful lookup does not prove that the local mixer played the sound.
+musicProbe()
+{
+	wait 1;
+	foreach ( team in strtok( "allies,axis", "," ) )
+	{
+		faction = game[team];
+		if ( !isdefined( faction ) || faction == "" )
+			faction = "-";
+		foreach ( key in strtok( "spawn,victory,defeat,winning,losing", "," ) )
+			musicAlias( team, faction, key, game["music"][key + "_" + team] );
+	}
+	for ( index = 0; index < 6; index++ )
+		musicAlias( "shared", "-", "suspense_" + index, game["music"]["suspense"][index] );
+	foreach ( key in strtok( "nuke_music,ui_pulse_text_type,ui_pulse_text_delete", "," ) )
+		musicAlias( "shared", "-", key, key );
+	emit( "music_end", soundexists( "bw_qa_missing_music_control" ) );
+}
+
+musicAlias( team, faction, key, cue )
+{
+	ok = false;
+	if ( !isdefined( cue ) || cue == "" )
+		cue = "-";
+	else
+		ok = soundexists( cue );
+	emit( "music", team + "|" + faction + "|" + key + "|" + cue + "|" + ok );
 }
 
 emit( event, data )

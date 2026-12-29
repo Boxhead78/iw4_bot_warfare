@@ -2156,3 +2156,54 @@ nicht nachträglich aufteilbar. Dafür werden keine EP nachgezahlt.
 
 Die Aufnahmen und Testprofile bleiben lokal. Nicht jede mögliche
 Freischaltung wurde durch eine vollständige Folge von Abschüssen erspielt.
+
+
+### Musik nach dem Seitenwechsel und beim Rundenergebnis
+
+Beim erneuten Test auf Toujane ließ sich der Ausfall in der zweiten
+S&D-Runde mit derselben Fraktion wiederholen. Die früheren erfolgreichen
+Einstiege nach einer Zuschauerphase deckten diesen Wechsel nur zum Teil ab.
+Die folgenden Ergebnisse betreffen die geprüfte IW4x-Fassung mit der Mod.
+
+* Der Server forderte beim zweiten Ranger-Spawn den Titel nach 500 ms an.
+  Der lokale Musikkanal blieb leer. Im Spielton waren
+  die Umgebung, der Schreibeffekt und die Verteidigungsansage zu hören.
+* In einer Messreihe wechselte der Server sechsmal die Seiten. Bei 500 ms
+  fehlte der Titel zum zweiten Mal. Bei 700, 850, 1.000, 1.200 und 1.450 ms kam er an.
+  Der neue früheste Zeitpunkt liegt 1,2 Sekunden nach der Verbindung zur
+  Runde. Bei einer späteren Klassenwahl startet die Musik direkt beim
+  ersten spielbaren Leben. Der Client auf Underground spielte das
+  SAS-Stück beim Einstieg und erneut nach dem Seitenwechsel hörbar ab.
+* In einem kurzen S&D-Vergleich auf Toujane spielte die bisherige Fassung
+  zum ersten und zweiten Rundenergebnis nur die jeweilige Ansage über
+  der laufenden Musik. Erst das 2:1 löste das Siegesstück aus. Mit der
+  Ergänzung lösten die drei Spawns und die drei Ergebnisse jeweils genau
+  einen Musikstart aus. Das zweite Ergebnis war eine Niederlage. Die
+  zugehörige Ansage und die Niederlagenmusik sind im Mitschnitt hörbar.
+  Das letzte Ergebnis bleibt beim vorhandenen Matchsignal. Ein bloßer
+  Seitenwechsel, ein Unentschieden oder eine Atombombe erzeugt keinen
+  zusätzlichen Siegertitel.
+* Beim Team-Deathmatch auf Toujane wurde der Spieler getötet und 1,5
+  Sekunden danach wieder eingesetzt. Das Spawnstück lief ohne Neustart
+  weiter. Für die Schlussminute wurden die Restzeit auf 59 Sekunden und
+  der Spielstand auf 100:0 bzw. 0:100 gesetzt. Der normale Spieltimer
+  löste auf Toujane bei Führung und auf Bog bei Rückstand die passende
+  Musik und die entsprechende Durchsage aus.
+* Auf Underground wählte der Testspieler seine Klasse nach 68,65
+  Sekunden. Er stand in Runde eins beim Countdown auf der Karte. Nach
+  zwei Seitenwechseln hatten alle drei Spawns und alle drei Ergebnisse
+  genau einen Start auf dem Musikkanal. In Runde zwei waren das
+  SAS-Siegesstück und die englische Durchsage im Spielton zu hören.
+  In den beiden verlorenen Runden war der Spieler bei der Auswertung tot.
+  Die letzte Niederlagenmusik begann nach der finalen Killcam. Alle
+  drei Wiederholungen folgten bei je 20 Messpunkten dem Schützen.
+  Die Treffer und Rundenenden wurden im Test gezielt ausgelöst.
+
+Ein separater Test lud alle 85 Karten im dedizierten LAN-Server. Jede
+Karte lieferte pro Seite fünf Fraktionssignale sowie zusammen neun
+gemeinsame Signale einschließlich beider Texteffekte. Alle 1.615
+Abfragen waren erfolgreich. Die absichtlich fehlende Tonkennung schlug
+85-mal wie erwartet fehl. Die 24 Fraktionsvarianten verwendeten 17
+Musikgruppen. Diese Prüfung deckt die Zuordnung und Verfügbarkeit auf
+dem Server ab. Die Hörtests im Client beschränken sich auf die oben
+beschriebenen Situationen.

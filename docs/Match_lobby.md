@@ -79,9 +79,16 @@ During a real map change the server keeps the number of human team
 members and the expected map and mode for that transition. The first
 round waits for that many active human players before starting the
 normal countdown. Bots cannot satisfy this check. A missing player
-blocks the countdown for at most 50 seconds with the default settings.
-A longer configured match-start wait takes precedence. The next restart
+blocks the countdown for at most 90 seconds with the default settings.
+A longer `scr_game_playerwaittime` takes precedence. The next restart
 and side switch consume no further ticket.
+
+A cold Underground S&D test reached team selection after the former
+50-second budget and stayed in spectator mode after choosing a class.
+With one returning player and eight bots, delaying team selection to
+68.65 seconds put that player in the first round at 69.25 seconds with
+the selected FAMAS. The three-second countdown began then. The wait
+protects the first round and does not shorten the map loading time.
 
 ### Connected transition check
 
