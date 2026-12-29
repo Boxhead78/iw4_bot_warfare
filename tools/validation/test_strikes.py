@@ -367,6 +367,20 @@ class StrikeTests(unittest.TestCase):
         self.assertIn("isdefined( self.bw_falling )", flight)
         self.assertIn("self delete();", flight)
 
+    def test_war_machine_rechecks_splash_at_the_trigger(self):
+        src = (ROOT / "maps/mp/bots/_bot_internal.gsc").read_text(encoding="ascii")
+        firing = src.split("botFire( curweap, fireMode, areaOnly )", 1)[1].split("\n}", 1)[0]
+        self.assertIn('self.bw_ordnance.id == "warmachine"', firing)
+        self.assertIn("curweap == self.bw_ordnance.weapon", firing)
+        for action in ("self.bot.fire_request_until =", "self thread pressFire()"):
+            self.assertLess(firing.index("::holdGrenade( areaOnly )"), firing.index(action))
+        gear = MODULES["_bw_ordnance.gsc"]
+        guard = gear.split("holdGrenade( areaOnly )", 1)[1].split("\n}", 1)[0]
+        self.assertIn("self.bot.target.no_trace_time", guard)
+        self.assertIn("self botPreference( self.bot.target.entity )", guard)
+        self.assertIn('self notify( "bot_force_check_switch" )', guard)
+        self.assertIn("distancesquared( mate.origin, threat.origin ) < 175 * 175", gear)
+
     def test_remote_view_and_scope_have_release_paths(self):
         remote = MODULES["_bw_remote.gsc"]
         for pair in [

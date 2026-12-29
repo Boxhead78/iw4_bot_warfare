@@ -120,3 +120,25 @@ botPreference( threat )
 	}
 	return gear.weapon;
 }
+
+// Only make the safety decision from a current sighting. Keep the usual
+// suppression and last-known-position logic available to small arms.
+holdGrenade( areaOnly )
+{
+	if ( ( isdefined( areaOnly ) && areaOnly ) || !isdefined( self.bot.target ) ||
+		!isdefined( self.bot.target.entity ) || !self.bot.target.trace_time || self.bot.target.no_trace_time )
+		return true;
+
+	preferred = self botPreference( self.bot.target.entity );
+	gear = self.bw_ordnance;
+	if ( isdefined( preferred ) && preferred == gear.weapon )
+		return false;
+
+	now = gettime();
+	if ( !isdefined( gear.nextCheck ) || now >= gear.nextCheck )
+	{
+		gear.nextCheck = now + 500;
+		self notify( "bot_force_check_switch" );
+	}
+	return true;
+}

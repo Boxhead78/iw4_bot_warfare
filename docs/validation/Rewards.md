@@ -40,23 +40,23 @@ not establish correct damage, presentation or balance.
 | Harrier Strike | 7 | yes | yes | Seven strike kills and five gun kills during the control run. |
 | Attack Helicopter | 7 | yes | yes | Cannon kill and point credit confirmed. |
 | Valkyrie Rockets | 7 | yes | yes | Two impacts and release on Matmata. Automatic second launch needs correction. |
-| Death Machine | 8 | - | yes | Held fire consumed all 150 rounds. Enemy kill and original weapon return verified. |
+| Death Machine | 8 | - | yes | Sustained fire consumed all 150 rounds and returned the original weapon. A bot also hit two targets on Rust. |
 | Dragonfire | 8 | - | yes | Forward flight, manual fire, one rifle target killed and safe return to the FAMAS. Also launched during a bot match. |
 | AH-6 Overwatch | 9 | yes | yes | Six bursts, three cannon kills and departure. |
-| Reaper | 9 | - | yes | Five confirmed kills within the active session on Carrier. |
-| Strafe Run | 9 | - | - | Arrival and departure seen in server audit. Check strafing runs. |
-| War Machine | 9 | - | yes | Six rounds plus six in reserve. Direct hit, splash kill, reload and return verified. |
+| Reaper | 9 | - | yes | Five confirmed kills within the active session on Carrier. A separate Rust flight ended after 1.45 seconds. Investigate early release. |
+| Strafe Run | 9 | - | yes | Arrival and departure seen in server audit. Check strafing runs. |
+| War Machine | 9 | - | yes | Six loaded and six in reserve. Direct hit, splash kill, reload and return verified. See launcher tests below. |
 | Assault Drone | 10 | - | yes | Moved over the ground and fired on command. Target at 164 units died. Release restored the original rifle. Check tracks and collision. |
-| Stealth Chopper | 10 | - | - | Sixteen bursts, eight kills and departure. Review radar visibility. |
+| Stealth Chopper | 10 | - | yes | Sixteen bursts, eight kills and departure. Four kills on Carrier. Hostile aircraft hidden on a Rust minimap. |
 | Chopper Gunner | 11 | - | yes | Forty-eight mounted gun kills on Rust in a high-skill stress case. |
 | Attack Dogs | 11 | - | yes | Ten bite events in a 16-bot match after a controlled grant. Check paths, counterplay, presentation and exit. |
-| AC-130 | 12 | - | yes | One 105 mm and two kills each with 25 mm and 40 mm on Bog. |
-| Pave Low | 12 | - | - | Sixteen aircraft gun kills. SAM encounter measured. |
-| Gunship | 13 | - | - | Four rocket kills, operator release and departure. |
+| AC-130 | 12 | - | yes | One 105 mm and two kills each with 25 mm and 40 mm on Bog. Aircraft and native marker matched in 357 of 358 samples, within 10 units on the last frame. |
+| Pave Low | 12 | - | yes | Sixteen aircraft gun kills. SAM encounter measured. |
+| Gunship | 13 | - | yes | Four rocket kills in a controlled trial. Five gun and rocket kills combined in a Rust combat run. Operator release and departure recorded. |
 | Juggernaut | 15 | - | yes | Armor, weapon and health observed. Check world gear. |
 | Osprey Gunner | 17 | - | yes | Three cargo awards and 30 turret kills on Rust. Review body and contact. |
 | Swarm | 18 | - | yes | Twelve impacts in bot combat. Also twelve impacts and thirteen kills in a staged formation. |
-| Tactical Nuke | 25 | - | - | Twelve deaths on a 6v6 server, both teams included, match ended. |
+| Tactical Nuke | 25 | - | yes | Twelve deaths on a 6v6 server, both teams included, match ended. |
 
 ## Support
 
@@ -71,13 +71,13 @@ not establish correct damage, presentation or balance.
 | Mortar Team | 8 | yes | yes | Nine impacts from one call in both a controlled run and a bot match. |
 | SAM Turret | 8 | yes | yes | Two intercepts and two tracked takedowns in the anti-air fixture. |
 | Recon Drone | 10 | yes | yes | The pilot received a red confirmation on a successful tag. Cold-Blooded prevented the same hit. An independent bot marked one target. Review the map display. |
-| Advanced UAV | 12 | - | - | Activated. Check enemy headings, visibility and countermeasures. |
+| Advanced UAV | 12 | - | yes | Activated with 31 sampled reports in combat on Highrise. Check enemy headings, visibility and countermeasures. |
 | Remote Sentry | 12 | yes | yes | Fixed gun achieved a manual kill. Also called via the selected reward entry with a UAV already queued. Rifle restored on exit. |
 | Stealth Bomber | 14 | yes | yes | Five credited stealth bomb kills in the controlled attack. |
-| EMP | 18 | - | - | Stock call accepted. Verify electronics, recovery and HUD. |
-| Escort Airdrop | 18 | - | - | Five deliveries, gunfire, kill and departure recorded. |
+| EMP | 18 | - | yes | Stock call accepted. Verify electronics, recovery and HUD. |
+| Escort Airdrop | 18 | - | yes | Five deliveries, gunfire, kill and departure recorded. |
 | Recon Juggernaut | 18 | - | yes | Recon suit, shield and health verified. Review outward appearance. |
-| M.O.A.B. | 25 | - | - | Six enemy deaths in a 6v6 trial. Owner and allies survived and play continued. |
+| M.O.A.B. | 25 | - | yes | Six enemy deaths in a 6v6 trial. Owner and allies survived and play continued. |
 
 ## Bot-selected rewards
 
@@ -108,3 +108,32 @@ One bot on Matmata earned Hunter Killer and Valkyrie. The first drone
 locked and hit. The pilot recorded two rocket impacts and returned from
 the remote session. The current automatic second launch needs a separate
 launcher and reload review.
+
+## Rare rewards and launcher safety
+
+Six additional combat checks gave pilots temporary access to selected
+items on Rust, Highrise, Carrier, Bog and Matmata. Across all runs bots made calls
+in live fights for each of the 46 Assault and Support slots. There were 25 slots with independent earning evidence.
+The two UAV slots share their underlying effect. The remaining 21 need
+a natural award observation before making any frequency claim.
+
+In a four-bot Rust setup the pilot received a weapon, then chose when
+to aim and fire. The first open shot killed one target directly and
+another with splash. A teammate beside the next target exposed a race
+between selecting a safer gun and firing a launcher. The initial pilot
+spent two grenades before the swap, even though its preferred weapon
+was already the rifle. The new check runs at each trigger request and
+wakes the weapon selection logic when the shot is unsafe.
+
+Five fresh runs confirmed the following behavior. The reference targets
+had 100 health. Other players' fire was disabled during the setup.
+
+* With a teammate about 56 units from the target on two runs, the
+  bot used its FAMAS or AUG and retained all six loaded grenades.
+* At about 160 units the bot chose its ACR and kept the full cylinder.
+  With an open lane at about 436 units the launcher delivered the kill.
+* With the same friendly placement the Death Machine could still fire.
+  The bot killed both enemies and kept 144 rounds.
+
+These checks cover the AI trigger path. The range was staged. They
+do not establish the frequency of these situations in ordinary play.

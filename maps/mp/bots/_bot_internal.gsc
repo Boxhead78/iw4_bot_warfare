@@ -6734,6 +6734,11 @@ botAutomaticFireController()
 botFire( curweap, fireMode, areaOnly )
 {
 	now = gettime();
+	// Recheck the target before a launcher tap. An ally can enter splash
+	// range while the slower inventory thread is still asleep.
+	if ( isdefined( self.bw_ordnance ) && self.bw_ordnance.id == "warmachine" &&
+		curweap == self.bw_ordnance.weapon && self maps\mp\bots\_bw_ordnance::holdGrenade( areaOnly ) )
+		return;
 	// A request during the bolt stroke is neither a fresh trigger pull
 	// nor a reason to postpone aiming down the sights again.
 	if ( self.bot.cycle_until > now && self.bot.cycle_weapon == curweap )
