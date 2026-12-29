@@ -663,6 +663,16 @@ A silent waveform cannot establish that an effect was audible. File
 checks cannot establish visual or acoustic parity on their own.
 Keep the manifest, extracted data, recordings and gameplay logs private.
 
+### Two-dimensional material lifetime
+
+Compile `test_weapon_art.cpp` with the same options as the equipment
+motion check. Exercise the resulting mod in the isolated client and
+dedicated server. Verify cards, weapons, live action icons and consecutive
+kill messages before and after a level change. Compare the number of flat
+images outside the sorted table against those actually resolved in the
+client. Treat the in-game count as a snapshot. Missing images, stale
+pointers and collisions with real materials need separate checks.
+
 ### Final weapon surfaces
 
 Run the following check on the three-file private candidate after the

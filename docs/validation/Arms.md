@@ -350,3 +350,38 @@ respectively. The LAW and SMAW notices were observed following a death.
 These were display checks with temporary counters, separate from the
 saved final-kill progression tests. The row count describes generated
 coverage. It does not imply 511 individually observed unlocks.
+
+## Keeping class and reward images available
+
+A dedicated Domination start on Resistance (mp_paris) stopped at the
+4,096 material ceiling before a player could connect. The sorted world
+material index is 12 bits. The client and server now keep the armory's
+flat HUD and menu art in stable entries beside the sorted world table.
+Only single-image 2D assets from the active mod qualify. The engine
+continues to load and own their image data. A lookup requires the
+current image, yields to a real material from another zone and cannot
+reuse an entry from an unloaded image. Map and model materials use the
+original path. The standalone C++ test exercises the same registration,
+invalid material shapes, a mod change, an image replacement, a competing
+map entry and reuse of a cached address.
+
+The combined candidate had 105 class cards, 105 weapon silhouettes,
+32 badges, 30 action icons and 24 kill feed images. The game resolved
+all 296 on a private set of nine display sheets on Resistance. Every
+entry drew pixels. Thirteen special weapon HUD icons still used dark
+previews in this build. Those require a separate appearance check.
+
+With these assets the client showed 2,920 registered materials on Rust
+instead of 3,216. The same client continued to Underground (3,705) and
+Resistance (3,739). All three showed the feed, award and action icon.
+The class editor showed Commando and M72 LAW on the first and last
+map. A long frame spanned that menu on Underground. A repeat from Rust
+to Underground kept the editor open for 4.2 seconds and showed both
+weapon cards, then the Osprey notice, action and feed after travel.
+The client counts are snapshots after loading, not peak allocations.
+
+A separate dedicated run started on Resistance in Domination and switched
+to Underground S&D, Nightshift TDM, Creek Domination, Carrier One Flag,
+Resistance S&D and Rust TDM. Each of the seven stages reached 16 live
+bots. This was an accelerated sequence of real loads with a fixed test
+order, separate from full matches and player voting.

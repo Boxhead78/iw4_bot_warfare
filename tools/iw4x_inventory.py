@@ -83,7 +83,7 @@ SOURCES = {
     ),
     "Components/Modules/Weapon.cpp": (
         "1419d12371d4b452032f8eee4b07a45d6c098ee2556e20f94de5ca9c685ae7cd",
-        "1e4be030ee8e1e47cf0c75dd8b9c91522212ce4646543c6cb3edaaa0b3cd3635",
+        "92e6206dc4a74befa7aef1d424f56af94d1990f6f0da98468d296bbd0a24e76d",
     ),
     "Components/Modules/Weapon.hpp": (
         "d447253c78ac9e8f881acec79529ea8d6cd95bf971f28cad67c1855409aa95cc",
@@ -211,7 +211,12 @@ def render(name: str, original: bytes) -> bytes:
         data = data.replace(source, cues.rstrip())
         shot = Path(__file__).with_name("weapon_fire.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
         scope = b"namespace Components\n{"
-        data = data.replace(scope, scope + b"\n" + shot + b"\n")
+        art = Path(__file__).with_name("weapon_art.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
+        head = b'#include "Weapon.hpp"'
+        data = data.replace(head, head + b'\n#include "AssetHandler.hpp"\n#include "FastFiles.hpp"')
+        setup = b"  Weapon::Weapon()\n  {"
+        data = data.replace(setup, setup + b"\n    WeaponArt::install();")
+        data = data.replace(scope, scope + b"\n" + art + b"\n" + shot + b"\n")
         ready = b"      FixRawWeaponRumbles(weapon->weapon, header.weapon);"
         data = data.replace(ready, ready + b"\n      ProfileFire::repair(name, weapon->weapon);")
         extra = Path(__file__).with_name("inventory.inc").read_bytes().replace(b"\r\n", b"\n")

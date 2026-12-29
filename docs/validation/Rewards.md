@@ -475,7 +475,10 @@ the FAMAS. No Predator appeared. This sequence tests the server purchase,
 persistence and real input path after spawn. It does not test the act
 of clicking a purchase in a menu or leaving it with Escape.
 
-A separate candidate with the expanded weapons exceeded the material
-pool on Paris (mp_paris). Recheck these render and credit cases on the combined
-build after resolving that limit. Keep the remote control presentation
-and map inspection open.
+The expanded weapons exceeded the sorted world material table on
+Resistance (mp_paris). The isolated pair with separate two-dimensional
+art subsequently showed the Osprey action, notice and staged kill feed on
+Rust, Underground and Resistance. See [weapon art](Arms.md) for the load
+sequence and limits. Repeat the earned streak and real kill cases after
+combining the art with the remaining equipment changes. Remote control
+presentation and map inspection remain open.
