@@ -43,6 +43,7 @@ namespace Game
   static Object* Com_GetClientDObj(int id, int local) { assert(id == 155 && local == 0); return object; }
 }
 
+#include "../operator_camera.inc"
 #include "../remote_optics.inc"
 
 template<typename T, typename V>
@@ -50,6 +51,7 @@ static void ordinary(T& field, const V& mismatch)
 {
   const auto saved = field;
   field = mismatch;
+  assert(!OperatorCamera::linked(0));
   FrameRemoteLens(0);
   assert(Game::running.refdef.view.zNear == 100.0f);
   field = saved;
@@ -58,6 +60,8 @@ static void ordinary(T& field, const V& mismatch)
 int main()
 {
   using namespace Game;
+  assert(!OperatorCamera::linked(1));
+  assert(OperatorCamera::linked(0));
   FrameRemoteLens(1);
   assert(running.refdef.view.zNear == 100.0f);
   ordinary(cg, nullptr);

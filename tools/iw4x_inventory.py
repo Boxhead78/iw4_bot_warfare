@@ -59,11 +59,11 @@ SOURCES = {
     ),
     "Components/Modules/Rumble.cpp": (
         "d1851f2a7f5d02f7bb59c94306600b3e1e6bfa44b62887c34128cb1e397b7483",
-        "7f1dc042b6a0ecdcc79b5512e2a29016863bf99368966502ed7dcd36f71a8255",
+        "8398cd7fbedb8a6cde51a5b42c579e50f25f74ebe3f3a1057dde19da2cd75a26",
     ),
     "Components/Modules/Debug.cpp": (
         "61b51606685c088f2918ace3659623ac48b6ad916ade40cd0ec6ab1bdc56ff22",
-        "32271997740f477a3b068fc509c3b5c232d9d9f9ca93bf9e82fe3fa7000cf426",
+        "4829cf5462bb065d473df1c3f569602a3f068635888a887d195962d65bc46bfb",
     ),
     "Components/Modules/FileSystem.cpp": (
         "9c7cb9222e383a0ac2bea873090204d85756fe7979c762634d6e8f373ad05a9f",
@@ -79,7 +79,7 @@ SOURCES = {
     ),
     "Components/Modules/Menus.cpp": (
         "79a592ec9ee81eb3cce1a4082126c98096123d236ae2e97fc45dc665cdfc9400",
-        "785406283b4720ff5354220db4dcf8e91ebb1af50393cfe5e1f790075282605d",
+        "9372a3f4e566273372d9f020ba1b8aae73b23c1e1a599a25457c11b284f380e5",
     ),
     "Components/Modules/Weapon.cpp": (
         "1419d12371d4b452032f8eee4b07a45d6c098ee2556e20f94de5ca9c685ae7cd",
@@ -159,6 +159,10 @@ def model_tables(name: str, data: bytes) -> bytes:
     raise ValueError(f"Unknown table source: {name}")
 
 
+def snippet(name: str) -> bytes:
+    return Path(__file__).with_name(name).read_bytes().replace(b"\r\n", b"\n").rstrip()
+
+
 def render(name: str, original: bytes) -> bytes:
     """Check normalized input AND output. Retain the checkout line endings."""
     before, after = SOURCES[name]
@@ -174,7 +178,7 @@ def render(name: str, original: bytes) -> bytes:
     elif name.endswith("Rumble.cpp"):
         # The existing receiver callback runs after the camera update and
         # before the renderer consumes the current frame's view definition.
-        lens = Path(__file__).with_name("remote_optics.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
+        lens = snippet("operator_camera.inc") + b"\n\n" + snippet("remote_optics.inc")
         method = b"  void Rumble::CG_SetRumbleReceiver()"
         finish = b"    // R_EndDobjScene"
         data = data.replace(method, lens + b"\n\n" + method)
@@ -190,15 +194,24 @@ def render(name: str, original: bytes) -> bytes:
     elif name.endswith("Debug.cpp"):
         data = iw4x_frontend.scoreboard(data)
         marker = b"  // And then CG_AddLagometerFrameInfo()"
-        labels = Path(__file__).with_name("replay_labels.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
-        motor = Path(__file__).with_name("replay_motor.inc").read_bytes().replace(b"\r\n", b"\n").rstrip()
-        data = data.replace(marker, labels + b"\n\n" + motor + b"\n\n" + marker)
+        head = b'#include "Debug.hpp"'
+        data = data.replace(head, head + b'\n#include "Localization.hpp"')
+        additions = b"\n\n".join(snippet(n) for n in (
+            "operator_camera.inc", "operator_panels.inc", "operator_prompts.inc",
+            "replay_labels.inc", "replay_motor.inc",
+        ))
+        data = data.replace(marker, additions + b"\n\n" + marker)
         tick = b"    Game::CG_AddLagometerFrameInfo(&Game::cgArray[localClientNum]);"
+        view = (b"\n    if (localClientNum == 0)\n    {\n"
+                b"      const bool flight = OperatorCamera::linked(localClientNum);\n"
+                b"      OperatorPanels::update(flight);\n"
+                b"      ReplayLabels::update(localClientNum, flight);\n    }\n")
         audio = b"    ReplayMotor::update(localClientNum, *reinterpret_cast<Game::snd_local_t*>(0x1465143B0));"
-        data = data.replace(tick, tick + b"\n    ReplayLabels::update(localClientNum);\n" + audio)
+        data = data.replace(tick, tick + view + audio)
         start = b"    Events::OnDvarInit(CL_InitDebugDvars);"
-        data = data.replace(start, start + b"\n    Events::OnCLDisconnected([](bool) { ReplayLabels::restore(); });"
-                            b"\n    Events::OnCGameInit(ReplayLabels::restore);")
+        reset = b"OperatorPanels::update(false); ReplayLabels::restore();"
+        data = data.replace(start, start + b"\n    Events::OnCLDisconnected([](bool) { " + reset + b" });"
+                            b"\n    Events::OnCGameInit([]() { " + reset + b" OperatorPrompts::select(); });")
     elif name.endswith("Bots.cpp"):
         data = iw4x_frontend.bots(data)
     elif name.endswith("MapRotation.cpp"):

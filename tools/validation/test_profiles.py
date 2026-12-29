@@ -590,7 +590,8 @@ class MenuTests(unittest.TestCase):
                     self.assertIn(f'setFocus "bw_key_bw_pick_{gun}";', row)
                     self.assertIn(f"setLocalVarInt bwListTarget {index};", row)
                     row = next(line for line in panel.splitlines() if f'name "bw_key_bw_pick_{gun}"' in line)
-                    self.assertIn("execKeyInt 200", row)
+                    self.assertIn('execKeyInt 200 { execNow "bwCheckRowHit list";', row)
+                    self.assertEqual(row.count('execNow "bwCheckRowHit list";'), 1)
                     self.assertIn(f'localvarint("bwListTarget") == {index}', row)
                     self.assertEqual(row.count(f'open "{ui.category_fit(gun)}";'), 2)
                     self.assertIn(ui.RANK, row)
@@ -827,9 +828,9 @@ class MenuTests(unittest.TestCase):
                     label = f'execNow "{command}"'
                     binding = f'execKeyInt {wheel} {{ {label}; }}'
                     self.assertEqual(data.count(label.encode()), data.count(binding.encode()))
-                elif command == "bwCheckRowHit":
+                elif command in ("bwCheckRowHit", "bwCheckRowHit list"):
                     self.assertEqual(key, ui.FRONT)
-                    label = b'execNow "bwCheckRowHit";'
+                    label = f'execNow "{command}";'.encode("ascii")
                     self.assertEqual(data.count(label), data.count(b'execKeyInt 200 { ' + label))
                 elif key == ui.match_menu.PATH:
                     self.assertRegex(command, r"^cmd bwballot [012]$")

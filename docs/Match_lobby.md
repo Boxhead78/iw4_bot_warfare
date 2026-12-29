@@ -106,6 +106,29 @@ Dragonfire and UAV. In the baseline run the player arrived after the
 round had started. This check covers the initial wait, not faster map
 loading. A separate client trace resolved all 85 pool titles.
 
+### Focus after a scroll
+
+After the list moves, the game can keep its mouse-over flag on the
+previous button. The click handler now compares the focused row with
+its visible button in the current screen placement. This check is
+specific to a mouse click. Keyboard and controller selection work
+without a cursor. When changing a class, the preview is restored after
+IW4 refreshes the underlying weapon data.
+
+The isolated in-game class editor previously left the FHJ-18 AA in
+focus when the test clicked the SMAW after scrolling. The corrected
+list reached the last row, the XM25, and opened the SMAW when clicked
+near the lower right edge of its own row. Checks included 4:3 and
+3440 by 1440, mouse wheel, arrow clicks and keyboard traversal.
+Another 3440 by 1440 check selected the Type 25, opened attachments
+and returned to its row.
+
+At 1280 by 720, simulated controller samples in a private test client
+used IW4x's controller dispatcher. Down moved from the SMAW to the
+repeating crossbow, Up returned to the SMAW and A opened its two
+designs with the saved Black Ops II choice selected. Both press and
+release reached the menu. The test did not use physical input.
+
 ## Rotation pool
 
 The launcher builds a shuffled list from [the approved map and mode

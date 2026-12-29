@@ -59,10 +59,15 @@ def split(row, name, key, index, enabled, show, *, compact=False):
         enter = f"setLocalVarInt bwListTarget {index};"
         pointer = f"{HOVER} == {index}"
         exit_row = f"if ( {pointer} ) {{ setLocalVarInt bwListTarget -1; }}"
+    # The next wheel tick needs the new row even if moving artwork left a
+    # stale hover bit. Keep page/arrow ownership and keyboard focus separate.
+    refresh_hover = ""
+    if not compact and (index == "itemNum" or index >= 0):
+        refresh_hover = f"if ( {HOVER} >= 0 ) {{ {enter} }} "
     visual = (
         f"{rest} mouseEnter {{ {enter} }} "
         f"mouseExit {{ {exit_row} }} "
-        f"onFocus {{ setFocus {key}; }} }}"
+        f"onFocus {{ {refresh_hover}setFocus {key}; }} }}"
     )
     sound = 'play "mouse_over";'
     remember = "" if compact else f" setLocalVarInt bwListRow {index};"
@@ -71,7 +76,7 @@ def split(row, name, key, index, enabled, show, *, compact=False):
     focus = focus.replace("setItemColor self ", f"setItemColor {name} ")
     leave = leave.replace("setItemColor self ", f"setItemColor {name} ")
     click = f"if ( {enabled} ) {{ {action} }}" if enabled else action
-    refresh = 'execNow "bwCheckRowHit"; ' if compact else ""
+    refresh = 'execNow "bwCheckRowHit"; ' if compact else 'execNow "bwCheckRowHit list"; '
     proxy = (
         f"itemDef {{ name {key} rect -512 -512 16 16 0 0 type 6 feeder 0 "
         f"elementWidth 16 elementHeight 16 notSelectable noScrollBars {show} "

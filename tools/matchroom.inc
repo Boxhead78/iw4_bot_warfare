@@ -172,15 +172,69 @@ namespace Components::MatchRoom
       ++retries;
     }
 
+    // Scrolling can move several visible rows without another mouseEnter.
+    // The engine then keeps the hover bit on the previous item. Identify the
+    // focused proxy and test its real button in the current screen placement.
+    bool pointerOverRow(const Game::UiContext& ui, const Game::menuDef_t& menu)
+    {
+      if (!ui.isCursorVisible || !menu.items) return false;
+      constexpr int focus = 2;
+      constexpr int visible = 4;
+      constexpr std::string_view prefix = "bw_key_";
+      std::string_view button;
+      for (int i = 0; i < menu.itemCount; ++i)
+      {
+        const auto* item = menu.items[i];
+        if (!item || item->type != 6 || !item->window.name ||
+            (item->window.dynamicFlags[0] & (focus | visible)) != (focus | visible)) continue;
+        const std::string_view name = item->window.name;
+        if (!name.starts_with(prefix)) continue;
+        if (!button.empty()) return false;
+        button = name.substr(prefix.size());
+      }
+      if (button.empty()) return false;
+      const auto* placement = Game::ScrPlace_GetViewPlacement(0);
+      if (!placement) return false;
+      const float x = Game::ScrPlace_ApplyX(placement, ui.cursor.x, 4);
+      const float y = Game::ScrPlace_ApplyY(placement, ui.cursor.y, 4);
+      for (int i = 0; i < menu.itemCount; ++i)
+      {
+        const auto* item = menu.items[i];
+        if (!item || item->type != 1 || !item->window.name ||
+            !(item->window.dynamicFlags[0] & visible) || button != item->window.name) continue;
+        auto rect = item->window.rect;
+        Game::ScrPlace_ApplyRect(placement, &rect.x, &rect.y, &rect.w, &rect.h, rect.horzAlign, rect.vertAlign);
+        return x >= rect.x && x < rect.x + rect.w && y >= rect.y && y < rect.y + rect.h;
+      }
+      return false;
+    }
+
     // Opening a popup under the cursor can run mouseEnter before its
     // onOpen reset. Use the actual hit flag for this click. Keep menu
     // actions, eligibility and focus with IW4's own handler.
-    void checkRowHit()
+    void checkRowHit(bool scrolling)
     {
       auto* ui = Game::uiContext;
       if (!ui || ui->openMenuCount < 1 || ui->openMenuCount > 16 || !LobbyCards::active()) return;
       const auto* menu = Game::Menu_GetFocused(ui);
-      if (!menu || !menu->window.name || !std::string_view(menu->window.name).starts_with("bw_")) return;
+      if (!menu || !menu->window.name) return;
+      const std::string_view name = menu->window.name;
+      if (scrolling)
+      {
+        if (!name.starts_with("bw_") && !name.starts_with("popup_cac_")) return;
+        int* target = nullptr;
+        int row = -1;
+        for (auto& var : ui->localVars.table)
+        {
+          if (var.type != Game::UILOCALVAR_INT || !var.name) continue;
+          const std::string_view key = var.name;
+          if (key == "bwListTarget") target = &var.u.integer;
+          if (key == "bwListRow") row = var.u.integer;
+        }
+        if (target) *target = row != -1 && pointerOverRow(*ui, *menu) ? row : -1;
+        return;
+      }
+      if (!name.starts_with("bw_")) return;
       constexpr int mouseOver = 1;
       constexpr int visible = 4;
       bool hit = false;
@@ -399,7 +453,11 @@ namespace Components::MatchRoom
 
   void init()
   {
-    Command::Add("bwCheckRowHit", [](const Command::Params*) { checkRowHit(); });
+    Command::Add("bwCheckRowHit", [](const Command::Params* params)
+    {
+      if (params->size() == 1) checkRowHit(false);
+      else if (params->size() == 2 && std::string_view(params->get(1)) == "list") checkRowHit(true);
+    });
     Command::Add("bwNextRow", [](const Command::Params*) { moveRow(Game::K_DOWNARROW); });
     Command::Add("bwPrevRow", [](const Command::Params*) { moveRow(Game::K_UPARROW); });
     Scheduler::Loop(frame, Scheduler::Pipeline::MAIN);

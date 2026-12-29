@@ -115,7 +115,9 @@ int main()
   ReplayLabels::update(0);
   assert(sizes[4].current.value == .01f);
   state.deltaTime = 0;
-  ReplayLabels::update(0);
+  ReplayLabels::update(0, true);
+  assert(sizes[4].current.value == .01f && writes == 31);
+  ReplayLabels::update(0, false);
   assert(sizes[4].current.value == 36.f && writes == 32);
   state.deltaTime = 2200;
 

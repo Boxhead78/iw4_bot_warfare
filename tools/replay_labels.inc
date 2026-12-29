@@ -1,6 +1,6 @@
   // IW4 draws the overhead name, rank, title and emblem independently.
   // Empty names still produce a fallback label. Only change presentation
-  // sizes in the local view while a replay or class picker covers play.
+  // sizes in the local view during pilot views, replays and class selection.
   // Leave team HUD elements, recorded snapshots and the YOU arrow alone.
   namespace ReplayLabels
   {
@@ -65,9 +65,9 @@
       changed = coveredNow;
     }
 
-    static void update(const int local)
+    static void update(const int local, const bool flight = false)
     {
-      if (local == 0) setCovered(covered(local));
+      if (local == 0) setCovered(flight || covered(local));
     }
 
     static void restore()
