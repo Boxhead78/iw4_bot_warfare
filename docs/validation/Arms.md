@@ -522,3 +522,29 @@ checks. A return from XM25 to SMAW left the correct description
 selected but failed to open the two designs on click. The BO II
 knife preview still showed one blade. Navigation, previews and
 the complete front menu require separate checks.
+
+## Timing the weapon sounds
+
+Use `tools/validation/weapon_action_cues.py` on a private single-client
+trace. Supply the actual weapon identifiers. Repeat `--require` for
+each action that needs proof. A normal stow and a quick stow have
+different animations. The checker reads the local sound field and the
+animation markers, pairs active voices by slot and identity, and
+checks the time of each start. A cancelled marker must stay silent
+through its original window, including a redraw that reuses the same
+alias. Gaps and incomplete windows need a fresh run.
+
+In an isolated Rust trace with six weapons, 114 scheduled events
+started within 23 ms of the expected time. The 24 markers after
+an interruption did not play. Matching those events alone missed
+two silent actions. Of 51 observed actions the checker now flags
+the Commando and M60 quick stows. Neither has a local event in
+its field or its animation. A separate check on the linked table
+found 440 such normal stows and 451 quick stows across variants.
+The classic M4 has a marker on normal stow only. A shared field
+on that weapon would play two sounds during a normal switch.
+
+The normal stow mapping was checked on both the Five-seven and
+S12 during two more private runs. These are control and coverage
+measurements in muted clients. Audibility, volume and perspective
+need separate in-game recordings.
