@@ -563,3 +563,39 @@ showed Mastery and Thermal Scope successively. These checks cover
 the English text at 1280 by 720. A second check against the active
 private archive reproduced the exact existing menu definition and
 changed just the two timing values.
+
+## Stowing a weapon
+
+A trace of an interrupted jump and reload on Rust exposed silent quick
+switches on the Commando and the BO1 M60. A separate set of fifteen
+variants included seven silent quick switches. The linked game reported
+`null.wav` for the general putaway alias. Checking only that a sound
+field existed missed the silence.
+
+The private build recipe in `tools/field_stow.py` compares the regular,
+quick and empty stow tracks. The 501 affected definitions include variants
+with attachments. They break down as follows.
+
+* 475 had no owner marker on any of the three tracks and needed both
+  owner and positional bindings.
+* 13 had a mechanical event on the usual track. Eleven classic M4 variants,
+  the M72 LAW and China Lake had empty quick tracks. Only those three
+  clips receive a new marker at the start. Lowering an empty LAW shares
+  its quick track. Keep the existing release or sight movement on the
+  long animation.
+* 13 had owner events on all three tracks. Only the positional binding
+  changes on the eleven M60E4 variants, Death Machine and War Machine.
+
+No distinct matching stow was found for each weapon. The new private
+handling cues use three short gear takes from IW3 or T5 respectively.
+The prepared T6 shoulder and generic movement aliases cover the T6
+launchers, crossbow and reward weapons. The XM25 and M320 share the
+IW5 SMAW lowering sound. These are substitutions. No recording is part
+of the public recipe.
+
+The combined private candidate retained the expected motion on 85
+custom stow clips. Three new marker tracks were read back, with no change
+to the other 82. The linked zone contained all twelve samples for four
+new aliases. This verifies the data. A fresh client test must still
+check playback, switching under interruption, adjacent listeners and
+the volume of each effect alongside the next draw.
