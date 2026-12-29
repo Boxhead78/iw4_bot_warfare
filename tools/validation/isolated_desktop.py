@@ -133,14 +133,19 @@ def check_display(expected, stage):
 
 
 def free_bounds():
-    """Read only Windows' clipping bounds. Never obtain a cursor position."""
+    """Read the launcher's existing rectangle without fetching a cursor position.
+
+    A desktop application can already be using just one of several displays.
+    Preserve that state as the baseline. The station access mask, private
+    desktop and per-child verification are independent of this diagnostic.
+    """
     metric, read = bounds_api()
     x, y, width, height = (metric(index) for index in (76, 77, 78, 79))
     rect = wt.RECT()
     require(read(ct.byref(rect)))
     result = (rect.left, rect.top, rect.right, rect.bottom)
-    if width <= 0 or height <= 0 or result != (x, y, x + width, y + height):
-        bounds_changed("The user's cursor bounds are not free", (x, y, x + width, y + height), result)
+    if not (x <= rect.left < rect.right <= x + width and y <= rect.top < rect.bottom <= y + height):
+        bounds_changed("Invalid desktop bounds", (x, y, x + width, y + height), result)
     return result
 
 

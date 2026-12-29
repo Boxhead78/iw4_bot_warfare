@@ -59,8 +59,42 @@ class PrivateDesktopTests(unittest.TestCase):
         with patch.object(lab, "bounds_api", return_value=(metric.get, read)):
             self.assertEqual(lab.free_bounds(), (-1600, -30, 3440, 1440))
             metric[78] = 6000
-            with self.assertRaises(RuntimeError):
+            self.assertEqual(lab.free_bounds(), (-1600, -30, 3440, 1440))
+            metric[78] = 2000
+            with self.assertRaisesRegex(RuntimeError, "Invalid desktop"):
                 lab.free_bounds()
+
+    def test_existing_primary_monitor_bounds_are_a_valid_baseline(self):
+        observations = iter([(0, 0, 3440, 1440)] * 4 + [(0, 0, 800, 600)])
+
+        def read(rect):
+            r = rect._obj
+            r.left, r.top, r.right, r.bottom = next(observations)
+            return 1
+
+        metrics = {76: 0, 77: 0, 78: 6000, 79: 1440}
+        with patch.object(lab, "bounds_api", return_value=(metrics.get, read)):
+            guard = lab.BoundsCheck()
+            self.assertEqual(guard.initial, (0, 0, 3440, 1440))
+            self.assertFalse(guard.wait(Mock(return_value=258), 75))
+            self.assertEqual(guard.samples, 4)
+            with self.assertRaisesRegex(RuntimeError, "observed .*800, 600"):
+                guard.check()
+
+    def test_invalid_or_empty_bounds_never_become_a_baseline(self):
+        metrics = {76: 0, 77: 0, 78: 6000, 79: 1440}
+        for bounds in ((0, 0, 6001, 1440), (-1, 0, 1, 1), (12, 4, 12, 15), (10, 50, 20, 1)):
+            def read(rect):
+                r = rect._obj
+                r.left, r.top, r.right, r.bottom = bounds
+                return 1
+
+            with (
+                self.subTest(bounds=bounds),
+                patch.object(lab, "bounds_api", return_value=(metrics.get, read)),
+                self.assertRaisesRegex(RuntimeError, "Invalid desktop"),
+            ):
+                lab.BoundsCheck()
 
     def test_only_the_failed_rectangle_is_reported_with_utc_time(self):
         observations = iter([(0, 0, 3440, 1440), (0, 0, 800, 600), (0, 0, 3440, 1440)])
