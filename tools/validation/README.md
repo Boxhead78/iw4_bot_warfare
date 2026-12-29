@@ -75,6 +75,30 @@ the resulting DLL before starting it. Confirm the test log contains no
 presence connection and that the ordinary client remains closed. Keep
 the original authentication and the release build intact.
 
+Launch the isolated client only through a dedicated, single-purpose
+launcher process. Use `isolated_desktop.isolated_desktop()` around
+creation and the complete lifetime of its child. Pass the yielded
+station and desktop together in `STARTUPINFO.lpDesktop`, preserve the
+context's environment, hide the window and keep the game windowed.
+A hidden window alone can still affect the interactive mouse.
+
+First validate the same launcher with a disposable Python child running
+`isolated_desktop.verify_child()`. The test client removes raw mouse
+handling and recentering. It checks its own desktop and noninteractive
+station, opens a reduced handle, sets it and checks the actual access
+mask before client input starts. The launcher cannot infer that mask
+from its own handle. Windows can grant a process more rights at startup.
+
+Use `BoundsCheck()` before launch, `guard.wait(wait_ms, timeout_ms)`
+while waiting and `guard.check()` at exit. The callback waits on the
+exact private process handle and returns the Windows wait result.
+Supervise the complete test. Abort the private child if validation fails.
+Never move, release or reset the user's cursor, and never fall back to
+an interactive station. The bounds check only reads the clipping rectangle
+and virtual screen dimensions. It does not record pointer positions or
+keyboard events. These safeguards belong exclusively to the validation
+build and launcher.
+
 ## Installing a verified release
 
 For a fresh deployment, set `$client` and `$server` to distinct IW4x installations. Each needs its existing clean `mods/mp_bots/z_svr_bots.iwd` and stock navigation. The server needs its local `Unlinker.exe`, `DedicatedServerBots.bat`, `userraw/serverbots.cfg` and `mods/mp_bots/bots_names_raw.txt`. Use a private `$work` on the same volume as both games, outside both installations and the repository. Close both games before applying or restoring a release.

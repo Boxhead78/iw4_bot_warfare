@@ -1,0 +1,91 @@
+"""Exercise fail-closed lab guards with no input, game or real surface."""
+
+import os
+import unittest
+from unittest.mock import Mock, call, patch
+
+import isolated_desktop as lab
+
+
+class PrivateDesktopTests(unittest.TestCase):
+    def test_explicit_child_only(self):
+        with (
+            patch.dict(os.environ, {lab.ENVIRONMENT: "recursive"}),
+            self.assertRaises(RuntimeError),
+            lab.isolated_desktop(),
+        ):
+            self.fail("Nested launcher allowed")
+        self.assertEqual(lab.RIGHTS & lab.WINSTA_WRITEATTRIBUTES, 0)
+
+    def test_actual_rights_and_identity_required(self):
+        expected = "Service-test"
+        with (
+            patch.object(lab, "query", return_value=(expected, False)),
+            patch.object(lab, "granted", return_value=lab.RIGHTS),
+        ):
+            lab.verify_station(None, 1, expected)
+        for actual, visible, mask in (
+            ("other", False, lab.RIGHTS),
+            (expected, True, lab.RIGHTS),
+            (expected, False, lab.RIGHTS | lab.WINSTA_WRITEATTRIBUTES),
+            (expected, False, 0xF037F),
+            (expected, False, 0),
+        ):
+            with (
+                self.subTest(actual=actual, visible=visible, mask=mask),
+                patch.object(lab, "query", return_value=(actual, visible)),
+                patch.object(lab, "granted", return_value=mask),
+                self.assertRaises(RuntimeError),
+            ):
+                lab.verify_station(None, 1, expected)
+
+    def test_reject_interactive_station_before_open(self):
+        current = Mock(return_value=4)
+        with (
+            patch.object(lab, "api", return_value=current) as api,
+            patch.object(lab, "query", return_value=("WinSta0", True)),
+            self.assertRaises(RuntimeError),
+        ):
+            lab.narrow_access(None, "WinSta0")
+        self.assertEqual(api.call_count, 1)
+
+    def test_check_virtual_screen_with_negative_origin(self):
+        def read(rect):
+            r = rect._obj
+            r.left, r.top, r.right, r.bottom = -1600, -30, 3440, 1440
+            return 1
+
+        metric = {76: -1600, 77: -30, 78: 5040, 79: 1470}
+        with patch.object(lab, "bounds_api", return_value=(metric.get, read)):
+            self.assertEqual(lab.free_bounds(), (-1600, -30, 3440, 1440))
+            metric[78] = 6000
+            with self.assertRaises(RuntimeError):
+                lab.free_bounds()
+
+    def test_wait_stops_on_first_change_including_child_exit(self):
+        for result in (258, 0):
+            with (
+                self.subTest(result=result),
+                patch.object(
+                    lab, "free_bounds", side_effect=[(0, 0, 3440, 1440), (0, 0, 3440, 1440), (0, 0, 800, 600)]
+                ),
+            ):
+                wait = Mock(side_effect=[258, result])
+                with self.assertRaises(RuntimeError):
+                    lab.BoundsCheck().wait(wait, 500)
+                self.assertEqual(wait.call_args_list, [call(25), call(25)])
+
+    def test_wait_exit_timeout_and_failure(self):
+        with patch.object(lab, "free_bounds", return_value=(0, 0, 3440, 1440)):
+            wait = Mock(side_effect=[258, 258, 0, 0xFFFFFFFF])
+            guard = lab.BoundsCheck()
+            self.assertFalse(guard.wait(wait, 38))
+            self.assertTrue(guard.wait(wait, 50))
+            with self.assertRaises(RuntimeError):
+                guard.wait(wait, 50)
+            self.assertEqual(wait.call_args_list, [call(25), call(13), call(25), call(25)])
+            self.assertEqual(guard.samples, 5)
+
+
+if __name__ == "__main__":
+    unittest.main()

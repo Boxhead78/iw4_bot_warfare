@@ -20,7 +20,20 @@ class TestIndependentClient(unittest.TestCase):
         self.folder = self.root / ci.MODULES
         self.folder.mkdir(parents=True)
         self.fragments = {
-            "Discord.cpp": b'    Discord_Initialize();\n    Discord_UpdatePresence();\n',
+            "RawMouse.cpp": (
+                b"  RawMouse::RawMouse ()\n    Utils::Hook (IN_RecenterMouse,HOOK_CALL);\n"
+                + b"    Utils::Hook (input,HOOK_CALL);\n" * 4
+                + b"    M_RawInput = 1;\n    ClipCursor(&rc);"
+            ),
+            "Window.cpp": (
+                b"  bool Window::IsCursorWithin() { GetCursorPos(); }\n  HWND Window::GetWindow()\n"
+                b"  int WINAPI Window::ShowCursorHook() { ShowCursor(); }\n  HWND WINAPI Window::CreateMainWindow(\n"
+                b"  void Window::ApplyCursor() { SetCursor(); }\n  LRESULT WINAPI Window::MessageHandler(\n"
+                b"    // Draw the cursor if necessary\nSetCursorPos();\n    // Don't let the game interact\n"
+                b"    Window::OnWndMessage(WM_SETCURSOR, RegisterRawInputDevices());\n"
+                b"    Window::EnableDpiAwareness();\n"
+            ),
+            "Discord.cpp": b"    Discord_Initialize();\n    Discord_UpdatePresence();\n",
             "Singleton.cpp": b'    Mutex = CreateMutexA(nullptr, FALSE, "iw4x_mutex");\r\n',
             "IPCPipe.hpp": b'"IW4x-Server"\n"IW4x-Client"\n',
             "ConnectProtocol.cpp": b"    InstallProtocol();\n    EvaluateProtocol();\n",
@@ -47,6 +60,14 @@ class TestIndependentClient(unittest.TestCase):
                 self.assertNotIn(b"EvaluateProtocol();", content["ConnectProtocol.cpp"])
                 self.assertIn(b"Discord::Discord() = default;", content["Discord.cpp"])
                 self.assertNotIn(b"Discord_", content["Discord.cpp"])
+                self.assertIn(b"SetProcessWindowStation", content["Singleton.cpp"])
+                self.assertIn(b"GetThreadDesktop", content["Singleton.cpp"])
+                self.assertIn(b"basic[1] != rights", content["Singleton.cpp"])
+                self.assertIn(b"WSF_VISIBLE", content["Singleton.cpp"])
+                self.assertIn(b"WINSTA_WRITEATTRIBUTES", content["Singleton.cpp"])
+                self.assertEqual(content["RawMouse.cpp"].count(b"HOOK_CALL"), 5)
+                for name in ci.DISALLOWED_INPUT:
+                    self.assertNotIn(name + b"(", content["RawMouse.cpp"] + content["Window.cpp"])
                 self.assertIn(b"ready.txt", content["Singleton.cpp"])
                 self.assertIn(b"\r\n", content["Singleton.cpp"])
                 self.assertNotIn(b"global", content["FileSystem.cpp"])
@@ -58,8 +79,15 @@ class TestIndependentClient(unittest.TestCase):
 
     def test_release_or_mixed_client_rejected(self):
         names = ci.symbols("main")
-        binary = b"\0".join([*names.values(), b"iw4x-lab-state-main", b""])
+        required = (ci.STATION_ENV, b"NtQueryObject", b"SetProcessWindowStation", b"OpenWindowStationA")
+        binary = b"\0".join([*names.values(), b"iw4x-lab-state-main", *required, b""])
         ci.verify(binary, "main")
+        for marker in required:
+            with self.assertRaisesRegex(ValueError, "cursor"):
+                ci.verify(binary.replace(marker, b""), "main")
+        for symbol in ci.DISALLOWED_INPUT:
+            with self.assertRaisesRegex(ValueError, "cursor"):
+                ci.verify(binary + symbol + b"\0", "main")
         for marker in (b"Discord: Connected as", b"Discord: Ignoring join request"):
             with self.assertRaisesRegex(ValueError, "presence"):
                 ci.verify(binary + marker, "main")
@@ -85,6 +113,13 @@ class TestIndependentClient(unittest.TestCase):
         with self.assertRaises(ValueError), ci.overlay(self.root, self.lab, "main"):
             self.fail("unexpected instance")
         self.verify_restored()
+
+    def test_unexpected_binding_or_windows_call_refused(self):
+        old = self.fragments["RawMouse.cpp"]
+        with self.assertRaisesRegex(ValueError, "bindings"):
+            ci.without_pointer("RawMouse.cpp", old.replace(b"HOOK_CALL", b"other", 1))
+        with self.assertRaisesRegex(ValueError, "cursor"):
+            ci.without_pointer("Window.cpp", self.fragments["Window.cpp"] + b"  ClipCursor  (0);")
 
     def test_concurrent_edits_survive(self):
         path = self.folder / "Singleton.cpp"
