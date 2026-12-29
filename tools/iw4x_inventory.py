@@ -36,7 +36,15 @@ RELEASE = "20713f36802f29525c31a99925266853b1919809c9c693ac20105c826a21b14d"
 PROTOCOL = 0x429D
 CAPACITY = 3072
 MODULE = "iw4x.dll"
+# Asset references use 16-bit indices. This is separate from the per-type
+# limits and from the network representation of weapons and models.
+ENTRY_CAPACITY = 61440
+ENTRY_SOURCE = "Components/Modules/AssetHandler.cpp"
 SOURCES = {
+    ENTRY_SOURCE: (
+        "04ab17ae170889ef8addde3fe40ebdbec58a6961725121c5badcd273ffb0d2b1",
+        "1f5ac20e5765ad217fca466032d34e04b05fc211e792892b8aec341d06200fc1",
+    ),
     "Components/Modules/ModelCache.hpp": (
         "a8b16b49f17949d291c665a2d8ccf7ac8b382a630284a51fd24d5043d9475e8f",
         "181f6c1ef7bcd0388954a629e7f4bc47614b265947dd27083284af6e1ad5e237",
@@ -63,7 +71,7 @@ SOURCES = {
     ),
     "Components/Modules/Rumble.cpp": (
         "d1851f2a7f5d02f7bb59c94306600b3e1e6bfa44b62887c34128cb1e397b7483",
-        "8398cd7fbedb8a6cde51a5b42c579e50f25f74ebe3f3a1057dde19da2cd75a26",
+        "8d7ca1f0fe5b462e22a28b2b93d9c3d2c28bdcdff22de292ec40daa67b74d855",
     ),
     "Components/Modules/Debug.cpp": (
         "61b51606685c088f2918ace3659623ac48b6ad916ade40cd0ec6ab1bdc56ff22",
@@ -175,6 +183,13 @@ def render(name: str, original: bytes) -> bytes:
         raise ValueError(f"Unexpected IW4x source revision in {name}")
     if name.endswith(("ModelCache.cpp", "ModelCache.hpp", "ConfigStrings.cpp", "ConfigStrings.hpp")):
         data = model_tables(name, data)
+    elif name == ENTRY_SOURCE:
+        if not 49332 < ENTRY_CAPACITY < 65535:
+            raise ValueError("Invalid asset entry capacity")
+        # Use IW4x's existing allocator. Its free list and final element
+        # are both derived from this constant.
+        data = data.replace(b"constexpr size_t count = 49332;",
+                            f"constexpr size_t count = {ENTRY_CAPACITY};".encode("ascii"))
     elif name.endswith("FileSystem.cpp"):
         data = iw4x_frontend.startup(data)
     elif name.endswith("Console.cpp"):
@@ -201,6 +216,12 @@ def render(name: str, original: bytes) -> bytes:
         draw = b"  int Rumble::CG_UpdateEntInfo_Hk(int localClientNum)\n  {"
         data = data.replace(begin, extra + b"\n\n" + begin)
         data = data.replace(draw, draw + b"\n    Presentation::update(localClientNum);")
+        event = b"  void Rumble::CG_EntityEvent_Hk("
+        forward = b"    Utils::Hook::Call<void(int, Game::centity_s*, int, bool)>(0x1400ACF79)"
+        data = data.replace(event, snippet("world_reload.inc") + b"\n\n" + event)
+        data = data.replace(forward,
+                            b"    const WorldReload::Event reload(localClientNum, cent, event, isPlayerView);\n" +
+                            forward)
     elif name.endswith("Debug.cpp"):
         data = iw4x_frontend.scoreboard(data)
         marker = b"  // And then CG_AddLagometerFrameInfo()"

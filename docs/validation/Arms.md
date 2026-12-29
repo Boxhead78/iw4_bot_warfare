@@ -661,3 +661,58 @@ private zone changed 33 bytes on one position track. It kept the ten
 animation markers, other bones and the list of 8,196 assets. The
 first test used the standalone motion build. Recheck the combined
 build before deploying.
+
+## Reloads heard by other players
+
+The first Rust comparison exposed a fixed-length recording for the
+entire third-person reload. The owner already followed the animation.
+The private build now carries 246 short recordings for Sleight of Hand
+and 16 corrected normal recordings for clips where the old event missed
+mechanical actions. These counts are per clip and phase, not per gun.
+The build uses the timing and audio of the existing animation markers
+and retains the spatial mix of each source. It changes no ammunition or
+weapon stats.
+
+The client selects the recording while IW4 processes the remote player's
+event. It restores the original definition before returning. The owner,
+stock aliases, other mods and unsupported speed multipliers keep their
+normal sound handling. IW4 also looks up the alias when a switch stops
+a sound. An early test let the replacement continue through a switch.
+A second test with the empty Dragunov caught one stop where the next
+snapshot had already cleared the player flag. A stop may now use the
+current valid identity in that case. Starting a new recording still
+requires the next player snapshot.
+
+On Rust six AUG, Commando and FAMAS magazine changes completed and six
+interruptions kept 14 rounds plus 60 in reserve. The four replacement
+reloads stopped 24 to 30 ms after switching. The regular FAMAS kept its
+existing sounds. In a separate process-only recording the AUG insertion
+layer moved from 720 to 360 ms. Switching at 350 ms stopped playback
+44 ms later without another insertion. The comparison with a nearby
+FAMAS and Commando included outdoor wind. These are listening samples
+for specific events, not a loudness approval for every weapon.
+
+On Paris the AK-47 Classic, AK-74u and Dragunov completed an empty
+reload at both speeds. The rifles transferred at 1,800 and 950 ms,
+the Dragunov at 2,000 and 1,050 ms. All six switches to the USP at
+350 ms kept the magazine empty and all 60 rounds in reserve. The remote
+sound stopped 23 to 38 ms after each switch. Both Dragunov switches in
+that run had a valid next player snapshot. The current-only snapshot
+case is covered separately in the C++ test.
+
+## Shared asset table
+
+With the new reloads, a dedicated Paris load failed while allocating
+an entry. The shared entry table covers every asset type and includes
+overrides. Its limit is independent of the 4,096 material slots. The
+private r5562 build uses 61,440 entries instead of 49,332. It preserves
+the 16-bit index format, allocator and reserved first entry. The two
+ends of the free list follow the count. Apply the inventory changes
+before preparing the radio client so both changes survive.
+
+With the same content the isolated server loaded Paris with four bots.
+A separate client enumerated 49,425 entries including overrides, with
+99 indices beyond the old range. The highest observed index was 49,430.
+The active material list contained 3,757 names and the enumeration
+including overrides returned 3,889 material entries. This is a sample
+after joining. It does not bound peak allocation during map travel.

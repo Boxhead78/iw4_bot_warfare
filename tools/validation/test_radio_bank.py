@@ -147,6 +147,36 @@ class BankContract(unittest.TestCase):
         with self.assertRaises(ValueError):
             radio_client.render(b"not the supported revision")
 
+    def test_inventory_and_radio_preserve_the_same_entry_count(self):
+        import iw4x_inventory as inv
+
+        original = (b"constexpr size_t gameCount = 37000;\n"
+                    b"constexpr size_t count = 49332;\n"
+                    b"  thread_local int AssetHandler::BypassState = 0;\n"
+                    b"    AssetHandler::ReallocateEntryPool();\n"
+                    b"    if (type == Game::ASSET_TYPE_STRINGTABLE && !AssetHandler::HasThreadBypass())\n")
+        expected = original.replace(b"49332", b"61440")
+        pins = tuple(sha256(data).hexdigest() for data in (original, expected))
+        self.assertEqual(inv.SOURCES[inv.ENTRY_SOURCE][0], radio_client.ORIGINAL)
+        with mock.patch.dict(inv.SOURCES, {inv.ENTRY_SOURCE: pins}):
+            for newline in (b"\n", b"\r\n"):
+                source = original.replace(b"\n", newline)
+                expanded = inv.render(inv.ENTRY_SOURCE, source)
+                self.assertEqual(expanded, expected.replace(b"\n", newline))
+                combined = radio_client.render(expanded)
+                self.assertIn(b"constexpr size_t gameCount = 37000;" + newline, combined)
+                self.assertEqual(combined.count(b"constexpr size_t count = 61440;" + newline), 1)
+                self.assertEqual(combined.count(b"DispatchVoice::find"), 1)
+                for bad in (expanded + b" ", combined):
+                    with self.assertRaises(ValueError):
+                        radio_client.render(bad)
+                with self.assertRaises(ValueError):
+                    inv.render(inv.ENTRY_SOURCE, expanded)
+            for capacity in (49332, 65535, 65536):
+                with mock.patch.object(inv, "ENTRY_CAPACITY", capacity):
+                    with self.assertRaisesRegex(ValueError, "entry capacity"):
+                        inv.render(inv.ENTRY_SOURCE, original)
+
     def test_private_client_generation_matches_all_local_files(self):
         # A minimal, synthetic handler keeps upstream client code out of the tests.
         template = (b"  thread_local int AssetHandler::BypassState = 0;\n"

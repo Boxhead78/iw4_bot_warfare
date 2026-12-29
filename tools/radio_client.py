@@ -3,6 +3,7 @@ from pathlib import Path
 from hashlib import sha256
 import argparse
 import radio_bank
+from iw4x_inventory import ENTRY_SOURCE, SOURCES
 
 TARGET = Path("src/Components/Modules/AssetHandler.cpp")
 ORIGINAL = "04ab17ae170889ef8addde3fe40ebdbec58a6961725121c5badcd273ffb0d2b1"
@@ -11,7 +12,7 @@ SPEAKERS = radio_bank.ROLES
 
 def render(data: bytes, rows=None):
     raw = data.replace(b"\r\n", b"\n")
-    if sha256(raw).hexdigest() != ORIGINAL:
+    if sha256(raw).hexdigest() not in (ORIGINAL, SOURCES[ENTRY_SOURCE][1]):
         raise ValueError("Unexpected IW4x asset handler")
     code = Path(__file__).with_name("radio_voice.inc").read_text(encoding="ascii")
     code = code.replace("@SPEAKERS@", ", ".join(f'"{k}"' for k in SPEAKERS))
