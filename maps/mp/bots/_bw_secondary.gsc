@@ -176,6 +176,8 @@ shootdowns()
 {
 	self endon( "disconnect" );
 	level endon( "game_ended" );
+	if ( known( "fhj18" ) && level.bw_side["fhj18"].active )
+		level thread lockDisplay( self, level.bw_side["fhj18"].weapon );
 	for ( ;; )
 	{
 		self waittill( "destroyed_killstreak", weapon );
@@ -189,5 +191,103 @@ shootdowns()
 				break;
 			}
 		}
+	}
+}
+
+// The FHJ glass has no mechanical front sight. Frame the centre of its
+// display using only the lock already granted by the stock Stinger logic.
+lockStroke( width, height )
+{
+	bar = newclienthudelem( self );
+	bar.alignx = "center";
+	bar.aligny = "middle";
+	bar.horzalign = "center";
+	bar.vertalign = "middle";
+	bar.sort = 5;
+	bar.hidewheninmenu = true;
+	bar.archived = false;
+	bar setshader( "white", width, height );
+	return bar;
+}
+
+lockCorners()
+{
+	bars = [];
+	for ( i = 0; i < 4; i++ )
+	{
+		bars[bars.size] = self lockStroke( 8, 1 );
+		bars[bars.size] = self lockStroke( 1, 6 );
+	}
+	return bars;
+}
+
+placeLock( bars, stage )
+{
+	// An open frame leaves a distant aircraft visible. The three
+	// sizes distinguish the states even if colours are hard to read.
+	rx = 28 - 5 * stage;
+	ry = 20 - 4 * stage;
+	tint = ( .37, .95, .82 );
+	if ( stage == 1 )
+		tint = ( 1, .74, .23 );
+	if ( stage == 2 )
+		tint = ( .28, 1, .49 );
+	for ( i = 0; i < 4; i++ )
+	{
+		sx = 2 * ( i % 2 ) - 1;
+		sy = 2 * int( i / 2 ) - 1;
+		wide = bars[2 * i];
+		tall = bars[2 * i + 1];
+		wide.x = sx * ( rx - 3.5 );
+		wide.y = sy * ry;
+		tall.x = sx * rx;
+		tall.y = sy * ( ry - 2.5 );
+		wide.color = tint;
+		tall.color = tint;
+		wide.alpha = .85 + .07 * stage;
+		tall.alpha = wide.alpha;
+	}
+}
+
+lockDisplay( player, launcher )
+{
+	bars = undefined;
+	last = -1;
+	for ( ;; )
+	{
+		active = isdefined( player ) && !level.gameEnded;
+		if ( !active || !isalive( player ) || player.sessionstate != "playing" ||
+			player getcurrentweapon() != launcher || player playerads() < .95 ||
+			player getweaponammoclip( launcher ) < 1 ||
+			( isdefined( player.laststand ) && player.laststand ) ||
+			( isdefined( player.infinalstand ) && player.infinalstand ) )
+		{
+			if ( isdefined( bars ) )
+			{
+				foreach ( item in bars )
+				{
+					if ( isdefined( item ) )
+						item destroy();
+				}
+				bars = undefined;
+				last = -1;
+			}
+			if ( !active )
+				return;
+			wait .1;
+			continue;
+		}
+		if ( !isdefined( bars ) )
+			bars = player lockCorners();
+		stage = 0;
+		if ( isdefined( player.stingerTarget ) && isdefined( player.stingerStage ) &&
+			( player.stingerStage == 1 || player.stingerStage == 2 ) )
+			stage = player.stingerStage;
+		if ( last != stage )
+		{
+			placeLock( bars, stage );
+			last = stage;
+		}
+		wait .05;
 	}
 }
