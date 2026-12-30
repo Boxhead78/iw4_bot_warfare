@@ -564,6 +564,110 @@ demonstrate a successful shot.
 
 Two Rust rewards arrived in the last seven seconds and Guardian arrived
 at the end of Terminal. An Emergency Airdrop and a SAM Turret waited
-much longer. Those cases require a separate deployment check. The two
-60-second votes ended at 4/8/1 and 6/5/4. Both transitions followed the
-winners. The bot slot lists were stable through the final five seconds.
+much longer. The two 60-second votes ended at 4/8/1 and 6/5/4. Both
+transitions followed the winners. The bot slot lists were stable through
+the final five seconds.
+
+### Supply routes from indoor spawns
+
+A Terminal probe checked all 289 waypoints in the running server. From
+one indoor start the first viable SAM site required at least 60 visits
+on the walkable graph. The old search stopped at 52. From a different
+start the first potential emergency toss took more than twice the old
+walk budget. Five approach rays and a clearance check left 24 of the
+289 points as possible destinations for an Emergency Airdrop. These
+counts describe that snapshot, including its players and obstacles.
+
+The bot now spreads a longer search over multiple ticks. It keeps a
+shorter range in objective modes and after recent contact. Orders,
+threats, hits, urgent objectives and loss of the reward invalidate an
+approach. A bot can use an opening along the way once back on its feet.
+Throwing still requires a clear line from the actual eye, a safe bounce
+corridor and the normal in-game marker.
+
+In a four-bot Terminal control, two bots started at the failed indoor
+positions. Opponents stayed at spawn. The SAM Turret was placed 19.95 s
+after the grant and the emergency marker consumed its ticket at 21.70 s.
+A separate armed trial showed a contact abort and a new emergency
+attempt on the next life. These were deliberate grants to test decisions.
+A launch and a successful delivery of every crate are separate checks.
+
+### Emergency Airdrop
+
+The C-130 releases four crates in sequence. A safe place for the smoke
+marker alone did not keep the last boxes off nearby roofs. The first
+estimate checked four points 200 units apart, with three clear landings
+as its minimum. The route check uses the waypoint index when present.
+Comparison with a full search
+agreed on all 1,853 Paris probes and all 602 Shipment probes, including
+the map without an index.
+
+On Shipment the first bot turned away from the planned lane to aim at
+an opponent during the throw. Only one crate ended near a route. The
+new throw checks its actual bearing after equipping the marker. It
+keeps the ticket on interruption and holds the direction during release.
+The bot waits briefly for the smoke to activate unless threatened or
+needed at an objective. IW4 still controls the throw and crate physics.
+
+In the repeat the first attempt was interrupted, the second released
+one marker and two bots collected all four boxes within 44.4 seconds
+of the grant. In a separate Terminal repeat, starting indoors, the
+marker was released after 34.25 seconds. The owner took three boxes
+and the other bot took the fourth. That bot also deployed its SAM
+after 80.65 seconds. Opponents were held at spawn in these four-bot
+probes. On Paris the previous aiming revision put all four by a route,
+with three actual captures. Four landings, four reachable points and
+four captures are distinct observations. The matrix now checks each
+landed box for a route even if another box from the same drop was taken.
+
+### Short and long bounces
+
+A further live Shipment throw produced just two connected landings.
+The second box stopped on top of cover and the fourth bounced outside
+the accessible strip. The new landing check detected both. The test
+wrapper expected an optional throw diagnostic that was absent in this
+run. The saved four flight, landing and route records were checked
+independently. A separate instrumented rerun recorded both diagnostics.
+
+Observed rolls put the first crate about 275 to 460 units ahead of the
+operator on level ground. The bot now samples five points 200 units
+apart, starting at 275 and offset 32 units laterally. All five need
+reachable ground and open sky. It checks between them and repeats the
+test in the actual aim direction just before firing. This estimates
+room for four releases over the observed range of marker rolls. A
+moving player or collision can still affect an individual crate.
+
+In the Shipment repeat the same starting position and bearing failed
+the new check. The bot moved on and aborted one later attempt on
+contact. The next throw put four of four on connected ground. Three
+captures were observed. On Terminal the two indoor starts led to a SAM
+after 10.75 s and a marker after 27.1 s. The owner and teammate took
+all four boxes by 71.4 s. Both assisted runs used four bots and the
+real release, landing and collection rules.
+
+### Two unassisted matches before the final corridor revision
+
+Two more team deathmatches filled to 16 bots at normal speed with the
+60-second room and normal reward rules. The observer listened for
+rewards, successful calls, projectile impacts and capture events.
+The only test overrides were match settings and observation. No one
+was moved, frozen, given a reward or told when to fire.
+
+| Map | Assault / Support / Specialist | Earned | Activated | Supply captures | Vote |
+| --- | --- | ---: | ---: | ---: | --- |
+| Terminal | 6 / 6 / 4 | 12 | 12 | 1 of 1 | 4 / 5 / 2 for Paris |
+| Paris | 8 / 5 / 3 | 16 | 16 | 3 of 3 | 1 / 5 / 1 for Carrier |
+
+Each accepted use matched an earlier reward for the same bot and type.
+The SAM was deployed after 33.45 seconds. The five RC-XDs and four
+Hunters were used across both games. A bot on Paris earned Hellstorm
+at six points, launched 1.15 seconds later, hit after 5.50 seconds of
+flight and handed control back 1.10 seconds later. The impact event
+alone does not establish a kill. The four single crates landed near a
+route and a bot took each one. The multi-crate exercise above used a
+grant. Neither of these two matches earned an Emergency Airdrop.
+
+Both votes loaded their winner and both rosters held through the last
+five displayed seconds. The next server load reached Carrier. The log
+also reported unknown image categories while unloading Paris. This
+test did not include a rendered client.

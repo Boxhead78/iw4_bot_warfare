@@ -2515,10 +2515,14 @@ followCrate()
 	while ( !isdefined( self.mode ) )
 		wait 0.1;
 	scripts\mp\bw_observer::emit( "crate_landed", info );
-	// The multi-drop check measures four distinct landings. Do not send
-	// the same actor to four simultaneous pickup locations.
+	// Evaluate each actual resting point. A crate can successfully land
+	// on a roof without any path from a player to its contents.
 	if ( self.dropType == "airdrop_mega" )
+	{
+		reachable = maps\mp\bots\_bw_field::onRoute( self.origin, self );
+		scripts\mp\bw_observer::emit( "crate_strip", info + "|" + int( reachable ) );
 		return;
+	}
 	if ( isdefined( self.owner ) && isalive( self.owner ) )
 		self.owner thread claimDelivery( self );
 	self waittill( "captured", player );

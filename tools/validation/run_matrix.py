@@ -279,7 +279,7 @@ def play(root: Path, port: int, name: str, mode: str, dest: Path, *,
         report["equipment"] = int(overrides["bw_arsenal_test"])
         if report["equipment"] in (4, 5, 10, 11, 20, 23) and values.get("bw_exercise"):
             report["exercise"] = values["bw_exercise"].split(",")
-        if report["equipment"] == 20 and set(report.get("exercise", [])) & {"airdrop", "sentry"}:
+        if report["equipment"] == 20 and set(report.get("exercise", [])) & {"airdrop", "sentry", "emergency"}:
             report["require_route"] = True
             if values.get("bw_walk_crates"):
                 report["walk_crates"] = True

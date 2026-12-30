@@ -41,7 +41,7 @@ FIELDS = {
     "counterfire": 11, "blocked_site": 7, "stored": 8, "protected": 9, "allowance": 6,
     "air_kit": 6, "pilot": 14, "opponent_kill": 7, "bw_choice": 11,
     "socket_linked": 6, "socket_retained": 6, "replay_frame": 10,
-    "crate_route": 8, "crate_unreachable": 6, "crate_walk": 13,
+    "crate_route": 8, "crate_unreachable": 6, "crate_walk": 13, "crate_strip": 8,
     "airspace": 14, "airspace_done": 6, "open_site": 6,
     "services": 12, "crate_empty": 6, "crate_flight": 7, "crate_landed": 7, "crate_claimed": 9, "flight": 11,
     "perk_start": 8, "perk_step": 9, "perk_return": 12,
@@ -131,6 +131,12 @@ def check_air_support(rows, exercise, failures, require_route=False, walk=False)
                        or landed[item][4:] != flight[4:] or int(flight[2]) >= int(landed[item][2])
                        for item, flight in falling.items())):
             failures["emergency_delivery"] += 1
+        if require_route or rows["crate_strip"]:
+            strip = rows["crate_strip"]
+            if (len(strip) != 4 or len({r[6] for r in strip}) != 4 or any(
+                    r[7] != "1" or r[6] not in landed or r[4:7] != landed[r[6]][4:]
+                    or int(r[2]) < int(landed[r[6]][2]) for r in strip)):
+                failures["emergency_route"] += 1
         return
     if exercise == ["escort", "reaper"]:
         places = [r[4] for r in rows["open_site"] if r[5].isdigit()]

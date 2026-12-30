@@ -9815,6 +9815,47 @@ bot_airdrop_clearance_cost( position )
 	return cost;
 }
 
+// On a short bounce the first crate leaves the C-130 about 275 units
+// from the throw. A longer roll can shift the entire strip almost one
+// release interval (200 units). Check both ends, including the offset
+// of tag_ground, and the space between them. The real throw, flight,
+// impact and pickup all still belong to IW4.
+bot_mega_strip( position, bearing )
+{
+	if ( !isdefined( bearing ) )
+		bearing = position - self.origin;
+	along = vectornormalize( ( bearing[0], bearing[1], 0 ) );
+	side = ( 0 - along[1], along[0], 0 );
+	start = ( self.origin[0], self.origin[1], position[2] ) + side * 32;
+	cost = 0;
+	last = undefined;
+	for ( i = 0; i < 5; i++ )
+	{
+		probe = start + along * ( 275 + i * 200 );
+		ground = maps\mp\bots\_bw_field::floorPoint( probe + (0,0,48), self );
+		if ( !isdefined( ground ) || !maps\mp\bots\_bw_field::sky( ground ) ||
+			!maps\mp\bots\_bw_field::onRoute( ground, self ) )
+			return undefined;
+		here = ground + (0,0,36);
+		if ( i )
+		{
+			if ( !bullettracepassed( last, here, false, self ) ||
+				!maps\mp\bots\_bw_field::clearApproach( ( last + here ) * 0.5, self ) )
+				return undefined;
+		}
+		last = here;
+		for ( sideIndex = -1; sideIndex <= 1; sideIndex += 2 )
+		{
+			edge = here + side * ( sideIndex * 56 );
+			if ( !bullettracepassed( here, edge, false, self ) ||
+				!maps\mp\bots\_bw_field::clearApproach( edge, self ) ||
+				!isdefined( maps\mp\bots\_bw_field::floorPoint( edge, self ) ) )
+				cost += 215;
+		}
+	}
+	return cost;
+}
+
 // Prefer a drop near friendly cover. Estimate danger from observations,
 // never by tracing a line from the eyes of an unobserved opponent.
 bot_get_safe_airdrop_position( streakName )
@@ -9823,19 +9864,35 @@ bot_get_safe_airdrop_position( streakName )
 	bestScore = 2147483647;
 	myEye = self geteye();
 	contact = self BotRecentContact( 3800, 1500 );
+	mega = streakName == "airdrop_mega";
+	limit = 520;
+	if ( mega )
+		limit = 965;
 
 	for ( i = 0; i < level.waypoints.size; i++ )
 	{
 		wp = level.waypoints[ i ];
 		distSq = distancesquared( self.origin, wp.origin );
 
-		if ( distSq < 128 * 128 || distSq > 520 * 520 || wp.type == "climb" || wp.type == "prone" ||
+		if ( distSq < 128 * 128 || distSq > limit * limit || wp.type == "climb" || wp.type == "prone" ||
 			wp.children.size < 2 || abs( wp.origin[2] - self.origin[2] ) > 100 )
 		{
 			continue;
 		}
 
 		position = wp.origin + ( 0, 0, 18 );
+		// A point farther along the apron can supply the heading. Keep
+		// the marker close enough to throw with the normal release.
+		if ( mega && ( distSq > 375 * 375 || distSq < 235 * 235 ) )
+		{
+			flat = wp.origin - self.origin;
+			spot = self.origin + vectornormalize( ( flat[0], flat[1], 0 ) ) * 285;
+			landing = maps\mp\bots\_bw_field::floorPoint( spot + (0,0,62), self );
+			if ( !isdefined( landing ) )
+				continue;
+			position = landing + (0,0,16);
+			distSq = distancesquared( self.origin, landing );
+		}
 
 		if ( !bullettracepassed( myEye, position, false, self ) || !self bot_airdrop_position_has_sky( position, streakName ) )
 		{
@@ -9869,7 +9926,16 @@ bot_get_safe_airdrop_position( streakName )
 		if ( score >= bestScore || !self bot_marker_lane( position ) )
 			continue;
 		cost = self bot_airdrop_clearance_cost( position );
-		if ( isdefined( cost ) && score + cost < bestScore )
+		if ( !isdefined( cost ) || score + cost >= bestScore )
+			continue;
+		if ( mega )
+		{
+			strip = self bot_mega_strip( position );
+			if ( !isdefined( strip ) )
+				continue;
+			cost += strip;
+		}
+		if ( score + cost < bestScore )
 		{
 			bestScore = score + cost;
 			bestPosition = position;
@@ -10035,14 +10101,21 @@ bot_call_ride_streak( streakName, ksWeap )
 // Recheck the real eye position and bounce corridor after walking.
 // Compare the walk to the launch point, not just its straight-line
 // distance. On Terminal the closest open ground may be a floor below.
-bot_find_drop_approach( streakName, nearby )
+bot_find_drop_approach( streakName, nearby, item )
 {
 	root = getNearestWaypoint( self.origin );
 	if ( !isdefined( root ) || root < 0 )
 		return undefined;
 	contact = self BotRecentContact( 5400, 1700 );
 	best = undefined;
-	cost = 1900;
+	// Indoor spawns may be several halls away from the apron. Explore
+	// more of the graph in quiet play, without taking longer detours
+	// from an objective or spending a whole frame looking for a site.
+	range = 2250;
+	if ( !isdefined( contact ) && ( level.gametype == "war" || level.gametype == "dm" ) )
+		range = 4200;
+	cost = range + 480;
+	deadline = gettime() + 550;
 	queue = NewHeap( ::ReverseHeapAStar );
 	seen = [];
 	begin = spawnstruct();
@@ -10050,12 +10123,20 @@ bot_find_drop_approach( streakName, nearby )
 	begin.f = distance( self.origin, level.waypoints[root].origin );
 	seen[root] = begin;
 	queue HeapInsert( begin );
-	for ( scan = 0; queue.data.size && scan < 52; scan++ )
+	for ( scan = 0; queue.data.size; scan++ )
 	{
+		if ( scan && !( scan % 28 ) )
+		{
+			wait 0.05;
+			if ( !self bot_can_plan_drop( item, nearby ) )
+				return undefined;
+			if ( gettime() >= deadline )
+				break;
+		}
 		step = queue.data[0];
 		queue HeapRemove();
 		step.closed = true;
-		if ( step.f >= cost || step.f > 1540 )
+		if ( step.f >= cost || step.f > range )
 			break;
 		node = level.waypoints[step.index];
 		test = node.origin + (0,0,48);
@@ -10076,7 +10157,7 @@ bot_find_drop_approach( streakName, nearby )
 			reach = distance( point.origin, node.origin );
 			rise = abs( point.origin[2] - node.origin[2] );
 			walkCost = step.f + reach + rise * 0.6;
-			if ( walkCost < 1540 && walkCost < cost )
+			if ( walkCost <= range && walkCost < cost )
 			{
 				if ( !isdefined( seen[index] ) )
 				{
@@ -10129,7 +10210,17 @@ bot_still_needs_drop( item, nearby )
 	return false;
 }
 
-bot_watch_drop_route( item, nearby )
+// A search can span several ticks. The owner, order and area must
+// still be available before committing a new movement goal.
+bot_can_plan_drop( item, nearby )
+{
+	return !self HasScriptGoal() && !self HasScriptAimPos() && !self HasScriptEnemy() &&
+		!self hasThreat() && self bot_can_seek_crate() && !self bot_has_critical_objective_need() &&
+		!self isemped() && self bot_still_needs_drop( item, nearby ) &&
+		( !isdefined( self.bot.last_hit_at ) || gettime() - self.bot.last_hit_at >= 950 );
+}
+
+bot_watch_drop_route( item, nearby, step, streakName )
 {
 	self endon( "death" );
 	self endon( "disconnect" );
@@ -10138,13 +10229,42 @@ bot_watch_drop_route( item, nearby )
 	self endon( "bad_path" );
 	self endon( "bw_drop_finished" );
 	level endon( "game_ended" );
+	last = self.origin;
+	moved = gettime();
+	inspect = moved + 850;
 	for ( ;; )
 	{
 		wait 0.15;
 		if ( self bot_has_critical_objective_need() || self isusingremote() || self hasThreat() ||
-			 !self bot_still_needs_drop( item, nearby ) ||
+			 self isemped() || self HasScriptEnemy() || !self bot_still_needs_drop( item, nearby ) ||
 			 ( isdefined( self.bot.last_hit_at ) && gettime() - self.bot.last_hit_at < 950 ) )
 		{
+			self notify( "bw_drop_interrupted" );
+			return;
+		}
+
+		// Stop at the first viable opening along the path. Do not spend
+		// the full allowance pushing against a blocked exit.
+		if ( distancesquared( self.origin, last ) > 80 * 80 )
+		{
+			last = self.origin;
+			moved = gettime();
+		}
+		if ( gettime() - moved >= 2450 )
+		{
+			self notify( "bw_drop_interrupted" );
+			return;
+		}
+		if ( gettime() < inspect || !self isonground() || self isonladder() || self ismantling() )
+			continue;
+		inspect = gettime() + 850;
+		if ( nearby )
+			place = self maps\mp\bots\_bw_field::site( true );
+		else
+			place = self bot_get_safe_airdrop_position( streakName );
+		if ( isdefined( place ) )
+		{
+			step.opening = true;
 			self notify( "bw_drop_interrupted" );
 			return;
 		}
@@ -10153,46 +10273,73 @@ bot_watch_drop_route( item, nearby )
 
 bot_seek_drop_site( streakName, data, receipt )
 {
-	if ( !isdefined( data ) || !isdefined( level.waypoints ) || !level.waypoints.size || self HasScriptGoal() || self hasThreat() ||
-		!self bot_can_seek_crate() || self bot_has_critical_objective_need() || self HasScriptEnemy() ||
+	if ( !isdefined( data ) || !isdefined( level.waypoints ) || !level.waypoints.size ||
 		( !isdefined( receipt ) && gettime() - data.ready_since < 950 ) ||
 		( isdefined( data.drop_retry ) && gettime() < data.drop_retry ) ||
 		( isdefined( level.bw_drop_search ) && gettime() < level.bw_drop_search ) )
-		return;
+		return false;
 
-	level.bw_drop_search = gettime() + 250;
-	data.drop_retry = gettime() + randomintrange( 9400, 12800 );
 	nearby = isdefined( receipt );
-	step = self bot_find_drop_approach( streakName, nearby );
-	if ( !isdefined( step ) )
-		return;
-	goal = level.waypoints[step.index].origin;
-	budget = clamp( 2.8 + step.f / 145.0, 4.5, 11 );
 	if ( nearby )
 		item = receipt;
 	else
 		item = self.pers["killstreaks"][0];
+	if ( !self bot_can_plan_drop( item, nearby ) )
+		return false;
+
+	level.bw_drop_search = gettime() + 350;
+	data.drop_retry = gettime() + randomintrange( 9400, 12800 );
+	step = self bot_find_drop_approach( streakName, nearby, item );
+	if ( !isdefined( step ) || !self bot_can_plan_drop( item, nearby ) )
+		return true;
+	goal = level.waypoints[step.index].origin;
+	// Allow time to cross the building only while we keep advancing.
+	budget = clamp( 2.8 + step.f / 145.0, 4.5, 26 );
 	self BotAiWrite( "utility", "drop_approach", streakName, "distance=" + int( distance( goal, self.origin ) ) );
 	self SetScriptGoal( goal, 36, "drop_approach" );
-	self thread bot_watch_drop_route( item, nearby );
+	self thread bot_watch_drop_route( item, nearby, step, streakName );
 	path = self waittill_any_timeout( budget, "goal", "bad_path", "new_goal", "bw_drop_interrupted", "bw_order_changed" );
 	self notify( "bw_drop_finished" );
 	self BotAiWrite( "utility", "drop_result", streakName, "path=" + path );
 	if ( path != "new_goal" && isdefined( self.bot.objective_run ) && self.bot.objective_run == "drop_approach" )
 	{
 		self ClearScriptGoal();
-		if ( path == "goal" )
+		if ( path == "goal" || isdefined( step.opening ) )
 		{
 			data.dofastcontinue = true;
 			if ( nearby )
 				item.bw_retry = gettime();
 		}
 	}
+	return true;
+}
+
+// Check the actual release direction after the equip animation. Keep
+// the ticket if a threat or a new order interrupts the preparation.
+bot_line_up_marker( aim, item, ksWeap )
+{
+	deadline = gettime() + 1500;
+	while ( gettime() < deadline )
+	{
+		if ( self getcurrentweapon() != ksWeap || !self HasScriptAimPos() ||
+			self GetScriptAimPos() != aim || !self bot_still_needs_drop( item, false ) ||
+			!self isonground() || self isonladder() || self ismantling() || self isemped() ||
+			self HasScriptEnemy() || self bot_has_critical_objective_need() ||
+			( self hasThreat() && ( !isdefined( self.bot.target.no_trace_time ) || self.bot.target.no_trace_time < 1300 ) ) ||
+			( isdefined( self.bot.last_hit_at ) && gettime() - self.bot.last_hit_at < 950 ) )
+			return false;
+		forward = anglestoforward( self getplayerangles() );
+		if ( lengthsquared( self getvelocity() ) < 100 && vectordot( forward, vectornormalize( aim - self geteye() ) ) >= 0.997 )
+			return true;
+		wait 0.05;
+	}
+	return false;
 }
 
 bot_call_airdrop_streak( streakName, ksWeap, data )
 {
-	if ( self HasScriptAimPos() || ( streakName != "airdrop_mega" && level.littlebirds > 2 ) )
+	if ( self HasScriptAimPos() || !self isonground() || self isonladder() || self ismantling() ||
+		( streakName != "airdrop_mega" && level.littlebirds > 2 ) )
 	{
 		return;
 	}
@@ -10210,17 +10357,22 @@ bot_call_airdrop_streak( streakName, ksWeap, data )
 		return;
 	}
 
-	self BotNotifyBotEvent( "killstreak", "call", streakName );
+	previous = self getcurrentweapon();
 	self BotStopMoving( true );
 	self SetScriptAimPos( aim );
 
-	if ( !self changeToWeapon( ksWeap ) )
+	if ( !self changeToWeapon( ksWeap ) || !self bot_line_up_marker( aim, data.last_reward, ksWeap ) ||
+		( streakName == "airdrop_mega" && !isdefined( self bot_mega_strip( dropPosition, anglestoforward( self getplayerangles() ) ) ) ) )
 	{
 		self BotStopMoving( false );
-		self ClearScriptAimPos();
+		if ( self HasScriptAimPos() && self GetScriptAimPos() == aim )
+			self ClearScriptAimPos();
+		if ( self getcurrentweapon() == ksWeap && previous != ksWeap && previous != "none" && self hasweapon( previous ) )
+			self switchtoweapon( previous );
 		return;
 	}
 
+	self BotNotifyBotEvent( "killstreak", "call", streakName );
 	self thread fire_current_weapon();
 	ret = self waittill_any_timeout( 5, "grenade_fire" );
 	self notify( "stop_firing_weapon" );
@@ -10232,8 +10384,23 @@ bot_call_airdrop_streak( streakName, ksWeap, data )
 		return;
 	}
 
-	self BotStopMoving( false );
 	self ClearScriptAimPos();
+	if ( streakName == "airdrop_mega" )
+	{
+		// The bearing uses the thrower's position when the marker
+		// activates. Stepping sideways early can send the last crates
+		// across a roof. Break off immediately if the situation changes.
+		released = gettime();
+		for ( i = 0; i < 23; i++ )
+		{
+			if ( self hasThreat() || self bot_has_critical_objective_need() ||
+				self HasScriptEnemy() || self isusingremote() ||
+				( isdefined( self.bot.last_hit_at ) && self.bot.last_hit_at >= released ) )
+				break;
+			wait 0.05;
+		}
+	}
+	self BotStopMoving( false );
 }
 
 bot_killstreak_is_redundant( streakName )
@@ -10351,6 +10518,10 @@ bot_try_extra_streak( data )
 			return true;
 		}
 	}
+	// The deployment code needs solid footing. A step off a ledge must
+	// not consume the item's retry interval while we are still falling.
+	if ( !self isonground() || self isonladder() || self ismantling() )
+		return false;
 	entry.blocked_outdoors = undefined;
 	if ( self scripts\mp\bw_strikes::deploy( entry ) )
 		return true;
@@ -10358,7 +10529,7 @@ bot_try_extra_streak( data )
 	// Keep its receipt and allow another choice on the next pass.
 	entry.bw_retry = gettime() + randomintrange( 3400, 6200 );
 	if ( isdefined( entry.blocked_outdoors ) )
-		self bot_seek_drop_site( entry.id, data, entry );
+		return self bot_seek_drop_site( entry.id, data, entry );
 	return false;
 }
 
@@ -10411,12 +10582,9 @@ bot_killstreak_think_loop( data )
 
 	curWeap = self getcurrentweapon();
 
-	if ( issubstr( curWeap, "airdrop_" ) )
-	{
-		self thread BotPressAttack( 0.05 );
-	}
-
-	if ( iskillstreakweapon( curWeap ) )
+	// Stow a marker left over from an interrupted attempt. The next
+	// attempt has to recheck the lane before the bot throws.
+	if ( issubstr( curWeap, "airdrop_" ) || iskillstreakweapon( curWeap ) )
 	{
 		self thread changeToWeapon( self getlastweapon() );
 		return;

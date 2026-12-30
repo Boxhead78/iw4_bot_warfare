@@ -90,17 +90,43 @@ bindMarker()
 }
 
 // Require standing height and a clear approach from a connected node.
+routeReachable( wp, point, ignore )
+{
+	if ( !wp.children.size || wp.type == "climb" || wp.type == "prone" ||
+		abs( wp.origin[2] - point[2] ) > 80 || distancesquared( wp.origin, point ) > 256 * 256 )
+		return false;
+	return bullettracepassed( wp.origin + (0,0,42), point + (0,0,42), false, ignore );
+}
+
 onRoute( point, ignore )
 {
 	if ( !isdefined( level.waypoints ) )
 		return false;
+	// indexWaypointCells uses 320-unit squares. A point within 256
+	// can only be in the same square or one of its eight neighbors.
+	if ( isdefined( level.bw_cells ) )
+	{
+		cx = int( ( point[0] + 65536 ) / 320 );
+		cy = int( ( point[1] + 65536 ) / 320 );
+		for ( x = cx - 1; x <= cx + 1; x++ )
+		{
+			for ( y = cy - 1; y <= cy + 1; y++ )
+			{
+				cell = x + "_" + y;
+				if ( !isdefined( level.bw_cells[cell] ) )
+					continue;
+				foreach ( i in level.bw_cells[cell] )
+				{
+					if ( routeReachable( level.waypoints[i], point, ignore ) )
+						return true;
+				}
+			}
+		}
+		return false;
+	}
 	for ( i = 0; i < level.waypoints.size; i++ )
 	{
-		wp = level.waypoints[i];
-		if ( !wp.children.size || wp.type == "climb" || wp.type == "prone" ||
-			abs( wp.origin[2] - point[2] ) > 80 || distancesquared( wp.origin, point ) > 256 * 256 )
-			continue;
-		if ( bullettracepassed( wp.origin + (0,0,42), point + (0,0,42), false, ignore ) )
+		if ( routeReachable( level.waypoints[i], point, ignore ) )
 			return true;
 	}
 	return false;

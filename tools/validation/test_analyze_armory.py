@@ -671,13 +671,22 @@ class AuditTests(unittest.TestCase):
                 "calling|0|emergency", "native|0|emergency|airdrop_mega|21|0"]
         cargo = [f"airdrop_mega|uav|{n}" for n in range(120, 124)]
 
-        def flight(arrivals, time=300):
+        def flight(arrivals, time=300, access=None):
             log = ["mp_rust|war|100|" + r for r in rows]
             log += ["mp_rust|war|200|crate_flight|" + r for r in cargo]
             log += [f"mp_rust|war|{time}|crate_landed|" + r for r in arrivals]
-            return summarize(dict(RUN, equipment=20, exercise=["emergency"]), log)["failures"]
+            if access is not None:
+                log += ["mp_rust|war|300|crate_strip|" + r for r in access]
+            run = dict(RUN, equipment=20, exercise=["emergency"], require_route=access is not None)
+            return summarize(run, log)["failures"]
 
         self.assertEqual(flight(cargo[::-1]), {})
+        access = [box + "|1" for box in cargo]
+        self.assertEqual(flight(cargo[::-1], access=access), {})
+        for checks in ([], access[:3], access[:3] + access[:1], access + access[:1],
+                       access[:3] + [cargo[3] + "|0"], access[:3] + [cargo[3].replace("uav", "ammo") + "|1"]):
+            self.assertIn("emergency_route", flight(cargo, access=checks))
+        self.assertIn("emergency_route", flight(cargo, time=400, access=access))
         for landing in (cargo[:3], cargo + cargo[:1], cargo[:3] + cargo[:1],
                         cargo[:3] + ["airdrop_mega|emp|123"]):
             self.assertIn("emergency_delivery", flight(landing))

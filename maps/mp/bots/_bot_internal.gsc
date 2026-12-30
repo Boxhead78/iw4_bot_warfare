@@ -6301,6 +6301,14 @@ aim_loop()
 		return;
 	}
 
+	// Face the chosen landing lane while winding up the throw. A
+	// combat target must not steer an armed marker away from that lane.
+	if ( !usingRemote && isdefined( self.bot.script_aimpos ) && issubstr( curweap, "airdrop_" ) )
+	{
+		self thread bot_lookat( self.bot.script_aimpos, aimspeed );
+		return;
+	}
+
 	if ( isdefined( self.bot.grenade_aim_pos ) && !usingRemote )
 	{
 		aimpos = self botGetGrenadeAimPosition( self.bot.grenade_aim_pos, self.bot.grenade_aim_nade );

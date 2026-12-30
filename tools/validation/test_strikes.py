@@ -289,6 +289,84 @@ class StrikeTests(unittest.TestCase):
         for key in ("setorigin(", "setplayerangles(", "physicslaunchserver(", "botbuiltinbotangles("):
             self.assertNotIn(key, (aim + toss).lower())
 
+    def test_supply_markers_hold_the_release_lane_or_retry(self):
+        bots = (ROOT / "maps/mp/bots/_bot_script.gsc").read_text(encoding="latin1")
+        motor = (ROOT / "maps/mp/bots/_bot_internal.gsc").read_text(encoding="latin1")
+        strip = bots.split("\nbot_mega_strip(", 1)[1].split("\nbot_get_safe_airdrop_position(", 1)[0]
+        self.assertIn("i < 5", strip)
+        self.assertIn("275 + i * 200", strip)
+        self.assertIn("side * 32", strip)
+        self.assertIn("bullettracepassed( last, here, false, self )", strip)
+        self.assertIn("clearApproach( ( last + here ) * 0.5", strip)
+        for field in ("::floorPoint(", "::sky(", "::onRoute(", "::clearApproach("):
+            self.assertIn(field, strip)
+        self.assertIn("!maps\\mp\\bots\\_bw_field::onRoute( ground, self ) )\n\t\t\treturn undefined", strip)
+        self.assertIn("self bot_mega_strip( dropPosition, anglestoforward( self getplayerangles() ) )", bots)
+        check, issue = bots.split("\nbot_line_up_marker(", 1)[1].split("\nbot_call_airdrop_streak(", 1)
+        issue = issue.split("\nbot_killstreak_is_redundant(", 1)[0]
+        for field in ("getcurrentweapon()", "GetScriptAimPos()", "bot_still_needs_drop(",
+                      "last_hit_at", "bot_has_critical_objective_need()", "hasThreat()",
+                      "isonground()", "vectordot(", "getvelocity()", "getplayerangles()"):
+            self.assertIn(field, check)
+        self.assertLess(issue.index("changeToWeapon("), issue.index("bot_line_up_marker("))
+        self.assertLess(issue.index("switchtoweapon( previous )"), issue.index("BotNotifyBotEvent("))
+        self.assertLess(issue.index("BotNotifyBotEvent("), issue.index("fire_current_weapon()"))
+        self.assertLess(issue.index('"grenade_fire"'), issue.index("released = gettime()"))
+        self.assertLess(issue.index("released = gettime()"), issue.rindex("BotStopMoving( false )"))
+        self.assertNotIn("BotPressAttack(", bots.split("\nbot_killstreak_think_loop(", 1)[1]
+                         .split("\nbot_killstreak_think(", 1)[0])
+        lock = motor.split('issubstr( curweap, "airdrop_" )', 1)[1].split("self.bot.grenade_aim_pos", 1)[0]
+        self.assertIn("self thread bot_lookat( self.bot.script_aimpos, aimspeed )", lock)
+        self.assertIn("return;", lock)
+
+    def test_crate_proximity_covers_neighbor_cells_and_editor_without_index(self):
+        field = (ROOT / "maps/mp/bots/_bw_field.gsc").read_text(encoding="latin1")
+        graph = (ROOT / "maps/mp/bots/_bot_utility.gsc").read_text(encoding="latin1")
+        index = graph.split("\nindexWaypointCells()", 1)[1].split("\n}", 1)[0]
+        route = field.split("\nonRoute(", 1)[1].split("\n}", 1)[0]
+        for part in (index, route):
+            self.assertEqual(part.count("+ 65536 ) / 320"), 2)
+            self.assertIn('x + "_" + y', part)
+        self.assertIn("x = cx - 1; x <= cx + 1", route)
+        self.assertIn("y = cy - 1; y <= cy + 1", route)
+        self.assertEqual(route.count("routeReachable( level.waypoints[i], point, ignore )"), 2)
+        self.assertIn("i < level.waypoints.size", route)
+        self.assertIn("distancesquared( wp.origin, point ) > 256 * 256", field)
+        for x in range(-65536, 65536, 17):
+            for d in (-256, -1, 0, 1, 256):
+                cell = (x + 65536) // 320
+                neighbor = (x + d + 65536) // 320
+                self.assertLessEqual(abs(cell - neighbor), 1)
+
+    def test_supply_routes_recheck_combat_objectives_and_footing(self):
+        bots = (ROOT / "maps/mp/bots/_bot_script.gsc").read_text(encoding="latin1")
+        route = bots.split("\nbot_find_drop_approach(", 1)[1].split("\nbot_still_needs_drop(", 1)[0]
+        check = bots.split("\nbot_can_plan_drop(", 1)[1].split("\nbot_watch_drop_route(", 1)[0]
+        watch = bots.split("\nbot_watch_drop_route(", 1)[1].split("\nbot_seek_drop_site(", 1)[0]
+        issue = bots.split("\nbot_seek_drop_site(", 1)[1].split("\nbot_call_airdrop_streak(", 1)[0]
+        self.assertIn("gettime() >= deadline", route)
+        self.assertLess(route.index("wait 0.05;"), route.index("bot_can_plan_drop("))
+        self.assertNotIn("scan < 52", route)
+        self.assertIn("!isdefined( contact )", route)
+        self.assertIn("level.gametype", route)
+        self.assertIn("step.f + reach + rise", route)
+        for key in ("bot_still_needs_drop(", "bot_has_critical_objective_need(", "hasThreat()",
+                    "HasScriptEnemy()", "isemped()", "last_hit_at"):
+            self.assertIn(key, check)
+            self.assertIn(key, watch)
+        self.assertIn("!self HasScriptGoal()", check)
+        self.assertLess(issue.index("bot_can_plan_drop("), issue.index("bot_find_drop_approach("))
+        self.assertLess(issue.index("bot_find_drop_approach("), issue.rindex("bot_can_plan_drop("))
+        self.assertLess(issue.rindex("bot_can_plan_drop("), issue.index("SetScriptGoal("))
+        self.assertIn('path != "new_goal"', issue)
+        self.assertIn('self.bot.objective_run == "drop_approach"', issue)
+        self.assertIn("gettime() - moved", watch)
+        for key in ("!self isonground()", "self ismantling()", "self isonladder()"):
+            self.assertLess(watch.index(key), watch.index("::site("))
+        self.assertLess(watch.index("bot_get_safe_airdrop_position("), watch.index("step.opening = true;"))
+        self.assertIn("isdefined( step.opening )", issue)
+        self.assertIn("item.bw_retry = gettime();", issue)
+
     def test_package_mix_is_per_side_and_only_applied_to_the_initial_bot_choice(self):
         mix = STRIKES.split("\npackageMix()\n", 1)[1].split("\nbotKit()\n", 1)[0]
         self.assertIn("!other istestclient()", mix)
