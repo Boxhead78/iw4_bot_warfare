@@ -292,6 +292,9 @@ def bot(data):
 
 
 def loadout(data):
+    # Copycat and mode-provided loadouts skip native class validation.
+    # Only validation can opt a spawn into the player's custom camo.
+    data = prepend(data, "giveLoadout", "\tisCustomClass = false;")
     # A mounted gun keeps its real native name, so verify the overlay at
     # the original attachment guard instead of checking another gun's stat.
     for suffix in ("", "2"):
@@ -300,10 +303,10 @@ def loadout(data):
         data = edit(data, old, 'self classicAttachment( loadoutPrimary, ' + part + ' )')
     marker = 'self.loadoutPrimaryCamo = int(tableLookup( "mp/camoTable.csv", 1, loadoutPrimaryCamo, 0 ));'
     data = edit(data, marker, marker + r'''
-	if ( isCustomClass && isdefined( class_num ) && maps\mp\bots\_bw_profiles::mounted( loadoutPrimary ) )
+	if ( isCustomClass && isdefined( self.class_num ) && maps\mp\bots\_bw_profiles::mounted( loadoutPrimary ) )
 	{
-		pick = self scripts\mp\bw_arsenal::selection( class_num, 0 );
-		self.loadoutPrimaryCamo = self maps\mp\bots\_bw_paint::equipped( class_num, loadoutPrimary, pick );
+		pick = self scripts\mp\bw_arsenal::selection( self.class_num, 0 );
+		self.loadoutPrimaryCamo = self maps\mp\bots\_bw_paint::equipped( self.class_num, loadoutPrimary, pick );
 	}''')
     return data + r'''
 classicAttachment( gun, part )

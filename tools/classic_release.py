@@ -58,6 +58,14 @@ def ensure(condition, reason):
 
 def check(arms, scripts):
     # This is a package consistency check, not an in-game or visual test.
+    # IW4 compiles the entire loadout on map start, including paths that
+    # bypass class validation. A menu-only run never exercises this script.
+    loadout = arms["maps/mp/gametypes/_class.gsc"].decode("latin1")
+    ensure(re.search(r"(?m)^giveLoadout\([^\n]*\n\{\s*isCustomClass = false;", loadout)
+           and "isCustomClass && isdefined( self.class_num )" in loadout
+           and "bw_arsenal::selection( self.class_num, 0 )" in loadout
+           and "_bw_paint::equipped( self.class_num, loadoutPrimary, pick )" in loadout,
+           "Unsafe custom camo lookup on map start")
     ensure(len(rules.RANKS) == 84 and len(set(rules.RANKS.values())) == 72, "Weapon schedule")
     ensure(len(rules.KILLS) == 15 and len(rules.PAID) == len(rules.TOKENS) == 12, "Reward schedule")
     for gun, rank in rules.RANKS.items():

@@ -62,3 +62,17 @@ the full catalog. Rebuilding the reduced pair is an explicit action.
 
 The packaging checks are structural. They cannot establish playability,
 audio quality or visual parity.
+
+## Dedicated startup check
+
+The server compiles the class script when the first map loads. Copycat and
+mode-provided classes bypass custom class validation. Leave their camo
+unchanged and read the player's slot only for a validated custom class.
+
+To reproduce the startup check on a test server, run
+`.\Start-Server.ps1 -FirstMap mp_showdown -FirstMode dd -PassThru`.
+Check the new console log for script errors, query `getinfo` on the configured
+UDP port and wait for `sv_running` to reach `1` with the requested map and mode.
+Bots join later. Check new join and combat events in the game log before
+stopping the test instance. Repeat without map or mode overrides to verify
+the normal rotation.
