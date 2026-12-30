@@ -2,13 +2,65 @@
 
 from contextlib import contextmanager
 from dataclasses import replace
+import hashlib
 import re
+from zipfile import ZipFile
 
 import arsenal_menu as menu
 import arsenal_preview as preview
 import arsenal_profiles as profiles
+import arsenal_secondaries as special
 import career
+import classic_barracks
 import classic_rules as rules
+
+HOME = "ui_mp/main_text.menu"
+PRIMARY = "ui_mp/popup_cac_weapon_primary.menu"
+SOURCES = {
+    HOME: "b6d6276258e914c8aafc503eb17d82549b151a8d07e8c9bbaa9cf892cf1272c8",
+    PRIMARY: special.SHIELD_SHA,
+    "ui_mp/menu_online_barracks.menu": "1b533ab3b14ae013369e7ab6eb42aa5a0d4922c9941fb32f513363b6d8f3e35b",
+    "ui_mp/createserver.menu": "8e6253e2769d8559b2df597a95ac0056651b2d88528c00bcf8580b2fff7ca857",
+    "ui_mp/menu_xboxlive_lobby.menu": "1240721c0eb3f4eb2a64e178de846f5568944aba35272dbc75f060cfffc9fdbc",
+}
+
+
+def mounted_pages(root):
+    """Derive overrides from the local IW4x menus. Leave the base IWD alone."""
+    pages = {}
+    for path in (root / name for name in preview.MOUNTS):
+        if not path.is_file():
+            continue
+        with ZipFile(path) as source:
+            for name, expected in SOURCES.items():
+                if source.namelist().count(name) != 1 or source.getinfo(name).file_size > 250_000:
+                    raise ValueError(f"Invalid local menu {name}")
+                pages[name] = source.read(name)
+                if hashlib.sha256(pages[name]).hexdigest() != expected:
+                    raise ValueError(f"Check local IW4x menu before adapting {name}")
+    if not pages:
+        raise ValueError("Missing local IW4x menus")
+    # The same ticker is declared separately on each main menu page.
+    for key in pages.keys() - {PRIMARY}:
+        pages[key] = b"".join(line for line in pages[key].splitlines(keepends=True)
+                              if b"ITEM_NEWSTICKER_VIS(" not in line)
+    # Keep the native Quit action, key order and separator together.
+    home = b"".join(line for line in pages[HOME].splitlines(keepends=True) if b"visitWebsite" not in line)
+    home = home.replace(b'#include "ui_mp/bg.inc"', b'#define HIDE_MOD\n#include "ui_mp/bg.inc"')
+    pages[HOME] = home.replace(b"LINE_VIS(12,", b"LINE_VIS(11,").replace(
+        b"BUTTON_VIS(12, button_12,", b"BUTTON_VIS(11, button_11,")
+
+    # The full roster used a second shield picker. In Classic the category
+    # itself is the equip button. Read this slot before clearing its primary
+    # overlay, preserving the secondary and the complete stock shield action.
+    shield = pages[PRIMARY]
+    start = shield.index(b'play "mouse_click";', shield.index(b'"@MENU_RIOT_SHIELD_CAPS"'))
+    after = start + len(b'play "mouse_click";')
+    reset = (b' setLocalVarInt bwSlot ( localvarint("classIndex") ); open "bw_stage"; '
+             b'if ( dvarstring("bwe_p") != "none" && dvarstring("bwe_p") != "" ) '
+             b'{ open "bw_reset_p"; }')
+    pages[PRIMARY] = shield[:after] + reset + shield[after:]
+    return pages
 
 
 @contextmanager
@@ -64,7 +116,7 @@ def captions(data):
     return re.sub(rb'(\d+) Points"', rb'\1 Kills"', data)
 
 
-def files(root):
+def files(root, awards):
     source = preview.local(root)
     if not source or not source.pause:
         raise ValueError("Install the IW4x menu assets before building")
@@ -73,4 +125,9 @@ def files(root):
         data[menu.FRONT] = preview.menu(data[menu.FRONT], source)
         data[menu.MATCH] = preview.match(data[menu.MATCH], source, menu.pause_buttons(),
                                         menu.pause_visible(labels=names))
-        return {k: captions(v) for k, v in data.items()}
+        result = {k: captions(v) for k, v in data.items()}
+        result.update(mounted_pages(root))
+        result.update(classic_barracks.files(names, awards))
+        page = classic_barracks.PAGE
+        result[page] = preview.layers(result[page], source)
+        return result

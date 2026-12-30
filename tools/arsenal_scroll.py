@@ -12,6 +12,8 @@ import re
 ROW = 'localvarint("bwListRow")'
 HOVER = 'localvarint("bwListTarget")'
 RESET = "setLocalVarInt bwListRow -1; setLocalVarInt bwListTarget -1; "
+SHORT_RESET = ('setLocalVarInt bwShortPointer 0; setLocalVarInt bwShortRow -1; '
+               'setLocalVarInt bwShortSoundAt 0; ')
 
 
 def event(source, kind):
@@ -70,9 +72,18 @@ def split(row, name, key, index, enabled, show, *, compact=False):
         f"onFocus {{ {refresh_hover}setFocus {key}; }} }}"
     )
     sound = 'play "mouse_over";'
-    remember = "" if compact else f" setLocalVarInt bwListRow {index};"
-    if not compact:
-        focus = focus.replace(sound, f"if ( {ROW} != {index} ) {{ {sound} }}")
+    # Moving inside one visible button can transfer focus back to its
+    # listbox on every mouse event. Refresh the preview every time, but
+    # play the cue only for a new row. Keep the viewport of a longer
+    # list underneath a compact popup intact.
+    field = "bwShortRow" if compact else "bwListRow"
+    remember = f" setLocalVarInt {field} {index};"
+    if compact:
+        cue = ('if ( milliseconds() >= localvarint("bwShortSoundAt") ) { '
+               'setLocalVarInt bwShortSoundAt ( milliseconds() + 80 ); ' + sound + ' }')
+    else:
+        cue = sound
+    focus = focus.replace(sound, f'if ( localvarint("{field}") != {index} ) {{ {cue} }}')
     focus = focus.replace("setItemColor self ", f"setItemColor {name} ")
     leave = leave.replace("setItemColor self ", f"setItemColor {name} ")
     click = f"if ( {enabled} ) {{ {action} }}" if enabled else action

@@ -190,6 +190,30 @@ milestoneBase( id )
     return data
 
 
+def challenge_preview(data):
+    # The class editor already receives kills, parts and four attachment
+    # counts. The Barracks also needs headshots beyond the last camo,
+    # Rapid Fire, Veteran and Master. The largest value remains below
+    # 2**24 so IW4 UI expressions can safely work with these integers.
+    # Send at most eight dvars per command as in the original snapshot.
+    def fields(key, row):
+        return (f'"bwj_" + {key}, {row}.heads * 32 + {row}.rapid, '
+                f'"bwz_" + {key}, {row}.veteran * 1024 + {row}.master')
+
+    def publish(keys):
+        pairs = ',\n\t\t\t'.join(fields(k, f'book.rows[{k}]') for k in keys)
+        return '\n\t\tself setclientdvars( ' + pairs + ' );'
+
+    for keys, last in ((('a', 'b', 'c', 'd'), 'd'), (('id',), 'id')):
+        anchor = f'"bwq_" + {last}, book.rows[{last}].tasks );'
+        data = edit(data, anchor, anchor + publish(keys))
+    data = edit(data, 'self setclientdvar( "bwd_prestige", book.prestige );',
+                'self setclientdvars( "bwd_prestige", book.prestige, "bwj_prestige", book.prestige );')
+    return edit(data, '"bwq_" + id, row.tasks, "bwd_prestige", book.prestige );',
+                '"bwq_" + id, row.tasks,\n\t\t' + fields('id', 'row') +
+                ', "bwd_prestige", book.prestige );')
+
+
 def challenges(data):
     # No weapon uses both the GP-25 and a foregrip. Use the same *local*
     # bit, never change the width of existing packed player records.
@@ -227,7 +251,7 @@ def challenges(data):
 		}
 	}
 	else if ( legacy )''')
-    return data
+    return challenge_preview(data)
 
 
 def arsenal(data):

@@ -1379,6 +1379,12 @@ def variant_row(gun, index, labels, levels, inline, rows=arsenal_preview.WINDOW)
     else:
         data += clear + f'open "{category_fit(gun)}";'
         shortcut = f" execKeyInt 168 {{ {shortcut} }}"
+    if CLASSIC:
+        # The challenge shortcut in Create a Class must open the same
+        # ledger as the Barracks, not the underlying MW2 weapon.
+        drill = special.FORMS.get(gun, gun)
+        shortcut = (f' execKeyInt 168 {{ if ( {ready} ) {{ setLocalVarString bwDrill "{drill}"; '
+                    f'setLocalVarString bwDrillName "{labels[drill]}"; open "bw_weapon_challenges"; }} }}')
     # Lock and New cannot be shown together. Select the corresponding
     # column of the preview row so the full match list fits in one popup.
     badge = f'tablelookup("mp/statstable.csv", 4, "{arsenal_preview.preview_key(gun)}", 7 + int( {ready} ))'

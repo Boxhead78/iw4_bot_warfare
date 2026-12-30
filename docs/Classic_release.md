@@ -21,6 +21,17 @@ the full catalog. Rebuilding the reduced pair is an explicit action.
   MW2 tier requirements and XP. Paint is awarded by headshots with that gun.
   Existing records retain their original page numbers. The client references
   the eight paint materials already present in the private mod.
+- Barracks → Challenges retains the stock primary and secondary categories.
+  The six affected lists include the 40 active weapon records in level order.
+  Native rows use the game's own details. Added rows and their class shortcuts
+  read the same award table and per-weapon ledger as in-game notifications.
+  The server sends headshots and Rapid Fire in `bwj_`, Veteran and Master in
+  `bwz_`. The menu reads older previews until the next complete sync and
+  identifies missing counters instead of displaying invented progress.
+- The single Riot Shield uses the original direct equip action. The Classic
+  build derives that action, the ticker removal and the shortened home menu
+  from the player's mounted IW4x menus. Compact selectors play a hover cue
+  only on a change of row, with at least 80 ms between cues.
 - The new suppressed Peacekeeper and Dragunov configurations use silenced
   effects from MPL and M14 EBR respectively. Their mix, sight alignment and
   paint coverage still need in-game review.
@@ -40,7 +51,8 @@ the full catalog. Rebuilding the reduced pair is an explicit action.
    `Components/Modules/Menus.cpp` and `Components/Modules/Weapon.cpp`
    after the inventory and radio preparation. Compile Release x64. Keep
    the same paired network format, launcher and room rotation support.
-4. Stage `classic_migrate.project(path, contents)` for the text class files
+4. Only when first moving from the full catalog to Classic, stage
+   `classic_migrate.project(path, contents)` for the text class files
    and `players/mods/mp_bots/loadouts.dat` on each side. It preserves native
    purchases and valid selections. It drops mounts and paint from replaced
    guns. Preserve the unmodified snapshot for a return to the full catalog.

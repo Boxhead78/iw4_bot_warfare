@@ -57,7 +57,7 @@ def panel(key, body, rows, opening="", *, top=80, escape='close "self";', closin
         body = list(body)
         if not arsenal_scroll.compact_navigation(body):
             raise ValueError(f"{key} has no navigable rows")
-        opening = 'setLocalVarInt bwShortPointer 0; ' + opening
+        opening = arsenal_scroll.SHORT_RESET + opening
         extra += ' execKeyInt 205 { execNow "bwNextRow"; } execKeyInt 206 { execNow "bwPrevRow"; }'
     # Non-dismissable package panels place Back four units below the list.
     height = 4 + 20 * rows + (0 if bounds else 24)

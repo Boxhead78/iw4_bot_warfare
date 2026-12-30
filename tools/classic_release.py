@@ -12,11 +12,13 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import arsenal_menu as menu
 import arsenal_profiles
+import classic_barracks
 import classic_menu
 import classic_rules as rules
 import classic_scripts
 import classic_weapons
 import iw4x_inventory
+import weapon_awards
 
 MOD = Path("mods/mp_bots")
 ARMORY = MOD / "bw_arsenal.iwd"
@@ -68,6 +70,23 @@ def check(arms, scripts):
     expected = (set(arsenal_profiles.PROFILES) & rules.RANKS.keys()) | rules.TIERS.keys() | set(rules.SIDES)
     picks = set(re.findall(r'name "bw_pick_([a-z0-9]+)"', front))
     ensure(picks == expected, f"Incorrect menu options {picks ^ expected}")
+    pages = arms[classic_barracks.PAGE].decode("ascii")
+    ledger = classic_weapons.rows(arms, classic_barracks.TABLE)
+    ensure(sorted(row[0] for row in ledger) == sorted(expected), "Challenge coverage")
+    ensure(all(len(row) == 22 and row[1] == rules.TIERS.get(row[0], menu.parent(row[0]))
+               for row in ledger), "Challenge tier sources")
+    ensure(pages.count(f'#define MENU_NAME "{classic_barracks.DETAIL}"') == 1 and
+           pages.count('menuDef { name MENU_NAME') == 1, "Missing challenge details")
+    for gun in expected:
+        ensure(pages.count(f'name "weaponChallenge_{gun}"') == 1, "Challenge selector for " + gun)
+    ensure(b'popup_cac_shield_primary' not in arms[classic_menu.PRIMARY] and
+           b'open "bw_reset_p";' in arms[classic_menu.PRIMARY], "Missing direct Riot Shield action")
+    ensure(b'visitWebsite' not in arms[classic_menu.HOME] and
+           all(b'ITEM_NEWSTICKER_VIS(' not in arms[name] for name in classic_menu.SOURCES), "Main menu")
+    ensure('bwShortSoundAt' in front and 'localvarint("bwShortRow")' in front, "Unguarded focus cue")
+    progress = scripts["maps/mp/bots/_bw_challenges.gsc"]
+    ensure(all(key in progress for key in (b'"bwj_prestige"', b'"bwj_" + id', b'"bwz_" + id')),
+           "Challenge counters")
     ranks = classic_weapons.rows(arms, "mp/unlocktable.csv")
     tokens = {r[0]: int(r[2]) + 1 for r in ranks if re.fullmatch("token_[0-9]+", r[0])}
     ensure(all(tokens[f"token_{i}"] == level for i, level in enumerate(rules.TOKENS, 1)), "Point ranks")
@@ -108,7 +127,7 @@ def build(roots, destination):
     arms = read(roots["client"] / ARMORY)
     classic_weapons.assemble(arms)
     classic_scripts.core(arms)
-    arms.update(classic_menu.files(roots["client"]))
+    arms.update(classic_menu.files(roots["client"], arms[weapon_awards.TABLE]))
     for role, root in roots.items():
         scripts = read(root / SCRIPTS)
         classic_scripts.scripts(scripts)
