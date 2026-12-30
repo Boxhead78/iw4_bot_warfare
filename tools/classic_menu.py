@@ -117,13 +117,29 @@ def captions(data):
     return re.sub(rb'(\d+) Points"', rb'\1 Kills"', data)
 
 
+def stock_actions(front):
+    """Drop only the replaced slot's variant when MW2 commits a weapon."""
+    # The visible stock macro and both actions of its scroll proxy contain
+    # the same assignment. The gold pistol uses a second secondary macro.
+    # Leave focus, the New badge, locks and the other slot alone.
+    for slot, key, expected in ((0, "p", 3), (1, "s", 6)):
+        commit = (f'setPlayerData( "customClasses" , localVarInt ( "classIndex" ) , '
+                  f'"weaponSetups" , {slot} , "weapon" , weaponArg );').encode("ascii")
+        if front.count(commit) != expected or b"#define setPlayerData" in front:
+            raise ValueError(f"Unexpected native weapon actions in slot {slot}")
+        field = menu.KEYS[key]
+        reset = menu.branch(f'{field} != "none" && {field} != ""', f'open "bw_reset_{key}";')
+        front = front.replace(commit, reset.encode("ascii") + commit)
+    return front
+
+
 def files(root, awards):
     source = preview.local(root)
     if not source or not source.pause:
         raise ValueError("Install the IW4x menu assets before building")
     with configuration() as names:
         data = menu.files(secondaries=rules.SIDES)
-        front = preview.menu(data[menu.FRONT], source)
+        front = stock_actions(preview.menu(data[menu.FRONT], source))
         # Back from a weapon, attachment or perk must keep the ballot
         # suspended. Only leaving the outer picker hands focus back.
         close = b'close "cac_popup_preview";'

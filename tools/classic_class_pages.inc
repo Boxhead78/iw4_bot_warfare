@@ -41,6 +41,7 @@ if (allowStrayMenus && LobbyCards::active())
     if (complete && ui->menuCount >= 0 &&
         static_cast<std::size_t>(ui->menuCount) + pending.size() <= ARRAYSIZE(ui->Menus))
     {
+      ClassFooter::prepare(pending);
       for (auto* page : pending) ui->Menus[ui->menuCount++] = page;
     }
     else if (complete)

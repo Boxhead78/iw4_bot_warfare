@@ -116,6 +116,29 @@ the ballot or pause menu. The scoreboard passes wheel events to the weapon
 lists. The assembly check counts native and added entries, including the gold
 pistol and the direct shield action, and rejects duplicates and missing rows.
 
+In the match lobby, Select and Back share the lower edge of the left column.
+The client measures the captions in the installed font and uses the same
+safe-area rectangles for drawing and clicks. The gap between them takes no
+action. The picker and full-screen editor use local instances of the resident
+pages so the controls can follow the active page without changing front-end
+menus. Select routes Enter to the current row, including the keyboard partner
+of a scrolling weapon. Back uses that page's Escape handler. A rename or reset
+confirmation keeps its own controls. When a native page rereads both base
+weapons, the editor restores the selected variants through its read-only
+preview. This also applies when changing only a perk or equipment. A stock
+weapon replaces a profile at the point where MW2 assigns that weapon to a
+slot. Leaving the row to click Select must neither cancel the replacement
+nor clear a profile by itself.
+
+For a focused check, open a custom class between matches. Move from a row to
+Select, check a locked and an available weapon at the end of the list, then
+choose an attachment and camo. Repeat on a profile weapon. Select FAMAS Auto,
+Semtex, G18 and Sleight of Hand in sequence. Check that the primary preview
+still says FAMAS Auto on each return and after reopening. Use Select on the
+AK-47, reopen the class and verify the actual weapon on spawn. Click between the
+labels and verify the current page stays open. Use Back from a perk, the
+editor and the class list. Verify that only the last click restores the vote.
+
 The private sprint pass reads only the actions referenced by Classic weapon
 definitions. It joins sprint entry, loop and exit to each weapon's idle pose.
 It preserves clip lengths and events and uses the existing arm solver to keep

@@ -22,6 +22,7 @@ class ClassicLobby(unittest.TestCase):
         with classic_menu.configuration():
             pages = menu.files(secondaries=classic_rules.SIDES)
             front = pages[menu.FRONT].decode("ascii")
+            self.assertNotIn("#define setPlayerData", front)
             self.assertIn('open "bw_class_editor";', menu.pause_buttons())
             self.assertIn('open "bw_class_editor";', pages[match_menu.PATH].decode("ascii"))
             self.assertIn('!menuisopen("cac_popup")', menu.pause_visible())
@@ -50,6 +51,63 @@ class ClassicLobby(unittest.TestCase):
         self.assertIn('DB_GetZoneIndex(id)', zones)
         self.assertIn(classic_native.ZONES, classic_native.SOURCES)
         self.assertIn(classic_native.KEYS, classic_native.SOURCES)
+
+    def test_stock_weapon_commit_does_not_depend_on_hover(self):
+        badge = b'setPlayerData( "weaponNew" , weaponArg , "false" );'
+        sample = bytearray(badge)
+        for index, count in ((0, 3), (1, 6)):
+            write = (b'setPlayerData( "customClasses" , localVarInt ( "classIndex" ) , '
+                     b'"weaponSetups" , %d , "weapon" , weaponArg );' % index)
+            sample.extend((b"\naction { " + write + b" }") * count)
+        source = bytes(sample)
+        projected = classic_menu.stock_actions(source).splitlines()
+        self.assertEqual(projected[0], badge)
+        for index, line in enumerate(projected[1:]):
+            key = b"p" if index < 3 else b"s"
+            self.assertNotIn(b"ui_popupAButton", line)
+            self.assertEqual(line.count(b'open "bw_reset_'), 1)
+            self.assertLess(line.index(b'open "bw_reset_' + key + b'"'), line.index(b"setPlayerData"))
+        for invalid in (source + source, source[:-5], b"#define setPlayerData " + source):
+            with self.assertRaises(ValueError):
+                classic_menu.stock_actions(invalid)
+
+    def test_returning_from_native_class_pages_only_refreshes_the_preview(self):
+        # Perk and equipment actions replace both local weapon names. A
+        # repeated projection must never save a class or stage another slot.
+        with classic_menu.configuration():
+            front = menu.files(secondaries=classic_rules.SIDES)[menu.FRONT].decode("ascii")
+        preview = front.split('name "bw_editor_preview"', 1)[1].split('name "bw_stage"', 1)[0]
+        for field in ("loadoutPrimary", "loadoutSecondary", "loadoutPrimaryCamo",
+                      "loadoutPrimaryAttachment", "loadoutSecondaryAttachment"):
+            self.assertIn('setLocalVarString "' + field + '"', preview)
+        self.assertIn('close "self";', preview)
+        self.assertNotRegex(preview, r"(?i)\b(setplayerdata|setdvar|exec|open|play)\b")
+
+    def test_footer_input_stays_inside_the_match_list_guard(self):
+        source = """// An active intermission scoreboard
+namespace MatchList
+{
+    switch (key)
+    {
+    case Game::K_MWHEELDOWN: case Game::K_MWHEELUP:
+    case Game::K_PGDN: case Game::K_PGUP:
+      break;
+    default: return false;
+    }
+    if (!intermission || !exclusiveUI || !botMod) return false;
+    const auto* menu = Game::Menu_GetFocused(ui);
+    if (!std::string_view(menu->window.name).starts_with("bw_") || !menu->items) return false;
+}"""
+        output = classic_native.render(classic_native.KEYS, source.encode()).decode()
+        for key in ("K_MOUSE1", "K_ENTER", "K_KP_ENTER", "K_MWHEELDOWN", "K_PGUP"):
+            self.assertEqual(output.count("case Game::" + key + ":"), 1)
+        route = output.index("return Components::ClassFooter::handle(ui, key);")
+        self.assertLess(output.index("!exclusiveUI"), route)
+        self.assertLess(route, output.index("Menu_GetFocused(ui)"))
+        self.assertIn('starts_with("popup_cac_")', output)
+        for changed in (source.replace("K_MWHEELDOWN", "OTHER"), source + source):
+            with self.assertRaises(ValueError):
+                classic_native.render(classic_native.KEYS, changed.encode())
 
     def test_native_helicopters_have_routes_before_availability_is_decided(self):
         base = (TOOLS.parent / "scripts/mp/bw_strikes.gsc").read_text(encoding="latin1")

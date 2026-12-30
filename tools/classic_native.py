@@ -66,10 +66,38 @@ def challenge_input(source):
     return source
 
 
+def class_controls(text, *, keys=False):
+    """Keep the editor footer and its input path tied to the same lobby."""
+    if keys:
+        changes = (
+            ("// An active intermission scoreboard",
+             "namespace Components::ClassFooter { bool handle(Game::UiContext*, int); }\n\n"
+             "// An active intermission scoreboard"),
+            ("    case Game::K_MWHEELDOWN: case Game::K_MWHEELUP:",
+             "    case Game::K_MOUSE1: case Game::K_ENTER: case Game::K_KP_ENTER:\n"
+             "    case Game::K_MWHEELDOWN: case Game::K_MWHEELUP:"),
+            ("    const auto* menu = Game::Menu_GetFocused(ui);",
+             "    if (key == Game::K_MOUSE1 || key == Game::K_ENTER || key == Game::K_KP_ENTER)\n"
+             "      return Components::ClassFooter::handle(ui, key);\n"
+             "    const auto* menu = Game::Menu_GetFocused(ui);"),
+        )
+    else:
+        footer = Path(__file__).with_name("classic_class_footer.inc").read_text(encoding="ascii")
+        changes = (
+            ("// Read the actual server roster", footer.rstrip() + "\n\n// Read the actual server roster"),
+            ("      roomSound(live);", "      roomSound(live);\n      ClassFooter::update(live ? ui : nullptr);"),
+        )
+    for anchor, replacement in changes:
+        if text.count(anchor) != 1:
+            raise ValueError(f"Unexpected IW4x lobby controls at {anchor}")
+        text = text.replace(anchor, replacement)
+    return text
+
+
 def render(name, data):
     text = data.decode("utf-8").replace("\r\n", "\n")
     if name == MENUS:
-        text = challenge_input(text)
+        text = class_controls(challenge_input(text))
         text = insert_before(text, "    ReloadedWithModZone = FastFiles::ModZoneIndex() >= 0 && FastFiles::Ready();",
                              "classic_class_pages.inc")
         old = iw4x_frontend.preview_schema()
@@ -78,6 +106,7 @@ def render(name, data):
         anchor = '    Game::DB_LoadXAssets(data.data(), static_cast<unsigned int>(data.size()), sync);\n\n    Scheduler::OnGameInitialized'
         return insert_before(text, anchor, "classic_class_zones.inc").encode("utf-8")
     elif name == KEYS:
+        text = class_controls(text, keys=True)
         # During intermission the scoreboard receives wheel events before
         # a popup does. Keep the existing board, focus and key checks.
         old = '!std::string_view(menu->window.name).starts_with("bw_") || !menu->items'

@@ -1621,11 +1621,12 @@ def categories(labels, levels):
         targets, scroll = weapon_scroll(order, native, f, window, labels=labels)
         if special.MENU in groups or special.SHIELD_MENU in groups:
             scroll = f"setLocalVarInt bwGunRows {window}; " + scroll
-        # Selecting a native weapon replaces a previous variant. Simply
-        # highlighting it or cancelling must not clear the player's kit.
-        reset = branch(f'localvarbool("ui_popupAButton") && {KEYS[f]} != "none" && {KEYS[f]} != ""',
-                       f'open "bw_reset_{f}";')
-        body.append(f'#define setPlayerData {reset} setplayerdata')
+        # Classic binds the reset to the actual weapon assignment in its
+        # mounted macros. Hover state can end before a footer click.
+        if not CLASSIC:
+            reset = branch(f'localvarbool("ui_popupAButton") && {KEYS[f]} != "none" && {KEYS[f]} != ""',
+                           f'open "bw_reset_{f}";')
+            body.append(f'#define setPlayerData {reset} setplayerdata')
         for n, gun in enumerate(order):
             if gun == "riotshield":
                 # The stock shield has its own class action with no
@@ -1646,7 +1647,8 @@ def categories(labels, levels):
                 body.append(f'{macro}({n},"{gun}")')
             else:
                 body += variant_row(gun, n, labels, levels, True, window)
-        body.append('#undef setPlayerData')
+        if not CLASSIC:
+            body.append('#undef setPlayerData')
         body.append(mw.art(-56, 0, 200, 4+rows*20, "small_box_lightfx", anchor=2, tint="1 1 1 .5"))
         body += weapon_card(native) + variant_card(secondary=special_list)
         hint = 'tablelookup("mp/challengeTable.csv", 6, localvarstring("ui_selected_ref"), 4)'
