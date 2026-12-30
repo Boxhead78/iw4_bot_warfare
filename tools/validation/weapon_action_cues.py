@@ -18,6 +18,7 @@ from pathlib import Path
 ACTIONS = {
     (1, 11): (13, 19, "draw"),
     (1, 12): (14, 21, "first draw"),
+    (1, 20): (19, 19, "quick draw"),
     (8, 13): (9, 11, "reload"),
     (8, 14): (10, 13, "empty reload"),
     (10, 15): (11, 15, "reload start"),
@@ -136,6 +137,8 @@ def plan(frame, tables):
         cues.append((frame.time + round(frame.remaining * fraction), key))
     if len(cues) != len(set(cues)):
         raise ValueError(f"Duplicate sound binding on {clip}")
+    if clip_slot in (13, 14, 19) and sound != "-" and any(t == 0 for _, t in markers):
+        raise ValueError(f"Competing owner lift at the start of {clip}")
     return clip, sorted(cues)
 
 
@@ -158,7 +161,11 @@ def check(frames, following, starts, tables, tolerance):
     first, last = frames[0], frames[-1]
     clip, cues = plan(first, tables)
     nominal = first.time + first.remaining
-    boundary = min(nominal, following.time) if following else nominal
+    # The predicted timer may still be positive on a frame beyond the
+    # initial estimate. Accept a marker actually seen on that active
+    # frame, with the original due time and tolerance. No idle frames.
+    active_end = max(nominal, last.time + 1) if last.remaining > 0 else nominal
+    boundary = min(active_end, following.time) if following else active_end
     result = {
         "weapon": first.name,
         "action": first.action[2],
@@ -176,6 +183,8 @@ def check(frames, following, starts, tables, tolerance):
         issues.append("incomplete action at trace end")
     if following and nominal - boundary > tolerance and first.name == following.name and following.state == 0:
         issues.append("premature return to idle")
+    if last.remaining > 0 and last.time - nominal > tolerance:
+        issues.append("action timer exceeded observation tolerance")
     if first.remaining <= 0 or boundary <= first.time:
         issues.append("invalid timer")
     if any(b.time - a.time > 2 * tolerance for a, b in pairwise(frames)):

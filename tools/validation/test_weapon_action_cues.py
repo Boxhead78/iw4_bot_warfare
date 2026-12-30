@@ -130,6 +130,24 @@ class WeaponActionCues(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Duplicate"):
             cues.audit(data, [NAME])
 
+    def test_quick_draw_uses_its_own_animation_and_the_live_countdown(self):
+        data = [s.replace("13=up", "13=up 19=quick") for s in setup(True)]
+        data = [s.replace("bw_insert ", "- ") if s.startswith("BWFIELD ") else s for s in data]
+        data = [s for s in data if not s.startswith("BWTRACE ") or int(s.split()[1]) < 400]
+        data += ["BWCLIP quick 29 pull=0 seat=0.965517 end=1", sound(400, "bw_pull", 58)]
+        data += [frame(t, 1, 532, r) for t, r in ((400, 205), (460, 145), (520, 85), (580, 73), (644, 4))]
+        data += [frame(660, 0, 0, 0)]
+        result = cues.audit(data + [sound(644)], [NAME], require=["quick draw"])
+        self.assertTrue(result["passed"], result)
+        self.assertFalse(cues.audit(data + [sound(660)], [NAME])["passed"])
+        self.assertFalse(cues.audit(data + [sound(644)], [NAME], require=["draw"])["passed"])
+        self.assertFalse(cues.audit(data + [sound(644), sound(400, "bw_fallback", 77)], [NAME])["passed"])
+
+    def test_unrelated_fallback_cannot_mask_a_competing_marker(self):
+        data = [s.replace("BWCLIP up 20 end=1", "BWCLIP up 20 pull=0 end=1") for s in setup(True)]
+        with self.assertRaisesRegex(ValueError, "Competing owner lift"):
+            cues.audit(data + [sound(400), sound(400, "bw_pull", 71)], [NAME])
+
     def test_both_stow_actions_need_a_local_sound(self):
         for state, seq, slot, kind in ((3, 10, 16, "stow"), (4, 19, 20, "quick stow")):
             with self.subTest(kind=kind):
