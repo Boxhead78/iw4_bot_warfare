@@ -105,19 +105,55 @@ For an isolated loopback server, `tools/validation/balance.gsc` checks
 720 roster combinations, the history window, dominance and streak
 boundaries. It requires `bots_test_mode 1` and is excluded from delivery.
 
+## Class editing, sprint transitions and round cues
+
+The Classic intermission and pause actions now open the same Create a Class
+picker as the front end. The client keeps the localized menu zone resident
+while the bot mod is loaded. On entering a map, it registers missing pages
+from that zone, leaving the mixed weapon lists and other overrides intact.
+Back returns to the parent category, then to the class list and finally to
+the ballot or pause menu. The scoreboard passes wheel events to the weapon
+lists. The assembly check counts native and added entries, including the gold
+pistol and the direct shield action, and rejects duplicates and missing rows.
+
+The private sprint pass reads only the actions referenced by Classic weapon
+definitions. It joins sprint entry, loop and exit to each weapon's idle pose.
+It preserves clip lengths and events and uses the existing arm solver to keep
+the hands on the grips. The two knife rigs have independently moving hands.
+The December 30 build changed 75 clips for 25 profiles (281 definitions).
+The other 1,340 indexed first-person actions retained their track data.
+
+The first playable spawn of each round starts the faction cue. On fast
+restarts, the local sound guard ends 550 ms after connection. Time already
+spent selecting a team and class counts toward this guard. Intermediate
+results keep the round announcer. The native match result handles victory
+and defeat music, including the last round of a multi-round mode.
+
+## Air support
+
+Classic restores the missing approach and patrol network on Matmata and
+Carrier before the native helicopter rewards are evaluated. Existing map
+paths and normal airspace limits remain in force. The same setup provides
+the 17 measured ceiling heights for bot drop-site checks. The original
+[85-map survey](validation/armory_air.csv) documents those heights.
+The map list and rotation are unchanged.
+
 ## Private assembly
 
 1. Keep a complete matched input pair. With both applications closed, preserve
    the two mod archives, both IW4x modules, profile files and the server's
    `mods/mp_bots/scriptdata/bw_classes` directory.
-2. Run `py -3 -B tools/classic_release.py CLIENT SERVER OUTPUT` on those
+2. Run `py -3 -B tools/classic_release.py CLIENT SERVER OUTPUT --oat OAT_FOLDER` on those
    inputs. The command checks the source hashes, emits a common
    `mods/mp_bots/bw_arsenal.iwd` and separate client and server script
    archives, and checks their catalog consistency. Use an empty output
-   directory outside this repository.
+   directory outside this repository. Supply the pinned local OAT tools
+   for the paired sprint fastfile. Omitting the option only rebuilds the
+   IWD archives. Keep the full lab fastfile as the source for future links.
 3. In an isolated copy of the matching release sources, apply
    `classic_native.render(name, data)` to the regular inventory build's
-   `Components/Modules/Menus.cpp` and `Components/Modules/Weapon.cpp`
+   four files in `classic_native.SOURCES` (`Menus.cpp`, `Weapon.cpp`,
+   `FastFiles.cpp`, `Console.cpp`)
    after the inventory and radio preparation. Compile Release x64. Keep
    the same paired network format, launcher and room rotation support.
 4. Only when first moving from the full catalog to Classic, stage
@@ -125,7 +161,7 @@ boundaries. It requires `bots_test_mode 1` and is excluded from delivery.
    and `players/mods/mp_bots/loadouts.dat` on each side. It preserves native
    purchases and valid selections. It drops mounts and paint from replaced
    guns. Preserve the unmodified snapshot for a return to the full catalog.
-5. Install the same regular DLL and common arsenal on both sides and use
+5. Install the same regular DLL, `mod.ff` and common arsenal on both sides and use
    the matching role-specific scripts. Verify the destination hashes. Keep
    assets, backups, binary profiles and player data private.
 

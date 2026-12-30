@@ -1,11 +1,22 @@
-"""Produce the two classic edits on the regular paired IW4x sources."""
+"""Apply the Classic changes to the regular paired IW4x sources."""
 
 from pathlib import Path
+from textwrap import indent
 
 import iw4x_frontend
 
 MENUS = "Components/Modules/Menus.cpp"
 WEAPON = "Components/Modules/Weapon.cpp"
+ZONES = "Components/Modules/FastFiles.cpp"
+KEYS = "Components/Modules/Console.cpp"
+SOURCES = (MENUS, WEAPON, ZONES, KEYS)
+
+
+def insert_before(source, anchor, file):
+    if source.count(anchor) != 1:
+        raise ValueError(f"Unexpected IW4x class menu integration point in {file}")
+    extra = Path(__file__).with_name(file).read_text(encoding="ascii")
+    return source.replace(anchor, indent(extra.rstrip(), "    ") + "\n\n" + anchor)
 
 
 def challenge_cache(source):
@@ -59,8 +70,19 @@ def render(name, data):
     text = data.decode("utf-8").replace("\r\n", "\n")
     if name == MENUS:
         text = challenge_input(text)
+        text = insert_before(text, "    ReloadedWithModZone = FastFiles::ModZoneIndex() >= 0 && FastFiles::Ready();",
+                             "classic_class_pages.inc")
         old = iw4x_frontend.preview_schema()
         new = challenge_cache(iw4x_frontend.preview_schema(classic=True))
+    elif name == ZONES:
+        anchor = '    Game::DB_LoadXAssets(data.data(), static_cast<unsigned int>(data.size()), sync);\n\n    Scheduler::OnGameInitialized'
+        return insert_before(text, anchor, "classic_class_zones.inc").encode("utf-8")
+    elif name == KEYS:
+        # During intermission the scoreboard receives wheel events before
+        # a popup does. Keep the existing board, focus and key checks.
+        old = '!std::string_view(menu->window.name).starts_with("bw_") || !menu->items'
+        new = ('(!std::string_view(menu->window.name).starts_with("bw_") &&\n'
+               '         !std::string_view(menu->window.name).starts_with("popup_cac_")) || !menu->items')
     elif name == WEAPON:
         old = "  namespace ProfileFire"
         extra = Path(__file__).with_name("classic_finishes.inc").read_text(encoding="ascii")

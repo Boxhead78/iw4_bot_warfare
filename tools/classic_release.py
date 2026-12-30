@@ -8,6 +8,7 @@ import argparse
 import hashlib
 from pathlib import Path
 import re
+import tempfile
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import arsenal_menu as menu
@@ -56,6 +57,27 @@ def ensure(condition, reason):
         raise ValueError(reason)
 
 
+def check_class_picker(front):
+    """Audit the shared entry points and actual selectable rows, including stock guns."""
+    for entry in ("bw_class_editor", "bw_editor"):
+        page = front.split(f'name "{entry}"', 1)[-1].split("menuDef", 1)[0]
+        ensure(front.count(f'name "{entry}"') == 1 and 'isitemunlocked("cac")' in page
+               and 'open "cac_popup";' in page, "Missing class picker for " + entry)
+    guns = ["riotshield"]  # direct action on the primary category page
+    for family in (*menu.CATEGORIES, "rocket_secondary"):
+        key = f'name "popup_cac_{family}"'
+        ensure(front.count(key) == 1, "Missing or duplicate weapon category " + family)
+        page = front.split(key, 1)[1].split("menuDef", 1)[0]
+        kind = family.rsplit("_", 1)[1].upper()
+        rows = re.findall(rf'(?m)^(?:BW_HIT_)?CAC_{kind}_WEAPON(?:_W_GOLD)?\((\d+),"(\w+)"\)'
+                          r'|name "bw_pick_(\w+)"', page)
+        ensure(rows, "Empty weapon category " + family)
+        for i, (index, regular, added) in enumerate(rows):
+            ensure(not regular or i == int(index), "Out of order weapon " + regular)
+            guns.append(regular or added)
+    ensure(sorted(guns) == sorted(rules.RANKS), "Missing, duplicate or unlisted weapon in class picker")
+
+
 def check(arms, scripts):
     # This is a package consistency check, not an in-game or visual test.
     # IW4 compiles the entire loadout on map start, including paths that
@@ -71,6 +93,7 @@ def check(arms, scripts):
     for gun, rank in rules.RANKS.items():
         ensure(rules.RANKS[menu.parent(gun)] <= rank <= 100, f"Locked platform for {gun}")
     front = arms[menu.FRONT].decode("ascii")
+    check_class_picker(front)
     offers = set(re.findall(r'name "bw_offer_([a-z0-9]+)"', front))
     ensure(offers == rules.KILLS.keys(), f"Menu rewards {offers ^ rules.KILLS.keys()}")
     ensure(front.count('name "bw_loadouts"') == 1, "Missing global selection")
@@ -92,6 +115,10 @@ def check(arms, scripts):
     ensure(b'visitWebsite' not in arms[classic_menu.HOME] and
            all(b'ITEM_NEWSTICKER_VIS(' not in arms[name] for name in classic_menu.SOURCES), "Main menu")
     ensure('bwShortSoundAt' in front and 'localvarint("bwShortRow")' in front, "Unguarded focus cue")
+    strikes = scripts["scripts/mp/bw_strikes.gsc"]
+    routes = b"maps\\mp\\bots\\_bw_air::restorePaths();"
+    ensure(strikes.count(routes) == 1 and strikes.index(routes) < strikes.index(b"foreach ( offer in level.bw_defs )")
+           and b"_bw_air::setup(" not in strikes, "Missing Classic helicopter flight paths")
     progress = scripts["maps/mp/bots/_bw_challenges.gsc"]
     ensure(all(key in progress for key in (b'"bwj_prestige"', b'"bwj_" + id', b'"bwz_" + id')),
            "Challenge counters")
@@ -128,7 +155,26 @@ def check(arms, scripts):
     return len(names)
 
 
-def build(roots, destination):
+def build_sprints(roots, destination, arms, oat):
+    """Rebuild the paired private fastfile without adding source assets to either IWD."""
+    import classic_sprint
+    import field_local
+    import paired_release
+
+    relative = MOD / "mod.ff"
+    output = destination / relative
+    field_local.checked(roots["server"] / relative, paired_release.ASSETS["mod.ff"])
+    game = roots["client"]
+    with tempfile.TemporaryDirectory(dir=destination, prefix="sprint-") as scratch:
+        path, changed = classic_sprint.build(game / relative, arms, game / field_local.SOURCES[2][0],
+                                             oat.resolve(strict=True), Path(scratch) / "link")
+        with output.open("xb") as target:
+            target.write(path.read_bytes())
+        ensure(digest(path) == digest(output), "Sprint output mismatch")
+        print(f"Joined sprint tracks for {len(changed)} profiles, {sum(changed.values())} variants")
+
+
+def build(roots, destination, oat=None):
     for role, root in roots.items():
         ensure(digest(root / ARMORY) == BASE and digest(root / SCRIPTS) == SCRIPT_HASH[role] and
                digest(root / MODULE) == iw4x_inventory.RELEASE, "Unexpected input for " + role)
@@ -143,11 +189,14 @@ def build(roots, destination):
         write(destination / role / SCRIPTS, scripts)
         print(f"{role}: {len(rules.RANKS)} weapons, {definitions} definitions, {len(rules.KILLS)} rewards")
     write(destination / ARMORY, arms)
+    if oat is not None:
+        build_sprints(roots, destination, arms, oat)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("client", "server", "destination"):
         parser.add_argument(key, type=Path)
+    parser.add_argument("--oat", type=Path, help="Local OAT folder for the private Classic sprint fastfile")
     args = parser.parse_args()
-    build({"client": args.client, "server": args.server}, args.destination)
+    build({"client": args.client, "server": args.server}, args.destination, args.oat)

@@ -40,8 +40,12 @@ def rewards(data):
     rows = {key: tail for key, tail in re.findall(
         r'^\tregister\( "(\w+)", "\w+", \d+, (.*? \);)$', data, re.M)}
     selected = [f'\tregister( "{k}", "assault", {n}, {rows[k]}' for k, n in rules.KILLS.items()]
+    # The stock helicopter, Pave Low and gunner all need a flight path
+    # before IW4 registers them. The full catalog sets this up alongside
+    # its extra aircraft. Classic only needs the two missing map routes.
     data = section(data, '\tregister( "uav"', '\tforeach ( offer in level.bw_defs )',
-                   "\n".join(selected) + '\n\tmaps\\mp\\bots\\_bw_sound::setup();\n')
+                   "\n".join(selected) + '\n\tmaps\\mp\\bots\\_bw_air::restorePaths();'
+                   '\n\tmaps\\mp\\bots\\_bw_sound::setup();\n')
     data = section(data, '\tmode = getdvar( "g_gametype" );', '\tlevel thread connections();', '')
     data = section(data, '\t\tplayer maps\\mp\\bots\\_bw_remote::joined();',
                    '\t\tplayer thread watchTeam( "joined_team" );', '\t\tplayer thread watchKits();\n')
@@ -369,9 +373,11 @@ def scripts(data):
     # sources before filtering the bot's weapons for the Classic catalog.
     root = Path(__file__).resolve().parents[1]
     for name in ("_bot", "_bot_internal", "_bot_script", "_bot_utility", "_bw_match",
-                 "_bw_balance", "_bw_form", "_bw_turnover"):
+                 "_bw_balance", "_bw_form", "_bw_turnover", "_bw_air"):
         key = f"maps/mp/bots/{name}.gsc"
         data[key] = (root / key).read_bytes()
+    music = "scripts/mp/bw_spawn_music.gsc"
+    data[music] = (root / music).read_bytes()
     apply(data, {
         "scripts/mp/bw_arsenal.gsc": arsenal,
         "scripts/mp/bw_strikes.gsc": rewards,

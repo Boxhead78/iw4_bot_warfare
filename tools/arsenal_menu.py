@@ -1301,6 +1301,9 @@ def live():
 
 
 def pause_visible(labels=()):
+    if CLASSIC:
+        return " && ".join(f'!menuisopen("{name}")' for name in (
+            "cac_popup", "menu_cac_assault", "bw_loadouts", "bw_unlock", "bw_arsenal"))
     return above_weapons("bw_class_editor", "bw_editor", "bw_loadouts", "bw_assault",
                          "bw_support", "bw_specialist", "bw_unlock", "bw_arsenal", labels=labels)
 
@@ -1837,8 +1840,15 @@ def files(*, secondaries=()):
     front += package_actions() + child("bw_room_trio", accept_trio())
     if not CLASSIC:
         front += package_picker(choices)
-    front += class_picker(names, choices) + editor(names, choices)
-    front += variants("p", names, levels) + variants("s", names, levels)
+    if CLASSIC:
+        # The ballot, pause and quick menus all enter the same built-in
+        # class picker. The old picker only knew about overlay weapons.
+        for alias in ("bw_class_editor", "bw_editor"):
+            front += child(alias, branch('isitemunlocked("cac")', 'open "cac_popup";',
+                                         match_menu.LEAVE))
+    else:
+        front += class_picker(names, choices) + editor(names, choices)
+        front += variants("p", names, levels) + variants("s", names, levels)
     for name, keys, options in mount_groups():
         if keys[0] in levels:
             front += mounts(name, keys[0], options, att)

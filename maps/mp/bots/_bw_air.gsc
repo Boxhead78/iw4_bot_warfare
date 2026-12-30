@@ -6,7 +6,6 @@
 setup()
 {
 	maps\mp\bots\_bw_flight::setup();
-	level.bw_ceiling = skyLimit( getdvar( "mapname" ) );
 	restorePaths();
 	scripts\mp\bw_strikes::register( "strafe", "assault", 9, "Strafe Run", "Five Little Birds sweep ahead", "", ::flight );
 	scripts\mp\bw_strikes::register( "overwatch", "assault", 9, "AH-6 Overwatch", "A close protection helicopter", "", ::flight );
@@ -431,6 +430,9 @@ reaperOrigin( base )
 restorePaths()
 {
 	map = getdvar( "mapname" );
+	// Classic keeps the stock aircraft. Its bot drop-site checks still
+	// need the surveyed sky plane even on maps with native patrols.
+	level.bw_ceiling = skyLimit( map );
 	if ( map == "mp_bo2carrier" )
 	{
 		center = ( -4480, -240, 1360 );

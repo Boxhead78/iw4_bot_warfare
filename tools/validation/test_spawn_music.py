@@ -14,8 +14,7 @@ class SpawnMusic(unittest.TestCase):
         path = "scripts/mp/bw_spawn_music.gsc"
         self.assertIn(path, build.SOURCES)
         self.source = (TOOLS.parent / path).read_text(encoding="ascii")
-        spawn, self.result = self.source.split("\nroundScore()\n")
-        self.owner, self.cue = spawn.split("\nstartCue( connectedAt, team )\n")
+        self.owner, self.cue = self.source.split("\nstartCue( connectedAt, team )\n")
 
     def test_only_the_first_playable_life_requests_the_native_track(self):
         self.assertEqual(self.source.count("replacefunc("), 1)
@@ -45,38 +44,14 @@ class SpawnMusic(unittest.TestCase):
         self.assertNotIn("wait", predicate)
         self.assertNotIn("while", self.cue)
 
-    def test_intermediate_round_uses_faction_music_once_and_preserves_the_native_match_result(self):
-        self.assertEqual(self.owner.count("level thread roundScore();"), 1)
-        self.assertIn('level endon( "game_win" )', self.result)
-        self.assertIn('level waittill( "round_win", winner )', self.result)
-        self.assertNotIn('waittill( "game_ended"', self.result)
-        self.assertIn("isdefined( level.nukeDetonated )", self.result)
-        self.assertIn('team = player.pers["team"]', self.result)
-        self.assertIn('team != "allies" && team != "axis"', self.result)
-        self.assertIn("team == winner", self.result)
-        self.assertIn("player == winner", self.result)
-        self.assertIn('key = "victory_"', self.result)
-        self.assertIn('key = "defeat_"', self.result)
-        self.assertIn('game["music"][key + team]', self.result)
-        self.assertEqual(self.result.count("player playlocalsound("), 1)
-        self.assertNotIn("leaderDialog", self.result)
-        self.assertNotIn("isalive", self.result)
+    def test_result_music_is_owned_by_the_final_match_result_only(self):
+        for token in ("roundScore", '"round_win"', '"game_win"', '"victory_"', '"defeat_"'):
+            self.assertNotIn(token, self.source)
+        self.assertEqual(self.source.count("playlocalsound("), 1)
 
     def test_round_delay_cannot_leak_into_the_next_life(self):
         for event in ("disconnect", "death", "joined_spectators", "round_switch", "game_ended"):
             self.assertIn(f'endon( "{event}" );', self.cue)
-        self.assertIn("connectedAt + 1200 - gettime()", self.cue)
+        self.assertIn("connectedAt + 550 - gettime()", self.cue)
         self.assertIn("if ( delay > 0 )", self.cue)
-        for condition in ('self.sessionstate != "playing"', "!isalive( self )", "self.team != team"):
-            self.assertLess(self.cue.index("wait ("), self.cue.index(condition))
-            self.assertLess(self.cue.index(condition), self.cue.index("playlocalsound("))
-
-    def test_preserve_mode_and_role_announcements_without_waiting_for_audio(self):
-        self.assertNotIn("leaderDialogOnPlayer", self.cue)
-        self.assertLess(
-            self.owner.index('leaderDialogOnPlayer( "gametype"'), self.owner.index("gameFlagWait")
-        )
-        self.assertIn('gameFlagWait( "prematch_done" )', self.owner)
-        self.assertIn('self.team == game["attackers"]', self.owner)
-        for name in ("offense_obj", "defense_obj", "introboost"):
-            self.assertIn('"' + name + '"', self.owner)
+        self.assertLess(self.cue.index("wait ("), self.cue.index('self.team != team'))

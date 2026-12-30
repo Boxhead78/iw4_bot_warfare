@@ -13,6 +13,7 @@ import arsenal_secondaries as special
 import career
 import classic_barracks
 import classic_rules as rules
+import match_menu
 
 HOME = "ui_mp/main_text.menu"
 PRIMARY = "ui_mp/popup_cac_weapon_primary.menu"
@@ -122,7 +123,13 @@ def files(root, awards):
         raise ValueError("Install the IW4x menu assets before building")
     with configuration() as names:
         data = menu.files(secondaries=rules.SIDES)
-        data[menu.FRONT] = preview.menu(data[menu.FRONT], source)
+        front = preview.menu(data[menu.FRONT], source)
+        # Back from a weapon, attachment or perk must keep the ballot
+        # suspended. Only leaving the outer picker hands focus back.
+        close = b'close "cac_popup_preview";'
+        if front.count(close) != 1:
+            raise ValueError("Missing or ambiguous class picker close handler")
+        data[menu.FRONT] = front.replace(close, close + b' ' + match_menu.LEAVE.encode("ascii"))
         data[menu.MATCH] = preview.match(data[menu.MATCH], source, menu.pause_buttons(),
                                         menu.pause_visible(labels=names))
         result = {k: captions(v) for k, v in data.items()}
