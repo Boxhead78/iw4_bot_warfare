@@ -1,0 +1,52 @@
+# Classic MW2 release
+
+The regular build uses 84 selectable weapons, including both appearances of the
+ballistic knife as one unlock, and 15 MW2 rewards. The full catalog stays
+available as a separate lab build. The standard build command still produces
+the full catalog. Rebuilding the reduced pair is an explicit action.
+
+## Shared rules
+
+- `tools/classic_rules.py` is the release list. It defines weapon levels, 12
+  purchase milestones, kill requirements, and attachment choices for the
+  four mounted IW4x weapons. The rank and prestige XP tables are unchanged.
+- The class menu, server, bot pool and lobby cache use this list. The player
+  selects three rewards with distinct kill counts for all classes. Death
+  resets the counter. Only eligible kills contribute. Native MW2 handlers
+  deliver the rewards.
+- The stock inventory remains mounted. A disabled mounted weapon is excluded
+  from the menu, match pool, saved selections and bot choices. Shared model
+  and audio archives stay intact.
+- The four mounted guns have separate counters on mastery page 8. They reuse
+  MW2 tier requirements and XP. Paint is awarded by headshots with that gun.
+  Existing records retain their original page numbers. The client references
+  the eight paint materials already present in the private mod.
+- The new suppressed Peacekeeper and Dragunov configurations use silenced
+  effects from MPL and M14 EBR respectively. Their mix, sight alignment and
+  paint coverage still need in-game review.
+
+## Private assembly
+
+1. Keep a complete matched input pair. With both applications closed, preserve
+   the two mod archives, both IW4x modules, profile files and the server's
+   `mods/mp_bots/scriptdata/bw_classes` directory.
+2. Run `py -3 -B tools/classic_release.py CLIENT SERVER OUTPUT` on those
+   inputs. The command checks the source hashes, emits a common
+   `mods/mp_bots/bw_arsenal.iwd` and separate client and server script
+   archives, and checks their catalog consistency. Use an empty output
+   directory outside this repository.
+3. In an isolated copy of the matching release sources, apply
+   `classic_native.render(name, data)` to the regular inventory build's
+   `Components/Modules/Menus.cpp` and `Components/Modules/Weapon.cpp`
+   after the inventory and radio preparation. Compile Release x64. Keep
+   the same paired network format, launcher and room rotation support.
+4. Stage `classic_migrate.project(path, contents)` for the text class files
+   and `players/mods/mp_bots/loadouts.dat` on each side. It preserves native
+   purchases and valid selections. It drops mounts and paint from replaced
+   guns. Preserve the unmodified snapshot for a return to the full catalog.
+5. Install the same regular DLL and common arsenal on both sides and use
+   the matching role-specific scripts. Verify the destination hashes. Keep
+   assets, backups, binary profiles and player data private.
+
+The packaging checks are structural. They cannot establish playability,
+audio quality or visual parity.

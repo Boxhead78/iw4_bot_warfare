@@ -67,7 +67,7 @@ SPECIAL_PRIMARY = frozenset({"ashield"})
 SECONDARY_FORMS = frozenset({"smaw2", "knife2"})
 
 
-def preview_schema():
+def preview_schema(*, classic=False):
     """Only copy menu keys and server-approved identifiers. No free text."""
     import arsenal_menu
     _, weapons, parts, ranks, series, _ = arsenal_menu.catalog()
@@ -82,6 +82,20 @@ def preview_schema():
         "OPTIONAL_PROGRESS": sorted(LEGACY_SPECIAL),
         "OPTIONAL_EXTENSION": sorted((SPECIAL_SECONDARY - LEGACY_SPECIAL) | SPECIAL_PRIMARY),
     }
+    if classic:
+        import classic_rules as rules
+        active = set(rules.RANKS)
+        ledger = (set(ranks) & active) | set(rules.TIERS)
+        sides = set(rules.SIDES)
+        groups.update(
+            PRIMARY=sorted((set(weapons) - arsenal_menu.SECONDARY) & active),
+            SECONDARY=sorted((arsenal_menu.SECONDARY & active) | sides | {"knife2"}),
+            REWARD=sorted(rules.KILLS), PAID=sorted(rules.PAID),
+            EXPERT=sorted(ledger - arsenal_menu.SECONDARY),
+            FIREARMS=sorted(ledger | sides),
+            OPTIONAL_PROGRESS=sorted(LEGACY_SPECIAL & sides),
+            OPTIONAL_EXTENSION=sorted(sides - LEGACY_SPECIAL),
+        )
     source = Path(__file__).with_name("lobby.inc").read_bytes().replace(b"\r\n", b"\n").decode("ascii")
     for group, names in groups.items():
         if not names or not all(n.isascii() and n.replace("_", "").isalnum() and len(n) <= 32 for n in names):

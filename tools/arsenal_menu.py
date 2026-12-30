@@ -22,6 +22,8 @@ import strike_assets
 import weapon_awards
 
 ROOT = Path(__file__).resolve().parents[1]
+# Optional, scoped release policy. The complete lab remains the default.
+CLASSIC = None
 FRONT = "ui_mp/bw_loadouts.txt"
 MATCH = "ui_mp/bw_ingame.txt"
 SYNC = "ui_mp/scriptmenus/bw_sync.menu"
@@ -354,6 +356,9 @@ def inherited(choices):
     # importing to resolve collisions such as Harrier and Attack Helicopter.
     native = {"uav": "uav", "airdrop": "airdrop", "predator": "predator_missile", "radar": "uav", **STOCK}
 
+    if CLASSIC:
+        native.pop("radar")
+
     def assign(key):
         cost = choices[key].cost
         action = ""
@@ -372,10 +377,23 @@ def inherited(choices):
             actions += assign(k)
         return actions
 
-    costs = sorted({choices[k].cost for k in native.keys() | set(starter_lists()["support"])})
+    costs = sorted({choices[k].cost for k in native.keys() | (set() if CLASSIC else set(starter_lists()["support"]))})
     reset = "".join(f'setLocalVarBool bwUsed{cost} 0; ' for cost in costs)
     reset += "".join(put(f, "none") for f in "xyz")
     empty = KEYS["x"] + ' == "none" || ' + KEYS["x"] + ' == ""'
+    if CLASSIC:
+        # A draft can predate the change of price or contain a retired ID.
+        # Keep each IW4x expression short, including the first load from
+        # a legacy preview that has not yet been confirmed by the server.
+        validate = ""
+        for f in "xyz":
+            validate += f'setLocalVarInt bwPrice_{f} 0; '
+            for key, reward in choices.items():
+                validate += branch(f'{KEYS[f]} == "{key}"', f'setLocalVarInt bwPrice_{f} {reward.cost}; ')
+        prices = [f'localvarint("bwPrice_{f}")' for f in "xyz"]
+        checks = [f"{price} == 0" for price in prices]
+        checks.extend(f"{a} == {b}" for a, b in ((prices[0], prices[1]), (prices[0], prices[2]), (prices[1], prices[2])))
+        return child("bw_inherit", validate + branch(" || ".join(checks), reset + convert("assault")))
     return child("bw_inherit", branch(empty, reset + branch(original_support(), convert("support"), convert("assault"))))
 
 
@@ -504,6 +522,8 @@ MATCH_FAMILIES = {
 def match_families(field, levels=()):
     suffix = "_secondary" if field == "s" else "_primary"
     result = {key: title for key, title in MATCH_FAMILIES.items() if key.endswith(suffix)}
+    if CLASSIC:
+        result = {k: v for k, v in result.items() if CATEGORIES[k][1]}
     if field == "s" and special.SECONDARY.intersection(levels):
         result[special.MENU] = "@MENU_LAUNCHERS_CAPS"
     if field == "p" and special.PRIMARY.intersection(levels):
@@ -620,18 +640,23 @@ def mount_groups():
         "ak47classic": "gl reflex silencer acog fmj xmags",
     }
     for kind, (names, options) in enumerate(rows.items()):
-        yield f"bw_fit_{kind}", names.split(), options.split()
+        group = [k for k in names.split() if not CLASSIC or k in CLASSIC.RANKS and k not in CLASSIC.TIERS]
+        if group:
+            yield f"bw_fit_{kind}", group, options.split()
     # Keep the existing IDs for the scoped rifle, assault rifles and MP9.
     layouts = {}
     for key in ("m14ebr", "famasauto", "mp932", *arsenal_profiles.PROFILES):
+        if CLASSIC and key not in arsenal_profiles.PROFILES:
+            continue
         info = arsenal_profiles.PROFILES[key]
-        options = arsenal_profiles.profile_options(info)
+        options = (tuple(CLASSIC.MOUNTS[key].split()) if CLASSIC and key in CLASSIC.TIERS
+                   else arsenal_profiles.profile_options(info))
         # Identical options can have different challenge tiers on another platform.
         tasks = tuple(mount_task(key, option) for option in options)
-        group = layouts.setdefault((key in SECONDARY, options, tasks), [])
+        group = layouts.setdefault((key in SECONDARY, options, tasks, key if CLASSIC and key in CLASSIC.TIERS else ""), [])
         if key not in group:
             group.append(key)
-    for i, ((_, options, _), keys) in enumerate(layouts.items()):
+    for i, ((_, options, _, _), keys) in enumerate(layouts.items()):
         yield f"bw_profile_fit_{i}", keys, list(options)
 
 
@@ -673,8 +698,9 @@ MOUNT_NOTES = {
 
 def mount_task(gun, att):
     """Match the tier on the platform, including tier one without a suffix."""
+    platform = CLASSIC.TIERS.get(gun, parent(gun)) if CLASSIC else parent(gun)
     for row, steps in MARKSMAN:
-        if parent(gun) in row.split():
+        if platform in row.split():
             order = steps.split()
             if att in order:
                 return "marksman", order.index(att) + 1, "Kills with this weapon"
@@ -689,9 +715,11 @@ def mount_task(gun, att):
 
 def mount_unlocked(gun, att):
     stock = f'isitemunlocked(dvarstring("bwe_base") + " {att}")'
+    if CLASSIC and gun in CLASSIC.TIERS and att not in CLASSIC.LEGACY.get(gun, ()):
+        stock = '0'
     if gun not in arsenal_profiles.PROFILES:
         return stock
-    bit = 1 << weapon_awards.PARTS.index(att)
+    bit = 1 << weapon_awards.PARTS.index("grip" if att == "gl" else att)
     # A legacy client preview has no ledger. The first server snapshot
     # captures only parts already available at the time of migration.
     return (f'( ( dvarstring("bwd_prestige") == "" && {stock} ) || '
@@ -712,6 +740,8 @@ def mount_count(gun, challenge, trigger):
 
 def mount_focus(gun, att, caption, compatible):
     base = 'dvarstring("bwe_base")'
+    if CLASSIC and gun in CLASSIC.TIERS:
+        base = f'"{CLASSIC.TIERS[gun]}"'
     item = f'{base} + " {att}"'
     reset = ('setLocalVarInt bwFit 0; setLocalVarInt bwGoal 0; setLocalVarInt bwDone 0; '
              f'setLocalVarString bwMount ( "{caption}" ); setLocalVarString bwPart ( "{att}" ); '
@@ -1114,6 +1144,8 @@ def package(kind, choices, defaults):
     load += branch(f"!( {package_draft()} )", sanitize)
     clear = "".join(put(f"r{i}", "none") for i in range(3)) + 'open "bw_refresh"; '
     opening = arsenal_scroll.RESET + 'setLocalVarInt bwTop 0; open "bw_balance"; ' + branch(current, load + 'open "bw_refresh"; ', clear)
+    if CLASSIC:
+        opening = 'open "bw_read_package"; ' + opening
     help_text = {
         "assault": "Death resets your pointstreak.",
         "support": "Your points carry over after death.",
@@ -1199,7 +1231,7 @@ def package(kind, choices, defaults):
                x=-286, width=250, anchor=3, align=5, bar="popup_button_selection_bar", color=mw.DIM),
         mw.back(348, action=leave),
     ]
-    return mw.panel("bw_" + kind, body, 17, opening, focus=f'setFocus "bw_offer_{options[0][0]}";',
+    return mw.panel("bw_loadouts" if CLASSIC else "bw_" + kind, body, 17, opening, focus=f'setFocus "bw_offer_{options[0][0]}";',
                     top=46, escape=leave, extra=f'fullscreen 0 execKeyInt 167 {{ {clear} }}' + scrolling,
                     bounds=False, wallpaper=True)
 
@@ -1458,6 +1490,8 @@ DESCRIPTIONS = {
 
 
 def variant_note(key, labels):
+    if CLASSIC and key in CLASSIC.NOTES:
+        return CLASSIC.NOTES[key]
     if key in special.ITEMS:
         return special.ITEMS[key].note
     info = arsenal_profiles.PROFILES[key]
@@ -1794,7 +1828,9 @@ def files(*, secondaries=()):
     _, names, att, levels, choices, defaults = catalog(secondaries=secondaries)
     front = transfers(names) + inherited(choices) + child("bw_badges", preview_badges(choices))
     front += child("menu_cas_popup", 'open "bw_loadouts";')
-    front += package_actions() + child("bw_room_trio", accept_trio()) + package_picker(choices)
+    front += package_actions() + child("bw_room_trio", accept_trio())
+    if not CLASSIC:
+        front += package_picker(choices)
     front += class_picker(names, choices) + editor(names, choices)
     front += variants("p", names, levels) + variants("s", names, levels)
     for name, keys, options in mount_groups():

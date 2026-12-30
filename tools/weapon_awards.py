@@ -24,6 +24,7 @@ BONUS = {"reflex": "Red Dot Sight", "fmj": "FMJ", "silencer": "Silencer", "rof":
 GOALS = {
     "KILLS": (" kills with this weapon.", " Gegner mit dieser Waffe."),
     "HEADSHOTS": (" headshots with this weapon.", " Kopftreffer mit dieser Waffe."),
+    "KILLS_ACOG": (" aimed kills with the ACOG Scope.", " Gegner mit dem ACOG-Visier."),
     "KILLS_REFLEX": (" kills with the Red Dot Sight.", " Gegner mit dem Rotpunktvisier."),
     "KILLS_SILENCER": (" kills with a Silencer.", " Gegner mit diesem Aufsatz."),
     "KILLS_RAPIDFIRE": (" kills with Rapid Fire.", " Gegner mit Schnellfeuer."),

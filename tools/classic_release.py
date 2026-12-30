@@ -1,0 +1,126 @@
+"""Produce a private classic pair from the installed full laboratory build.
+
+The input includes local game files. Neither the input nor the output belongs
+in source control. This command never modifies an installation or a profile.
+"""
+
+import argparse
+import hashlib
+from pathlib import Path
+import re
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+import arsenal_menu as menu
+import arsenal_profiles
+import classic_menu
+import classic_rules as rules
+import classic_scripts
+import classic_weapons
+import iw4x_inventory
+
+MOD = Path("mods/mp_bots")
+ARMORY = MOD / "bw_arsenal.iwd"
+SCRIPTS = MOD / "z_svr_bots.iwd"
+MODULE = Path(iw4x_inventory.MODULE)
+BASE = "a05d006f97ddfc6b9eb0ed49705735cdff7b333883dc84b20211c3f98fadd43a"
+SCRIPT_HASH = {
+    "client": "aff82bc8ec854489bef0113ad7601d6a05063694cbec1b6e3203e5b4b584d9f4",
+    "server": "621325e0380b3f69ce8260b0bbe427b61a380625ad4672fa28598c1314ad1353",
+}
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def read(path):
+    with ZipFile(path) as source:
+        entries = {item: source.read(item) for item in source.namelist()}
+        if len(entries) != len(source.infolist()):
+            raise ValueError(f"Duplicate entries in {path}")
+        return entries
+
+
+def write(path, files):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with ZipFile(path, "x") as archive:
+        for name, blob in files.items():
+            entry = ZipInfo(name, (2026, 12, 30, 0, 0, 0))
+            archive.writestr(entry, blob, compress_type=ZIP_DEFLATED, compresslevel=6)
+
+
+def ensure(condition, reason):
+    if not condition:
+        raise ValueError(reason)
+
+
+def check(arms, scripts):
+    # This is a package consistency check, not an in-game or visual test.
+    ensure(len(rules.RANKS) == 84 and len(set(rules.RANKS.values())) == 72, "Weapon schedule")
+    ensure(len(rules.KILLS) == 15 and len(rules.PAID) == len(rules.TOKENS) == 12, "Reward schedule")
+    for gun, rank in rules.RANKS.items():
+        ensure(rules.RANKS[menu.parent(gun)] <= rank <= 100, f"Locked platform for {gun}")
+    front = arms[menu.FRONT].decode("ascii")
+    offers = set(re.findall(r'name "bw_offer_([a-z0-9]+)"', front))
+    ensure(offers == rules.KILLS.keys(), f"Menu rewards {offers ^ rules.KILLS.keys()}")
+    ensure(front.count('name "bw_loadouts"') == 1, "Missing global selection")
+    ensure('name "bw_support"' not in front and 'name "bw_specialist"' not in front, "Extra package")
+    expected = (set(arsenal_profiles.PROFILES) & rules.RANKS.keys()) | rules.TIERS.keys() | set(rules.SIDES)
+    picks = set(re.findall(r'name "bw_pick_([a-z0-9]+)"', front))
+    ensure(picks == expected, f"Incorrect menu options {picks ^ expected}")
+    ranks = classic_weapons.rows(arms, "mp/unlocktable.csv")
+    tokens = {r[0]: int(r[2]) + 1 for r in ranks if re.fullmatch("token_[0-9]+", r[0])}
+    ensure(all(tokens[f"token_{i}"] == level for i, level in enumerate(rules.TOKENS, 1)), "Point ranks")
+    for row in ranks:
+        if row[1] == "weapon":
+            ensure(int(row[2]) + 1 == rules.RANKS.get(row[0], 101), "Native rank " + row[0])
+    names = {path.rsplit("/", 1)[-1] for path in arms if path.startswith("weapons/mp/")}
+    profiles = {name.split("_bw")[1].split("_")[0] for name in names if "_bw" in name}
+    ensure(profiles == (expected - rules.TIERS.keys()) | {"knife2"}, "Wrong weapon variants")
+    ensure("m40a3_mp" not in names and not any(k.startswith("bwfeed_") for k in names), "Retired definitions")
+    cards = {r[0] for r in classic_weapons.rows(arms, "mp/bw_awards.csv")}
+    for gun in rules.TIERS:
+        for suffix in ("m1", "m8", "e1", "e8", "mastery"):
+            ensure("bwgun_" + gun + "_" + suffix in cards, gun + " " + suffix)
+        for part in rules.MOUNTS[gun].split():
+            ensure(f"{gun}_{part}_mp" in names, gun + " " + part)
+    for entry in classic_weapons.rows(arms, "mp/bw_bling.csv"):
+        key = entry[0].split("_")
+        if len(key) == 3 and key[0] in rules.TIERS:
+            ensure("_".join([key[0], *sorted(key[1:]), "mp"]) in names, entry[0])
+    strikes = scripts["scripts/mp/bw_strikes.gsc"].decode()
+    prices = {k: int(v) for k, v in re.findall(r'register\( "(\w+)", "assault", (\d+)', strikes)}
+    ensure(prices == rules.KILLS, "Server rewards")
+    ensure("m40a3" not in scripts["maps/mp/bots/_bot_script.gsc"].decode(), "Bot roster")
+    stock = scripts["maps/mp/bots/_bw_profiles.gsc"].decode().split("\nactiveIDs()\n")[1]
+    pool = set(re.search(r'strtok\( "(.*?)",', stock)[1].split(","))
+    ensure(pool == expected - set(rules.SIDES), "Bot profile pool")
+    side = {r[0][5:] for r in classic_weapons.rows(arms, "mp/bw_bling.csv")
+            if r[0].startswith("side_") and r[5] == "1"}
+    ensure(side == set(rules.SIDES) | {"knife2"}, "Secondary selection")
+    return len(names)
+
+
+def build(roots, destination):
+    for role, root in roots.items():
+        ensure(digest(root / ARMORY) == BASE and digest(root / SCRIPTS) == SCRIPT_HASH[role] and
+               digest(root / MODULE) == iw4x_inventory.RELEASE, "Unexpected input for " + role)
+    arms = read(roots["client"] / ARMORY)
+    classic_weapons.assemble(arms)
+    classic_scripts.core(arms)
+    arms.update(classic_menu.files(roots["client"]))
+    for role, root in roots.items():
+        scripts = read(root / SCRIPTS)
+        classic_scripts.scripts(scripts)
+        definitions = check(arms, scripts)
+        write(destination / role / SCRIPTS, scripts)
+        print(f"{role}: {len(rules.RANKS)} weapons, {definitions} definitions, {len(rules.KILLS)} rewards")
+    write(destination / ARMORY, arms)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    for key in ("client", "server", "destination"):
+        parser.add_argument(key, type=Path)
+    args = parser.parse_args()
+    build({"client": args.client, "server": args.server}, args.destination)
