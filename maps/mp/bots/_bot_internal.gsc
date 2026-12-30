@@ -85,6 +85,9 @@ BotInitHumanAimProfile()
 
 	profile = spawnstruct();
 	roll = randomint( 100 );
+	if ( isdefined( self.bwl_identity ) && self.bwl_identity.size == 14 && isdefined( level.bw_roster ) )
+		roll = int( self.bwl_identity[13] );
+	profile.roll = roll;
 
 	if ( roll < 28 )
 	{
@@ -439,6 +442,9 @@ resetBotVars()
 	self.bot.blinded = undefined;
 	self.bot.switch_candidate = undefined;
 	self.bot.focus_since = 0;
+	self.bot.bw_run_stage = 0;
+	self.bot.bw_logged_stage = 0;
+	self.bot.bw_focus_ready = 0;
 	self.bot.last_hit_at = undefined;
 	self.bot.last_visual_at = undefined;
 	self.bot.last_visual_pos = undefined;
@@ -2902,7 +2908,7 @@ createTargetObj( ent, theTime )
 
 	skill = self.pers[ "bots" ][ "skill" ][ "base" ];
 
-	if ( skill <= 3 && !self.pers[ "bots" ][ "behavior" ][ "slow_reaction" ] )
+	if ( skill <= 3 && !isdefined( self.pers["bots"]["skill"]["band"] ) && !self.pers[ "bots" ][ "behavior" ][ "slow_reaction" ] )
 	{
 		obj.fast_reaction = true;
 		missChance = 84 - skill * 6;
@@ -2932,6 +2938,16 @@ botSeedAcquisitionError( obj, reacquired )
 	amount = ( 1.85 - skill * 0.17 ) * self.pers[ "bots" ][ "human_aim" ].acquisition_scale;
 	settleTime = ( 1150 - skill * 100 ) * self.pers[ "bots" ][ "human_aim" ].settle_scale;
 
+	if ( isdefined( self.pers["bots"]["skill"]["band"] ) )
+	{
+		amount *= 1.22;
+		if ( self.bot.bw_run_stage == 4 && randomint( 100 ) < 24 )
+		{
+			amount *= 1.45;
+			settleTime += 140;
+		}
+	}
+
 	if ( isdefined( reacquired ) && reacquired )
 	{
 		amount *= 0.72;
@@ -2955,13 +2971,18 @@ botSeedAcquisitionError( obj, reacquired )
 
 applyHumanAcquisitionError( obj, aimpos, eyePos )
 {
-	if ( !isdefined( obj.acquisition_error_until ) || obj.acquisition_error_until <= 0 || obj.trace_time >= obj.acquisition_error_until )
+	// A target can be visible in the periphery long before it is selected.
+	// Only the time spent actually aiming should settle the opening error.
+	elapsed = obj.trace_time;
+	if ( isdefined( self.pers["bots"]["skill"]["band"] ) )
+		elapsed = min( elapsed, max( 0, gettime() - self.bot.focus_since ) );
+	if ( !isdefined( obj.acquisition_error_until ) || obj.acquisition_error_until <= 0 || elapsed >= obj.acquisition_error_until )
 	{
 		return aimpos;
 	}
 
 	range = distance( eyePos, aimpos );
-	progress = obj.trace_time / obj.acquisition_error_until;
+	progress = elapsed / ( obj.acquisition_error_until + 0.0 );
 	scalar = 1 - progress;
 	scalar *= scalar;
 	aimAngles = vectortoangles( aimpos - eyePos );
@@ -3125,6 +3146,9 @@ getTargetReadabilityFactor( obj )
 	if ( isdefined( obj.visible_bone ) && issubstr( obj.visible_bone, "ankle" ) )
 		factor *= 1.24;
 
+	if ( isdefined( self.pers["bots"]["skill"]["band"] ) )
+		return max( 0.94, factor );
+
 	if ( factor < 0.72 )
 	{
 		factor = 0.72;
@@ -3140,6 +3164,14 @@ getTargetReadabilityFactor( obj )
 getEffectiveTargetReactionTime( obj, configuredTime, initialTarget )
 {
 	reactionTime = configuredTime;
+	if ( isdefined( self.pers["bots"]["skill"]["band"] ) )
+	{
+		scale = self getTargetReadabilityFactor( obj ) * self.pers["bots"]["human_aim"].reaction_scale;
+		reactionTime = int( configuredTime * clamp( scale, 0.92, 1.18 ) );
+		if ( initialTarget && self.pers["bots"]["skill"]["band"] == 7 )
+			return int( clamp( reactionTime, 160, 240 ) );
+		return int( max( 150, reactionTime ) );
+	}
 
 	if ( isdefined( obj.fast_reaction ) && obj.fast_reaction )
 	{
@@ -4186,6 +4218,16 @@ botCommitTarget( target, hadTarget )
 
 		self.bot.target = target;
 		self.bot.focus_since = gettime();
+		self.bot.bw_focus_ready = 0;
+		if ( newId != -1 && isdefined( self.pers["bots"]["skill"]["band"] ) && isplayer( target.entity ) )
+		{
+			// A previously visible target cannot inherit a completed reaction
+			// from a different target. Never charge the full delay twice.
+			turn = 75;
+			if ( oldId != -1 || target.trace_time > self.pers["bots"]["skill"]["init_react_time"] + 100 )
+				turn = randomintrange( 190, 256 ) - 10 * self.pers["bots"]["skill"]["band"];
+			self.bot.bw_focus_ready = self.bot.focus_since + turn;
+		}
 		if ( newId != -1 )
 			target.flick_corrected = undefined;
 		self.bot.switch_candidate = undefined;
@@ -6011,6 +6053,9 @@ botAimAtVisibleTarget( obj, curweap, eyePos, angles, adsAmount, aimspeed, usingR
 		return;
 	}
 
+	if ( isplay && !usingRemote && isdefined( self.pers["bots"]["skill"]["band"] ) &&
+		( gettime() < self.bot.bw_focus_ready || ( dist > 200 * 200 && conedot < 0.996 ) ) )
+		return;
 	if ( obj.trace_time <= reactionTime )
 	{
 		return;
@@ -7539,8 +7584,12 @@ botBreakContact()
 
 	survival = self BotGetPersonalityValue( "survival" );
 	threshold = 18 + survival * 0.27;
+	bonus = 0;
+	if ( isdefined( self.bot.bw_run_stage ) && self.bot.bw_run_stage > 0 )
+		bonus = 5 * self.bot.bw_run_stage;
 	if ( self BotStreakSpecialist() && self.bot.personality_life_kills >= 4 )
-		threshold += 18;
+		bonus = max( bonus, 18 );
+	threshold += bonus;
 
 	if ( self.health > threshold )
 		return false;

@@ -397,6 +397,7 @@ init()
 	level thread watchScrabler();
 	
 	maps\mp\bots\_bw_match::init();
+	maps\mp\bots\_bw_balance::init();
 	level thread handleBots();
 	level thread onPlayerChat();
 	level thread bot_round_tactic_watch();
@@ -709,6 +710,11 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 			!( iDFlags & level.iDFLAGS_STUN ) )
 			eAttacker maps\mp\bots\_bw_specialist::paint( self, sMeansOfDeath, sWeapon );
 
+		if ( isdefined( level.bw_roster ) && iDamage > 0 && isdefined( self.guid ) && isdefined( eAttacker ) &&
+			isdefined( eAttacker.damagedPlayers ) && isdefined( eAttacker.damagedPlayers[ self.guid ] ) &&
+			eAttacker.damagedPlayers[ self.guid ] == gettime() && !( iDFlags & level.iDFLAGS_STUN ) )
+			self maps\mp\bots\_bw_form::contact( eAttacker, sMeansOfDeath, sWeapon );
+
 		// Stock damage handling rejects protected spawns, shield blocks and
 		// other non-hits. The attacker gets feedback only for accepted damage.
 		if ( checkMarker && isdefined( eAttacker ) && isdefined( eAttacker.bot ) && isdefined( self.guid ) &&
@@ -723,6 +729,8 @@ onPlayerDamage( eInflictor, eAttacker, iDamage, iDFlags, sMeansOfDeath, sWeapon,
 */
 onPlayerKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc, timeOffset, deathAnimDuration )
 {
+	if ( isdefined( level.bw_roster ) )
+		self maps\mp\bots\_bw_form::elimination( eAttacker, eInflictor, sMeansOfDeath, sWeapon );
 	scripts\mp\final_killcam::record_kill( self, eInflictor, eAttacker, sMeansOfDeath, sWeapon, timeOffset );
 	scripts\mp\bw_strikes::record( self, eInflictor, eAttacker, sMeansOfDeath, sWeapon );
 
@@ -1112,6 +1120,14 @@ connected()
 	}
 	
 	self thread onDisconnectPlayer();
+	if ( isdefined( level.bw_roster ) )
+	{
+		if ( !self istestclient() && isdefined( level.bw_challenger ) )
+			level.bw_challenger = undefined;
+		self thread maps\mp\bots\_bw_form::watch( "objective" );
+		self thread maps\mp\bots\_bw_form::watch( "bomb_planted" );
+		self thread maps\mp\bots\_bw_form::watch( "bomb_defused" );
+	}
 	
 	if ( !isdefined( self.pers[ "bot_host" ] ) )
 	{

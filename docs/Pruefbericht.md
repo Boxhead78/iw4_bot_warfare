@@ -98,6 +98,28 @@ In sechs kontrollierten Bombentests wurden 18 Interaktionen kurz angetäuscht un
 
 ### Serien und Tactical Nuke
 
+Die [Lobby-Balance](Classic_release.md#lobby-balance) ist in der
+Serverergänzung für `bots_skill 9` aktiviert. Sie begrenzt die Anzahl sehr
+starker Bots und setzt `bots_streak_chance` auf 40. Das ist die Chance
+auf einen Spitzenplatz im Kader. Ob ein Bot eine Serie verdient und
+einsetzt, entscheidet der Spielverlauf.
+
+Im isolierten IW4x-Server prüfte `tools/validation/balance.gsc` 720
+Kaderkombinationen sowie Grenzwerte für Spielzeit, Leistung und Serien.
+Auf Rust übernahm ein Testbot die Rolle eines menschlichen Spielers.
+Die Eingabe von 16 direkten Abschüssen und einem Harrier-Abschuss erhöhte
+den direkten Zähler um 16. Bei 59 gespielten Sekunden blieb der Wechsel
+gesperrt. Ab Sekunde 60 lag die simulierte Leistung über der Schwelle.
+Ein Gegner der Stufe 3 starb im Spiel, verließ nach 0,3 Sekunden die
+Partie und wurde im selben Team ersetzt. Der neue Bot der Stufe 6
+spawnte 2,95 Sekunden nach dem Austritt. Trotz weiter bestehender Führung
+gab es bis zum Ende der Aufzeichnung nur diesen einen gezielten Wechsel.
+
+Der Test misst die Spielmechanik. Wie häufig längere Serien und Nukes
+in Partien mit menschlichen Spielern vorkommen, bleibt offen.
+
+**Frühere Profilverteilung**
+
 Die ursprüngliche gewichtete Auswahl mit 17 möglichen Würfelergebnissen unter `bots_skill 9` und beide Elitevarianten bleiben bestehen. Pro Partie kann höchstens **ein** geeigneter Elite-Bot den zusätzlichen Platz für eine lange Serie erhalten. Er braucht unter anderem den passenden Rang, eine geeignete Klasse, erlaubte Belohnungen und schwächere Mitspieler in der Lobby. Bei Profil 7 sind die Bedingungen strenger. Eine zufällige Lobby ohne geeigneten Kandidaten bleibt unverändert.
 
 `bots_streak_chance 36` ist die Obergrenze für die Auswahlentscheidung pro Partie. In den 64 Vergleichspartien mit der neuen KI wurde 13-mal ein Spezialist gewählt. Seine geplante Kette besteht aus Harrier, Chopper Gunner oder AC-130 und Tactical Nuke. Die KI wartet auf eine vertretbare Gelegenheit zum Einsatz. Die Regeln des Spiels entscheiden weiterhin über die Freischaltung. Andere Bots können regulär ebenfalls eine Nuke erreichen.

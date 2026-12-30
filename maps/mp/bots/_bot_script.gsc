@@ -1397,6 +1397,7 @@ setClasses()
 		}
 
 		loadout = self bot_apply_combat_class_loadout( i, loadout );
+		if ( isdefined( level.bw_roster ) ) self maps\mp\bots\_bw_balance::choosePerk( i, loadout );
 		if ( loadout.primary == "ak74u" && loadout.primaryAtts[ 0 ] == "reflex" )
 			loadout.primaryAtts[ 0 ] = "xmags";
 		loadout.primaryAtts = bot_iw4x_attachments( loadout.primary, loadout.primaryAtts );
@@ -1499,6 +1500,20 @@ bot_claim_streak_loadout( rankId, allowOp, pool )
 	if ( role == "shield_breacher" || role == "knife_runner" || role == "quickscoper" || role == "akimbo_rusher" )
 		return false;
 
+	if ( isdefined( self.pers["bots"]["skill"]["band"] ) )
+	{
+		// The match already rolled one ace. No second lottery and no
+		// requirement for weak opponents in a balanced lobby.
+		if ( self.pers["bots"]["skill"]["band"] != 7 ) return false;
+	}
+	else if ( !self legacy_streak_roll( profile ) )
+		return false;
+
+	return self claim_streak_slot( pool, profile );
+}
+
+legacy_streak_roll( profile )
+{
 	if ( !isdefined( game[ "bw_streak_roll" ] ) )
 		game[ "bw_streak_roll" ] = randomint( 100 );
 
@@ -1523,6 +1538,11 @@ bot_claim_streak_loadout( rankId, allowOp, pool )
 	if ( !weak || ( weak == 1 && game[ "bw_streak_roll" ] >= chance * 0.5 ) )
 		return false;
 
+	return true;
+}
+
+claim_streak_slot( pool, profile )
+{
 	// Respect custom killstreak tables. No score, health, accuracy or rank changes.
 	if ( getKillsNeededForStreak( "nuke" ) <= getKillsNeededForStreak( "ac130" ) )
 		return false;
@@ -1542,7 +1562,7 @@ bot_claim_streak_loadout( rankId, allowOp, pool )
 
 	game[ "bw_streak_slot" ] = self getentitynumber();
 	self.pers[ "bots" ][ "streak_specialist" ] = true;
-	self BotAiWrite( "personality", "streak_specialist", "selected", "profile=" + profile + ",weak=" + weak + ",roll=" + game[ "bw_streak_roll" ] );
+	self BotAiWrite( "personality", "streak_specialist", "selected", "profile=" + profile );
 	return true;
 }
 
@@ -1580,7 +1600,7 @@ setKillstreaks()
 	{
 		killstreaks[ 0 ] = "harrier_airstrike";
 		killstreaks[ 1 ] = "helicopter_minigun";
-		if ( randomint( 100 ) < 38 )
+		if ( rankId >= 38 && randomint( 100 ) < 38 )
 			killstreaks[ 1 ] = "ac130";
 		killstreaks[ 2 ] = "nuke";
 	}
@@ -1664,6 +1684,8 @@ onKilled( eInflictor, eAttacker, iDamage, sMeansOfDeath, sWeapon, vDir, sHitLoc,
 	}
 	
 	self BotRememberLifeResult();
+	if ( isdefined( level.bw_roster ) && isplayer( eAttacker ) && !isdefined( self.switching_teams ) )
+		self maps\mp\bots\_bw_turnover::afterDeath();
 
 	if ( !isdefined( eInflictor ) || eInflictor.classname != "player" )
 	{
@@ -2404,6 +2426,11 @@ set_diff()
 			break;
 
 		case 9:
+			if ( isdefined( level.bw_roster ) && maps\mp\bots\_bw_balance::enabled() )
+			{
+				self maps\mp\bots\_bw_balance::assign();
+				break;
+			}
 			roll = randomint( 17 );
 			self bot_apply_legacy_skill9_profile( roll );
 

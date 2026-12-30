@@ -5,6 +5,7 @@ change to a shared function cannot silently reinstate an old selection path.
 """
 
 import re
+from pathlib import Path
 
 import arsenal_menu
 import arsenal_profiles
@@ -47,6 +48,27 @@ def rewards(data):
     data = values(data, "defaultList", rules.FREE)
     data = values(data, "starterList", rules.FREE)
     data = body(data, "packageRoll", '\treturn "assault";')
+    # A reachable ladder for some strong players. Use the existing kit gate
+    # for rank, server restrictions and distinct costs. Keep one roll per bot.
+    anchor = 'self.pers["bw_botset"] = self pickRewards( kind, mix.picks );'
+    data = edit(data, anchor, anchor + r'''
+		if ( isdefined( self.pers["bots"]["skill"]["band"] ) )
+		{
+			band = self.pers["bots"]["skill"]["band"];
+			roll = randomint( 100 );
+			ladder = undefined;
+			if ( ( band <= 4 && roll < 45 ) || ( band == 5 && roll < 35 ) )
+				ladder = strtok( "uav,predator,harrier", "," );
+			else if ( ( ( band == 5 && roll < 75 ) || ( band >= 6 && roll < 60 ) ) &&
+				getdvarint( "bots_loadout_allow_op" ) )
+			{
+				last = "chopper";
+				if ( self unlocked( "ac130" ) && randomint( 100 ) < 40 ) last = "ac130";
+				ladder = strtok( "predator,harrier," + last, "," );
+			}
+			if ( isdefined( ladder ) && isdefined( self kit( ladder ) ) )
+				self.pers["bw_botset"] = ladder;
+		}''')
     data = body(data, "promotions", '\treturn;')
     data = section(data, '\tsupport = 0;', '\tstart = starterList( kind );',
                    '\tfor ( i = 0; i < 3; i++ )\n\t\tnames[i] = self getplayerdata( "killstreaks", i );\n'
@@ -343,6 +365,13 @@ def core(data):
 
 
 def scripts(data):
+    # The pinned full release predates the roster logic. Install these
+    # sources before filtering the bot's weapons for the Classic catalog.
+    root = Path(__file__).resolve().parents[1]
+    for name in ("_bot", "_bot_internal", "_bot_script", "_bot_utility", "_bw_match",
+                 "_bw_balance", "_bw_form", "_bw_turnover"):
+        key = f"maps/mp/bots/{name}.gsc"
+        data[key] = (root / key).read_bytes()
     apply(data, {
         "scripts/mp/bw_arsenal.gsc": arsenal,
         "scripts/mp/bw_strikes.gsc": rewards,

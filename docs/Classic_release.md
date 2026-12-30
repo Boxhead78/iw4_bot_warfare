@@ -36,6 +36,75 @@ the full catalog. Rebuilding the reduced pair is an explicit action.
   effects from MPL and M14 EBR respectively. Their mix, sight alignment and
   paint coverage still need in-game review.
 
+## Lobby balance
+
+The supplied `bw_settings.cfg` enables `bots_skill_balance` for `bots_skill 9`.
+The server draws one target mix for a match. Existing players keep their
+skill through respawns, round changes and the intermission roster transfer.
+The targets below assume 16 bots and a neutral history.
+
+| Match | Chance | Slightly below | Regular | Advanced | Strong | Outstanding |
+|---|---:|---:|---:|---:|---:|---:|
+| Relaxed | 20% | 3 | 8 | 3 | 1 | 1 |
+| Standard | 50% | 2 | 7 | 4 | 2 | 1 |
+| Challenging | 20% | 1 | 6 | 5 | 3 | 1 |
+| Very challenging | 10% | 1 | 5 | 6 | 3 | 1 |
+
+The outstanding place is conditional. The supplement sets
+`bots_streak_chance 40`. A failed draw adds a regular place. The role
+requires an eligible gunner and at least four bots. Smaller rosters scale
+the other bands to fit. Actual teams can differ as returning players,
+human arrivals and map capacity take priority. A surplus band can supply
+the first departure within the usual lobby turnover budget. Voting and
+the final five seconds keep their existing timing.
+
+The top player's initial recognition time is 160–240 ms. Others have
+longer delays and spend time settling on a newly selected target. A
+streak changes movement and risk tolerance at 4, 7, 11 and 18 kills.
+Critical objectives still take precedence. Some bots choose UAV, Predator
+and Harrier. More experienced gunners can take Predator, Harrier and a
+gunner reward. The native unlock and availability checks apply to both.
+Eligible advanced, strong and outstanding players prefer Hardline in
+one, two and three of their five classes respectively. It replaces the
+second perk, preserving role-specific equipment such as Danger Close.
+The game's usual Hardline rule applies only on a class that has it.
+
+With `bots_midmatch_turnover 1` a frustrated bot may leave **after death**
+following four lives without a kill. The cap on spontaneous exits is one
+with 6–11 bots or two with 12 or more, at least 90 seconds apart.
+
+There is also one opportunity per match to send in a stronger opponent.
+After a human has played at least 60 seconds, compare their current match
+to all other participating players, including bots. Scale the totals of
+the other players to the human's playing time. Direct kills contribute
+45%, avoiding direct deaths 25% and scoreboard points 30%. Compare the
+death totals inversely, adding one on each side. Each ratio is capped at
+twice the reference. Rewards contribute only through scoreboard points.
+At 130% of the reference with an above-average direct result, the next
+eligible opponent to die vacates one seat. Kill order and previous
+matches have no bearing on this decision.
+
+The usual fill queue has 20 seconds to seat a strong replacement.
+MW2 assigns the smaller opposing team. A human joining takes priority.
+Both exit paths require auto-filled respawn matches with at least six
+bots. The first minute, critical objectives, pending rewards, top players,
+limited lives, the closing score or clock and the lobby are protected.
+Set `bots_midmatch_turnover 0` to keep turnover in the lobby only.
+
+The server keeps up to ten anonymous match scores and one rating in
+`mods/mp_bots/scriptdata/bw_form.txt`. A completed match needs 45 seconds
+of participation on both sides and three direct eliminations involving
+players and bots, or a human objective. It compares direct results,
+reciprocal gunfights, points per minute and objective events in the same
+match. The first result is neutral. The rating can move one step per
+match between -2 and +2. It influences the ordinary roster mix. Bot-only
+matches leave the history alone. Individual match totals stay in memory.
+Set `bots_skill_balance 0` for the legacy mix without these adaptations.
+
+For an isolated loopback server, `tools/validation/balance.gsc` checks
+720 roster combinations, the history window, dominance and streak
+boundaries. It requires `bots_test_mode 1` and is excluded from delivery.
+
 ## Private assembly
 
 1. Keep a complete matched input pair. With both applications closed, preserve

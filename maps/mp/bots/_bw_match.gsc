@@ -309,15 +309,31 @@ loadMembers( room )
 	room.head = 0;
 	destination = getdvar( "bwl_members_for" );
 	setdvar( "bwl_members_for", "" );
+	stored = getdvar( "bwl_strength" );
+	setdvar( "bwl_strength", "" );
 	if ( destination != getdvar( "mapname" ) + "/" + getdvar( "g_gametype" ) ) return;
+	if ( stored != "" && maps\mp\bots\_bw_balance::enabled() )
+	{
+		rolls = strtok( stored, "," );
+		if ( rolls.size == 2 && int( rolls[0] ) >= 0 && int( rolls[0] ) < 100 &&
+			int( rolls[1] ) >= 0 && int( rolls[1] ) < 100 )
+		{
+			room.balancePlan = spawnstruct();
+			room.balancePlan.roll = int( rolls[0] );
+			room.balancePlan.aceRoll = int( rolls[1] );
+			room.balancePlan.reserved = false;
+		}
+	}
 	used = [];
 	for ( i = 0; i < 18; i++ )
 	{
 		row = getdvar( "bwl_member" + i );
 		setdvar( "bwl_member" + i, "" );
-		if ( row == "" || row.size > 132 ) continue;
+		if ( row == "" || row.size > 144 ) continue;
 		fields = strtok( row, "," );
-		if ( fields.size != 12 ) continue;
+		if ( fields.size != 12 && fields.size != 14 ) continue;
+		if ( fields.size == 14 && ( int( fields[12] ) < 1160 || int( fields[12] ) > 7900 ||
+			int( fields[13] ) < 0 || int( fields[13] ) > 99 ) ) continue;
 		id = int( fields[0] );
 		if ( id < 1 || id > 100000 || isdefined( used[id] ) ) continue;
 		ok = true;
@@ -377,12 +393,20 @@ storeMembers( room )
 			"," + int( min( 99, player.bwl_age + 1 ) ) + "," + p.roll + "," + p.weapon_roll + "," + p.trait_roll +
 			"," + p.class_roll + "," + p.class_fallback_roll + "," + p.class_loadout_roll;
 		serial += "," + player getplayerdata( "cardTitle" ) + "," + player getplayerdata( "cardIcon" );
+		slot = player maps\mp\bots\_bw_balance::band();
+		if ( slot && isdefined( room.nextPlan ) && isdefined( player.pers["bots"]["human_aim"].roll ) )
+		{
+			packet = slot * 1000 + player.pers["bots"]["skill"]["init_react_time"];
+			serial += "," + packet + "," + player.pers["bots"]["human_aim"].roll;
+		}
 		setdvar( "bwl_member" + n, serial );
 		n++;
 	}
 	for ( i = n; i < 18; i++ )
 		setdvar( "bwl_member" + i, "" );
 	rememberTravelers();
+	if ( isdefined( room.nextPlan ) )
+		setdvar( "bwl_strength", room.nextPlan.roll + "," + room.nextPlan.aceRoll );
 	setdvar( "bwl_members_for", room.winner.name + "/" + room.winner.mode );
 }
 
@@ -460,7 +484,7 @@ think( room, elapsed )
 			age = 0;
 			if ( isdefined( self.bwl_age ) ) age = self.bwl_age;
 			chance = min( 43, 14 + 5 * age );
-			if ( randomint( 100 ) < chance )
+			if ( !isdefined( self.bwl_exit ) && randomint( 100 ) < chance )
 				self.bwl_exit = 2 + randomint( int( max( 1, room.lock * 0.66 ) ) );
 		}
 	}
@@ -730,6 +754,7 @@ intermission( room, duration )
 		}
 	}
 	room.budget = int( room.present * 0.34 );
+	maps\mp\bots\_bw_balance::prepare( room );
 	for ( tick = 0; tick < duration; tick++ )
 	{
 		room.remaining = duration - tick;

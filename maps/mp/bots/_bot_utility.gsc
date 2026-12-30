@@ -2290,6 +2290,19 @@ BotGetPersonalityValue( key )
 		value += 12;
 	}
 
+	if ( isdefined( self.bot ) && isdefined( self.bot.bw_run_stage ) && self.bot.bw_run_stage > 0 &&
+		state != "objective_push" && state != "clutch" )
+	{
+		stage = self.bot.bw_run_stage;
+		if ( key == "risk" || key == "aggression" )
+			value -= stage * 6;
+		else if ( key == "patience" || key == "survival" || key == "information" )
+			value += stage * 6;
+		else if ( stage >= 3 && ( key == "flank" || key == "mobility" ) )
+			value += 12;
+		else if ( stage >= 3 && key == "camp" )
+			value -= 12;
+	}
 	return int( clamp( value, 0, 100 ) );
 }
 
@@ -2390,6 +2403,28 @@ BotRememberLifeResult()
 	self BotAiWrite( "personality", "after_loss", mood, "dry_lives=" + losses );
 }
 
+// Read the current earning life, including legitimately chained MW2 rewards.
+BotRunStage()
+{
+	if ( !isdefined( self.pers["bots"]["skill"]["band"] ) || !getdvarint( "bots_play_killstreak" ) ||
+		!getdvarint( "scr_game_hardpoints" ) ) return 0;
+	run = 0;
+	if ( isdefined( self.pers["bw_counter"] ) && self.pers["bw_counter"].life == self.pers["deaths"] )
+		run = self.pers["bw_counter"].points;
+	else if ( isdefined( self.pers["cur_kill_streak"] ) )
+		run = self.pers["cur_kill_streak"];
+	return BotStageFor( run );
+}
+
+BotStageFor( run )
+{
+	if ( run >= 18 && run < 25 ) return 4;
+	if ( run >= 11 ) return 3;
+	if ( run >= 7 ) return 2;
+	if ( run >= 4 ) return 1;
+	return 0;
+}
+
 BotPersonalityStateLoop()
 {
 	self endon( "disconnect" );
@@ -2406,6 +2441,7 @@ BotPersonalityStateLoop()
 
 		now = gettime();
 
+		self.bot.bw_run_stage = 0;
 		if ( self BotPersonalityCriticalObjective() )
 		{
 			self BotSetPersonalityState( "objective_push", 6000, "critical_objective", true );
@@ -2418,9 +2454,23 @@ BotPersonalityStateLoop()
 			continue;
 		}
 
+		stage = self BotRunStage();
+		self.bot.bw_run_stage = stage;
+		if ( stage && ( !isdefined( self.bot.bw_logged_stage ) || self.bot.bw_logged_stage != stage ) )
+		{
+			self.bot.bw_logged_stage = stage;
+			self BotAiWrite( "balance", "streak", "protect", "stage=" + stage );
+		}
 		if ( self.health <= 25 )
 		{
 			self BotSetPersonalityState( "survival", 6000, "critical_health", true );
+			continue;
+		}
+
+		if ( stage )
+		{
+			// A confident or revenge mood must not undo the decision to play safer.
+			self BotSetPersonalityState( "guarded", 1400, "protect_streak", true );
 			continue;
 		}
 
