@@ -424,7 +424,15 @@ class PrivateTest(unittest.TestCase):
         archive = self.root / "play.iwd"
         build.build(archive)
         with zipfile.ZipFile(archive) as z:
-            self.assertEqual(set(z.namelist()), set(build.SOURCES))
+            bank = build.radio_bank
+            tables = {bank.TABLE: bank.timing(), bank.NATIVE_TABLE: bank.native_timing()}
+            expected = set(build.SOURCES) | set(tables)
+            self.assertEqual(set(z.namelist()), expected)
+            self.assertEqual(len(z.infolist()), len(expected))
+            for name, payload in tables.items():
+                self.assertEqual(z.read(name), payload)
+            self.assertFalse(any(name.lower().endswith(".wav") or "bw_dispatch/" in name.lower()
+                                 for name in z.namelist()))
             self.assertFalse(any("observer" in n for n in z.namelist()))
             self.assertNotIn(b"bw_observer", z.read(build.MAIN))
             self.assertIn(b"self thread target();", z.read(build.INTERNAL))

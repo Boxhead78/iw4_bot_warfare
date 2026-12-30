@@ -669,5 +669,7 @@ grant. Neither of these two matches earned an Emergency Airdrop.
 
 Both votes loaded their winner and both rosters held through the last
 five displayed seconds. The next server load reached Carrier. The log
-also reported unknown image categories while unloading Paris. This
-test did not include a rendered client.
+also reported 1,934 image category warnings after reading the Paris
+waypoints and before the next rotation. The first names the Paris load
+screen. The developer log alone does not establish a display defect.
+This test did not include a rendered client.

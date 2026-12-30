@@ -20,6 +20,7 @@ import field_maps
 import field_local
 import frontend_local
 import iw4x_inventory as inventory
+import paired_release
 import strike_assets
 from port_adapters import PORTS, make_local_adapter
 from stage_ports import ROOT, SUFFIXES, digest, is_link, read_catalog, rotation
@@ -173,7 +174,7 @@ def verify_port(src: Path, row):
 
 def menu_versions():
     """Recognize previous installed pairs for backup verification and rollback."""
-    return {inventory.RELEASE, inventory.REPLAY_MOTOR, inventory.BARREL_MOTION, inventory.SCOUT_REPORTS,
+    return {inventory.RELEASE, inventory.REMOTE_OPTICS, inventory.REPLAY_MOTOR, inventory.BARREL_MOTION, inventory.SCOUT_REPORTS,
             inventory.SERVICE_RECORD,
             inventory.ROTATION, inventory.WEAPON_CUES, inventory.MATCH_LOBBY, inventory.PROFILE_CACHE,
             inventory.MODEL_TABLES, inventory.MOTION, inventory.FRONTEND}
@@ -241,7 +242,8 @@ def menu_assets(roots, source, modules, target, *, maps=False):
 def check_menu_set(records):
     check_media(records, frontend_local.FILES, menu_versions())
     if any(row["file"].startswith(briefings.BASE) for row in records):
-        check_media(records, briefings.files(), {inventory.RELEASE, inventory.REPLAY_MOTOR,
+        check_media(records, briefings.files(), {inventory.RELEASE, inventory.REMOTE_OPTICS,
+                                                 inventory.REPLAY_MOTOR,
                                                  inventory.BARREL_MOTION,
                                                  inventory.SCOUT_REPORTS, inventory.SERVICE_RECORD,
                                                  inventory.ROTATION,
@@ -261,6 +263,8 @@ def check_media(records, files, versions):
 
 
 def check_target(role, rel, *, inventory_pair=False):
+    if inventory_pair and role == "client" and rel in paired_release.VOICE_PATHS:
+        return
     if inventory_pair and role in ("client", "server") and rel == inventory.MODULE:
         return
     if role == "client" and (rel == FRONTEND or rel in frontend_local.FILES or
@@ -303,10 +307,18 @@ def prepare_hounds(roots, staging, work, entries, *, compact=False):
 
 
 def prepare(client, server, staging, work, baseline=None, *, packages_only=False, native_hounds=False,
-            local_field=None, inventory_module=None, local_menu=None, local_briefings=None, update_launcher=False):
-    compact = local_field is not None
+            local_field=None, inventory_module=None, local_menu=None, local_briefings=None, update_launcher=False,
+            local_set=None, local_voices=None):
+    if (local_set is None) != (local_voices is None):
+        raise ValueError("Provide the complete local set and both language archives together")
+    paired = None
+    if local_set is not None:
+        if not packages_only or native_hounds or local_field or inventory_module is None:
+            raise ValueError("Paired inventory requires packages-only mode and the matching module")
+        paired = paired_release.sources(local_set, local_voices, inventory.RELEASE)
+    compact = local_field is not None or paired is not None
     recordings = classic = handling = False
-    if compact:
+    if local_field is not None:
         if native_hounds:
             raise ValueError("Choose either local assets or legacy map dependencies")
         recordings = field_local.check_release(local_field)
@@ -329,6 +341,13 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         raise ValueError("This menu needs the lobby preview module on both sides. Supply --inventory-module.")
     if modules and target_module != inventory.RELEASE:
         raise ValueError("This arsenal needs the extended model table and remote camera on both sides. Supply --inventory-module.")
+    if paired:
+        for role, root in roots.items():
+            previous = {key: version(protected(root, MOD + "/" + key, writable=True)) for key in paired}
+            matched = {paired_release.PREVIOUS_MODULE: paired_release.PREVIOUS,
+                       paired_release.MODULE: paired_release.ASSETS}
+            if previous != matched.get(modules[role]) or protected(root, FRONTEND).exists():
+                raise ValueError("Unexpected local inventory or loose class menu")
     local_items = menu_assets(roots, local_menu, modules, target_module)
     local_items.extend(menu_assets(roots, local_briefings, modules, target_module, maps=True))
     if staging is not None:
@@ -415,13 +434,19 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
             with zipfile.ZipFile(protected(root, PACKAGE)) as current:
                 if private_previews.intersection(k.lower() for k in current.namelist()):
                     raise ValueError("A private mod already supplies class previews")
-    menu_sha = build.build_menu(menu, career.matching(unlock_tables), base_maps=maps, damage=damage,
-                                previews=previews, compact=compact, recordings=recordings, classic=classic,
-                                handling_game=roots["client"] if handling else None,
-                                events=handling and local_digest == field_local.LOCAL_TRANSFER_SHA,
-                                sound_plan=field_local.sound_plan(local_field, local_digest) if handling else None,
-                                extended=bool(modules),
-                                splashes=build.strike_notifications.matching(splash_tables))
+    unlocks = career.matching(unlock_tables)
+    splashes = build.strike_notifications.matching(splash_tables)
+    if paired:
+        menu_sha = paired_release.ASSETS[menu.name]
+        copy_checked(paired[menu.name], menu, menu_sha)
+        entries.extend(paired_release.stage_voices(local_voices, work / "packages", roots["client"], protected))
+    else:
+        menu_sha = build.build_menu(menu, unlocks, base_maps=maps, damage=damage,
+                                    previews=previews, compact=compact, recordings=recordings, classic=classic,
+                                    handling_game=roots["client"] if handling else None,
+                                    events=handling and local_digest == field_local.LOCAL_TRANSFER_SHA,
+                                    sound_plan=field_local.sound_plan(local_field, local_digest) if handling else None,
+                                    extended=bool(modules), splashes=splashes)
     front = protected(roots["client"], FRONTEND, writable=True)
     # IW4 loads the class menus from the mounted mod. Retire only a byte-for-
     # byte duplicate created by an earlier release. Keep a reversible copy.
@@ -435,20 +460,24 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
             if old.namelist().count(key) != 1 or old.read(key) != front.read_bytes():
                 raise ValueError("An unrelated or edited frontend menu must be retained")
         entries.append(("client", FRONTEND, None, None))
-    media = strike_assets.validate()
-    if compact:
+    media = ({key: paired_release.ASSETS[key] for key in strike_assets.FILES}
+             if paired else strike_assets.validate())
+    if compact and not paired:
         media["mod.ff"] = (local_digest if handling else
                            field_local.LOCAL_CLASSIC_SHA if classic else
                            field_local.LOCAL_AUDIO_SHA if recordings else field_local.LOCAL_SHA)
     for key, sha in media.items():
-        src = local_field if compact and key == "mod.ff" else strike_assets.distribution.sources(strike_assets.RUNTIME, key)
+        if paired:
+            src = paired[key]
+        else:
+            src = local_field if compact and key == "mod.ff" else strike_assets.distribution.sources(strike_assets.RUNTIME, key)
         copy_checked(src, work / "packages" / key, sha)
     for role, root in roots.items():
         dest = work / "packages" / role / "z_svr_bots.iwd"
         original = protected(root, PACKAGE, writable=True)
         original_sha = digest(original)
         previous = protected(root, MENU_PACKAGE, writable=True)
-        if previous.exists() and digest(previous) not in PREVIOUS_UI:
+        if not paired and previous.exists() and digest(previous) not in PREVIOUS_UI:
             with zipfile.ZipFile(previous) as archive:
                 profiles = build.arsenal_profiles
                 extra = []
@@ -480,7 +509,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
         for full in ASSET_PATHS:
             key = Path(full).name
             installed = version(protected(root, full, writable=True))
-            if installed not in (None, media[key]) and installed not in PREVIOUS_ASSETS[key]:
+            if not paired and installed not in (None, media[key]) and installed not in PREVIOUS_ASSETS[key]:
                 raise ValueError(f"An unrelated mod uses the asset file {full}")
             entries.append((role, full, work / "packages" / key, media[key]))
         checksum = build.build(dest, original, adapters)
@@ -543,6 +572,7 @@ def prepare(client, server, staging, work, baseline=None, *, packages_only=False
     for drive, size in needed.items():
         if shutil.disk_usage(drive).free < size + 512 * 1024**2:
             raise OSError("Insufficient space for verified installation")
+    paired_release.verify_plan(records, MOD, inventory.MODULE, PACKAGE)
     document = dict(roots={k: str(v) for k, v in roots.items()}, maps=new_maps, files=records)
     (work / "plan.json").write_text(json.dumps(document, indent=2), encoding="utf-8")
     changed = sum(row["before"] != row["after"] for row in records)
@@ -564,6 +594,7 @@ def change(work, action):
     records = doc["files"]
     check_inventory_pair(roots, records)
     check_menu_set(records)
+    paired_release.verify_plan(records, MOD, inventory.MODULE, PACKAGE)
     ready = []
     for item in records:
         role, rel, before, after = (item[k] for k in ("role", "file", "before", "after"))
@@ -655,6 +686,8 @@ def main():
     parser.add_argument("--local-menu", type=Path, help="Client-only media prepared with frontend_local.py")
     parser.add_argument("--local-briefings", type=Path, help="Local camera set prepared with briefings.py")
     parser.add_argument("--local-field", type=Path, help="Local mod.ff built with field_local.py")
+    parser.add_argument("--local-set", type=Path, nargs=3, help="Prelinked mod.ff, bw_arsenal.iwd and bw_assets.iwd")
+    parser.add_argument("--local-voices", type=Path, help="Private folder with the two verified voice archives")
     parser.add_argument("--native-hounds", action="store_true",
                         help="Use the local shepherd and back up shared port arena files before adding dependencies")
     for arg in ("client", "server", "staging", "baseline"):
@@ -666,7 +699,7 @@ def main():
         prepare(args.client, args.server, args.staging, args.work, args.baseline,
                 packages_only=args.packages_only, native_hounds=args.native_hounds, local_field=args.local_field,
                 inventory_module=args.inventory_module, local_menu=args.local_menu, local_briefings=args.local_briefings,
-                update_launcher=args.update_launcher)
+                update_launcher=args.update_launcher, local_set=args.local_set, local_voices=args.local_voices)
     else:
         change(args.work, args.action)
 

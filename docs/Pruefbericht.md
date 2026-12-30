@@ -2246,3 +2246,47 @@ Dieser Clientlauf fand vor der gemeinsamen Einbindung der neuen
 Funkansagen statt. Im zweiten Serverlauf war die Einbindung vorhanden.
 Beide Kartenläufe gingen der letzten Änderung an den räumlichen
 Waffengeräuschen voraus. Die reguläre Installation blieb unverändert.
+
+## Zwischenversion vom 30. Dezember 2026
+
+Der technische Abgleich bezieht sich auf ein gemeinsames Paket für
+Client und Server mit Protokoll 17053. Beide benötigen dieselbe reguläre
+IW4x-DLL. Sie lässt 61.440 Einträge in der gemeinsamen Assettabelle zu.
+Die Materialgrenze von 4.096 ist davon unabhängig. Die Test-DLL mit
+Eingabe- und Aufnahmefunktionen gehört nicht zu diesem Paket.
+
+### Waffen und Ton
+
+- Die SMAW und das ballistische Messer lassen sich direkt auswählen.
+  Der Umweg über ein Menü mit Spieltiteln entfällt. Alte Varianten
+  bleiben in gespeicherten Klassen gültig.
+- Beim Ziehen von FAD, FMG9, G36C, M4 Classic, M60E4 und MP412 entfällt
+  der zusätzliche allgemeine Klang in 57 Waffendefinitionen. Die kurzen
+  Wechsel der G36C und M4 Classic erhalten den jeweiligen Waffenton.
+  Die Bewegungen der beiden kurzen Abläufe bleiben unverändert.
+- Neu sind 18 Bewegungen für M14 und M21 in der Außenansicht sowie
+  zwei Übergänge zum und vom M21-Visier. Der Vergleich mit den
+  Teilpaketen bestätigt die vier geänderten M21-Modelle und die beiden
+  Type-25-Modelle. Alle 20 zusätzlichen Bewegungen stimmen mit den
+  vorbereiteten Daten überein.
+- Das Paket enthält 8.773 Einträge in der Zone. Der technische Vergleich
+  umfasste 352 Modellkörper, 952 Modellvarianten und 10.958 Zuordnungen
+  sichtbarer Teile ohne gemeldeten Konflikt. Die 857 überprüften Töne
+  und alle 262 geprüften Nachladeabläufe blieben bei dieser Zusammenführung
+  erhalten. Die vollständige Sicht- und Hörprüfung steht noch aus.
+- 468 deutsche und 468 englische Originalaufnahmen beziehungsweise
+  Schnitte aus Aufnahmen derselben Sprecher bleiben lokal beim Client.
+  Bei allgemeinen Durchsagen nennt die Anzeige die Serie. Die Archive
+  mit den Spielskripten enthalten je zwei geprüfte Zeittabellen.
+  Die privaten Aufnahmen sind von der Veröffentlichung ausgeschlossen.
+
+### Prüfgrenzen
+
+Für diese Zwischenversion entfallen auf Wunsch die erneute Spielprüfung
+des Gesamtpakets und der neue Durchlauf über 85 Karten. Die weiter oben
+beschriebenen Spieltests gelten für die jeweils angegebenen Teilstände.
+Der Umbau der Death Machine und der War Machine auf die neu vorbereiteten
+BO2-Modelle und Bewegungen bleibt getrennt. Auch die vollständige Prüfung
+aller Serien, der Ansagen, der Kamera, der Karten und der zuletzt
+geänderten Waffen bleibt offen. Der technische Paketvergleich belegt
+keine vollständige visuelle oder akustische Übereinstimmung.
