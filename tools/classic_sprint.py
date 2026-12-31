@@ -1,4 +1,4 @@
-"""Join the three first-person sprint clips of the private Classic build.
+"""Join first-person sprint clips and fit exposed Classic reload sleeves.
 
 Only local action tracks are read. Keep timings, event markers and the
 weapon's own run cycle. Re-seat the hands on the actual idle grips where
@@ -29,6 +29,7 @@ WEAPON = "tag_weapon"
 KNIFE = "tag_sp_sog_le"
 ARMS = {side: tuple(f"j_{part}_{side}" for part in ("shoulder", "elbow", "wrist"))
         for side in ("le", "ri")}
+BOX_FEEDS = frozenset({"mk46", "mk48", "pkp"})
 
 
 def transform(m, key, t=0):
@@ -137,6 +138,93 @@ def seat(idle, side, target):
     }
 
 
+def shotgun_stride(rest, paths):
+    """Rebase the KSG 12 stride around its own forward, lowered carry.
+
+    The imported cycle is continuous but its receiver crosses the eye
+    plane. Keep the timing and oscillation of that cycle. Fit both wrists
+    to the resulting weapon path afterwards, including the two blends.
+    """
+    incoming, loop, outgoing = paths
+    samples = loop[:-1]
+    center = tuple(sum(axis) / len(samples) for axis in zip(*(v[0] for v in samples)))
+    # Opposite quaternion signs can describe the same orientation.
+    angles = [scale(q, -1 if dot(q, samples[0][1]) < 0 else 1) for _, q in samples]
+    mean = unit(tuple(sum(axis) for axis in zip(*angles)))
+    carry = compose(rest, ((-1.6, 1.3, -1.7), field_carry.tilt(-10., 14., 24.)))
+    run = []
+    for pos, angle in samples:
+        stride = scale(sub(pos, center), .68)
+        rotation = product(inverse(mean), pose.qblend(mean, angle, .8))
+        run.append((add(carry[0], stride), unit(product(carry[1], rotation))))
+    run.append(run[0])
+
+    def transition(path, start, end):
+        # Preserve the small mid-stroke displacement about the old blend,
+        # never the imported camera offset or a duplicated last sample.
+        result = [start]
+        for i in range(1, len(path) - 1):
+            alpha = envelope(i / (len(path) - 1))
+            delta = relative(mix(path[0], path[-1], alpha), path[i])
+            residual = mix(((0., 0., 0.), (0., 0., 0., 1.)), delta, .35)
+            result.append(compose(mix(start, end, alpha), residual))
+        return result + [end]
+
+    return transition(incoming, rest, run[0]), run, transition(outgoing, run[0], rest)
+
+
+def check_shotgun_view(m):
+    """Test the decoded view-space pose, not just continuity in rig space."""
+    for t in m.frames:
+        torso = transform(m, "tag_torso", t)
+        gun = compose(torso, transform(m, WEAPON, t))
+        if gun[0][0] < 8 or any(compose(torso, wrist(m, side, t))[0][0] < 2 for side in ARMS):
+            raise ValueError(f"KSG 12 crosses the first-person camera at sample {t}")
+
+
+def shoulder_position(m, side, t):
+    return compose(transform(m, "tag_torso", t), transform(m, ARMS[side][0], t))[0]
+
+
+def shoulder_margin(m, side, t):
+    # Signed distances to the side and bottom planes at 3440 x 1440, FOV 90.
+    x, y, z = shoulder_position(m, side, t)
+    return max((abs(y) - (43 / 24) * x) / math.hypot(1, 43 / 24), (-z - .75 * x) / 1.25)
+
+
+def box_reload(m):
+    """Keep the back of the sleeve out of view during the box exchange.
+
+    Extend the arm from a lower shoulder instead of moving the hand, belt
+    or receiver. Smooth over adjacent samples to avoid a snap at the edge.
+    """
+    side = "le"
+    shoulder, elbow, hand = ARMS[side]
+    n = m.source.frames
+    # A shoulder behind the eye can pass the side-plane test but swing
+    # the upper arm right through the near plane as the box rises. Ease
+    # that pose towards a low, lateral shoulder as well. This keeps the
+    # fuller camouflage sleeve out of view, including between samples.
+    shoulders = [shoulder_position(m, side, t) for t in m.frames]
+    amounts = [max(envelope((5.5 - shoulder_margin(m, side, t)) / 5.),
+                   envelope((p[2] + 8.5) / 7.5)) for t, p in enumerate(shoulders)]
+    for _ in range(3):
+        amounts = [sum(a * amounts[max(0, min(n, t + step))] for step, a in
+                       ((-2, .125), (-1, .25), (0, .25), (1, .25), (2, .125)))
+                   for t in m.frames]
+    fitted = field_sleeves.animated(m, m.source)
+    for t, amount in enumerate(amounts):
+        amount *= envelope(t / 12) * envelope((n - t) / 12)
+        advance = scale(sub(shoulders[t], (-2.8, 7.6, -7.6)), amount)
+        local_shift = apply(inverse(m.r("tag_torso", t)), advance)
+        delta, angles = field_sleeves.retract(
+            tuple(m.r(k, t) for k in ARMS[side]), (m.p(elbow, t), m.p(hand, t)), local_shift)
+        fitted.translate(shoulder, t, delta)
+        for k, angle in zip(ARMS[side], angles, strict=True):
+            fitted.rotate(k, t, angle)
+    return fitted.finish()
+
+
 def repair(uid, idle, enter, loop, exit_):
     """Build sprint-only transforms, with a second independent handle for dual knives."""
     actions = (enter, loop, exit_)
@@ -148,6 +236,8 @@ def repair(uid, idle, enter, loop, exit_):
     grips = {s: relative(gun, wrist(idle, s)) for s in ARMS}
     paths = continuous(gun, *([transform(m, WEAPON, t) for t in m.frames] for m in actions),
                        transferred=uid in field_carry.FORM, folded=uid == "knife2")
+    if uid == "ksg12":
+        paths = shotgun_stride(gun, paths)
     if KNIFE in idle.names:
         # The off-hand knife is a child of the *moving* weapon. Blend the
         # left wrist in torso space and recover the local child afterwards.
@@ -274,11 +364,46 @@ def signature(zone, key):
             {name: (clip.rotations[i], clip.positions[i]) for name, i in m.names.items()})
 
 
-def verify(before, after, groups, changed, idle):
+def box_actions(groups, arms):
+    """Only touch the private shared tactical/empty reload of these three guns."""
+    for uid in sorted(BOX_FEEDS & groups.keys()):
+        key = f"viewmodel_bw_h_{uid}_01"
+        for path in groups[uid][1]:
+            chunks = arms[path].decode("latin1").rstrip("\0").split("\\")
+            fields = dict(zip(chunks[1::2], chunks[2::2]))
+            if fields.get("reloadAnim") != key or fields.get("reloadEmptyAnim") != key:
+                raise ValueError(f"Unrecognized box reload on {path}")
+        yield key
+
+
+def verify_box(before, after, key):
+    a, b = before.motion(key), after.motion(key)
+    if signature(before, key)[:4] != signature(after, key)[:4] or a.names.keys() != b.names.keys():
+        raise ValueError("Reload timing or rig changed on " + key)
+    for joint in a.names:
+        if joint in ARMS["le"]:
+            continue
+        if (a.source.positions[a.names[joint]] != b.source.positions[b.names[joint]] or
+                a.source.rotations[a.names[joint]] != b.source.rotations[b.names[joint]]):
+            raise ValueError(f"Unexpected {joint} change in {key}")
+    for t in a.frames:
+        if (shoulder_margin(b, "le", t) < 3 or shoulder_position(b, "le", t)[2] > -5.5 or
+                exceeds(wrist(a, "le", t), wrist(b, "le", t), .02, .1)):
+            raise ValueError(f"Sleeve or grip failed on {key} at {t}")
+    for k in ARMS["le"]:
+        for t in (0, a.source.frames):
+            if exceeds(transform(a, k, t), transform(b, k, t), .01, .1):
+                raise ValueError("Reload no longer joins idle on " + key)
+
+
+def verify(before, after, groups, changed, idle, boxes=()):
     """Check the final, re-linked clips after quantization, including the loop seam."""
     if before.offsets.keys() != after.offsets.keys():
         raise ValueError("Motion inventory changed")
     targets = {k for uid in changed for k in groups[uid][0][1:]}
+    for key in boxes:
+        verify_box(before, after, key)
+        targets.add(key)
     for key in before.offsets.keys() - targets:
         if signature(before, key) != signature(after, key):
             raise ValueError("Unrelated action changed on " + key)
@@ -297,6 +422,8 @@ def verify(before, after, groups, changed, idle):
                     if exceeds(relative(wrist(m, "le", t), blade), handle, .04, .1):
                         raise ValueError("Off-hand knife slipped on " + uid)
         for key, m in zip(labels, run, strict=True):
+            if uid == "ksg12":
+                check_shotgun_view(m)
             orig = before.motion(key)
             a, b = orig.source, m.source
             if (a.frames != b.frames or a.head[16] != b.head[16] or a.head[40:48] != b.head[40:48]
@@ -336,18 +463,21 @@ def build(base, arms, common, oat, destination):
             store(reel, src, name, clip)
     if not changed:
         raise ValueError("No matching Classic sprint sets")
+    boxes = tuple(box_actions(groups, arms))
+    for label in boxes:
+        store(reel, src, label, box_reload(src.motion(label)))
     destination.mkdir()
     sequence = playlist(unlinker, destination, base)
     if len(sequence) - 1 != struct.unpack_from("<I", src.b, 48)[0]:
         raise ValueError("Incomplete linker inventory")
     overlay = destination / "sprint.ff"
     overlay.write_bytes(reel.fixture())
-    # Only the named sprint records are supplied by the overlay. Keep the
+    # Only the named motion records are supplied by the overlay. Keep the
     # input order and use the original archive for everything else.
     data = local.link(linker, destination, sequence, [overlay, base])
     output = destination / "zone_out/mod/mod.ff"
     output.write_bytes(data)
     if playlist(unlinker, destination, output) != sequence:
         raise ValueError("Sprint link changed the asset list")
-    verify(src, LocalClips(output), groups, changed, idle)
+    verify(src, LocalClips(output), groups, changed, idle, boxes)
     return output, changed

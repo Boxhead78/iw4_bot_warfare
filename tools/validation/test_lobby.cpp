@@ -1,5 +1,6 @@
 // Run from a new, empty working directory. Generate lobby.generated.inc
-// with iw4x_frontend.preview_schema() and include that directory with /I.
+// with iw4x_frontend.preview_schema() or the Classic build's challenge_cache
+// of preview_schema(classic=True). Include that directory with /I.
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
 #include <windows.h>
@@ -41,6 +42,63 @@ namespace Components::Scheduler
 
 #include "lobby.generated.inc"
 
+// Exercise the real read, update and write path. Rejecting a single stock
+// weapon used to disable all future saves, including unrelated changes.
+void classicRestart()
+{
+  using namespace Components::LobbyCards;
+  using Game::dvars;
+  Cards prior{
+    {"bwh_tier", "3"}, {"bwh_x", "uav"}, {"bwh_y", "airdrop"}, {"bwh_z", "predator"},
+    {"bwg_tier", "3"}, {"bwg_x", "uav"}, {"bwg_y", "predator"}, {"bwg_z", "airdrop"},
+    {"bwg_dirty", "1"}
+  };
+  for (const auto& [key, type] : schema())
+    if (key.starts_with("bwk_") || key.starts_with("bwc_") ||
+        key.starts_with("bwd_") || key.starts_with("bwq_"))
+      prior[key] = type == Value::Tier ? "3" : "0";
+  for (const auto* primary : {"cheytac", "m240", "mg4", "fn2000"})
+    assert(valid(Value::Primary, primary) && !valid(Value::Secondary, primary));
+  for (const auto* secondary : {"pp2000", "m79", "at4", "ranger"})
+    assert(valid(Value::Secondary, secondary) && !valid(Value::Primary, secondary));
+  for (const auto* field : {"a", "b", "c", "d", "p", "s", "v"})
+    for (const auto* prefix : {"bwh_", "bwa_"})
+      prior[std::string(prefix) + field + "4"] = "none";
+  prior["bwh_p4"] = "cheytac";
+  prior["bwa_dirty4"] = "1";
+  prior["bwa_p4"] = "m240";
+  prior["bwa_s4"] = "ranger";
+  const auto original = pack(prior);
+  Cards restored;
+  assert(unpack(original, restored) && restored == prior && pack(restored) == original);
+  assert(write("", original));
+  update();
+  assert(dvars == prior);
+
+  dvars["bwa_connected"] = "1";
+  dvars["bwh_ready"] = "1";
+  dvars["bwh_p4"] = "famasauto";
+  dvars["bwa_dirty4"] = "0";
+  dvars["bwj_prestige"] = "3";
+  dvars["bwj_famasauto"] = "32";
+  Game::now += 250;
+  update();
+  std::string bytes;
+  assert(read(bytes) && bytes == original); // Incomplete server ledger.
+  for (const auto& entry : schema())
+    if (entry.first.starts_with("bwj_") || entry.first.starts_with("bwz_"))
+      dvars.try_emplace(entry.first, "0");
+  Game::now += 250;
+  update();
+  restored.clear();
+  assert(read(bytes) && bytes != original && unpack(bytes, restored));
+  assert(restored.at("bwh_p4") == "famasauto" && restored.at("bwj_famasauto") == "32");
+  assert(restored.at("bwg_dirty") == "1" && !restored.contains("bwa_dirty4"));
+  restored["bwh_p4"] = "not_a_weapon";
+  Cards invalid;
+  assert(!unpack(pack(restored), invalid));
+}
+
 int main()
 {
   namespace fs = std::filesystem;
@@ -48,6 +106,11 @@ int main()
   using Game::dvars;
   if (!fs::is_empty(fs::current_path())) return 2;
   fs::create_directories(fs::path(location).parent_path());
+  if (schema().contains("bwj_prestige"))
+  {
+    classicRestart();
+    return 0;
+  }
   const Cards selection{
     {"bwg_tier", "3"}, {"bwg_dirty", "1"}, {"bwg_x", "hellstorm"},
     {"bwg_y", "dragonfire"}, {"bwg_z", "reaper"}

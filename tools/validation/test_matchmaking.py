@@ -175,6 +175,42 @@ class Intermission(unittest.TestCase):
         self.assertNotIn("snd_volume", body)
         self.assertNotIn("bw_lab_", body)
 
+    def test_larger_winner_fills_before_the_five_second_team_freeze(self):
+        scripts = briefings.ROOT / "maps/mp/bots"
+        body = (scripts / "_bw_match.gsc").read_text(encoding="ascii")
+        roster = (scripts / "_bw_roster.gsc").read_text(encoding="ascii")
+        clock = body.split("\nintermission( room, duration )\n", 1)[1]
+        self.assertIn("room.lock = duration - 5;", clock)
+        self.assertIn("room.lastFill = room.lock - 3;", clock)
+        self.assertLess(clock.index("room.ballotEnd = ballotEnd( room )"), clock.index("::prepare( room )"))
+        self.assertLess(clock.index("tick == room.ballotEnd"), clock.index("selectMap( room )"))
+        self.assertLess(clock.index("selectMap( room )"), clock.index("tick == room.lock"))
+        self.assertLess(clock.index("::plan( room )"), clock.index("storeMembers( room )"))
+        window = body.split("\nballotEnd( room )\n", 1)[1].split("\n}\n", 1)[0]
+        self.assertIn("foreach ( entry in room.list )", window)
+        self.assertIn("if ( largest <= room.present ) return room.lock;", window)
+        fill = body.split("\nfill( room, elapsed )\n", 1)[1].split("\n}\n", 1)[0]
+        for rule in ("elapsed > room.lastFill", "gettime() > room.cutoff - 3000",
+                     "bots_manage_fill_watchplayers", "sv_maxclients", "::target( room.winner,"):
+            self.assertLess(fill.index(rule), fill.index("::add_bot()"))
+        self.assertIn("room.remaining <= 5", roster)
+        self.assertIn('getGoodMapAmount( map.name, map.mode != "dm" )', roster)
+
+    def test_balancer_does_not_move_a_partially_connected_lineup(self):
+        scripts = briefings.ROOT / "maps/mp/bots"
+        roster = (scripts / "_bw_roster.gsc").read_text(encoding="ascii")
+        bots = (scripts / "_bot.gsc").read_text(encoding="latin1")
+        balance = bots.split("\nteamBots_loop()\n", 1)[1].split("\n}\n", 1)[0]
+        self.assertLess(balance.index("::formingTeams()"), balance.index("abs( axis - allies )"))
+        gate = roster.split("\nformingTeams()\n", 1)[1].split("\n}\n", 1)[0]
+        for rule in ("pendingSeats()", "room.assignUntil", "room.head < room.members.size",
+                     "istestclient()", 'p.team != "allies"', 'p.team != "axis"'):
+            self.assertIn(rule, gate)
+        order = roster.split("\norderSeats( room )\n", 1)[1].split("\n}\n", 1)[0]
+        self.assertIn('p.bwl_result.side == "a"', order)
+        self.assertIn("room.travelling[seat] = a[i]", order)
+        self.assertIn("room.travelling[seat] = b[j]", order)
+
     def test_transition_wait_only_follows_humans_to_the_winning_destination(self):
         gsc = (briefings.ROOT / "maps/mp/bots/_bw_match.gsc").read_text(encoding="ascii")
         tickets = gsc.split("\nprepareTravelers()\n", 1)[1].split("\n}\n", 1)[0]

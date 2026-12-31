@@ -1386,7 +1386,7 @@ teamBots_loop()
 	{
 		if ( !isdefined( level.teambased ) || !level.teambased ) return;
 		if ( isdefined( level.bw_room ) && level.bw_room.active ) return;
-		if ( maps\mp\bots\_bw_roster::pendingSeats() ) return;
+		if ( maps\mp\bots\_bw_roster::formingTeams() ) return;
 	}
 	
 	alliesbots = 0;

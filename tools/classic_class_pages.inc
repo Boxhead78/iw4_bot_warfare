@@ -6,6 +6,19 @@ if (allowStrayMenus && LobbyCards::active())
   auto* ui = Game::uiContext;
   if (ui && Game::Menus_FindByName(ui, "bw_class_editor"))
   {
+    // The localized UI zone outlives the map. A map change can discard
+    // the stack without running onClose on e.g. cac_popup_preview. IW4
+    // still paints a visible window even when nothing owns its input.
+    // Clear only the detached popups we import, never the active editor,
+    // the regular changeclass page or any class data.
+    const auto attach = [ui](Game::menuDef_t* page)
+    {
+      constexpr int focus = 2, visible = 4;
+      if (ui->openMenuCount >= 0 && static_cast<std::size_t>(ui->openMenuCount) <= ARRAYSIZE(ui->menuStack) &&
+          !Game::Menus_MenuIsInStack(ui, page))
+        page->window.dynamicFlags[0] &= ~(focus | visible);
+      ui->Menus[ui->menuCount++] = page;
+    };
     constexpr const char* pages[] = {
       "cac_popup_preview", "menu_cac_assault", "pc_rename", "popup_cac_template",
       "popup_cac_defaultclasswarning_assault", "popup_cac_defaultclasswarning_spec_ops",
@@ -41,7 +54,7 @@ if (allowStrayMenus && LobbyCards::active())
     if (complete && ui->menuCount >= 0 &&
         static_cast<std::size_t>(ui->menuCount) + pending.size() <= ARRAYSIZE(ui->Menus))
     {
-      for (auto* page : pending) ui->Menus[ui->menuCount++] = page;
+      for (auto* page : pending) attach(page);
     }
     else if (complete)
     {
@@ -71,7 +84,7 @@ if (allowStrayMenus && LobbyCards::active())
         Logger::PrintError(Game::CON_CHANNEL_UI, "Missing lobby menu {}\n", name);
         continue;
       }
-      ui->Menus[ui->menuCount++] = page;
+      attach(page);
     }
   }
 }

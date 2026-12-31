@@ -157,9 +157,14 @@ Reusing a slot closes a departed player's card. No network identifiers
 are sent in the roster. A green stripe groups bot partners.
 
 Bot departures depend on match performance, advances and time in the room.
-A pair reserves both openings before leaving. Leave two retry ticks for
-temporarily unavailable seats. Bot requests stop at 00:08. At 00:05 voting
-closes and the roster freezes. Human connections retain priority.
+A pair reserves both openings before leaving. When no possible destination
+requires more bots, voting closes at 00:05. Otherwise, the server reserves
+one second per additional bot plus two retry ticks before the last admission
+at 00:08. This calculation includes the maps behind Random. Only the winning
+map requests new bots, using its mode and the current human population.
+For example, growing from eight to sixteen participants closes voting at
+00:17 in a 60-second room. At 00:05 the roster freezes and the server
+assigns teams. Human connections retain priority.
 On an automatically assigned team map, the server plans both sides using
 the winner's population target and the players' strength. It keeps pairs
 together when space permits. Extra participants on a smaller destination
@@ -168,7 +173,9 @@ Returning players use a one-use server-local assignment for the selected
 map and mode. In free-for-all, a returning participant uses the stock
 Auto-Assign response if the game prompts for a faction. The
 fill loop accounts for players still loading and places additional bots
-on the lighter side. A new match never inherits scores from the last one.
+on the lighter side. Returning bots reconnect in alternating team order.
+The periodic balancer waits for that lineup to take its seats before
+handling later changes in population. A new match starts with fresh scores.
 
 ## Class editing, sprint transitions and round cues
 
@@ -189,6 +196,20 @@ both base weapons, a read-only refresh restores the selected variants.
 This also applies after changing only equipment or a perk. Both routes check
 the same editor stack each frame, independently of the slower roster updates.
 A stock weapon replaces a profile when MW2 commits the weapon to the slot.
+
+When a map loads with the editor still open, IW4 may discard the stack
+without closing its preview. Registration clears stale focus and visibility
+on detached imported pages. It leaves the active stack and the normal
+in-game class selection intact.
+
+The local preview schema includes stock weapons from both native class
+selectors as well as added weapons. An Intervention stored under its IW4
+name `cheytac` used to invalidate the whole preview on restart and prevent
+subsequent updates. The preview remains separate from the native profile and
+the server ledger. A newly connected client waits for the full set of
+confirmed fields before replacing a complete local preview. Keep local
+drafts, confirmed class choices and reward ownership separate when restoring
+an older installation.
 
 The front end and match lobby open one reward editor. Closing it through
 Escape, Back or Apply returns to the callsign menu. Back from there restores
@@ -213,6 +234,16 @@ It preserves clip lengths and events and uses the existing arm solver to keep
 the hands on the grips. The two knife rigs have independently moving hands.
 The December 30 build changed 75 clips for 25 profiles (281 definitions).
 The other 1,340 indexed first-person actions retained their track data.
+
+The subsequent wide-screen pass changes six clips relative to that build.
+The KSG 12 carries its receiver and both hands forward through sprint entry,
+loop and exit. On the MK46, MK48 and PKP, a shared tactical and empty reload
+per weapon keeps the left sleeve behind the lower or side edge of the view
+while the wrist follows the original ammunition box. The linker checks
+the decoded wrist positions, clip timings and unrelated tracks. Review
+the actual sleeves at 3440 × 1440 and FOV 90, including the first and last
+sprint frames, the low point of the box exchange and the return to idle.
+These changes do not adjust the player's camera or saved settings.
 
 The first playable spawn of each round starts the faction cue. On fast
 restarts, the local sound guard ends 550 ms after connection. Time already

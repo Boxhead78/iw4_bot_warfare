@@ -490,8 +490,8 @@ think( room, elapsed )
 {
 	if ( !isdefined( self.bwl_time ) )
 	{
-		if ( !isdefined( self.bwl_style ) || elapsed >= room.lock - 1 ) return;
-		delay = int( max( 1, ( room.lock - elapsed ) * 0.75 ) );
+		if ( !isdefined( self.bwl_style ) || elapsed >= room.ballotEnd - 1 ) return;
+		delay = int( max( 1, ( room.ballotEnd - elapsed ) * 0.75 ) );
 		self.bwl_time = elapsed + 1 + randomint( delay );
 		if ( randomint( 100 ) < 24 ) self.bwl_time = room.duration;
 		if ( elapsed == 0 && room.present > 3 && room.lastFill >= 4 )
@@ -517,23 +517,49 @@ think( room, elapsed )
 	if ( r >= one + two ) self.bwl_vote = 2;
 }
 
+// Only shorten voting if a possible winner needs more players. Allow one
+// admission per second, plus two retry ticks, before the usual 00:08 limit.
+// The ballot includes the hidden random pick, even on a native pool.
+ballotEnd( room )
+{
+	largest = room.present;
+	foreach ( entry in room.list )
+		largest = max( largest, maps\mp\bots\_bw_roster::target( entry, room.humans ) );
+	if ( largest <= room.present ) return room.lock;
+	return int( max( int( room.duration / 2 ), room.lastFill - ( largest - room.present ) - 1 ) );
+}
+
 fill( room, elapsed )
 {
 	// The last request is allowed at 00:08. A delayed or blocked opening
 	// never carries into the final five seconds. Real connections still win.
 	if ( elapsed > room.lastFill || gettime() > room.cutoff - 3000 ||
-		room.openings.size == 0 || !isdefined( level.players ) ) return;
+		!isdefined( level.players ) || ( !isdefined( room.winner ) && !room.openings.size ) ) return;
 	present = 0;
 	humans = 0;
+	active = 0;
 	foreach ( player in level.players )
 	{
+		if ( !isdefined( player ) ) continue;
 		if ( player isMember() ) present++;
-		else if ( !player istestclient() ) humans++;
+		else if ( !player istestclient() )
+		{
+			humans++;
+			if ( isdefined( player.team ) && ( player.team == "axis" || player.team == "allies" ) ) active++;
+		}
 	}
-	if ( !humans && getdvarint( "bots_manage_fill_watchplayers" ) ) return;
-	if ( level.players.size >= getdvarint( "sv_maxclients" ) || present >= room.present ) return;
-	if ( room.humans < humans && present + humans >= room.present + room.humans )
-		return;
+	if ( getdvarint( "bots_manage_fill_spec" ) ) active = humans;
+	if ( !active && getdvarint( "bots_manage_fill_watchplayers" ) ) return;
+	if ( level.players.size >= getdvarint( "sv_maxclients" ) ) return;
+	if ( isdefined( room.winner ) )
+	{
+		// Include real late joins, not the player count from the previous
+		// match. Admit only actual test clients, never placeholder rows.
+		goal = maps\mp\bots\_bw_roster::target( room.winner, active );
+		room.vacancies = int( max( 0, goal - present ) );
+		if ( !room.vacancies ) return;
+	}
+	else if ( present >= room.present || ( room.humans < humans && present + humans >= room.present + room.humans ) ) return;
 	for ( i = 0; i < room.openings.size; i++ )
 	{
 		if ( room.openings[i] > elapsed ) continue;
@@ -545,6 +571,7 @@ fill( room, elapsed )
 		room.offer = undefined;
 		return;
 	}
+	if ( isdefined( room.winner ) ) level maps\mp\bots\_bot::add_bot();
 }
 
 count( room )
@@ -768,6 +795,7 @@ intermission( room, duration )
 		else if ( !player istestclient() ) room.humans++;
 	}
 	room.budget = int( room.present * 0.34 );
+	room.ballotEnd = ballotEnd( room );
 	maps\mp\bots\_bw_roster::prepare( room );
 	room.people = maps\mp\bots\_bw_roster::packet( room );
 	foreach ( player in level.players )
@@ -776,11 +804,14 @@ intermission( room, duration )
 	for ( tick = 0; tick < duration; tick++ )
 	{
 		room.remaining = duration - tick;
+		if ( tick == room.ballotEnd )
+		{
+			count( room );
+			selectMap( room );
+		}
 		if ( tick == room.lock )
 		{
 			room.openings = [];
-			count( room );
-			selectMap( room );
 			if ( isdefined( room.winner ) )
 			{
 				maps\mp\bots\_bw_roster::plan( room );
@@ -802,9 +833,9 @@ intermission( room, duration )
 			foreach ( player in clients )
 				if ( isdefined( player ) && player isMember() )
 					player think( room, tick );
-			fill( room, tick );
 			count( room );
 		}
+		if ( room.voting || isdefined( room.winner ) ) fill( room, tick );
 		refresh( room );
 		wait 1;
 	}

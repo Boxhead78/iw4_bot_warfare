@@ -14,7 +14,38 @@ import classic_native
 import classic_release
 import classic_rules
 import classic_scripts
+import iw4x_frontend
 import match_menu
+
+
+class ClassicProfileTest(unittest.TestCase):
+    def test_persistent_slots_match_the_visible_class_editor(self):
+        source = classic_native.challenge_cache(iw4x_frontend.preview_schema(classic=True))
+
+        def ids(name):
+            block = source.split(f"Names {name}{{", 1)[1].split("}", 1)[0]
+            return set(re.findall(r'"(\w+)"', block))
+
+        with classic_menu.configuration():
+            front = menu.files(secondaries=classic_rules.SIDES)[menu.FRONT].decode("ascii")
+            classic_release.check_class_picker(front)
+            rows = {"primary": {"riotshield"}, "secondary": {"knife2"}}
+            for family in (*menu.CATEGORIES, "rocket_secondary"):
+                page = front.split(f'name "popup_cac_{family}"', 1)[1].split("menuDef", 1)[0]
+                slot = family.rsplit("_", 1)[1]
+                rows[slot].update(re.findall(
+                    rf'(?m)^(?:BW_HIT_)?CAC_{slot.upper()}_WEAPON(?:_W_GOLD)?\(\d+,"(\w+)"\)', page))
+                rows[slot].update(re.findall(r'name "bw_pick_(\w+)"', page))
+        for slot, weapons in rows.items():
+            self.assertEqual(ids(slot), weapons)
+        self.assertFalse(ids("primary") & ids("secondary"))
+        self.assertEqual(ids("primary") | ids("secondary"), set(classic_rules.RANKS) | {"knife2"})
+        self.assertTrue({"cheytac", "fn2000", "mg4", "m240"} <= ids("primary"))
+        self.assertTrue({"ranger", "pp2000", "at4", "m79"} <= ids("secondary"))
+        self.assertTrue(ids("expert") <= ids("primary"))
+        self.assertFalse({"cheytac", "pp2000", "knife2"} & ids("firearms"))
+        with self.assertRaises(ValueError):
+            iw4x_frontend.classic_slots(set(classic_rules.RANKS) | {"missing_slot"})
 
 
 class ClassicLobby(unittest.TestCase):
@@ -108,7 +139,13 @@ class ClassicLobby(unittest.TestCase):
         self.assertIn('!LobbyCards::active()', preview)
         self.assertIn('"cac_popup", "cac_popup_preview", "menu_cac_assault"', preview)
         self.assertIn('Menus_OpenByName(ui, "bw_editor_preview")', preview)
-        self.assertIn("for (auto* page : pending) ui->Menus[ui->menuCount++] = page;", page_source)
+        self.assertIn("for (auto* page : pending) attach(page);", page_source)
+        self.assertIn('"cac_popup_preview"', page_source)
+        self.assertIn("!Game::Menus_MenuIsInStack(ui, page)", page_source)
+        self.assertIn("page->window.dynamicFlags[0] &= ~(focus | visible);", page_source)
+        self.assertEqual(page_source.count("ui->Menus[ui->menuCount++] = page;"), 1)
+        self.assertLess(page_source.index("!Game::Menus_MenuIsInStack(ui, page)"),
+                        page_source.index("ui->Menus[ui->menuCount++] = page;"))
         self.assertIn('if (name != "bw_intermission" || origin.empty()) return;', preview)
         self.assertIn("row->window.name != expected", preview)
         self.assertEqual(preview.count("Game::Menu_SetNextCursorItem("), 1)

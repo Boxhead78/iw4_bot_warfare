@@ -29,6 +29,26 @@ pendingSeats()
 	return 0;
 }
 
+// Team management runs every 1.5 s, including while addBots_loop is
+// admitting the original lineup in 250 ms steps. An unfinished lineup
+// is not an imbalance. Resume normal balancing once everyone has a side.
+formingTeams()
+{
+	if ( pendingSeats() ) return true;
+	if ( !isdefined( level.bw_room ) ) return false;
+	room = level.bw_room;
+	if ( !isdefined( room.assignUntil ) || gettime() >= room.assignUntil ) return false;
+	if ( room.head < room.members.size ) return true;
+	foreach ( p in level.players )
+	{
+		if ( !isdefined( p ) || !isdefined( p.bwl_nextTeam ) || !p istestclient() ) continue;
+		if ( !isdefined( p.team ) || ( p.team != "allies" && p.team != "axis" ) ) return true;
+	}
+	room.assignUntil = undefined;
+	room.newSeats = 0;
+	return false;
+}
+
 preferSingle()
 {
 	// Keep the original side. Move the extra players from a larger map
@@ -211,7 +231,7 @@ scheduleExit( room )
 		other.bwl_exit = undefined;
 	}
 	if ( !isdefined( self.bwl_exit ) && randomint( 100 ) < odds )
-		self.bwl_exit = 2 + randomint( int( max( 1, room.lock * 0.66 ) ) );
+		self.bwl_exit = 2 + randomint( int( max( 1, room.ballotEnd * 0.66 ) ) );
 }
 
 leave( room, elapsed )
@@ -252,7 +272,7 @@ leave( room, elapsed )
 
 arrival( room )
 {
-	if ( !room.active || !room.voting || !self maps\mp\bots\_bw_match::isMember() ) return;
+	if ( !room.active || room.remaining <= 5 || !self maps\mp\bots\_bw_match::isMember() ) return;
 	self snapshot( room );
 	if ( room.vacancies > 0 ) room.vacancies--;
 	if ( !isdefined( self.bwl_offer ) ) return;
@@ -269,10 +289,10 @@ arrival( room )
 
 phase( room )
 {
+	if ( room.vacancies > 0 && room.remaining > 7 && level.players.size < getdvarint( "sv_maxclients" ) )
+		return "fill";
 	if ( room.voting )
 	{
-		if ( room.vacancies > 0 && room.remaining > 7 && level.players.size < getdvarint( "sv_maxclients" ) )
-			return "fill";
 		if ( level.players.size < 2 ) return "wait";
 		return "vote";
 	}
@@ -299,15 +319,23 @@ packet( room )
 
 // Keep the target from the server's own fill settings. A small destination
 // must not inherit the previous map's population, even if everyone voted.
-capacity( map, humans )
+target( map, humans )
 {
 	mode = getdvarint( "bots_manage_fill_mode" );
 	amount = getdvarint( "bots_manage_fill" );
 	if ( mode == 2 || mode == 3 || mode == 5 )
 		amount = getGoodMapAmount( map.name, map.mode != "dm" );
-	if ( !getdvarint( "bots_manage_fill_kick" ) ) amount = 18;
 	if ( mode == 0 || mode == 2 || mode == 4 || mode == 5 ) amount -= humans;
 	return int( clamp( amount, 0, max( 0, getdvarint( "sv_maxclients" ) - humans ) ) );
+}
+
+capacity( map, humans )
+{
+	// A no-kick host keeps excess travelers but does not request a full
+	// transport's worth of new bots to fill a smaller destination.
+	if ( !getdvarint( "bots_manage_fill_kick" ) )
+		return int( max( 0, getdvarint( "sv_maxclients" ) - humans ) );
+	return target( map, humans );
 }
 
 power()
@@ -428,6 +456,36 @@ plan( room )
 		pick.first.bwl_result.side = side;
 		if ( isdefined( pick.second ) ) pick.second.bwl_result.side = side;
 	}
+	orderSeats( room );
+}
+
+// A party can place two players on one side at once. Connect returning
+// bots in alternating order so even native team checks see a balanced
+// prefix. Their announced faction, identity and party do not change.
+orderSeats( room )
+{
+	a = [];
+	b = [];
+	foreach ( p in room.travelling )
+	{
+		if ( p.bwl_result.side == "a" ) a[a.size] = p;
+		else b[b.size] = p;
+	}
+	i = 0;
+	j = 0;
+	for ( seat = 0; seat < room.travelling.size; seat++ )
+	{
+		if ( j >= b.size || ( i < a.size && ( i < j || ( i == j && a.size >= b.size ) ) ) )
+		{
+			room.travelling[seat] = a[i];
+			i++;
+		}
+		else
+		{
+			room.travelling[seat] = b[j];
+			j++;
+		}
+	}
 }
 
 identity()
@@ -474,12 +532,13 @@ load( room, valid )
 		if ( getsubstr( parts[0], 0, 1 ) == "h" ) people++;
 		else bots++;
 	}
-	if ( bots + people == 0 || !getdvarint( "bots_manage_fill_kick" ) ) return;
+	if ( bots + people == 0 ) return;
+	room.assignUntil = gettime() + 90000;
+	if ( !getdvarint( "bots_manage_fill_kick" ) ) return;
 	map = spawnstruct();
 	map.name = getdvar( "mapname" );
 	map.mode = getdvar( "g_gametype" );
 	room.newSeats = int( max( 0, capacity( map, people ) - bots ) );
-	room.assignUntil = gettime() + 90000;
 }
 
 extraSeat( room )

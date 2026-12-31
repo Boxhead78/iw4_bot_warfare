@@ -67,6 +67,28 @@ SPECIAL_PRIMARY = frozenset({"ashield"})
 SECONDARY_FORMS = frozenset({"smaw2", "knife2"})
 
 
+def classic_slots(active):
+    """Include native CAC rows even if they have no entry in the extra weapon menu."""
+    import arsenal_menu
+    import arsenal_secondaries
+    import classic_rules
+
+    slots = {"primary": {"riotshield"}, "secondary": set(arsenal_secondaries.NATIVE.split())}
+    for family, (native, additions) in arsenal_menu.CATEGORIES.items():
+        slot = slots[family.rsplit("_", 1)[1]]
+        slot.update(native.split())
+        slot.update(additions.split())
+    slots["secondary"].update(classic_rules.SIDES)
+    primary = slots["primary"] & active
+    secondary = slots["secondary"] & active
+    if primary & secondary or primary | secondary != active:
+        raise ValueError("Classic lobby slots disagree with the active weapon list")
+    # This selectable appearance shares the unlock and counters of ballistic.
+    if "ballistic" in secondary:
+        secondary.add("knife2")
+    return sorted(primary), sorted(secondary)
+
+
 def preview_schema(*, classic=False):
     """Only copy menu keys and server-approved identifiers. No free text."""
     import arsenal_menu
@@ -85,11 +107,11 @@ def preview_schema(*, classic=False):
     if classic:
         import classic_rules as rules
         active = set(rules.RANKS)
+        primary, secondary = classic_slots(active)
         ledger = (set(ranks) & active) | set(rules.TIERS)
         sides = set(rules.SIDES)
         groups.update(
-            PRIMARY=sorted((set(weapons) - arsenal_menu.SECONDARY) & active),
-            SECONDARY=sorted((arsenal_menu.SECONDARY & active) | sides | {"knife2"}),
+            PRIMARY=primary, SECONDARY=secondary,
             REWARD=sorted(rules.KILLS), PAID=sorted(rules.PAID),
             EXPERT=sorted(ledger - arsenal_menu.SECONDARY),
             FIREARMS=sorted(ledger | sides),
