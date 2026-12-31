@@ -12,11 +12,11 @@ KEYS = "Components/Modules/Console.cpp"
 SOURCES = (MENUS, WEAPON, ZONES, KEYS)
 
 
-def insert_before(source, anchor, file):
+def insert_before(source, anchor, file, *, prefix="    "):
     if source.count(anchor) != 1:
         raise ValueError(f"Unexpected IW4x class menu integration point in {file}")
     extra = Path(__file__).with_name(file).read_text(encoding="ascii")
-    return source.replace(anchor, indent(extra.rstrip(), "    ") + "\n\n" + anchor)
+    return source.replace(anchor, indent(extra.rstrip(), prefix) + "\n\n" + anchor)
 
 
 def challenge_cache(source):
@@ -66,38 +66,23 @@ def challenge_input(source):
     return source
 
 
-def class_controls(text, *, keys=False):
-    """Keep the editor footer and its input path tied to the same lobby."""
-    if keys:
-        changes = (
-            ("// An active intermission scoreboard",
-             "namespace Components::ClassFooter { bool handle(Game::UiContext*, int); }\n\n"
-             "// An active intermission scoreboard"),
-            ("    case Game::K_MWHEELDOWN: case Game::K_MWHEELUP:",
-             "    case Game::K_MOUSE1: case Game::K_ENTER: case Game::K_KP_ENTER:\n"
-             "    case Game::K_MWHEELDOWN: case Game::K_MWHEELUP:"),
-            ("    const auto* menu = Game::Menu_GetFocused(ui);",
-             "    if (key == Game::K_MOUSE1 || key == Game::K_ENTER || key == Game::K_KP_ENTER)\n"
-             "      return Components::ClassFooter::handle(ui, key);\n"
-             "    const auto* menu = Game::Menu_GetFocused(ui);"),
-        )
-    else:
-        footer = Path(__file__).with_name("classic_class_footer.inc").read_text(encoding="ascii")
-        changes = (
-            ("// Read the actual server roster", footer.rstrip() + "\n\n// Read the actual server roster"),
-            ("      roomSound(live);", "      roomSound(live);\n      ClassFooter::update(live ? ui : nullptr);"),
-        )
-    for anchor, replacement in changes:
-        if text.count(anchor) != 1:
-            raise ValueError(f"Unexpected IW4x lobby controls at {anchor}")
-        text = text.replace(anchor, replacement)
-    return text
+def class_preview(text):
+    """Keep the mixed weapon preview in sync without replacing native controls."""
+    text = insert_before(text, "// Read the actual server roster", "classic_class_preview.inc", prefix="")
+    # The roster is polled less often outside the ballot. The front end
+    # needs to notice even a very short visit to a perk or attachment list.
+    frame = "    void frame()\n    {\n      static bool wasOpen = false;"
+    sound = "      roomSound(live);"
+    if text.count(frame) != 1 or text.count(sound) != 1:
+        raise ValueError("Unexpected IW4x lobby update")
+    text = text.replace(frame, frame + "\n      MatchClasses::refreshPreview();")
+    return text.replace(sound, sound + "\n      MatchClasses::resumeBallot(live ? ui : nullptr);")
 
 
 def render(name, data):
     text = data.decode("utf-8").replace("\r\n", "\n")
     if name == MENUS:
-        text = class_controls(challenge_input(text))
+        text = class_preview(challenge_input(text))
         text = insert_before(text, "    ReloadedWithModZone = FastFiles::ModZoneIndex() >= 0 && FastFiles::Ready();",
                              "classic_class_pages.inc")
         old = iw4x_frontend.preview_schema()
@@ -106,7 +91,6 @@ def render(name, data):
         anchor = '    Game::DB_LoadXAssets(data.data(), static_cast<unsigned int>(data.size()), sync);\n\n    Scheduler::OnGameInitialized'
         return insert_before(text, anchor, "classic_class_zones.inc").encode("utf-8")
     elif name == KEYS:
-        text = class_controls(text, keys=True)
         # During intermission the scoreboard receives wheel events before
         # a popup does. Keep the existing board, focus and key checks.
         old = '!std::string_view(menu->window.name).starts_with("bw_") || !menu->items'

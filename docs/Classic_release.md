@@ -116,28 +116,31 @@ the ballot or pause menu. The scoreboard passes wheel events to the weapon
 lists. The assembly check counts native and added entries, including the gold
 pistol and the direct shield action, and rejects duplicates and missing rows.
 
-In the match lobby, Select and Back share the lower edge of the left column.
-The client measures the captions in the installed font and uses the same
-safe-area rectangles for drawing and clicks. The gap between them takes no
-action. The picker and full-screen editor use local instances of the resident
-pages so the controls can follow the active page without changing front-end
-menus. Select routes Enter to the current row, including the keyboard partner
-of a scrolling weapon. Back uses that page's Escape handler. A rename or reset
-confirmation keeps its own controls. When a native page rereads both base
-weapons, the editor restores the selected variants through its read-only
-preview. This also applies when changing only a perk or equipment. A stock
-weapon replaces a profile at the point where MW2 assigns that weapon to a
-slot. Leaving the row to click Select must neither cancel the replacement
-nor clear a profile by itself.
+The installed class pages own the footer, localized input hints, hit areas and
+key handling in both contexts. On PC the class picker has no extra footer.
+Click a row or press Enter to select it. The editor uses the original Back
+row. Escape unwinds the open pages in order. When a native action rereads
+both base weapons, a read-only refresh restores the selected variants.
+This also applies after changing only equipment or a perk. Both routes check
+the same editor stack each frame, independently of the slower roster updates.
+A stock weapon replaces a profile when MW2 commits the weapon to the slot.
 
-For a focused check, open a custom class between matches. Move from a row to
-Select, check a locked and an available weapon at the end of the list, then
-choose an attachment and camo. Repeat on a profile weapon. Select FAMAS Auto,
+The front end and match lobby open one reward editor. Closing it through
+Escape, Back or Apply restores the ballot if that editor was opened during
+intermission. A nested unlock dialog keeps the editor active. Hiding the
+ballot may clear focus on the row that opened the editor. On return, let
+IW4 restore that row once if its index is unchanged and no other row owns
+focus. A second click at the same position must reopen the editor without
+requiring the player to move the mouse.
+
+For comparison, capture the same profile and resolution through both routes.
+Check the picker, footer in both focus states, first and last weapons, a locked
+weapon, attachments, camo, perks, equipment and rewards. Select FAMAS Auto,
 Semtex, G18 and Sleight of Hand in sequence. Check that the primary preview
-still says FAMAS Auto on each return and after reopening. Use Select on the
-AK-47, reopen the class and verify the actual weapon on spawn. Click between the
-labels and verify the current page stays open. Use Back from a perk, the
-editor and the class list. Verify that only the last click restores the vote.
+still says FAMAS Auto after each return and after reopening. Select the AK-47,
+reopen the class and verify the actual weapon on spawn. Check both keyboard
+and mouse navigation and confirm the vote becomes interactive only on leaving
+the outermost editor.
 
 The private sprint pass reads only the actions referenced by Classic weapon
 definitions. It joins sprint entry, loop and exit to each weapon's idle pose.

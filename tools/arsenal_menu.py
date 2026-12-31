@@ -1233,6 +1233,7 @@ def package(kind, choices, defaults):
     ]
     return mw.panel("bw_loadouts" if CLASSIC else "bw_" + kind, body, 17, opening, focus=f'setFocus "bw_offer_{options[0][0]}";',
                     top=46, escape=leave, extra=f'fullscreen 0 execKeyInt 167 {{ {clear} }}' + scrolling,
+                    closing=branch(match_menu.EDITING, match_menu.LEAVE) if CLASSIC else "",
                     bounds=False, wallpaper=True)
 
 

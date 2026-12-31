@@ -83,7 +83,43 @@ class ClassicLobby(unittest.TestCase):
         self.assertIn('close "self";', preview)
         self.assertNotRegex(preview, r"(?i)\b(setplayerdata|setdvar|exec|open|play)\b")
 
-    def test_footer_input_stays_inside_the_match_list_guard(self):
+    def test_ballot_resumes_when_the_shared_reward_editor_closes(self):
+        with classic_menu.configuration():
+            pages = menu.files(secondaries=classic_rules.SIDES)
+            front = pages[menu.FRONT].decode("ascii")
+            board = pages[match_menu.PATH].decode("ascii")
+        self.assertIn(match_menu.ENTER + 'open "bw_loadouts";', board)
+        self.assertIn('onOpen { open "bw_loadouts"; close "self"; }', front)
+        self.assertEqual(front.count('name "bw_loadouts"'), 1)
+        editor = front.split('name "bw_loadouts"', 1)[1].split('{ menuDef', 1)[0]
+        unlock = front.split('name "bw_unlock"', 1)[1].split('{ menuDef', 1)[0]
+        leave = "onClose { " + menu.branch(match_menu.EDITING, match_menu.LEAVE) + " }"
+        self.assertIn(leave, editor)
+        self.assertNotIn(match_menu.LEAVE.strip(), unlock)
+
+    def test_preview_keeps_native_items_and_input_handlers(self):
+        page_source = (TOOLS / "classic_class_pages.inc").read_text(encoding="ascii")
+        source = ("// Read the actual server roster\n    void frame()\n    {\n"
+                  "      static bool wasOpen = false;\n      if (!wasOpen) return;\n"
+                  "      roomSound(live);\n    }")
+        preview = classic_native.class_preview(source)
+        self.assertIn('MatchClasses::resumeBallot(live ? ui : nullptr)', preview)
+        self.assertLess(preview.index('MatchClasses::refreshPreview();'), preview.index("if (!wasOpen)"))
+        self.assertIn('!LobbyCards::active()', preview)
+        self.assertIn('"cac_popup", "cac_popup_preview", "menu_cac_assault"', preview)
+        self.assertIn('Menus_OpenByName(ui, "bw_editor_preview")', preview)
+        self.assertIn("for (auto* page : pending) ui->Menus[ui->menuCount++] = page;", page_source)
+        self.assertIn('if (name != "bw_intermission" || origin.empty()) return;', preview)
+        self.assertIn("row->window.name != expected", preview)
+        self.assertEqual(preview.count("Game::Menu_SetNextCursorItem("), 1)
+        for token in ("ClassFooter", "bwl_select", "bwl_back", "Menu_HandleKey", "dynamicFlags[0] |="):
+            self.assertNotIn(token, preview + page_source)
+        for changed in (source.replace("roomSound(live)", "other()"),
+                        source.replace("wasOpen = false", "wasOpen = true"), source + source):
+            with self.assertRaises(ValueError):
+                classic_native.class_preview(changed)
+
+    def test_only_list_navigation_bypasses_the_scoreboard(self):
         source = """// An active intermission scoreboard
 namespace MatchList
 {
@@ -99,13 +135,13 @@ namespace MatchList
     if (!std::string_view(menu->window.name).starts_with("bw_") || !menu->items) return false;
 }"""
         output = classic_native.render(classic_native.KEYS, source.encode()).decode()
-        for key in ("K_MOUSE1", "K_ENTER", "K_KP_ENTER", "K_MWHEELDOWN", "K_PGUP"):
+        for key in ("K_MWHEELDOWN", "K_MWHEELUP", "K_PGDN", "K_PGUP"):
             self.assertEqual(output.count("case Game::" + key + ":"), 1)
-        route = output.index("return Components::ClassFooter::handle(ui, key);")
-        self.assertLess(output.index("!exclusiveUI"), route)
-        self.assertLess(route, output.index("Menu_GetFocused(ui)"))
+        for key in ("K_MOUSE1", "K_ENTER", "K_KP_ENTER", "K_ESCAPE"):
+            self.assertNotIn(key, output)
+        self.assertLess(output.index("!exclusiveUI"), output.index("Menu_GetFocused(ui)"))
         self.assertIn('starts_with("popup_cac_")', output)
-        for changed in (source.replace("K_MWHEELDOWN", "OTHER"), source + source):
+        for changed in (source.replace("bw_", "other_"), source + source):
             with self.assertRaises(ValueError):
                 classic_native.render(classic_native.KEYS, changed.encode())
 
