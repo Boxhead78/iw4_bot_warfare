@@ -259,6 +259,7 @@ rememberTravelers()
 // first-frame initialization. Install the one-map wait before that check.
 prepareTravelers()
 {
+	maps\mp\bots\_bw_turnover::prepareRound();
 	count = getdvarint( "bwl_travelers" );
 	if ( count <= 0 )
 		return;
@@ -320,12 +321,11 @@ loadMembers( room )
 	{
 		rolls = strtok( stored, "," );
 		if ( rolls.size == 2 && int( rolls[0] ) >= 0 && int( rolls[0] ) < 100 &&
-			int( rolls[1] ) >= 0 && int( rolls[1] ) < 100 )
+			( rolls[1] == "0" || rolls[1] == "1" ) )
 		{
 			room.balancePlan = spawnstruct();
 			room.balancePlan.roll = int( rolls[0] );
-			room.balancePlan.aceRoll = int( rolls[1] );
-			room.balancePlan.reserved = false;
+			room.balancePlan.issued = int( rolls[1] );
 		}
 	}
 	used = [];
@@ -336,7 +336,7 @@ loadMembers( room )
 		if ( row == "" || row.size > 144 ) continue;
 		fields = strtok( row, "," );
 		if ( fields.size != 12 && fields.size != 14 ) continue;
-		if ( fields.size == 14 && ( int( fields[12] ) < 1160 || int( fields[12] ) > 7900 ||
+		if ( fields.size == 14 && ( !maps\mp\bots\_bw_balance::validSkill( int( fields[12] ) ) ||
 			int( fields[13] ) < 0 || int( fields[13] ) > 99 ) ) continue;
 		id = int( fields[0] );
 		if ( id < 1 || id > 100000 || isdefined( used[id] ) ) continue;
@@ -401,7 +401,7 @@ storeMembers( room )
 		slot = player maps\mp\bots\_bw_balance::band();
 		if ( slot && isdefined( room.nextPlan ) && isdefined( player.pers["bots"]["human_aim"].roll ) )
 		{
-			packet = slot * 1000 + player.pers["bots"]["skill"]["init_react_time"];
+			packet = maps\mp\bots\_bw_balance::packSkill( slot, player.pers["bots"]["skill"]["init_react_time"] );
 			serial += "," + packet + "," + player.pers["bots"]["human_aim"].roll;
 		}
 		setdvar( "bwl_member" + n, serial );
@@ -411,7 +411,7 @@ storeMembers( room )
 		setdvar( "bwl_member" + i, "" );
 	rememberTravelers();
 	if ( isdefined( room.nextPlan ) )
-		setdvar( "bwl_strength", room.nextPlan.roll + "," + room.nextPlan.aceRoll );
+		setdvar( "bwl_strength", room.nextPlan.roll + "," + int( room.nextPlan.issued ) );
 	setdvar( "bwl_members_for", room.winner.name + "/" + room.winner.mode );
 }
 

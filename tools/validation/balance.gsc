@@ -13,27 +13,50 @@ matrix()
 	wait 2;
 	failed = 0;
 	cases = 0;
-	rolls = strtok( "0,20,70,90", "," );
-	for ( n = 1; n <= 18; n++ )
+	expected = strtok( "0,4,7,7,25,29,21,7", "," );
+	totals = [];
+	for ( i = 1; i <= 7; i++ ) totals[i] = 0;
+	for ( i = 0; i < 100; i++ )
 	{
-		foreach ( roll in rolls )
+		slot = maps\mp\bots\_bw_balance::ordinary( i );
+		totals[slot]++;
+		cases++;
+	}
+	for ( i = 1; i <= 7; i++ )
+		if ( totals[i] != int( expected[i] ) ) failed++;
+
+	mins = strtok( "0,1500,1050,598,425,325,245,160,80", "," );
+	maxs = strtok( "0,1500,1050,768,570,435,330,240,140", "," );
+	for ( slot = 1; slot <= 8; slot++ )
+	{
+		for ( rating = -2; rating <= 2; rating++ )
 		{
-			for ( score = -2; score <= 2; score++ )
+			for ( repeat = 0; repeat < 10; repeat++ )
 			{
-				for ( elite = 0; elite <= 1; elite++ )
-				{
-					q = maps\mp\bots\_bw_balance::quotas( n, int( roll ), score, elite );
-					cases++;
-					if ( q[3] < 0 || q[4] < 1 || q[5] < 0 || q[6] < 0 || q[7] < 0 ||
-						q[3] + q[4] + q[5] + q[6] + q[7] != n ||
-						4 * q[3] > n || 4 * q[6] > n || q[7] > 1 ||
-						q[7] != ( elite && n >= 4 ) ) failed++;
-					if ( n == 16 && int( roll ) == 20 && score == 0 &&
-						( q[3] != 2 || q[4] != 8 - elite || q[5] != 4 || q[6] != 2 ) ) failed++;
-				}
+				delay = maps\mp\bots\_bw_balance::delayFor( slot, rating );
+				packet = maps\mp\bots\_bw_balance::packSkill( slot, delay );
+				if ( delay < int( mins[slot] ) || delay > int( maxs[slot] ) ||
+					!maps\mp\bots\_bw_balance::validSkill( packet ) ||
+					maps\mp\bots\_bw_balance::unpackBand( packet ) != slot ||
+					maps\mp\bots\_bw_balance::unpackDelay( packet ) != delay ) failed++;
+				cases++;
 			}
 			wait 0.05;
 		}
+	}
+	plan = spawnstruct();
+	plan.issued = false;
+	for ( i = 0; i < 100; i++ )
+	{
+		plan.roll = i;
+		ok = i < getdvarint( "bots_exception_chance" ) && getdvarint( "bots_skill_max" ) >= 7;
+		if ( maps\mp\bots\_bw_balance::specialAvailable( plan, 0 ) != ok ||
+			maps\mp\bots\_bw_balance::specialAvailable( plan, 1 ) != ok ||
+			maps\mp\bots\_bw_balance::specialAvailable( plan, 2 ) ) failed++;
+		plan.issued = true;
+		if ( maps\mp\bots\_bw_balance::specialAvailable( plan, 0 ) ) failed++;
+		plan.issued = false;
+		cases++;
 	}
 	f = spawnstruct();
 	f.history = [];
@@ -50,42 +73,62 @@ matrix()
 	if ( f.rating != -2 || f.history.size != 10 ) failed++;
 	foreach ( value in f.history ) if ( value != -40 ) failed++;
 
-	// Four equally active peers with ten direct kills and deaths apiece.
-	// A 30% lead starts at 60 seconds, independent of event order.
-	row = maps\mp\bots\_bw_turnover::emptyLine();
-	others = maps\mp\bots\_bw_turnover::emptyLine();
-	others.seconds = 240;
-	others.k = 40;
-	others.d = 40;
-	others.points = 4000;
-	row.seconds = 59;
-	row.k = 14;
-	row.d = 10;
-	row.points = 1400;
-	if ( maps\mp\bots\_bw_turnover::performance( row, others ) >= 130 ) failed++;
-	row.seconds = 60;
-	if ( maps\mp\bots\_bw_turnover::performance( row, others ) < 130 ) failed++;
-	row.points = 1390;
-	if ( maps\mp\bots\_bw_turnover::performance( row, others ) >= 130 ) failed++;
-	row.points = 3000;
-	row.k = 10;
-	if ( maps\mp\bots\_bw_turnover::performance( row, others ) >= 130 ) failed++;
-	row.d = 4;
-	row.points = 1200;
-	if ( maps\mp\bots\_bw_turnover::performance( row, others ) < 130 ) failed++;
-	// Same production per player-minute with longer participation.
-	others.seconds *= 2;
-	others.k *= 2;
-	others.d *= 2;
-	others.points *= 2;
-	if ( maps\mp\bots\_bw_turnover::performance( row, others ) < 130 ) failed++;
-	others.seconds = 0;
-	if ( maps\mp\bots\_bw_turnover::performance( row, others ) >= 130 ) failed++;
+	if ( maps\mp\bots\_bw_turnover::direction( 59, 7, 5 ) ||
+		maps\mp\bots\_bw_turnover::direction( 59, 1, 2 ) ||
+		maps\mp\bots\_bw_turnover::direction( 60, 0, 0 ) ||
+		maps\mp\bots\_bw_turnover::direction( 60, 7, 5 ) != 1 ||
+		maps\mp\bots\_bw_turnover::direction( 60, 1, 2 ) != -1 ||
+		maps\mp\bots\_bw_turnover::direction( 60, 2, 0 ) != 1 ||
+		maps\mp\bots\_bw_turnover::direction( 60, 0, 1 ) != -1 ||
+		maps\mp\bots\_bw_turnover::direction( 600, 139, 100 ) ||
+		maps\mp\bots\_bw_turnover::direction( 600, 51, 100 ) ) failed++;
+	for ( i = 0; i < 100; i++ )
+	{
+		delta = 1;
+		if ( i >= 65 ) delta = 2;
+		if ( maps\mp\bots\_bw_turnover::relative( 75, 16, 1, i ) != 5 + delta ||
+			maps\mp\bots\_bw_turnover::relative( 72, 16, -1, i ) != 5 - delta ||
+			maps\mp\bots\_bw_turnover::relative( 7, 7, -1, i ) != 1 ||
+			maps\mp\bots\_bw_turnover::relative( 56, 8, 1, i ) != 7 ) failed++;
+		cases++;
+	}
+	f.played = 119;
+	f.changes = 4;
+	f.nextChange = 120;
+	if ( maps\mp\bots\_bw_turnover::ready( f ) ) failed++;
+	f.played++;
+	if ( !maps\mp\bots\_bw_turnover::ready( f ) ) failed++;
+	f.changes++;
+	if ( maps\mp\bots\_bw_turnover::ready( f ) ) failed++;
 	if ( BotStageFor( 0 ) || BotStageFor( 3 ) || BotStageFor( 4 ) != 1 || BotStageFor( 6 ) != 1 ||
 		BotStageFor( 7 ) != 2 || BotStageFor( 10 ) != 2 || BotStageFor( 11 ) != 3 ||
 		BotStageFor( 17 ) != 3 || BotStageFor( 18 ) != 4 || BotStageFor( 24 ) != 4 ||
 		BotStageFor( 25 ) == 4 ) failed++;
 	state = "pass";
-	if ( failed || cases != 720 ) state = "fail";
-	BotAiWriteLevel( "balance", "matrix", state, "quotas=" + cases + ",failures=" + failed );
+	if ( getdvarint( "bots_streak_bonus" ) ) failed += bonusChecks();
+	if ( failed || cases != 700 ) state = "fail";
+	BotAiWriteLevel( "balance", "matrix", state, "draws=" + cases + ",failures=" + failed );
+}
+
+bonusChecks()
+{
+	f = spawnstruct();
+	f.gifts = 1;
+	f.nextGift = 90;
+	f.played = 89;
+	if ( maps\mp\bots\_bw_bonus::ready( f ) ) return 1;
+	f.played++;
+	if ( !maps\mp\bots\_bw_bonus::ready( f ) ) return 1;
+	f.gifts++;
+	if ( maps\mp\bots\_bw_bonus::ready( f ) ) return 1;
+	for ( slot = 1; slot <= 8; slot++ )
+	{
+		p = maps\mp\bots\_bw_bonus::odds( slot );
+		if ( slot < 4 && p ) return 1;
+		if ( slot >= 4 && p <= maps\mp\bots\_bw_bonus::odds( slot - 1 ) ) return 1;
+	}
+	if ( maps\mp\bots\_bw_bonus::minimum( "nuke" ) || maps\mp\bots\_bw_bonus::minimum( "uav" ) ||
+		maps\mp\bots\_bw_bonus::minimum( "predator" ) != 4 ||
+		maps\mp\bots\_bw_bonus::minimum( "ac130" ) != 8 ) return 1;
+	return 0;
 }

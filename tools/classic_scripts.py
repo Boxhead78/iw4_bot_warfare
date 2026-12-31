@@ -91,6 +91,8 @@ def rewards(data):
 	state.direct = 0;
 	state.points = 0;
 	state.half = false;
+	state.tried = undefined;
+	state.early = undefined;
 ''')
     data = body(data, "score", r'''
 	if ( ( reason != "direct" && reason != "streak" ) || !isdefined( self.bw_live ) ||
@@ -107,9 +109,12 @@ def rewards(data):
 	self notify( "bw_point", reason, state.points, state.direct );
 	foreach ( id in self.bw_live.ids )
 	{
-		if ( level.bw_defs[id].cost == value )
-			self reward( id, value );
+		if ( level.bw_defs[id].cost != value ) continue;
+		if ( !isdefined( state.early ) || state.early != id ) self reward( id, value );
+		return;
 	}
+	if ( reason == "direct" && self istestclient() && state.points >= 4 )
+		self maps\mp\bots\_bw_bonus::attempt( state, value );
 ''')
     data = body(data, "reward", r'''
 	if ( !available( id ) || level.gameEnded )
@@ -373,7 +378,7 @@ def scripts(data):
     # sources before filtering the bot's weapons for the Classic catalog.
     root = Path(__file__).resolve().parents[1]
     for name in ("_bot", "_bot_internal", "_bot_script", "_bot_utility", "_bw_match",
-                 "_bw_balance", "_bw_form", "_bw_turnover", "_bw_roster", "_bw_air"):
+                 "_bw_balance", "_bw_form", "_bw_turnover", "_bw_bonus", "_bw_roster", "_bw_air"):
         key = f"maps/mp/bots/{name}.gsc"
         data[key] = (root / key).read_bytes()
     music = "scripts/mp/bw_spawn_music.gsc"

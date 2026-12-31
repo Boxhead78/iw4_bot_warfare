@@ -38,72 +38,91 @@ the full catalog. Rebuilding the reduced pair is an explicit action.
 
 ## Lobby balance
 
-The supplied `bw_settings.cfg` enables `bots_skill_balance` for `bots_skill 9`.
-The server draws one target mix for a match. Existing players keep their
-skill through respawns, round changes and the intermission roster transfer.
-The targets below assume 16 bots and a neutral history.
+The supplied server supplement enables the following rules for
+`bots_skill 9` with `bots_skill_balance 1`. Every ordinary recruit draws
+independently. Any number of players can share a regular skill. A retained
+player keeps the same profile through lives, rounds and lobby travel.
 
-| Match | Chance | Slightly below | Regular | Advanced | Strong | Outstanding |
-|---|---:|---:|---:|---:|---:|---:|
-| Relaxed | 20% | 3 | 8 | 3 | 1 | 1 |
-| Standard | 50% | 2 | 7 | 4 | 2 | 1 |
-| Challenging | 20% | 1 | 6 | 5 | 3 | 1 |
-| Very challenging | 10% | 1 | 5 | 6 | 3 | 1 |
+| Level | Profile | Chance | First contact | Early reward chance |
+|---:|---|---:|---:|---:|
+| 1 | Beginner | 4% | 1,500 ms | 0% |
+| 2 | Easy | 7% | 1,050 ms | 0% |
+| 3 | Below average | 7% | 598–768 ms | 0% |
+| 4 | Average | 25% | 425–570 ms | 4% |
+| 5 | Advanced | 29% | 325–435 ms | 8% |
+| 6 | Strong | 21% | 245–330 ms | 12% |
+| 7 | Elite | 7% | 160–240 ms | 16% |
 
-The outstanding place is conditional. The supplement sets
-`bots_streak_chance 40`. A failed draw adds a regular place. The role
-requires an eligible gunner and at least four bots. Smaller rosters scale
-the other bands to fit. Actual teams can differ as returning players,
-human arrivals and map capacity take priority. A surplus band can supply
-the first departure within the usual lobby turnover budget. Voting and
-the final five seconds keep their existing timing.
+The delay applies to recognition of a new target. Actual time to the
+first hit also depends on sight, turning, aiming and the weapon.
+The server keeps up to ten anonymous results in
+`mods/mp_bots/scriptdata/bw_form.txt`. Form can nudge the reaction time
+within the ranges for levels 3–6. It cannot change the draw or the
+reinforcement thresholds. Bot-only matches leave the history alone.
 
-The top player's initial recognition time is 160–240 ms. Others have
-longer delays and spend time settling on a newly selected target. A
-streak changes movement and risk tolerance at 4, 7, 11 and 18 kills.
-Critical objectives still take precedence. Some bots choose UAV, Predator
-and Harrier. More experienced gunners can take Predator, Harrier and a
-gunner reward. The native unlock and availability checks apply to both.
-Eligible advanced, strong and outstanding players prefer Hardline in
-one, two and three of their five classes respectively. It replaces the
-second perk, preserving role-specific equipment such as Danger Close.
-The game's usual Hardline rule applies only on a class that has it.
+### Exceptional players
 
-With `bots_midmatch_turnover 1` a frustrated bot may leave **after death**
-following four lives without a kill. The cap on spontaneous exits is one
-with 6–11 bots or two with 12 or more, at least 90 seconds apart.
+`bots_exception_chance 5` gives one 5% draw per **full match** for a new
+exceptional player (80–140 ms, 20% early reward chance). It is independent
+of lobby size and human performance. The lobby draws for the destination
+and carries the result and whether the seat was filled. A side switch,
+respawn or another S&D round reuses that decision. One returning exceptional
+player can be joined by a second. There can be at most two at once.
+Human arrivals and the lobby's normal departure budget have priority.
+These bots aim faster and more precisely with ordinary health, weapon
+damage and sight checks.
 
-There is also one opportunity per match to send in a stronger opponent.
-After a human has played at least 60 seconds, compare their current match
-to all other participating players, including bots. Scale the totals of
-the other players to the human's playing time. Direct kills contribute
-45%, avoiding direct deaths 25% and scoreboard points 30%. Compare the
-death totals inversely, adding one on each side. Each ratio is capped at
-twice the reference. Rewards contribute only through scoreboard points.
-At 130% of the reference with an above-average direct result, the next
-eligible opponent to die vacates one seat. Kill order and previous
-matches have no bearing on this decision.
+### Changes during play
 
-The usual fill queue has 20 seconds to seat a strong replacement.
-MW2 assigns the smaller opposing team. A human joining takes priority.
-Both exit paths require auto-filled respawn matches with at least six
-bots. The first minute, critical objectives, pending rewards, top players,
-limited lives, the closing score or clock and the lobby are protected.
-Set `bots_midmatch_turnover 0` to keep turnover in the lobby only.
+With `bots_midmatch_turnover 1`, each human becomes eligible after 60
+seconds of participation. The scoreboard K/D covers the current match,
+including earlier rounds and kills from streaks. It uses the same kills
+and deaths that MW2 displays. At 1.4 or above an eligible opponent can leave
+after dying to make room for a stronger bot. At 0.5 or below the replacement
+is weaker. With zero deaths it takes two kills to request a stronger
+opponent. A score of 0–0, spectators and bot-only games trigger no requests.
 
-The server keeps up to ten anonymous match scores and one rating in
-`mods/mp_bots/scriptdata/bw_form.txt`. A completed match needs 45 seconds
-of participation on both sides and three direct eliminations involving
-players and bots, or a human objective. It compares direct results,
-reciprocal gunfights, points per minute and objective events in the same
-match. The first result is neutral. The rating can move one step per
-match between -2 and +2. It influences the ordinary roster mix. Bot-only
-matches leave the history alone. Individual match totals stay in memory.
-Set `bots_skill_balance 0` for the legacy mix without these adaptations.
+Before a departure, round the average skill of all active bots to the
+nearest level. Move one step (65%) or two (35%) in the requested direction
+within levels 1–7. The incoming bot must actually be stronger or weaker
+than the outgoing bot. A larger K/D does not increase the step. The server
+counts a change only when the replacement starts playing on the correct
+side. There are up to five confirmed changes per match across both
+directions, with a 30–60 second wait before the next request.
+In single-life modes, a loss can open a seat before the next round. Only
+an actual replacement triggers a four-second native countdown. In
+Demolition, all attackers carry a bomb. A dead attacker can leave without
+removing a unique objective. Planting and defusing remain protected.
 
-For an isolated loopback server, `tools/validation/balance.gsc` checks
-720 roster combinations, the history window, dominance and streak
-boundaries. It requires `bots_test_mode 1` and is excluded from delivery.
+The normal population target and human priority remain in force. Bot
+parties and held rewards are protected. A separate frustrated player can
+leave after four lives without a kill, at most once with 6–11 bots or twice
+with 12 or more, at least 90 seconds apart. Set `bots_midmatch_turnover 0`
+to keep turnover in the lobby only.
+
+### Classic killstreaks
+
+`bots_streak_bonus 1` lets eligible bots receive an equipped native reward
+early. The last column above applies once per eligible reward per life.
+A direct kill can trigger the roll when the bot has no queued reward
+and earns no ordinary reward on that kill. Rank, unlocks, availability
+and the usual activation rules apply. Earliest eligible streak counts are
+4 for Predator or Precision Airstrike, 5 for Harrier or Attack Helicopter,
+6 for Pave Low or Stealth Bomber, 8 for Chopper Gunner or AC-130 and
+12 for EMP. The Nuke always needs the regular streak, including the
+usual Hardline rule if equipped.
+
+A successful early grant counts once for that life, even when the normal
+threshold is reached later. It adds no kills, points or unlocks. Across
+the entire match there can be two early awards, at least 90 seconds apart.
+`bots_streak_chance 40` separately controls each eligible elite's chance
+to select the Harrier, gunner and Nuke loadout. An exceptional bot prefers
+it if eligible. Other class and objective priorities still apply.
+
+Use `bots_skill_balance 0` for the legacy 17-way lottery. The optional
+loopback probe `tools/validation/balance.gsc` checks the lottery, delay
+serialization, form, K/D boundaries, steps and reward gates. It requires
+`bots_test_mode 1` and is excluded from delivery.
 
 ## Intermission on a dedicated server
 

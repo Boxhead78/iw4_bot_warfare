@@ -3057,6 +3057,7 @@ humanizeTargetAim( obj, aimpos, eyePos, adsAmount )
 	if ( obj.human_aim_next_time <= now )
 	{
 		amount = 0.65 - skill * 0.065;
+		if ( self.pers["bots"]["skill"]["band"] == 8 ) amount *= 0.16;
 
 		if ( adsAmount > 0 )
 		{
@@ -3168,8 +3169,18 @@ getEffectiveTargetReactionTime( obj, configuredTime, initialTarget )
 	{
 		scale = self getTargetReadabilityFactor( obj ) * self.pers["bots"]["human_aim"].reaction_scale;
 		reactionTime = int( configuredTime * clamp( scale, 0.92, 1.18 ) );
-		if ( initialTarget && self.pers["bots"]["skill"]["band"] == 7 )
-			return int( clamp( reactionTime, 160, 240 ) );
+		slot = self.pers["bots"]["skill"]["band"];
+		if ( initialTarget )
+		{
+			if ( slot == 8 ) return int( clamp( reactionTime, 80, 140 ) );
+			if ( slot == 7 ) return int( clamp( reactionTime, 160, 240 ) );
+			if ( slot == 6 ) return int( clamp( reactionTime, 245, 330 ) );
+			if ( slot == 5 ) return int( clamp( reactionTime, 325, 435 ) );
+			if ( slot == 4 ) return int( clamp( reactionTime, 425, 570 ) );
+			if ( slot == 3 ) return int( clamp( reactionTime, 598, 768 ) );
+			return configuredTime;
+		}
+		if ( slot == 8 ) return int( max( 70, reactionTime ) );
 		return int( max( 150, reactionTime ) );
 	}
 
@@ -5057,6 +5068,7 @@ botApplyFireModeAim( obj, aimpos, eyePos, fireMode )
 			spread += 0.8;
 		}
 
+		if ( self.pers["bots"]["skill"]["band"] == 8 ) spread *= 0.18;
 		obj.fire_spray_offset = ( randomfloatrange( 0 - spread * 0.45, spread * 0.45 ),
 				randomfloatrange( 0 - spread, spread ), 0 );
 		obj.fire_spray_next_time = now + randomintrange( 90, 190 );

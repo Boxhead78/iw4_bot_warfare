@@ -316,7 +316,7 @@ power()
 	// contribution from the complete game. Never modify a live skill.
 	score = self.bwl_result;
 	band = self maps\mp\bots\_bw_balance::band();
-	if ( band < 3 || !self istestclient() ) band = 4;
+	if ( !band || !self istestclient() ) band = 4;
 	return 60 + ( band - 4 ) * 14 + int( clamp( score.kills - score.deaths, -12, 12 ) ) +
 		int( clamp( score.score / 400, 0, 8 ) );
 }

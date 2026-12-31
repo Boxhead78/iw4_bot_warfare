@@ -1,4 +1,4 @@
-// Skill 9 can either use the legacy independent rolls or a limited roster.
+// Skill 9 can either use the legacy rolls or independent weighted profiles.
 // game survives a round restart. Only the lobby passes seats to a new map.
 #include common_scripts\utility;
 #include maps\mp\_utility;
@@ -12,17 +12,19 @@ enabled()
 init()
 {
 	if ( !enabled() ) return;
-	if ( !isdefined( game["bw_form"] ) )
-		game["bw_form"] = maps\mp\bots\_bw_form::begin();
+	restart = isdefined( game["bw_form"] );
+	if ( !restart ) game["bw_form"] = maps\mp\bots\_bw_form::begin();
 	if ( !isdefined( game["bw_roster"] ) )
 	{
-		plan = drawPlan();
 		if ( isdefined( level.bw_room ) && isdefined( level.bw_room.balancePlan ) )
-			plan = level.bw_room.balancePlan;
-		game["bw_roster"] = plan;
+			game["bw_roster"] = level.bw_room.balancePlan;
+		else
+			game["bw_roster"] = drawPlan();
 	}
 	level.bw_roster = game["bw_roster"];
+	game["bw_form"].round++;
 	level thread maps\mp\bots\_bw_form::sample();
+	level thread maps\mp\bots\_bw_turnover::reviewLosses();
 	level thread finish();
 }
 
@@ -33,18 +35,20 @@ finish()
 	maps\mp\bots\_bw_form::finish();
 }
 
+// Draw exactly once per destination match. A retained exceptional player
+// is a person, not a new ticket. Side switches reuse game["bw_roster"].
 drawPlan()
 {
 	plan = spawnstruct();
 	plan.roll = randomint( 100 );
-	plan.aceRoll = randomint( 100 );
-	plan.reserved = false;
+	plan.issued = false;
 	return plan;
 }
 
-wantsAce( plan )
+specialAvailable( plan, present )
 {
-	return plan.aceRoll < getdvarint( "bots_streak_chance" ) && getdvarint( "bots_skill_max" ) >= 7;
+	return !plan.issued && present < 2 && plan.roll < getdvarint( "bots_exception_chance" ) &&
+		getdvarint( "bots_skill_max" ) >= 7;
 }
 
 sizeForMap()
@@ -65,40 +69,17 @@ sizeForMap()
 	return int( clamp( total, 1, 18 ) );
 }
 
-// Roster bands 3..7: slightly below, regular, advanced, strong and ace.
-// Count the ace separately so the non-ace fallback is always a regular.
-quotas( count, roll, form, ace )
+// Independent 4, 7, 7, 25, 29, 21 and 7 percent. The array of players
+// never participates in an ordinary draw, regardless of occupancy.
+ordinary( roll )
 {
-	low = 2;
-	good = 4;
-	strong = 2;
-	if ( roll < 20 )
-	{
-		low++;
-		good--;
-		strong--;
-	}
-	else if ( roll >= 70 )
-	{
-		low--;
-		good++;
-		strong++;
-		if ( roll >= 90 ) good++;
-	}
-	if ( form > 0 ) low = max( 0, low - 1 );
-	if ( form < 0 ) low = min( 3, low + 1 );
-	good = int( clamp( good + form, 2, 7 ) );
-	if ( form <= -2 ) strong = max( 1, strong - 1 );
-	if ( form >= 2 ) strong++;
-	q = [];
-	q[7] = 0;
-	if ( ace && count >= 4 ) q[7] = 1;
-	left = count - q[7];
-	q[3] = int( min( int( count / 4 ), int( ( count * low + 8 ) / 16 ) ) );
-	q[6] = int( min( int( count / 4 ), int( ( count * strong + 8 ) / 16 ) ) );
-	q[5] = int( min( left - q[3] - q[6] - 1, int( ( count * good + 8 ) / 16 ) ) );
-	q[4] = left - q[3] - q[5] - q[6];
-	return q;
+	if ( roll < 4 ) return 1;
+	if ( roll < 11 ) return 2;
+	if ( roll < 18 ) return 3;
+	if ( roll < 43 ) return 4;
+	if ( roll < 72 ) return 5;
+	if ( roll < 93 ) return 6;
+	return 7;
 }
 
 band()
@@ -109,100 +90,86 @@ band()
 	return self.pers["bots"]["skill"]["band"];
 }
 
-vacancies( count, plan, joining )
+// Count arrivals not yet attached to level.players as well as returning
+// identities still waiting for their turn on the destination map.
+exceptionCount()
 {
-	want = quotas( count, plan.roll, game["bw_form"].rating, wantsAce( plan ) );
-	foreach ( player in level.players )
+	n = 0;
+	foreach ( other in getBotArray() )
+		if ( other band() == 8 ) n++;
+	if ( isdefined( level.bw_room ) && !level.bw_room.active )
 	{
-		if ( !isdefined( player ) || ( isdefined( joining ) && player == joining ) || !player istestclient() ) continue;
-		slot = player band();
-		if ( slot && slot < 3 ) slot = 3;
-		if ( slot ) want[slot]--;
+		room = level.bw_room;
+		for ( i = room.head; i < room.members.size; i++ )
+		{
+			claim = room.members[i];
+			if ( claim.size == 14 && unpackBand( int( claim[12] ) ) == 8 ) n++;
+		}
 	}
-	return want;
+	return n;
 }
 
-// Give an overrepresented veteran the first normal departure slot. Do not
-// add kicks, bypass the existing admission queue, or change a returning bot.
 prepare( room )
 {
 	if ( !isdefined( level.bw_roster ) || !enabled() ) return;
 	room.nextPlan = drawPlan();
-	if ( room.present < 4 || room.budget < 1 || room.lastFill < 4 ) return;
-	want = vacancies( room.present, room.nextPlan, undefined );
-	best = 0;
-	candidate = undefined;
+	// If a new exceptional player is due, use the normal lobby budget,
+	// departure timing and fill queue. Don't split a party to make room.
+	if ( room.budget < 1 || room.lastFill < 4 || !specialAvailable( room.nextPlan, exceptionCount() ) ) return;
+	singles = [];
 	foreach ( player in level.players )
 	{
-		if ( !isdefined( player ) || !player maps\mp\bots\_bw_match::isMember() ) continue;
-		slot = player band();
-		if ( slot < 3 || want[slot] >= 0 ) continue;
-		age = player.bwl_age;
-		if ( slot != 7 && age < 1 ) continue;
-		priority = 10 * abs( want[slot] ) + min( 5, age ) + randomint( 4 );
-		if ( slot == 7 ) priority += 100;
-		if ( priority > best )
-		{
-			best = priority;
-			candidate = player;
-		}
+		if ( !isdefined( player ) || !player maps\mp\bots\_bw_match::isMember() ||
+			player band() == 8 || isdefined( player maps\mp\bots\_bw_roster::partner() ) ) continue;
+		singles[singles.size] = player;
 	}
-	if ( isdefined( candidate ) )
-		candidate.bwl_exit = 2;
+	if ( singles.size )
+	{
+		player = random( singles );
+		player.bwl_exit = 2;
+	}
 }
 
-// Rank and role are checked again by the real reward selection. Never
-// change either to make a player qualify.
-suitable()
+// A full four digits for the first contact delay. Decode the old three
+// digit packets as well, so 1500 ms and 1050 ms cannot change the band.
+packSkill( slot, delay )
 {
-	role = self BotGetCombatClass();
-	return self BotGetLoadoutLevel() >= 22 && role != "shield_breacher" && role != "knife_runner" &&
-		role != "quickscoper" && role != "akimbo_rusher";
+	return slot * 10000 + delay;
 }
 
-drawBand( plan, count )
+unpackBand( packet )
 {
-	if ( self maps\mp\bots\_bw_turnover::reinforce( count ) )
-		return 6;
-	want = vacancies( count, plan, self );
-	if ( want[7] > 0 && !plan.reserved && self suitable() )
-	{
-		// Avoid always handing the best seat to the first client/team.
-		// A single replacement in the lobby must still have a chance.
-		if ( !isdefined( plan.skip ) )
-			plan.skip = randomint( int( max( 1, count / 2 ) ) );
-		if ( !plan.skip || level.players.size >= count - 2 ||
-			( isdefined( level.bw_room ) && level.bw_room.active ) )
-			return 7;
-		plan.skip--;
-	}
-	// Correct a retained surplus of weaker or stronger players first.
-	if ( want[3] < 0 || want[4] < -1 )
-	{
-		if ( want[6] > 0 ) return 6;
-		if ( want[5] > 0 ) return 5;
-	}
-	if ( ( want[6] < 0 || want[5] < 0 ) && want[4] > 0 ) return 4;
-	total = 0;
-	for ( i = 3; i <= 6; i++ )
-		total += max( 0, want[i] );
-	if ( total < 1 ) return 4;
-	ticket = randomint( int( total ) );
-	for ( i = 3; i <= 6; i++ )
-	{
-		ticket -= max( 0, want[i] );
-		if ( ticket < 0 ) return i;
-	}
-	return 4;
+	if ( packet < 10000 ) return int( packet / 1000 );
+	return int( packet / 10000 );
 }
 
+unpackDelay( packet )
+{
+	if ( packet < 10000 ) return packet % 1000;
+	return packet % 10000;
+}
+
+validSkill( packet )
+{
+	slot = unpackBand( packet );
+	delay = unpackDelay( packet );
+	if ( slot == 1 ) return delay == 1500;
+	if ( slot == 2 ) return delay == 1050;
+	if ( slot == 8 ) return packet >= 80000 && delay >= 80 && delay <= 140;
+	return slot >= 3 && slot <= 7 && delay >= 160 && delay <= 900;
+}
+
+// Form only tilts the delay within the selected band's range.
 delayFor( slot, form )
 {
+	if ( slot == 8 ) return randomintrange( 80, 141 );
 	if ( slot == 7 ) return randomintrange( 160, 241 );
-	if ( slot == 6 ) return randomintrange( 255, 341 ) - form * 10;
-	if ( slot == 5 ) return randomintrange( 340, 451 ) - form * 15;
-	if ( slot == 4 ) return randomintrange( 445, 591 ) - form * 20;
-	return randomintrange( 620, 791 ) - form * 22;
+	if ( slot == 6 ) return int( clamp( randomintrange( 245, 331 ) - form * 10, 245, 330 ) );
+	if ( slot == 5 ) return int( clamp( randomintrange( 325, 436 ) - form * 15, 325, 435 ) );
+	if ( slot == 4 ) return int( clamp( randomintrange( 425, 571 ) - form * 20, 425, 570 ) );
+	if ( slot == 3 ) return int( clamp( randomintrange( 598, 769 ) - form * 22, 598, 768 ) );
+	if ( slot == 2 ) return 1050;
+	return 1500;
 }
 
 // Hardline has a real opportunity cost. Use the normal perk slot on
@@ -225,37 +192,46 @@ choosePerk( index, loadout )
 assign()
 {
 	plan = level.bw_roster;
-	count = sizeForMap();
 	if ( isdefined( level.bw_room ) && level.bw_room.active && isdefined( level.bw_room.nextPlan ) )
-	{
 		plan = level.bw_room.nextPlan;
-		count = level.bw_room.present;
-	}
-	retained = false;
+	slot = 0;
+	delay = 0;
 	if ( isdefined( self.bwl_identity ) && self.bwl_identity.size == 14 )
 	{
-		number = int( self.bwl_identity[12] );
-		slot = int( number / 1000 );
-		delay = number % 1000;
-		retained = slot >= 3 && slot <= 7 && delay >= 160 && delay <= 900 && ( slot != 7 || !plan.reserved );
+		packet = int( self.bwl_identity[12] );
+		if ( validSkill( packet ) )
+		{
+			slot = unpackBand( packet );
+			delay = unpackDelay( packet );
+		}
 	}
-	else
-	{
-		slot = 0;
-		delay = 0;
-	}
+	retained = slot != 0;
 	if ( !retained )
-		slot = self drawBand( plan, count );
-	lo = int( clamp( getdvarint( "bots_skill_min" ), 1, 6 ) );
+	{
+		slot = self maps\mp\bots\_bw_turnover::reinforce();
+		if ( !slot && !plan.issued && plan.roll < getdvarint( "bots_exception_chance" ) &&
+			specialAvailable( plan, exceptionCount() ) )
+		{
+			plan.issued = true;
+			slot = 8;
+		}
+		if ( !slot ) slot = ordinary( randomint( 100 ) );
+	}
+
+	lo = int( clamp( getdvarint( "bots_skill_min" ), 1, 7 ) );
 	hi = int( clamp( getdvarint( "bots_skill_max" ), lo, 7 ) );
-	bounded = int( clamp( slot, lo, hi ) );
-	if ( !retained || bounded != slot ) delay = delayFor( bounded, game["bw_form"].rating );
-	slot = bounded;
-	if ( slot == 7 ) plan.reserved = true;
-	self maps\mp\bots\_bot_script::bot_apply_skill_profile( slot, true );
+	if ( slot != 8 || hi < 7 )
+	{
+		if ( slot < lo || slot > hi ) delay = 0;
+		slot = int( clamp( slot, lo, hi ) );
+	}
+
+	if ( !delay ) delay = delayFor( slot, game["bw_form"].rating );
+	// Movement, equipment and stock skill tables use indexes 1..7.
+	self maps\mp\bots\_bot_script::bot_apply_skill_profile( int( min( slot, 7 ) ), true );
 	self tune( slot, delay );
 	self BotAiWrite( "balance", "seat", "assigned", "band=" + slot + ",ms=" + delay + ",return=" + retained +
-		",roll=" + plan.roll + ",form=" + game["bw_form"].rating + ",ace=" + wantsAce( plan ) );
+		",roll=" + plan.roll + ",form=" + game["bw_form"].rating + ",issued=" + plan.issued );
 }
 
 tune( slot, delay )
@@ -270,7 +246,13 @@ tune( slot, delay )
 	skill["band"] = slot;
 	skill["skill9_roll"] = -1;
 	skill["skill9_profile"] = slot;
-	if ( slot == 7 ) skill["skill9_profile"] = 8;
+	if ( slot >= 7 ) skill["skill9_profile"] = 8;
+	if ( slot <= 2 )
+	{
+		self.pers["bots"]["skill"] = skill;
+		self.pers["bots"]["behavior"]["slow_reaction"] = true;
+		return;
+	}
 	skill["init_react_time"] = delay;
 	skill["reaction_time"] = int( max( 145, delay * 0.68 ) );
 	skill["aim_time"] = 0.57 - 0.055 * slot;
@@ -282,5 +264,23 @@ tune( slot, delay )
 	self.pers["bots"]["behavior"]["slow_reaction"] = true;
 	hand = self.pers["bots"]["human_aim"];
 	hand.head_bias = int( min( 2, hand.head_bias ) );
-	if ( slot >= 6 ) hand.preaim_chance = int( max( hand.preaim_chance, 52 + ( slot - 6 ) * 16 ) );
+	if ( slot == 8 )
+	{
+		// Still requires a real sightline and a visible target bone.
+		skill["reaction_time"] = 75;
+		skill["aim_time"] = 0.095;
+		skill["aim_offset_amount"] = 0.12;
+		skill["bones"] = "j_spineupper,j_head";
+		hand.head_bias = 20;
+		hand.preaim_chance = 95;
+		hand.reaction_scale = 1;
+		hand.turn_scale = 1.35;
+		hand.tracking_filter = 0.94;
+		hand.acquisition_scale = 0.24;
+		hand.settle_scale = 0.42;
+		hand.lead_scale = 1;
+		hand.flick_tail = 0.05;
+		self.pers["bots"]["skill"] = skill;
+	}
+	else if ( slot >= 6 ) hand.preaim_chance = int( max( hand.preaim_chance, 52 + ( slot - 6 ) * 16 ) );
 }

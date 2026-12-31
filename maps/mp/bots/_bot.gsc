@@ -294,7 +294,12 @@ init()
 		setdvar( "bots_play_target_other", true );
 	}
 	
-	if ( getdvar( "bots_streak_chance" ) == "" ) // match-level chance, subject to roster and loadout eligibility
+	if ( getdvar( "bots_exception_chance" ) == "" )
+		setdvar( "bots_exception_chance", 5 );
+	if ( getdvar( "bots_streak_bonus" ) == "" )
+		setdvar( "bots_streak_bonus", 1 );
+
+	if ( getdvar( "bots_streak_chance" ) == "" ) // eligible elite loadouts, subject to rank and class
 	{
 		setdvar( "bots_streak_chance", 36 );
 	}

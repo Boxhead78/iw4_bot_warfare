@@ -223,9 +223,31 @@ class StrikeTests(unittest.TestCase):
         self.assertIn("self BotStreakSpecialist()", STRIKES)
         self.assertIn('"harrier," + gunner + ",nuke"', STRIKES)
         self.assertIn("self.killstreaks = [];", STRIKES)
-        for forbidden in ("bw_arsenal_test", "bw_exercise", "setplayerdata(",
+        # Promotion in the Classic lobby is the one existing exception.
+        # Check the receiver, scope, keys and bot gate below.
+        for forbidden in ("bw_arsenal_test", "bw_exercise",
                           'setdvar( "bots_streak_chance"', "tryusenuke(", "endgame("):
             self.assertNotIn(forbidden, ALL.lower())
+
+    def test_no_player_data_writes_outside_bot_callsign_promotion(self):
+        writes = re.compile(r"\bsetplayerdata\s*\(", re.I)
+        self.assertNotRegex(STRIKES, writes)
+        for name, module in MODULES.items():
+            if name != "_bw_roster.gsc":
+                self.assertNotRegex(module, writes, name)
+        roster = MODULES["_bw_roster.gsc"]
+        promotion = re.search(
+            r"(?ms)^promotion\( oldRank, rank \)\s*\{\s*"
+            r"if \( !self maps\\mp\\bots\\_bw_match::isMember\(\) \|\| rank <= oldRank \) return;"
+            r"(.*?)^\}", roster)
+        self.assertIsNotNone(promotion)
+        self.assertNotRegex(roster[:promotion.start()] + roster[promotion.end():], writes)
+        expected = ['self setplayerdata( "cardIcon", item );',
+                    'self setplayerdata( "cardTitle", item );']
+        self.assertEqual([s.strip() for s in promotion[1].splitlines() if writes.search(s)],
+                         expected)
+        self.assertRegex(MODULES["_bw_match.gsc"],
+                         r"(?m)^isMember\(\)\s*\{\s*return self istestclient\(\) &&")
 
     def test_suit_preserves_unrelated_attachments_and_refreshes_weapon_masks(self):
         path = "_bw_armor.gsc"

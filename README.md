@@ -110,8 +110,10 @@ For a server that already has the maps installed, use the [packages-only update]
 | bots_team_force                  | If the server should force bots' teams according to the `bots_team` value. When `bots_team` is `autoassign`, unbalanced teams will be balanced. This dvar is ignored when `bots_team` is `custom`. | 0 |
 | bots_team_mode                   | When `bots_team_force` is `1` and `bots_team` is `autoassign`, players/bots counting method. <ul><li>`0` - counts both players and bots.</li><li>`1` - only counts bots</li></ul> | 0 |
 | bots_skill                       | Bots' difficulty.<ul><li>`0` - Random difficulty for each bot.</li><li>`1` - Easiest difficulty for all bots.</li><li>`2` to `6` - Between easy and hard difficulty for all bots.</li><li>`7` - The hardest difficulty for all bots.</li><li>`8` - custom (look at the `bots_skill_<team>_<difficulty>` dvars)</li><li>`9` - Mixed skills with optional roster balancing</li></ul> | 0 |
-| bots_skill_balance               | Use a limited, adaptive roster with skill 9. The supplied server supplement enables it. | 0 |
-| bots_midmatch_turnover            | Permit rare exits after repeated defeats and one stronger replacement for a 30% lead over the current lobby after a minute of play. The supplement enables this with balancing. | 0 |
+| bots_skill_balance               | Use independent skill draws with skill 9. The supplied server supplement enables it. | 0 |
+| bots_midmatch_turnover            | Permit exits after repeated defeats and up to five stronger or weaker opponents based on current match K/D. The supplement enables it. | 0 |
+| bots_exception_chance             | Percent chance per full match for one new exceptional player, with at most two present. | 5 |
+| bots_streak_bonus                 | Allow Classic bots at level 4 or above to receive selected rewards early, up to twice per match. | 1 |
 | bots_skill_axis_hard             | When `bots_skill` is set to `8`, the amount of hard difficulty bots to set on the axis team. | 0            |
 | bots_skill_axis_med              | When `bots_skill` is set to `8`, the amount of medium difficulty bots to set on the axis team. The remaining bots on the team will be set to easy difficulty. | 0 |
 | bots_skill_allies_hard           | When `bots_skill` is set to `8`, the amount of hard difficulty bots to set on the allies team. | 0          |
@@ -127,7 +129,7 @@ For a server that already has the maps installed, use the [packages-only update]
 | bots_play_fire                   | If the bots can fire.                                                                          | 1          |
 | bots_play_suppressive_fire       | Allows occasional bursts through smoke and plausible cover, including guesses from delayed cues. | 1          |
 | bots_play_hearing                | Enables steps, reloads, bomb sounds and nearby gunfire when the minimap is unavailable.          | 1          |
-| bots_streak_chance               | Match-wide chance of reserving one eligible top player. The server supplement sets 40. | 36 |
+| bots_streak_chance               | Chance per eligible elite to pursue the top loadout with skill balancing. The server supplement sets 40. | 36 |
 | bots_dm_spawn_safety             | Recheck exposed FFA spawns for all players on selected crowded maps.                            | 1          |
 | bots_play_nade                   | If the bots can grenade.                                                                       | 1          |
 | bots_play_take_carepackages      | If the bots can take carepackages.                                                             | 1          |
@@ -159,7 +161,7 @@ Movement, noise and radar cues describe an area. A bot can check it after an ind
 
 An automatic weapon may fire a short speculative burst. Bullet damage confirms a hit along the firing direction. Only a fresh sighting supplies a new visual target. Bots check ammunition and friendly players in the firing lane before spraying.
 
-With `bots_skill 9`, one eligible player can pursue Harrier, Chopper Gunner or AC-130, and Tactical Nuke. Rank, class, server settings and the normal kill requirements still apply. The balanced roster can reserve a seat even when the rest of the lobby is fairly strong. Set `bots_streak_chance 0` to disable the reservation. See [Classic lobby balance](docs/Classic_release.md#lobby-balance) for the team mix, late joins and local history.
+With skill 9 and balancing enabled, ordinary levels 1 through 7 have independent chances of 4%, 7%, 7%, 25%, 29%, 21% and 7%. A separate match draw can introduce one exceptional player. In Classic, eligible bots can occasionally receive an equipped reward early. The Tactical Nuke still requires the ordinary streak. See [Classic lobby balance](docs/Classic_release.md#lobby-balance) for the chances, K/D thresholds and local history.
 
 The round replay follows the last eligible opposing kill and leaves regular death cameras in place. It runs after the score presentation, with time reserved before a halftime or overtime restart. IW4 supplies its localized round or final heading, the attacker's card, a countdown to impact and the slow motion. Old death prompts, bot submenus and late awards are cleared while the replay runs. Client HUD preferences remain in effect.
 
@@ -171,7 +173,7 @@ Enable `bots_test_mode` to record bot lifecycle, combat, targets, movement route
 
 Each record starts with `BOTAI|v=1` and uses named fields, so logs from real matches can be filtered or compared without relying on console text. Keep `bots_test_log_reset` at `0` in persistent configs; set it to `1` only when the next map should begin a fresh log.
 
-Set `bots_skill_balance 0` to use the original 17-way lottery with skill 9. Both systems keep a bot's skill through a round restart. With balancing enabled the lobby also carries returning players' skill, reaction delay and aim style across maps. The optional test log records seat assignments, departures, stronger recruits and streak stages.
+Set `bots_skill_balance 0` to use the original 17-way lottery with skill 9. Both systems keep a bot's skill through a round restart. With balancing enabled the lobby also carries returning players' skill, reaction delay and aim style across maps. The optional test log records seat assignments, departures, stronger and weaker recruits, early rewards and streak stages.
 
 Automatic weapons retain a stable base firing profile per bot and match: `controlled_burst`, `sustained_aim`, `hip_spray`, or `adaptive`. The current weapon then selects a compatible shooting personality: `mag_dumper`, `recoil_reset`, `run_and_gun`, `anchor_gunner`, `precision_tapper`, `prefire_player`, `hitmarker_chaser`, `ammo_conserver`, `shotgun_peeker`, `hardscoper`, `drag_scoper`, `panic_secondary`, `wallbang_specialist`, or `stealth_shooter`. Shotguns, sniper rifles, launchers, pistols, burst rifles, semi-automatic rifles, SMGs, LMGs and assault rifles therefore do not share an artificial one-size-fits-all cadence. Fire log records contain the base profile, weapon personality, concrete mode, requested hold/pause duration, minimum trigger commitment and actual held duration. Route records include the team tactic, route style, path length and detour ratio; snapshots distinguish the configured, visible and actually aimed-at body part.
 

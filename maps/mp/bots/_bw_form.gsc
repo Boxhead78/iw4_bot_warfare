@@ -20,7 +20,11 @@ begin()
 	f.played = 0;
 	f.departures = 0;
 	f.nextDeparture = 0;
-	f.challenged = false;
+	f.changes = 0;
+	f.nextChange = 0;
+	f.gifts = 0;
+	f.nextGift = 0;
+	f.round = 0;
 	f.otherSeconds = 0;
 	f.points = 0;
 	f.otherPoints = 0;
@@ -78,11 +82,10 @@ sample()
 			if ( player.sessionstate == "playing" )
 				player.bw_participating = true;
 			if ( !isdefined( player.bw_participating ) ) continue;
-			if ( getdvarint( "bots_midmatch_turnover" ) )
+			if ( getdvarint( "bots_midmatch_turnover" ) && !player istestclient() )
 			{
-				line = player maps\mp\bots\_bw_turnover::lineForMatch();
-				line.seconds++;
-				line.points = max( 0, value );
+				if ( !isdefined( player.pers["bw_seconds"] ) ) player.pers["bw_seconds"] = 0;
+				player.pers["bw_seconds"]++;
 			}
 			if ( player istestclient() )
 			{
@@ -145,15 +148,6 @@ elimination( attacker, source, cause, weapon )
 		isKillstreakWeapon( weapon ) || maps\mp\bots\_bw_ordnance::isReward( weapon ) )
 		return;
 
-	// The current lobby includes human vs human and bot vs bot results.
-	// The anonymous history below only compares human vs bot encounters.
-	if ( getdvarint( "bots_midmatch_turnover" ) )
-	{
-		winner = attacker maps\mp\bots\_bw_turnover::lineForMatch();
-		victim = self maps\mp\bots\_bw_turnover::lineForMatch();
-		winner.k++;
-		victim.d++;
-	}
 	if ( self istestclient() == attacker istestclient() ) return;
 	f = game["bw_form"];
 	if ( self istestclient() ) f.k++;

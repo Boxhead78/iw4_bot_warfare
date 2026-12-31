@@ -1483,8 +1483,8 @@ bot_loadout_allows_killstreak( streak, reasonable, allowOp )
 }
 
 /*
-	Choose at most one existing elite per match. A single shared roll avoids
-	giving a busy lobby a separate chance on every connection or round restart.
+	The weapon kit is independent of the difficulty lottery.
+	Only the legacy mode still shares a specialist slot.
 */
 bot_claim_streak_loadout( rankId, allowOp, pool )
 {
@@ -1493,7 +1493,7 @@ bot_claim_streak_loadout( rankId, allowOp, pool )
 		return false;
 
 	profile = self.pers[ "bots" ][ "skill" ][ "skill9_profile" ];
-	if ( !isdefined( profile ) || profile < 7 || isdefined( game[ "bw_streak_slot" ] ) )
+	if ( !isdefined( profile ) || profile < 7 )
 		return false;
 
 	// Keep the original classes. Save this slot for an elite who chose a firearm.
@@ -1503,11 +1503,13 @@ bot_claim_streak_loadout( rankId, allowOp, pool )
 
 	if ( isdefined( self.pers["bots"]["skill"]["band"] ) )
 	{
-		// The match already rolled one ace. No second lottery and no
-		// requirement for weak opponents in a balanced lobby.
-		if ( self.pers["bots"]["skill"]["band"] != 7 ) return false;
+		// Every eligible elite can pick this kit. An exceptional player
+		// prefers it whenever the standard rank / server checks permit.
+		slot = self.pers["bots"]["skill"]["band"];
+		if ( slot < 7 || ( slot == 7 && randomint( 100 ) >= getdvarint( "bots_streak_chance" ) ) )
+			return false;
 	}
-	else if ( !self legacy_streak_roll( profile ) )
+	else if ( isdefined( game[ "bw_streak_slot" ] ) || !self legacy_streak_roll( profile ) )
 		return false;
 
 	return self claim_streak_slot( pool, profile );
@@ -1561,7 +1563,8 @@ claim_streak_slot( pool, profile )
 			return false;
 	}
 
-	game[ "bw_streak_slot" ] = self getentitynumber();
+	if ( !isdefined( self.pers["bots"]["skill"]["band"] ) )
+		game[ "bw_streak_slot" ] = self getentitynumber();
 	self.pers[ "bots" ][ "streak_specialist" ] = true;
 	self BotAiWrite( "personality", "streak_specialist", "selected", "profile=" + profile );
 	return true;
