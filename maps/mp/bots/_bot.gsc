@@ -1248,6 +1248,7 @@ add_bot()
 		bot maps\mp\bots\_bw_match::assigned( claim );
 		bot thread added();
 	}
+	return isdefined( bot );
 }
 
 /*
@@ -1374,6 +1375,14 @@ teamBots_loop()
 {
 	teamAmount = getdvarint( "bots_team_amount" );
 	toTeam = getdvar( "bots_team" );
+	// Factions in free-for-all are cosmetic. Forcing a balance there
+	// kills a spawned bot even though it has no teammates.
+	if ( toTeam == "autoassign" )
+	{
+		if ( !isdefined( level.teambased ) || !level.teambased ) return;
+		if ( isdefined( level.bw_room ) && level.bw_room.active ) return;
+		if ( maps\mp\bots\_bw_roster::pendingSeats() ) return;
+	}
 	
 	alliesbots = 0;
 	alliesplayers = 0;
@@ -1464,6 +1473,8 @@ teamBots_loop()
 						continue;
 					}
 					
+					if ( getdvar( "bots_team" ) == "autoassign" )
+						player = player maps\mp\bots\_bw_roster::preferSingle();
 					if ( toTeam == "allies" )
 					{
 						player thread [[ level.allies ]]();
@@ -1608,6 +1619,17 @@ addBots_loop()
 	{
 		players += spec;
 	}
+
+	// A participant still loading the next map already has a seat.
+	// Otherwise the fill loop spawns a replacement and kicks a different
+	// member of the announced lineup when that player returns.
+	pending = maps\mp\bots\_bw_roster::pendingSeats();
+	if ( pending )
+	{
+		players = max( players, level.bw_travelers );
+		if ( fillMode == 1 || fillMode == 3 )
+			fillAmount = min( fillAmount, getdvarint( "sv_maxclients" ) - players );
+	}
 	
 	if ( !randomint( 999 ) )
 	{
@@ -1660,6 +1682,7 @@ addBots_loop()
 			
 			if ( isdefined( tempBot ) )
 			{
+				tempBot = tempBot maps\mp\bots\_bw_roster::preferSingle();
 				kick( tempBot getentitynumber(), "EXE_PLAYERKICKED" );
 				
 				wait 0.25;

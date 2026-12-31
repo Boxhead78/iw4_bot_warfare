@@ -269,6 +269,7 @@ prepareTravelers()
 		getdvarint( "party_host" ) || getdvar( "bots_main" ) == "0" )
 		return;
 	level.bw_travelers = min( 18, count );
+	level.bw_holdUntil = gettime() + 90000;
 	replacefunc( maps\mp\gametypes\_gamelogic::matchStartTimerPC, ::waitForTravelers );
 }
 
@@ -280,6 +281,7 @@ waitForTravelers()
 	countdown = max( level.prematchPeriodEnd, 3 );
 	thread maps\mp\gametypes\_gamelogic::matchStartTimer( "waiting_for_teams", seconds + countdown );
 	deadline = gettime() + seconds * 1000;
+	if ( isdefined( level.bw_holdUntil ) ) level.bw_holdUntil = deadline;
 	while ( !level.gameEnded && gettime() < deadline )
 	{
 		ready = 0;
@@ -295,6 +297,7 @@ waitForTravelers()
 	}
 	if ( level.gameEnded )
 		return;
+	level.bw_holdUntil = undefined;
 	left = ( deadline - gettime() ) / 1000.0;
 	if ( left > 0.2 )
 		maps\mp\gametypes\_gamelogic::waitForPlayers( left );
@@ -311,6 +314,7 @@ loadMembers( room )
 	setdvar( "bwl_members_for", "" );
 	stored = getdvar( "bwl_strength" );
 	setdvar( "bwl_strength", "" );
+	maps\mp\bots\_bw_roster::load( room, destination == getdvar( "mapname" ) + "/" + getdvar( "g_gametype" ) );
 	if ( destination != getdvar( "mapname" ) + "/" + getdvar( "g_gametype" ) ) return;
 	if ( stored != "" && maps\mp\bots\_bw_balance::enabled() )
 	{
@@ -383,7 +387,8 @@ resumeRound()
 storeMembers( room )
 {
 	n = 0;
-	foreach ( player in level.players )
+	maps\mp\bots\_bw_roster::save( room );
+	foreach ( player in room.travelling )
 	{
 		if ( !isdefined( player ) || !player isMember() || !isdefined( player.bwl_id ) || player.bwl_id < 1 ||
 			!isdefined( player.bwl_style ) || n >= 18 )
@@ -428,11 +433,21 @@ assigned( claim )
 	if ( !isdefined( level.bw_room ) || !self istestclient() ) return;
 	self.bwl_id = getdvarint( "bwl_seat" );
 	self.bwl_age = 0;
-	if ( !isdefined( claim ) ) return;
+	if ( level.bw_room.active )
+	{
+		if ( isdefined( level.bw_room.offer ) ) self.bwl_offer = level.bw_room.offer;
+		return;
+	}
+	if ( !isdefined( claim ) )
+	{
+		self maps\mp\bots\_bw_roster::extraSeat( level.bw_room );
+		return;
+	}
 	level.bw_room.head++;
 	if ( int( claim[0] ) != self.bwl_id ) return;
 	self.bwl_age = int( claim[3] );
 	self.bwl_identity = claim;
+	self maps\mp\bots\_bw_roster::claim( level.bw_room );
 }
 
 restoreStyle( p )
@@ -480,29 +495,13 @@ think( room, elapsed )
 		self.bwl_time = elapsed + 1 + randomint( delay );
 		if ( randomint( 100 ) < 24 ) self.bwl_time = room.duration;
 		if ( elapsed == 0 && room.present > 3 && room.lastFill >= 4 )
-		{
-			age = 0;
-			if ( isdefined( self.bwl_age ) ) age = self.bwl_age;
-			chance = min( 43, 14 + 5 * age );
-			if ( !isdefined( self.bwl_exit ) && randomint( 100 ) < chance )
-				self.bwl_exit = 2 + randomint( int( max( 1, room.lock * 0.66 ) ) );
-		}
+			self maps\mp\bots\_bw_roster::scheduleExit( room );
 	}
 	if ( isdefined( self.bwl_exit ) && self.bwl_exit <= elapsed && room.departed < room.budget &&
 		elapsed >= room.canLeave && elapsed + 2 <= room.lastFill && room.nextFill <= room.lastFill &&
 		gettime() <= room.cutoff - 5000 )
 	{
-		room.departed++;
-		room.canLeave = elapsed + 2;
-		// Reserve the replacement before releasing the slot. Separate
-		// arrivals so the roster can settle even when two exits overlap.
-		due = max( room.nextFill, elapsed + 2 + randomint( 7 ) );
-		due = min( room.lastFill, due );
-		room.openings[room.openings.size] = due;
-		room.nextFill = due + 1;
-		self.bwl_vote = undefined;
-		kick( self getentitynumber(), "EXE_PLAYERKICKED" );
-		return;
+		if ( self maps\mp\bots\_bw_roster::leave( room, elapsed ) ) return;
 	}
 	if ( elapsed < self.bwl_time ) return;
 	self.bwl_time = room.duration;
@@ -538,8 +537,12 @@ fill( room, elapsed )
 	for ( i = 0; i < room.openings.size; i++ )
 	{
 		if ( room.openings[i] > elapsed ) continue;
-		room.openings[i] = room.duration;
-		level maps\mp\bots\_bot::add_bot();
+		if ( isdefined( room.pairOffers[i] ) ) room.offer = room.pairOffers[i];
+		// At capacity a disconnected seat can still belong to IW4 for a
+		// few seconds. Consume a reservation only after an accepted join.
+		if ( level maps\mp\bots\_bot::add_bot() )
+			room.openings[i] = room.duration;
+		room.offer = undefined;
 		return;
 	}
 }
@@ -645,11 +648,17 @@ joined( room )
 		if ( player istestclient() )
 		{
 			player resumeRound();
+			if ( room.active ) player maps\mp\bots\_bw_roster::arrival( room );
 			continue;
 		}
+		player maps\mp\bots\_bw_roster::begin();
+		player thread maps\mp\bots\_bw_roster::selectSide( room );
 		player setclientdvars( "bwl_active", 0, "bwl_open", 0, "bwl_mapnext", "", "bwl_modenext", "" );
 		if ( room.active )
+		{
+			player.bwl_arrived = true;
 			player thread openRoom( room );
+		}
 	}
 }
 
@@ -667,6 +676,8 @@ openRoom( room )
 	// direct join after voting has already closed. The native menu publishes
 	// the new mode caption after resolving the map name on its frame loop.
 	self setclientdvars( "bwl_mapnext", "", "bwl_modenext", "", "bwl_locationnext", "", "bwl_gamenext", "" );
+	self setclientdvars( "bwl_locked", int( !room.voting ), "bwl_report", int( !isdefined( self.bwl_arrived ) ),
+		"bwl_people", "", "bwl_teams", 0, "bwl_phase", "vote" );
 	self setclientdvars( "bwl_mapa", room.list[0].name, "bwl_modea", room.list[0].mode,
 		"bwl_mapb", second.name, "bwl_modeb", second.mode, "bwl_cap", getdvarint( "sv_maxclients" ),
 		"bwl_options", int( min( 3, room.list.size ) ), "bwl_slots", admittedSlots( room ), "bwl_active", 1, "bwa_connected", 0 );
@@ -704,6 +715,12 @@ publish( room )
 {
 	vote = -1;
 	if ( isdefined( self.bwl_vote ) ) vote = self.bwl_vote;
+	if ( isdefined( room.people ) && ( !isdefined( self.bwl_people ) || self.bwl_people != room.people ) )
+	{
+		self.bwl_people = room.people;
+		self setclientdvar( "bwl_people", room.people );
+	}
+	self setclientdvars( "bwl_teams", int( room.teamBased ), "bwl_phase", maps\mp\bots\_bw_roster::phase( room ) );
 	self setclientdvars( "bwl_seconds", room.remaining, "bwl_timer", matchTime( room.remaining ), "bwl_mine", vote,
 		"bwl_a", room.votes[0], "bwl_b", room.votes[1], "bwl_c", room.votes[2],
 		"bwl_locked", int( !room.voting ) );
@@ -718,6 +735,7 @@ publish( room )
 
 refresh( room )
 {
+	room.people = maps\mp\bots\_bw_roster::packet( room );
 	foreach ( player in level.players )
 		if ( isdefined( player ) && !player istestclient() && isdefined( player.bwl_shown ) )
 			player publish( room );
@@ -747,13 +765,13 @@ intermission( room, duration )
 	{
 		player thread presence( room, false );
 		if ( player isMember() ) room.present++;
-		else if ( !player istestclient() )
-		{
-			room.humans++;
-			player thread openRoom( room );
-		}
+		else if ( !player istestclient() ) room.humans++;
 	}
 	room.budget = int( room.present * 0.34 );
+	maps\mp\bots\_bw_roster::prepare( room );
+	room.people = maps\mp\bots\_bw_roster::packet( room );
+	foreach ( player in level.players )
+		if ( isdefined( player ) && !player istestclient() ) player thread openRoom( room );
 	maps\mp\bots\_bw_balance::prepare( room );
 	for ( tick = 0; tick < duration; tick++ )
 	{
@@ -763,12 +781,18 @@ intermission( room, duration )
 			room.openings = [];
 			count( room );
 			selectMap( room );
-			if ( isdefined( room.winner ) ) storeMembers( room );
+			if ( isdefined( room.winner ) )
+			{
+				maps\mp\bots\_bw_roster::plan( room );
+				storeMembers( room );
+			}
 			// Adaptive fills belong to the destination map. Keep an explicit
 			// count only for a server using a manual roster.
 			mode = getdvarint( "bots_manage_fill_mode" );
 			if ( mode == 2 || mode == 3 || mode == 5 )
 				setdvar( "bots_manage_add", 0 );
+			else if ( isdefined( room.travelling ) )
+				setdvar( "bots_manage_add", room.travelling.size );
 			else
 				setdvar( "bots_manage_add", getBotArray().size );
 		}

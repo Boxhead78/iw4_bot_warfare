@@ -79,10 +79,23 @@ def class_preview(text):
     return text.replace(sound, sound + "\n      MatchClasses::resumeBallot(live ? ui : nullptr);")
 
 
+def match_lobby(text):
+    """Keep the original IW4x input, map art, channel mixing and ballot retry loop."""
+    frame = "    void frame()\n    {\n      static bool wasOpen = false;"
+    sound = "      roomSound(live);"
+    text = insert_before(text, frame, "classic_room.inc", prefix="    ")
+    start = text.index("      // A port releases its bot transports before the loading screen")
+    stop = text.index('\n    }\n  }\n\n  void init()', start)
+    if text.count(sound) != 1 or text[start:stop].count('publish("bwl_count",') != 1:
+        raise ValueError("Check match room lifetime before adding player cards")
+    text = text[:start] + "      PartyList::update(live, admitted, ui, board);" + text[stop:]
+    return text.replace(sound, sound + "\n      PartyList::input(live, wasOpen, ui, board);")
+
+
 def render(name, data):
     text = data.decode("utf-8").replace("\r\n", "\n")
     if name == MENUS:
-        text = class_preview(challenge_input(text))
+        text = match_lobby(class_preview(challenge_input(text)))
         text = insert_before(text, "    ReloadedWithModZone = FastFiles::ModZoneIndex() >= 0 && FastFiles::Ready();",
                              "classic_class_pages.inc")
         old = iw4x_frontend.preview_schema()

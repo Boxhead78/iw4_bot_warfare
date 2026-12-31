@@ -19,7 +19,9 @@ namespace Components::MatchClasses
       }
       const std::string_view name = page->window.name;
       if (name == "cac_popup") origin = "bwl_class";
-      if (name == "bw_loadouts") origin = "bwl_streaks";
+      if (name == "bw_loadouts" || name == "popup_callsign") origin = "bwl_streaks";
+      if (name == "bw_barracks") origin = "bwl_barracks";
+      if (name == "page_summary") origin = "button_summary";
       if (name != "bw_intermission" || origin.empty()) return;
 
       const auto expected = origin;

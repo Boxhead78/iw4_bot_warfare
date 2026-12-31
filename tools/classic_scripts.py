@@ -373,7 +373,7 @@ def scripts(data):
     # sources before filtering the bot's weapons for the Classic catalog.
     root = Path(__file__).resolve().parents[1]
     for name in ("_bot", "_bot_internal", "_bot_script", "_bot_utility", "_bw_match",
-                 "_bw_balance", "_bw_form", "_bw_turnover", "_bw_air"):
+                 "_bw_balance", "_bw_form", "_bw_turnover", "_bw_roster", "_bw_air"):
         key = f"maps/mp/bots/{name}.gsc"
         data[key] = (root / key).read_bytes()
     music = "scripts/mp/bw_spawn_music.gsc"

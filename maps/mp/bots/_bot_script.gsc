@@ -40,6 +40,7 @@ added()
 		self setplayerdata( "cardIcon", random( getCardIcons() ) );
 	}
 
+	if ( isdefined( level.bw_room ) ) self maps\mp\bots\_bw_roster::begin();
 	self BotInitPersonality();
 	self maps\mp\bots\_bw_match::remember();
 	self set_diff();
@@ -2181,7 +2182,13 @@ teamWatch()
 		
 		if ( self.team != "axis" && self.team != "allies" )
 		{
-			self notify( "menuresponse", game[ "menu_team" ], getdvar( "bots_team" ) );
+			side = getdvar( "bots_team" );
+			if ( isdefined( self.bwl_nextTeam ) && side == "autoassign" )
+			{
+				side = self.bwl_nextTeam;
+				self.bwl_nextTeam = undefined;
+			}
+			self notify( "menuresponse", game[ "menu_team" ], side );
 		}
 		
 		while ( isdefined( self.pers[ "team" ] ) )

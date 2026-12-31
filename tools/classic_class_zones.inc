@@ -1,5 +1,5 @@
-// IW4 frees front-end zones before map load. Give just the localized
-// class menu sources the same lifetime as the mod on this client.
+// IW4 frees front-end zones before map load. The localized files contain
+// the menus. The stock ui_mp zone supplies the awards in those menus.
 // Leave maps, alternate mods, servers and language changes to IW4.
 if (!Dedicated::IsEnabled() && Game::fs_gameDirVar && *Game::fs_gameDirVar)
 {
@@ -9,7 +9,8 @@ if (!Dedicated::IsEnabled() && Game::fs_gameDirVar && *Game::fs_gameDirVar)
     for (auto it = data.begin(); it != data.end(); )
     {
       const auto* id = it->name;
-      if (!id || (_stricmp(id, "localized_ui_mp") && _stricmp(id, "iw4x_localized_ui_mp")))
+      if (!id || (_stricmp(id, "localized_ui_mp") && _stricmp(id, "iw4x_localized_ui_mp") &&
+                  _stricmp(id, "ui_mp")))
       {
         ++it;
         continue;

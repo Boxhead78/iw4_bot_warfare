@@ -19,6 +19,7 @@ import classic_rules as rules
 import classic_scripts
 import classic_weapons
 import iw4x_inventory
+import match_menu
 import weapon_awards
 
 MOD = Path("mods/mp_bots")
@@ -78,6 +79,37 @@ def check_class_picker(front):
     ensure(sorted(guns) == sorted(rules.RANKS), "Missing, duplicate or unlisted weapon in class picker")
 
 
+def check_room(arms, scripts):
+    """Keep the live ballot, party list and Barracks overrides in the same version."""
+    room = arms[match_menu.PATH].decode("latin1")
+    barracks = arms[classic_menu.ROOM_BARRACKS].decode("latin1")
+    card = arms[classic_menu.ROOM_PLAYER].decode("ascii")
+    ensure(re.findall(r'name "bwl_person_(\d+)"', room) == list(map(str, range(18))) and
+           room.count('open "bw_player";') == 18, "Incomplete lobby roster")
+    for action in ("bw_class_editor", "popup_callsign", "bw_barracks", "popup_summary", "popup_leavegame"):
+        ensure(f'open "{action}";' in room, f"Missing lobby action {action}")
+    ensure("execKeyInt 167" in room and
+           re.findall(r'cmd bwballot (\d+)', room) == ["0", "1", "2"], "Lobby voting and summary")
+    for action in ("menu_challenges", "menu_records", "popup_customtitle", "popup_customclan"):
+        ensure(f'open "{action}";' in barracks, f"Missing Barracks action {action}")
+    for action in ("stats_reset", "stats_unlock", "prestige_reset1"):
+        ensure(action not in barracks and action.encode() in arms[classic_menu.BARRACKS],
+               f"Lobby-only restriction for {action}")
+    ensure(all(item in barracks for item in ('bwl_prestige_hint', 'xpbar_xpfill', '"maxrank"', '"maxprestige"'))
+           and not re.search(r'prestige_reset|setplayerdata\s*\(?\s*"?prestige', barracks, re.I),
+           "Match Prestige must be read only")
+    for page in (room, card):
+        ensure(all(item in page for item in ('bwl_cself', 'getplayercardinfo(1,1,0)', 'getplayercardinfo(2,1,0)')),
+               "Local player card is stale")
+    ensure(all("bwl_c" + token in card for token in ("name", "score", "kills", "deaths", "assists", "progress"))
+           and "setplayerdata" not in card.lower(), "Player card")
+    game = scripts["maps/mp/bots/_bw_match.gsc"]
+    roster = scripts["maps/mp/bots/_bw_roster.gsc"]
+    ensure(b"_bw_roster::plan( room )" in game and b"bwl_people" in game and
+           b"bwl_lineup" in roster and b"_bw_roster::pendingSeats()" in scripts["maps/mp/bots/_bot.gsc"],
+           "Match roster scripts missing")
+
+
 def check(arms, scripts):
     # This is a package consistency check, not an in-game or visual test.
     # IW4 compiles the entire loadout on map start, including paths that
@@ -94,6 +126,7 @@ def check(arms, scripts):
         ensure(rules.RANKS[menu.parent(gun)] <= rank <= 100, f"Locked platform for {gun}")
     front = arms[menu.FRONT].decode("ascii")
     check_class_picker(front)
+    check_room(arms, scripts)
     offers = set(re.findall(r'name "bw_offer_([a-z0-9]+)"', front))
     ensure(offers == rules.KILLS.keys(), f"Menu rewards {offers ^ rules.KILLS.keys()}")
     ensure(front.count('name "bw_loadouts"') == 1, "Missing global selection")

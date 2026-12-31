@@ -41,33 +41,34 @@ def member(i):
     ]
 
 
-def vote(i):
+def vote(i, compact=False):
     suffix = "abc"[i]
-    y = 176 + 71*i
+    y = 138 + 68*i if compact else 176 + 71*i
+    x = -26 if compact else -10
     active = f'{OPEN} && dvarint("bwl_options") > {i}'
     chosen = f'{active} && dvarint("bwl_mine") == {i}'
     title = f'dvarstring("bwl_location{suffix}")' if i < 2 else 'dvarstring("bwl_random")'
     pieces = [
-        mw.art(-10, y, 272, 66, "white", tint=".10 .10 .10 .84", show=active),
-        mw.row("bwl_choice_" + suffix, y, "", f'setDvar "bwl_request" {i}; exec "cmd bwballot {i}";', x=-10, height=66,
+        mw.art(x, y, 272, 66, "white", tint=".10 .10 .10 .84", show=active),
+        mw.row("bwl_choice_" + suffix, y, "", f'setDvar "bwl_request" {i}; exec "cmd bwballot {i}";', x=x, height=66,
                width=272, show=active),
-        mw.art(-10, y+63, 272, 3, "white", tint=".91 .72 .18 .95", show=chosen),
-        mw.words(111, y+7, 152, title, expr=True, scale=".38", show=active),
-        mw.words(216, y+30, 35, f'dvarstring("bwl_{suffix}")', align=6, font=9, scale=".43",
+        mw.art(x, y+63, 272, 3, "white", tint=".91 .72 .18 .95", show=chosen),
+        mw.words(x+121, y+7, 152, title, expr=True, scale=".38", show=active),
+        mw.words(x+226, y+30, 35, f'dvarstring("bwl_{suffix}")', align=6, font=9, scale=".43",
                  color=mw.GOLD, expr=True, show=active),
-        mw.art(207, y+34, 15, 15, "ks_button_check_fg", show=chosen),
+        mw.art(x+217, y+34, 15, 15, "ks_button_check_fg", show=chosen),
     ]
     if i < 2:
         pieces += [
-            mw.art(-7, y+2, 110, 61, "gradient_fadein", show=active,
+            mw.art(x+3, y+2, 110, 61, "gradient_fadein", show=active,
                    extra=f'name "bwl_photo_{suffix}"'),
-            mw.words(111, y+27, 119, f'dvarstring("bwl_game{suffix}")', expr=True, color=mw.DIM, scale=".28",
+        mw.words(x+121, y+27, 116 if compact else 119, f'dvarstring("bwl_game{suffix}")', expr=True, color=mw.DIM, scale=".28",
                      show=active, h=30, wrap=True),
         ]
     else:
         pieces += [
-            mw.art(-7, y+2, 110, 61, "gradient_fadein", show=active, tint=".45 .45 .45 .7"),
-            mw.words(-7, y+10, 110, "?", font=9, h=41, align=5, scale=".73", show=active),
+            mw.art(x+3, y+2, 110, 61, "gradient_fadein", show=active, tint=".45 .45 .45 .7"),
+            mw.words(x+3, y+10, 110, "?", font=9, h=41, align=5, scale=".73", show=active),
         ]
     return pieces
 

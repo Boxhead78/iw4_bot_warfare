@@ -1,4 +1,4 @@
-// Keep the installed, localized Create-a-Class pages available on a map.
+// Keep the installed localized class, report and player pages available on a map.
 // The front end registers them itself. A match builds a different UI list.
 // Never replace one of the disk overrides (including the mixed gun lists).
 if (allowStrayMenus && LobbyCards::active())
@@ -46,6 +46,32 @@ if (allowStrayMenus && LobbyCards::active())
     else if (complete)
     {
       Logger::PrintError(Game::CON_CHANNEL_UI, "Not enough UI slots for Create a Class\n");
+    }
+
+    // These are optional outside the intermission. Never lose class editing
+    // just because a language or an IW4x patch lacks one of the child pages.
+    constexpr const char* social[] = {
+      "menu_playercard_title_popup", "menu_playercard_icon_popup", "callsign_popup_preview",
+      "menu_challenges", "menu_records", "popup_challenge_weapon_primary",
+      "popup_challenge_weapon_secondary", "popup_challenge_machinepistols_secondary",
+      "popup_challenge_handgun_secondary"
+    };
+    for (const auto* name : social)
+    {
+      if (Game::Menus_FindByName(ui, name)) continue;
+      const auto* entry = Game::DB_FindXAssetEntry(Game::ASSET_TYPE_MENU, name);
+      auto* page = entry ? entry->asset.header.menu : nullptr;
+      const int zone = entry ? static_cast<unsigned char>(entry->zoneIndex) : 0;
+      if (zone <= 0 || (zone != base && zone != patch && zone != Game::DB_GetZoneIndex("patch_mp") &&
+            zone != Game::DB_GetZoneIndex("iw4x_patch_mp")) ||
+          !page || !page->window.name || _stricmp(page->window.name, name) || !page->items ||
+          page->itemCount < 1 || ui->menuCount < 0 ||
+          static_cast<std::size_t>(ui->menuCount) >= ARRAYSIZE(ui->Menus))
+      {
+        Logger::PrintError(Game::CON_CHANNEL_UI, "Missing lobby menu {}\n", name);
+        continue;
+      }
+      ui->Menus[ui->menuCount++] = page;
     }
   }
 }

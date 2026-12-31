@@ -20,6 +20,39 @@ py -3 -B tools\validation\intervals.py docs\validation\balance_matches.csv "$wor
 
 The latter reproduces 10,000 paired resamples, with replacement within each map and mode. It preserves the number of matches per group. The observations are match pairs. The shot and kill counts inside one game are correlated.
 
+### Classic intermission
+
+Run the lobby and packaging tests from a private work directory with
+the repository's `tools` and `tools/validation` on PYTHONPATH. Build the
+standalone C++ check there using a C++20 compiler and assertions enabled.
+It exercises the actual roster reader, placement, selection, stale slot
+handling and automatic report against small stand-ins for the game UI.
+
+```powershell
+py -3 -B -m unittest test_matchmaking test_classic_room test_classic_lobby test_classic_barracks
+cl.exe /nologo /std:c++20 /EHsc /utf-8 /DNOMINMAX "$suite\test_classic_room.cpp"
+if ($LASTEXITCODE) { throw 'Room build failed' }
+.\test_classic_room.exe
+if ($LASTEXITCODE) { throw 'Room regression' }
+```
+
+In the game, compare an entry-level and a max-rank test profile. Check the
+automatic report and the manual button, including F1, each page and Back.
+Check the locked class picker, earned items, title and emblem, changes to
+a custom class on the next map, the reward editor and the Barracks paths
+through challenges, records and read-only Prestige progress. Check the
+normal front end retains Enter Prestige and its administrative controls.
+A player card in the match has no stat edits,
+voice actions or human team invitations.
+
+Track each admission and departure around a two-bot party change. Check
+the visible player count and the two distinct original sounds against
+actual connections. Exercise a full roster, the last accepted change,
+an attempted late change, side switches, a smaller and a larger destination,
+and a map from the full rotation. Compare the roster at 00:05 with 00:01
+and the players on the next map. Only count real map loads as travel tests.
+Keep the game captures and any private probe outside the repository.
+
 ### Equipment motion
 
 With an x64 Visual Studio developer shell, point `$work` to an empty

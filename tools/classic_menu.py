@@ -12,11 +12,16 @@ import arsenal_profiles as profiles
 import arsenal_secondaries as special
 import career
 import classic_barracks
+import classic_room
 import classic_rules as rules
 import match_menu
 
 HOME = "ui_mp/main_text.menu"
 PRIMARY = "ui_mp/popup_cac_weapon_primary.menu"
+BARRACKS = "ui_mp/menu_online_barracks.menu"
+ROOM_BARRACKS = "ui_mp/scriptmenus/bw_barracks.menu"
+ROOM_PLAYER = "ui_mp/scriptmenus/bw_player.menu"
+ROOM_TEMPLATE = "ui_mp/menu_xboxlive_lobby.menu"
 SOURCES = {
     HOME: "b6d6276258e914c8aafc503eb17d82549b151a8d07e8c9bbaa9cf892cf1272c8",
     PRIMARY: special.SHIELD_SHA,
@@ -133,6 +138,22 @@ def stock_actions(front):
     return front
 
 
+def match_barracks(source):
+    """Use the installed PC Barracks layout, without administrative stat edits in a match."""
+    page = source.decode("latin1").replace("\r\n", "\n")
+    first = page.index("MENU_CHOICE_HORIZONTAL_LINE(4)")
+    end = page.index("MENU_ITEM_PLAYERCARD", first)
+    if not all(page[first:end].count(f'open "{name}";') == 1
+               for name in ("stats_reset", "stats_unlock", "prestige_reset1")):
+        raise ValueError("Check the installed Barracks actions")
+    page = (page[:first] + "MENU_CHOICE_HORIZONTAL_LINE(4)\n" +
+            classic_room.prestige_progress() + "\n" + page[end:])
+    page = page.replace('"menu_online_barracks"', '"bw_barracks"')
+    page = re.sub(r'\bfullscreen[ \t]+1', 'fullscreen 0 popup', page)
+    page = page.replace("MENU_PARTY_STATUS_STRING", "")
+    return page.encode("latin1")
+
+
 def files(root, awards):
     source = preview.local(root)
     if not source or not source.pause:
@@ -150,6 +171,9 @@ def files(root, awards):
                                         menu.pause_visible(labels=names))
         result = {k: captions(v) for k, v in data.items()}
         result.update(mounted_pages(root))
+        result[ROOM_BARRACKS] = match_barracks(result[BARRACKS])
+        result[ROOM_PLAYER] = classic_room.player()
+        result[match_menu.PATH] = classic_room.menu(result[ROOM_TEMPLATE])
         result.update(classic_barracks.files(names, awards))
         page = classic_barracks.PAGE
         result[page] = preview.layers(result[page], source)

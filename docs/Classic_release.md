@@ -105,6 +105,52 @@ For an isolated loopback server, `tools/validation/balance.gsc` checks
 720 roster combinations, the history window, dominance and streak
 boundaries. It requires `bots_test_mode 1` and is excluded from delivery.
 
+## Intermission on a dedicated server
+
+The server starts straight on its first map. With matchmaking enabled, the
+normal final replay and the game's full-match intermission lead into a
+60-second lobby. A round restart, halftime or a side swap does not open it.
+The installed server script still supplies the map pool. The two proposals
+and Random share one ballot, including bot preferences. Time spent in the
+report, a player card or an editor counts towards the same deadline.
+
+The PC lobby uses **Create a Class**, **Callsign & Killstreaks**, **Barracks**,
+**Game Summary** and **Back**. The first two respect the stock class unlock.
+The new-item markers come from the mounted lobby conditions. The rank and XP
+bar use the same level thresholds as the report. The regular front end keeps
+its administrative stat actions. The match-specific Barracks includes
+challenges, accolades, statistics, title, clan tag and read-only Prestige
+progress. Enter Prestige from the main menu. IW4x does not permit the
+profile change on a connected client. Voice, invites and human party
+management are outside this menu.
+
+When IW4 requests an end-of-match report, the client opens its installed
+summary once for players who played. F1 and Game Summary reopen the report.
+The game supplies rewards, progression, accolades and scores. The client
+registers mounted child menus that IW4x normally drops when loading a map.
+Keep local weapon challenge and reward overrides ahead of those defaults.
+
+IW4's online party list does not contain dedicated-server participants.
+The room uses the connected client slots, an admission number and a
+snapshot of each participant's match results. Select a row to inspect the
+player's callsign, rank, score, kills, assists, deaths and XP gained.
+Reusing a slot closes a departed player's card. No network identifiers
+are sent in the roster. A green stripe groups bot partners.
+
+Bot departures depend on match performance, advances and time in the room.
+A pair reserves both openings before leaving. Leave two retry ticks for
+temporarily unavailable seats. Bot requests stop at 00:08. At 00:05 voting
+closes and the roster freezes. Human connections retain priority.
+On an automatically assigned team map, the server plans both sides using
+the winner's population target and the players' strength. It keeps pairs
+together when space permits. Extra participants on a smaller destination
+appear under Reserve, including in free-for-all, which has no team headings.
+Returning players use a one-use server-local assignment for the selected
+map and mode. In free-for-all, a returning participant uses the stock
+Auto-Assign response if the game prompts for a faction. The
+fill loop accounts for players still loading and places additional bots
+on the lighter side. A new match never inherits scores from the last one.
+
 ## Class editing, sprint transitions and round cues
 
 The Classic intermission and pause actions now open the same Create a Class
@@ -126,8 +172,8 @@ the same editor stack each frame, independently of the slower roster updates.
 A stock weapon replaces a profile when MW2 commits the weapon to the slot.
 
 The front end and match lobby open one reward editor. Closing it through
-Escape, Back or Apply restores the ballot if that editor was opened during
-intermission. A nested unlock dialog keeps the editor active. Hiding the
+Escape, Back or Apply returns to the callsign menu. Back from there restores
+the ballot. A nested unlock dialog keeps the editor active. Hiding the
 ballot may clear focus on the row that opened the editor. On return, let
 IW4 restore that row once if its index is unchanged and no other row owns
 focus. A second click at the same position must reopen the editor without
