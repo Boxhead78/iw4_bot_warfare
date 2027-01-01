@@ -1,3 +1,5 @@
+ClassicMapEffects::Append(data);
+
 // IW4 frees front-end zones before map load. The localized files contain
 // the menus. The stock ui_mp zone supplies the awards in those menus.
 // Leave maps, alternate mods, servers and language changes to IW4.

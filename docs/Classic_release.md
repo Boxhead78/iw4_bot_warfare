@@ -260,18 +260,44 @@ the 17 measured ceiling heights for bot drop-site checks. The original
 [85-map survey](validation/armory_air.csv) documents those heights.
 The map list and rotation are unchanged.
 
+## Firing Range and Bloc
+
+The two maps use different programs under the same name,
+`particle_cloud_outdoor.hlsl`. Putting the Bloc shader in `mod.ff`
+also changes Firing Range. Keep the two small zones in `mods/mp_bots`.
+The Classic loader converts them using IW4x's mod converter, attaches them
+to the matching map patch on both sides and frees them with the map.
+The stock patches and the main fastfile stay intact.
+
+* `bw_fx_bloc.ff` supplies the outdoor snow pixel shader referenced by
+  `weather/snow_light_mp_bloc`. The vertex shader, technique, flake and
+  weather definition come from the mounted game.
+* `bw_fx_firingrange.ff` supplies 14 material definitions and their image
+  bindings, including the two direct image references for scattered smoke
+  and debris. Nine additional mip chains go into the common arsenal IWD.
+  Five images continue to use their installed IW4x versions.
+
+For a focused check, start both maps in isolated copies and change directly
+from Firing Range to Bloc. Check both consoles for missing resources. Verify
+the spark, smoke, water and heat effect bindings, the existing Firing Range
+shader and the five snow rendering passes on Bloc. Check that the Firing
+Range materials have unloaded. Keep diagnostic modules and captures private.
+
 ## Private assembly
 
 1. Keep a complete matched input pair. With both applications closed, preserve
    the two mod archives, both IW4x modules, profile files and the server's
    `mods/mp_bots/scriptdata/bw_classes` directory.
-2. Run `py -3 -B tools/classic_release.py CLIENT SERVER OUTPUT --oat OAT_FOLDER` on those
+2. Run `py -3 -B tools/classic_release.py CLIENT SERVER OUTPUT --oat OAT_FOLDER --black-ops BO1_FOLDER` on those
    inputs. The command checks the source hashes, emits a common
    `mods/mp_bots/bw_arsenal.iwd` and separate client and server script
    archives, and checks their catalog consistency. Use an empty output
    directory outside this repository. Supply the pinned local OAT tools
-   for the paired sprint fastfile. Omitting the option only rebuilds the
-   IWD archives. Keep the full lab fastfile as the source for future links.
+   for the paired sprint fastfile. The map effects also require the supplied
+   BO1 common zone and image archive, the IW4x Nuketown zone, mounted DLC
+   images and the Shipment Long patch. Omitting `--black-ops` skips the map
+   resources. Omitting both options only rebuilds the base IWD archives.
+   Keep the full lab fastfile as the source for future links.
 3. In an isolated copy of the matching release sources, apply
    `classic_native.render(name, data)` to the regular inventory build's
    four files in `classic_native.SOURCES` (`Menus.cpp`, `Weapon.cpp`,
@@ -283,8 +309,10 @@ The map list and rotation are unchanged.
    and `players/mods/mp_bots/loadouts.dat` on each side. It preserves native
    purchases and valid selections. It drops mounts and paint from replaced
    guns. Preserve the unmodified snapshot for a return to the full catalog.
-5. Install the same regular DLL, `mod.ff` and common arsenal on both sides and use
-   the matching role-specific scripts. Verify the destination hashes. Keep
+5. Install the same regular DLL, `mod.ff`, common arsenal and both map
+   zones on each side and use the matching role-specific scripts. For an
+   update from the previous matching Classic release only the DLL, arsenal
+   and two map zones need to change. Verify the destination hashes. Keep
    assets, backups, binary profiles and player data private.
 
 The packaging checks are structural. They cannot establish playability,

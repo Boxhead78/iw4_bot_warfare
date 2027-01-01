@@ -207,7 +207,9 @@ def build_sprints(roots, destination, arms, oat):
         print(f"Joined sprint tracks for {len(changed)} profiles, {sum(changed.values())} variants")
 
 
-def build(roots, destination, oat=None):
+def build(roots, destination, oat=None, black_ops=None):
+    if black_ops is not None and oat is None:
+        raise ValueError("The local map effects require --oat")
     for role, root in roots.items():
         ensure(digest(root / ARMORY) == BASE and digest(root / SCRIPTS) == SCRIPT_HASH[role] and
                digest(root / MODULE) == iw4x_inventory.RELEASE, "Unexpected input for " + role)
@@ -215,6 +217,9 @@ def build(roots, destination, oat=None):
     classic_weapons.assemble(arms)
     classic_scripts.core(arms)
     arms.update(classic_menu.files(roots["client"], arms[weapon_awards.TABLE]))
+    if black_ops is not None:
+        import classic_map_effects
+        classic_map_effects.build(roots["client"], black_ops, oat, destination / MOD, arms)
     for role, root in roots.items():
         scripts = read(root / SCRIPTS)
         classic_scripts.scripts(scripts)
@@ -230,6 +235,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ("client", "server", "destination"):
         parser.add_argument(key, type=Path)
-    parser.add_argument("--oat", type=Path, help="Local OAT folder for the private Classic sprint fastfile")
+    parser.add_argument("--oat", type=Path, help="Local OAT folder for private Classic fastfiles")
+    parser.add_argument("--black-ops", type=Path, help="Local BO1 folder for the paired map effects")
     args = parser.parse_args()
-    build({"client": args.client, "server": args.server}, args.destination, args.oat)
+    build({"client": args.client, "server": args.server}, args.destination, args.oat, args.black_ops)

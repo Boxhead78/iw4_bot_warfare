@@ -101,6 +101,13 @@ def render(name, data):
         old = iw4x_frontend.preview_schema()
         new = challenge_cache(iw4x_frontend.preview_schema(classic=True))
     elif name == ZONES:
+        text = insert_before(text, "  std::vector<std::string> FastFiles::ZonePaths;",
+                             "classic_map_effects.inc", prefix="  ")
+        lookup = "    const std::string fsGame = (*Game::fs_gameDirVar)->current.string;"
+        if text.count(lookup) != 1:
+            raise ValueError("Unexpected IW4x zone path lookup")
+        text = text.replace(lookup, lookup + "\n    if (const auto fx = "
+                            "ClassicMapEffects::Location(file, fsGame.c_str())) return fx;")
         anchor = '    Game::DB_LoadXAssets(data.data(), static_cast<unsigned int>(data.size()), sync);\n\n    Scheduler::OnGameInitialized'
         return insert_before(text, anchor, "classic_class_zones.inc").encode("utf-8")
     elif name == KEYS:
